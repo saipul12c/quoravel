@@ -1,0 +1,49 @@
+{
+  "name": "@quoravel/cli",
+  "version": "0.1.0-beta.1",
+  "description": "The `quora` command line tool: scaffolding, dev server, build and migrations for Quoravel",
+  "type": "module",
+  "bin": {
+    "quora": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "template",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@quoravel/contracts": "workspace:*",
+    "@quoravel/core": "workspace:*",
+    "@quoravel/http": "workspace:*",
+    "@quoravel/orm": "workspace:*",
+    "esbuild": "^0.24.2"
+  },
+  "scripts": {
+    "build": "tsup src/bin.ts src/index.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

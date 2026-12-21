@@ -1,0 +1,41 @@
+{
+  "name": "@quoravel/ui",
+  "version": "0.1.0-beta.1",
+  "description": "Fine-grained reactive UI engine (signals), DOM renderer, SSR and hydration for Quoravel",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/ui"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@quoravel/contracts": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

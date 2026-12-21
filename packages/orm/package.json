@@ -1,0 +1,57 @@
+{
+  "name": "@quoravel/orm",
+  "version": "0.1.0-beta.1",
+  "description": "Parameterized query builder, SQLite/PostgreSQL drivers, migrations and models for Quoravel",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/orm"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@quoravel/contracts": "workspace:*",
+    "@quoravel/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "better-sqlite3": ">=11",
+    "pg": ">=8"
+  },
+  "peerDependenciesMeta": {
+    "better-sqlite3": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false,
+  "devDependencies": {
+    "better-sqlite3": "^11.7.0"
+  }
+}

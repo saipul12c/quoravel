@@ -1,0 +1,113 @@
+import type { Application } from '@quoravel/core';
+import type { Router } from '@quoravel/http';
+import { TOKEN } from '@quoravel/contracts';
+import { createRpcHandler } from '@quoravel/bridge/server';
+import { createActionManifest, v } from '@quoravel/bridge';
+import { rateLimit } from '@quoravel/security';
+import type { Connection } from '@quoravel/orm';
+import { HomePage } from '../resources/ui/pages/home';
+import { LoginPage } from '../resources/ui/pages/login';
+import { renderPage } from '../app/Support/page';
+import { auth } from '../app/Support/auth';
+import type { UserRow } from '../app/Support/auth';
+import { csrf } from '../app/Support/csrf';
+import { hasher } from '../app/Support/hash';
+import { TodoRepository } from '../app/Models/Todo';
+import { todoActions } from '../app/Actions/todo';
+import { securityConfig } from '../config/security';
+
+export function registerWebRoutes(router: Router, app: Application): void {
+  const environment = (process.env.APP_ENV ?? 'development') as 'development' | 'test' | 'production';
+  const rpc = createRpcHandler({
+    manifest: createActionManifest(Object.values(todoActions)),
+    env: environment,
+    logger: app.logger,
+  });
+
+  const loginSchema = v.object({
+    email: v.string({ email: true, trim: true }),
+    password: v.string({ min: 1 }),
+  });
+
+  router.get('/', async (ctx) => {
+    const session = ctx.session!;
+    const user = await auth(ctx).user();
+    const todos = await ctx.container.resolve(TodoRepository).all();
+
+    return renderPage(
+      ctx,
+      HomePage({
+        todos,
+        user,
+        csrfToken: csrf.token(session),
+        status: session.flashed<string>('status') ?? null,
+        error: session.flashed<string>('error') ?? null,
+      }),
+      { title: 'Beranda', state: { todos } },
+    );
+  });
+
+  router.get('/login', async (ctx) => {
+    if (auth(ctx).check()) return ctx.redirect('/');
+    return renderPage(ctx, LoginPage({ csrfToken: csrf.token(ctx.session!), error: null }), {
+      title: 'Masuk',
+    });
+  });
+
+  router.post(
+    '/login',
+    async (ctx) => {
+      const parsed = loginSchema.parse(await ctx.input());
+      if (!parsed.ok) {
+        return renderPage(
+          ctx,
+          LoginPage({ csrfToken: csrf.token(ctx.session!), error: 'Email dan password wajib diisi dengan benar.' }),
+          { title: 'Masuk', status: 422 },
+        );
+      }
+
+      const db = ctx.container.resolve<Connection>(TOKEN.Database);
+      const user = await db.table<UserRow>('users').where('email', parsed.value.email).first();
+      const valid = user ? await hasher.verify(parsed.value.password, user.password) : false;
+
+      if (!user || !valid) {
+        return renderPage(
+          ctx,
+          LoginPage({ csrfToken: csrf.token(ctx.session!), error: 'Kredensial tidak cocok.', email: parsed.value.email }),
+          { title: 'Masuk', status: 401 },
+        );
+      }
+
+      await auth(ctx).login(user);
+      ctx.session!.flash('status', `Selamat datang, ${user.name}.`);
+      return ctx.redirect('/');
+    },
+    { middleware: [rateLimit({ limit: 10, trustedProxies: securityConfig.trustedProxies })] },
+  );
+
+  router.post('/logout', async (ctx) => {
+    await auth(ctx).logout();
+    return ctx.redirect('/');
+  });
+
+  router.post('/todos', async (ctx) => {
+    const session = ctx.session!;
+    const parsed = v
+      .object({ title: v.string({ min: 1, max: 200, trim: true }) })
+      .parse(await ctx.input());
+
+    if (!parsed.ok) {
+      session.flash('error', 'Judul todo tidak valid (1-200 karakter).');
+      return ctx.redirect('/');
+    }
+
+    await ctx.container.resolve(TodoRepository).create(parsed.value.title);
+    session.flash('status', 'Todo ditambahkan.');
+    return ctx.redirect('/');
+  });
+
+  // Bridge RPC endpoint: the hash identifies the action (not a secret).
+  router.post('/_quoravel/rpc/:hash', rpc, {
+    middleware: [rateLimit({ limit: 60, trustedProxies: securityConfig.trustedProxies })],
+  });
+}

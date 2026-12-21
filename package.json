@@ -1,0 +1,54 @@
+{
+  "name": "quoravel",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "description": "Quoravel ecosystem: a full-stack TypeScript framework with Laravel-style DX and fine-grained reactive UI.",
+  "type": "module",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git"
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 run build",
+    "clean": "pnpm -r run clean",
+    "dev": "pnpm build && pnpm --filter default-app dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "bench": "node benchmarks/run.mjs",
+    "check:cycles": "node scripts/check-cycles.mjs",
+    "check:publint": "pnpm -r --filter \"./packages/*\" exec publint",
+    "check:types": "pnpm -r --filter \"@quoravel/*\" exec attw --pack . --profile esm-only",
+    "check:pack": "pnpm -r --filter \"./packages/*\" exec npm pack --dry-run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@axe-core/playwright": "^4.14.1",
+    "@changesets/cli": "^2.27.11",
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.10.2",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "happy-dom": "^15.11.7",
+    "prettier": "^3.4.2",
+    "publint": "^0.3.25",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2",
+    "vitest": "^2.1.8"
+  }
+}

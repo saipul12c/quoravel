@@ -1,0 +1,47 @@
+name: Bug report
+description: Laporkan bug pada ekosistem Quoravel
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Terima kasih telah melapor. Untuk **kerentanan keamanan**, jangan buka issue publik:
+        ikuti [SECURITY.md](https://github.com/saipul12c/quoravel/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versi paket
+      description: Output `quora --version` atau versi `@quoravel/*` yang dipakai.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Lingkungan
+      description: OS, versi Node.js, dan package manager.
+      placeholder: Windows 11, Node 22.19, pnpm 9
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah reproduksi
+      placeholder: |
+        1. Jalankan `quora new my-app`
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Perilaku yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Perilaku aktual & log
+      description: Tempel stack trace bila ada.
+    validations:
+      required: true

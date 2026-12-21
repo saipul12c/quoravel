@@ -1,0 +1,48 @@
+{
+  "name": "@quoravel/bridge",
+  "version": "0.1.0-beta.1",
+  "description": "End-to-end type-safe server actions (RPC) with shared validation for Quoravel",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server-entry.d.ts",
+      "import": "./dist/server-entry.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/bridge"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@quoravel/contracts": "workspace:*",
+    "@quoravel/core": "workspace:*",
+    "@quoravel/http": "workspace:*",
+    "@quoravel/ui": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts src/server-entry.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

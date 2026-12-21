@@ -1,0 +1,58 @@
+export interface ParsedArgs {
+  command?: string;
+  positionals: string[];
+  flags: Record<string, string | boolean>;
+}
+
+/** Small `--flag value` / `--flag=value` / `-f` parser (no dependencies). */
+export function parseArgs(argv: string[]): ParsedArgs {
+  const flags: Record<string, string | boolean> = {};
+  const positionals: string[] = [];
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!;
+
+    if (arg === '--') {
+      positionals.push(...argv.slice(i + 1));
+      break;
+    }
+
+    if (arg.startsWith('--')) {
+      const eq = arg.indexOf('=');
+      const key = eq >= 0 ? arg.slice(2, eq) : arg.slice(2);
+      if (eq >= 0) {
+        flags[key] = arg.slice(eq + 1);
+      } else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith('-')) {
+        flags[key] = argv[++i]!;
+      } else {
+        flags[key] = true;
+      }
+      continue;
+    }
+
+    if (arg.startsWith('-') && arg.length > 1) {
+      flags[arg.slice(1)] = true;
+      continue;
+    }
+
+    positionals.push(arg);
+  }
+
+  return {
+    ...(positionals.length > 0 ? { command: positionals[0] } : {}),
+    positionals: positionals.slice(1),
+    flags,
+  };
+}
+
+export function flagString(args: ParsedArgs, ...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = args.flags[name];
+    if (typeof value === 'string') return value;
+  }
+  return undefined;
+}
+
+export function flagBool(args: ParsedArgs, ...names: string[]): boolean {
+  return names.some((name) => args.flags[name] === true || args.flags[name] === 'true');
+}

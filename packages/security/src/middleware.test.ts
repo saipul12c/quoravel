@@ -1,0 +1,86 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Application } from '@quoravel/core';
+import { HttpContext, compose } from '@quoravel/http';
+import { bodyLimit, cors, rateLimit, securityHeaders } from './middleware.js';
+
+const makeCtx = (init: RequestInit = {}): HttpContext =>
+  new HttpContext(new Request('http://localhost/', init), new Application());
+
+describe('security middleware', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('sets baseline security headers', async () => {
+    const response = await compose([securityHeaders()], async () => new Response('ok'))(makeCtx());
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(response.headers.get('strict-transport-security')).toBeNull();
+  });
+
+  it('loosens connect-src in dev and supports custom CSP/HSTS', async () => {
+    const dev = await compose([securityHeaders({ dev: true, hsts: true })], async () => new Response('ok'))(
+      makeCtx(),
+    );
+    expect(dev.headers.get('content-security-policy')).toContain('ws:');
+    expect(dev.headers.get('strict-transport-security')).toContain('max-age');
+
+    const custom = await compose([securityHeaders({ csp: "default-src 'none'" })], async () => new Response('ok'))(
+      makeCtx(),
+    );
+    expect(custom.headers.get('content-security-policy')).toBe("default-src 'none'");
+  });
+
+  it('applies CORS only for allowlisted origins', async () => {
+    const middleware = cors({ origins: ['https://app.test'], credentials: true });
+
+    const allowed = await compose([middleware], async () => new Response('ok'))(
+      makeCtx({ headers: { origin: 'https://app.test' } }),
+    );
+    expect(allowed.headers.get('access-control-allow-origin')).toBe('https://app.test');
+    expect(allowed.headers.get('access-control-allow-credentials')).toBe('true');
+
+    const denied = await compose([middleware], async () => new Response('ok'))(
+      makeCtx({ headers: { origin: 'https://evil.test' } }),
+    );
+    expect(denied.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
+  it('answers preflight requests', async () => {
+    const response = await compose([cors({ origins: ['https://app.test'] })], async () => new Response('no'))(
+      makeCtx({
+        method: 'OPTIONS',
+        headers: { origin: 'https://app.test', 'access-control-request-method': 'POST' },
+      }),
+    );
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-methods')).toContain('POST');
+  });
+
+  it('rate limits per key within the window', async () => {
+    vi.useFakeTimers();
+    const run = compose([rateLimit({ limit: 2, windowMs: 1000, key: () => 'fixed' })], async () =>
+      new Response('ok'),
+    );
+
+    expect((await run(makeCtx())).status).toBe(200);
+    expect((await run(makeCtx())).status).toBe(200);
+
+    const limited = await run(makeCtx());
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).toBeTruthy();
+
+    vi.advanceTimersByTime(1100);
+    expect((await run(makeCtx())).status).toBe(200);
+  });
+
+  it('rejects oversized bodies by content-length', async () => {
+    const run = compose([bodyLimit(10)], async () => new Response('ok'));
+    const large = await run(
+      makeCtx({ method: 'POST', headers: { 'content-length': '100' }, body: 'x'.repeat(100) }),
+    );
+    expect(large.status).toBe(413);
+
+    const small = await run(makeCtx({ method: 'POST', body: 'x' }));
+    expect(small.status).toBe(200);
+  });
+});

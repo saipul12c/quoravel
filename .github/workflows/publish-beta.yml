@@ -1,0 +1,42 @@
+name: Publish Beta
+
+on:
+  push:
+    tags:
+      - 'v0.1.0-beta.*'
+
+jobs:
+  publish:
+    name: Publish @quoravel/* ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Publish in dependency order
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pkg in contracts core ui http orm security bridge cli; do
+            echo "Publishing @quoravel/$pkg"
+            (cd "packages/$pkg" && npm publish --access public --tag beta --provenance)
+          done
+          echo "Publishing create-quoravel"
+          (cd packages/create-quoravel && npm publish --access public --tag beta --provenance)

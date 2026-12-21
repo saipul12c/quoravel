@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { clientIp, ipMatches, parseQuery, readBody, REMOTE_ADDRESS } from './request.js';
+
+describe('request helpers', () => {
+  it('parses query strings', () => {
+    expect(parseQuery('http://localhost/?a=1&b=dua')).toEqual({ a: '1', b: 'dua' });
+    expect(parseQuery(new URL('http://localhost/'))).toEqual({});
+  });
+
+  it('reads JSON and urlencoded bodies', async () => {
+    const jsonRequest = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ a: 1 }),
+    });
+    expect(await readBody(jsonRequest)).toEqual({ kind: 'json', value: { a: 1 } });
+
+    const formRequest = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'a=1&b=2',
+    });
+    expect(await readBody(formRequest)).toEqual({ kind: 'form', value: { a: '1', b: '2' } });
+
+    const textRequest = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'halo',
+    });
+    expect(await readBody(textRequest)).toEqual({ kind: 'text', value: 'halo' });
+  });
+
+  it('handles empty and oversized bodies', async () => {
+    expect(await readBody(new Request('http://localhost/'))).toEqual({ kind: 'empty', value: {} });
+
+    const big = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'x'.repeat(100),
+    });
+    await expect(readBody(big, { limit: 10 })).rejects.toThrow(/melebihi batas/);
+  });
+
+  it('rejects invalid JSON', async () => {
+    const request = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{invalid',
+    });
+    await expect(readBody(request)).rejects.toThrow(/JSON/);
+  });
+
+  it('matches IPs and CIDR ranges', () => {
+    expect(ipMatches('10.0.0.5', '10.0.0.5')).toBe(true);
+    expect(ipMatches('10.0.0.5', '10.0.0.0/24')).toBe(true);
+    expect(ipMatches('10.0.1.5', '10.0.0.0/24')).toBe(false);
+    expect(ipMatches('10.0.0.5', '10.0.0.0/0')).toBe(true);
+    expect(ipMatches('::1', '::1')).toBe(true);
+    expect(ipMatches('::1', '::/0')).toBe(true);
+    expect(ipMatches('bukan-ip', '10.0.0.0/24')).toBe(false);
+    expect(ipMatches('10.0.0.5', '10.0.0.0/99')).toBe(false);
+    expect(ipMatches('10.0.0.5', '')).toBe(false);
+  });
+
+  it('honors X-Forwarded-For only from trusted proxies', () => {
+    const request = new Request('http://localhost/', {
+      headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' },
+    });
+    Object.defineProperty(request, REMOTE_ADDRESS, { value: '10.0.0.5', enumerable: false });
+
+    expect(clientIp(request, ['10.0.0.0/24'])).toBe('203.0.113.9');
+    expect(clientIp(request, [])).toBe('10.0.0.5');
+    expect(clientIp(new Request('http://localhost/'))).toBe('unknown');
+  });
+});

@@ -1,0 +1,116 @@
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
+import { mkdir } from 'node:fs/promises';
+import { build, context } from 'esbuild';
+import type { Plugin } from 'esbuild';
+import { flagString } from '../args.js';
+import type { ParsedArgs } from '../args.js';
+import { loadConfig } from '../config.js';
+
+const NATIVE_EXTERNALS = ['better-sqlite3', 'pg', 'argon2'];
+
+/**
+ * `quora dev`: bundles the server entry with esbuild, restarts it on change,
+ * and rebuilds the client entry incrementally.
+ */
+export async function devCommand(args: ParsedArgs): Promise<number> {
+  const cwd = process.cwd();
+  const config = await loadConfig(cwd);
+  const port = Number(flagString(args, 'port') ?? config.port ?? process.env.PORT ?? 3000);
+  const outDir = join(cwd, '.quoravel', 'dev');
+  const serverOut = join(outDir, 'server.mjs');
+  const clientOut = join(outDir, 'client');
+  await mkdir(outDir, { recursive: true });
+
+  let child: ChildProcess | null = null;
+  let stopping = false;
+
+  const startServer = (): void => {
+    if (stopping) return;
+    child?.kill();
+    child = spawn(process.execPath, [serverOut], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        APP_ENV: process.env.APP_ENV ?? 'development',
+        PORT: String(port),
+        QUORAVEL_ASSETS_DIR: clientOut,
+        QUORAVEL_DEV: 'true',
+      },
+    });
+    child.on('exit', (code) => {
+      if (!stopping) {
+        console.log(`[quora] server berhenti (exit ${code ?? 0}); menunggu perubahan berkas ...`);
+      }
+    });
+  };
+
+  const restartPlugin: Plugin = {
+    name: 'quora-restart',
+    setup(buildApi) {
+      buildApi.onEnd((result) => {
+        if (result.errors.length === 0) startServer();
+      });
+    },
+  };
+
+  const serverContext = await context({
+    entryPoints: [join(cwd, config.server ?? 'server.ts')],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node20',
+    outfile: serverOut,
+    sourcemap: true,
+    external: NATIVE_EXTERNALS,
+    define: { 'process.env.NODE_ENV': '"development"' },
+    logLevel: 'warning',
+    plugins: [restartPlugin],
+  });
+  await serverContext.watch();
+
+  let clientContext: Awaited<ReturnType<typeof context>> | null = null;
+  if (config.client) {
+    const entries = Array.isArray(config.client) ? config.client : [config.client];
+    clientContext = await context({
+      entryPoints: entries.map((entry) => join(cwd, entry)),
+      bundle: true,
+      platform: 'browser',
+      format: 'esm',
+      splitting: true,
+      outdir: clientOut,
+      entryNames: '[name]',
+      sourcemap: true,
+      logLevel: 'info',
+    });
+    await clientContext.watch();
+  }
+
+  console.log(`\n  quora dev  →  http://localhost:${port}\n  Tekan Ctrl+C untuk berhenti.\n`);
+
+  await new Promise<void>((resolvePromise) => {
+    const stop = (): void => resolvePromise();
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+  });
+
+  stopping = true;
+  (child as ChildProcess | null)?.kill();
+  await serverContext.dispose();
+  await clientContext?.dispose();
+  return 0;
+}
+
+/** Builds the server entry once (used by the dev command's first iteration). */
+export async function buildServerOnce(entry: string, outfile: string): Promise<void> {
+  await build({
+    entryPoints: [entry],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node20',
+    outfile,
+    external: NATIVE_EXTERNALS,
+  });
+}

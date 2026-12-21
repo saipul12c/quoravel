@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Laporan keamanan (privat)
+    url: https://github.com/saipul12c/quoravel/security/advisories/new
+    about: Laporkan kerentanan tanpa membuka issue publik.
+  - name: Diskusi
+    url: https://github.com/saipul12c/quoravel/discussions
+    about: Tanya jawab dan diskusi ide.
