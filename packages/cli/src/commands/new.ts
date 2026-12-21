@@ -49,6 +49,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     .replace(/[^a-z0-9-_]/g, '-');
 
   const inMonorepo = (await findUp(target, 'pnpm-workspace.yaml')) !== null;
+  const installCommand = inMonorepo ? 'pnpm' : 'npm';
   if (!inMonorepo) {
     for (const section of ['dependencies', 'devDependencies'] as const) {
       const deps = pkg[section];
@@ -71,14 +72,14 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   console.log(`\n✔ Proyek dibuat di ${target}\n`);
   console.log('Langkah berikutnya:');
   console.log(`  cd ${name}`);
-  console.log('  pnpm install   (atau npm install)');
+  console.log(`  ${installCommand} install`);
   console.log('  npx quora migrate');
   console.log('  npx quora dev\n');
 
   if (flagBool(args, 'install')) {
     console.log('Memasang dependensi ...');
     const code = await new Promise<number>((resolvePromise) => {
-      const child = spawn('pnpm', ['install'], { cwd: target, stdio: 'inherit', shell: true });
+      const child = spawn(installCommand, ['install'], { cwd: target, stdio: 'inherit', shell: true });
       child.on('exit', (exitCode) => resolvePromise(exitCode ?? 1));
     });
     if (code !== 0) return code;

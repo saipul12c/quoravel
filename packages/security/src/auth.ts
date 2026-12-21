@@ -23,7 +23,9 @@ export class AuthManager<TUser extends AuthUserBase = AuthUserBase> {
   ) {}
 
   check(): boolean {
-    return this.session.has('auth_id');
+    if (!this.session.has('auth_id')) return false;
+    // Setelah user() dipanggil dan pengguna tidak ditemukan, jangan klaim login.
+    return this.cached !== null;
   }
 
   guest(): boolean {

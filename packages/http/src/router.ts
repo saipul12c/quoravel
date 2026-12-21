@@ -25,8 +25,6 @@ interface GroupState {
   name: string;
 }
 
-const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'];
-
 function joinPaths(...parts: string[]): string {
   const joined = parts
     .filter((part) => part.length > 0)
@@ -106,10 +104,9 @@ export class Router {
   }
 
   match(method: string, pathname: string): RouteMatch | MethodNotAllowed | null {
-    const normalized = (METHODS.includes(method.toUpperCase() as HttpMethod)
-      ? method.toUpperCase()
-      : 'GET') as HttpMethod;
-    return this.table.match(normalized, pathname);
+    // Jangan fallback ke GET: metode yang tidak dikenal harus berakhir di
+    // 405/404, bukan menjalankan handler GET.
+    return this.table.match(method.toUpperCase() as HttpMethod, pathname);
   }
 
   /** Builds an absolute path for a named route. */

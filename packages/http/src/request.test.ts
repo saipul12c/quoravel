@@ -41,6 +41,23 @@ describe('request helpers', () => {
     await expect(readBody(big, { limit: 10 })).rejects.toThrow(/melebihi batas/);
   });
 
+  it('enforces the limit on chunked bodies without content-length', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('x'.repeat(100)));
+        controller.close();
+      },
+    });
+    const request = new Request('http://localhost/', {
+      method: 'POST',
+      body: stream,
+      duplex: 'half',
+    } as RequestInit & { duplex: 'half' });
+
+    expect(request.headers.get('content-length')).toBeNull();
+    await expect(readBody(request, { limit: 10 })).rejects.toThrow(/melebihi batas/);
+  });
+
   it('rejects invalid JSON', async () => {
     const request = new Request('http://localhost/', {
       method: 'POST',
@@ -60,6 +77,15 @@ describe('request helpers', () => {
     expect(ipMatches('bukan-ip', '10.0.0.0/24')).toBe(false);
     expect(ipMatches('10.0.0.5', '10.0.0.0/99')).toBe(false);
     expect(ipMatches('10.0.0.5', '')).toBe(false);
+  });
+
+  it('respects the IPv6 prefix length', () => {
+    expect(ipMatches('::1', '::1/128')).toBe(true);
+    expect(ipMatches('::1234', '::1/128')).toBe(false);
+    expect(ipMatches('2001:db8::5', '2001:db8::/32')).toBe(true);
+    expect(ipMatches('2001:db9::5', '2001:db8::/32')).toBe(false);
+    expect(ipMatches('::ffff:10.0.0.5', '10.0.0.0/24')).toBe(true);
+    expect(ipMatches('::ffff:10.0.1.5', '10.0.0.0/24')).toBe(false);
   });
 
   it('honors X-Forwarded-For only from trusted proxies', () => {

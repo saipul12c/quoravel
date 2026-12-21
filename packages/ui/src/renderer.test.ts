@@ -91,6 +91,21 @@ describe('render (DOM)', () => {
       /innerHTML/,
     );
   });
+
+  it('applies select value after its options are mounted', () => {
+    const container = document.createElement('div');
+    render(
+      h(
+        'select',
+        { value: 'b' },
+        h('option', { value: 'a' }, 'a'),
+        h('option', { value: 'b' }, 'b'),
+      ),
+      container,
+    );
+
+    expect((container.querySelector('select') as HTMLSelectElement).value).toBe('b');
+  });
 });
 
 describe('hydrate', () => {

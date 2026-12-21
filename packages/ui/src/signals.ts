@@ -164,6 +164,9 @@ class Computed<T> extends Subscriber {
 /** Derived, cached value: recomputed lazily only when a dependency changes. */
 export function computed<T>(compute: () => T): ReadonlySignal<T> {
   const node = new Computed(compute);
+  // Seperti effect, computed milik owner aktif agar ikut di-dispose saat
+  // komponen unmount (mencegah kebocoran subscriber pada signal panjang umur).
+  activeOwner?.cleanups.push(() => node.dispose());
   return {
     get value(): T {
       return node.read();

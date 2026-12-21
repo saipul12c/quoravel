@@ -1,7 +1,8 @@
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transform } from 'esbuild';
+import { loadEnvironment } from '@quoravel/core';
 import type { DatabaseConfig } from '@quoravel/orm';
 import { pathExists } from './fs-utils.js';
 
@@ -21,10 +22,14 @@ export interface QuoravelConfig {
 const CONFIG_FILES = ['quoravel.config.ts', 'quoravel.config.mjs', 'quoravel.config.js'];
 
 /**
- * Loads `quoravel.config.ts` from the app root. TypeScript is transpiled with
- * esbuild into a temporary `.quoravel` module before importing.
+ * Loads `quoravel.config.ts` from the app root. `.env` dibaca lebih dulu agar
+ * `process.env` yang dipakai config sudah terisi. TypeScript ditranspile
+ * dengan esbuild menjadi modul `.quoravel` sementara sebelum di-import.
  */
 export async function loadConfig(cwd: string): Promise<QuoravelConfig> {
+  // process.env yang sudah ada menang atas isi .env.
+  loadEnvironment(cwd);
+
   for (const file of CONFIG_FILES) {
     const path = join(cwd, file);
     if (!(await pathExists(path))) continue;

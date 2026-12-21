@@ -52,6 +52,13 @@ describe('Router', () => {
     expect(match.params.id).toBe('9');
   });
 
+  it('does not treat unknown methods as GET', () => {
+    const router = new Router();
+    router.get('/a', handler);
+    const result = router.match('PROPFIND', '/a');
+    expect(result && 'allowed' in result ? result.allowed : null).toEqual(['GET', 'HEAD']);
+  });
+
   it('generates URLs for named routes', () => {
     const router = new Router();
     router.get('/users/:id', handler, { name: 'users.show' });

@@ -26,6 +26,12 @@ describe('action manifest', () => {
     expect(() => createActionManifest([first, second])).toThrow(/bentrok/);
   });
 
+  it('rejects duplicate action names', () => {
+    const first = defineAction({ name: 'same', file: 'a.ts', handler: () => 1 });
+    const second = defineAction({ name: 'same', file: 'b.ts', handler: () => 2 });
+    expect(() => createActionManifest([first, second])).toThrow(/bentrok/);
+  });
+
   it('builds a client manifest with input schemas', () => {
     const action = defineAction({
       name: 'rename',

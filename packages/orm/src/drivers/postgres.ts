@@ -23,6 +23,7 @@ interface PgModule {
 
 class PgClientDriver implements DatabaseDriver {
   readonly dialect = 'postgres' as const;
+  private depth = 0;
 
   constructor(private readonly client: PgClientLike) {}
 
@@ -40,8 +41,24 @@ class PgClientDriver implements DatabaseDriver {
     return result.rowCount ?? 0;
   }
 
-  async transaction<T>(_fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
-    throw new Error('Transaksi bersarang tidak didukung pada driver PostgreSQL.');
+  async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
+    const savepoint = `q_sp_${this.depth}`;
+    if (this.depth === 0) await this.client.query('BEGIN');
+    else await this.client.query(`SAVEPOINT ${savepoint}`);
+    this.depth++;
+
+    try {
+      const result = await fn(this);
+      this.depth--;
+      if (this.depth === 0) await this.client.query('COMMIT');
+      else await this.client.query(`RELEASE SAVEPOINT ${savepoint}`);
+      return result;
+    } catch (error) {
+      this.depth--;
+      if (this.depth === 0) await this.client.query('ROLLBACK');
+      else await this.client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+      throw error;
+    }
   }
 
   async close(): Promise<void> {

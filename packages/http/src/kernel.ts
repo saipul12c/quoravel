@@ -103,7 +103,17 @@ export class HttpKernel {
         });
       }
 
-      if (response) await this.hooks?.onTerminate?.(ctx, response);
+      if (response) {
+        try {
+          await this.hooks?.onTerminate?.(ctx, response);
+        } catch (error) {
+          // Hook terminate tidak boleh membatalkan response yang sudah jadi.
+          this.logger?.error('Hook onTerminate gagal', {
+            requestId: ctx.requestId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
 
       this.logger?.info(`${request.method} ${url.pathname}`, {
         requestId: ctx.requestId,

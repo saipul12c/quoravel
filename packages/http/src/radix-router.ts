@@ -99,7 +99,10 @@ export class RadixRouter {
 
     const first = candidates.find((candidate) => candidate.node.handlers.size > 0);
     if (first) {
-      return { allowed: [...first.node.handlers.keys()], params: first.params };
+      const allowed = [...first.node.handlers.keys()];
+      // HEAD selalu dilayani lewat fallback GET.
+      if (allowed.includes('GET') && !allowed.includes('HEAD')) allowed.push('HEAD');
+      return { allowed, params: first.params };
     }
     return null;
   }
@@ -118,7 +121,7 @@ export class RadixRouter {
 
     const segment = segments[index]!;
 
-    const staticChild = node.staticChildren.get(segment);
+    const staticChild = node.staticChildren.get(decodeSegment(segment));
     if (staticChild) this.collect(staticChild, segments, index + 1, params, out);
 
     if (node.paramChild) {

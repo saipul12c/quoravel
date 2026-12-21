@@ -21,12 +21,23 @@ export interface StaticRoot {
   directory: string;
 }
 
+/** Nama berkas ber-hash dari bundler (mis. `client-AI757SGE.js`). */
+const HASHED_ASSET = /-[A-Z0-9]{8}\.[a-z0-9]+$/;
+
 /** Serves static files from one or more directories under URL prefixes. */
 export function staticFiles(roots: StaticRoot[]): Middleware {
   return async (ctx, next) => {
     if (ctx.request.method !== 'GET' && ctx.request.method !== 'HEAD') return next();
 
-    const pathname = decodeURIComponent(new URL(ctx.request.url).pathname);
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(new URL(ctx.request.url).pathname);
+    } catch {
+      return new Response('Bad Request', {
+        status: 400,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    }
 
     for (const root of roots) {
       if (!pathname.startsWith(`${root.prefix}/`)) continue;
@@ -40,13 +51,16 @@ export function staticFiles(roots: StaticRoot[]): Middleware {
         const info = await stat(filePath);
         if (!info.isFile()) continue;
         const body = await readFile(filePath);
+        const production = process.env.APP_ENV === 'production';
+        const cacheControl = !production
+          ? 'no-cache'
+          : HASHED_ASSET.test(filePath)
+            ? 'public, max-age=31536000, immutable'
+            : 'public, max-age=300';
         return new Response(body, {
           headers: {
             'content-type': MIME[extname(filePath)] ?? 'application/octet-stream',
-            'cache-control':
-              process.env.APP_ENV === 'production'
-                ? 'public, max-age=31536000, immutable'
-                : 'no-cache',
+            'cache-control': cacheControl,
           },
         });
       } catch {

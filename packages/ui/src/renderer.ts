@@ -256,8 +256,10 @@ function mountVNode(vnode: VNode, parent: Node, before: Node | null, bag: Mounte
 
   const el = document.createElement(type as string);
   const innerBag: Mounted[] = [];
-  applyProps(el, vnode.props, innerBag, 'mount');
   for (const child of vnode.children) mountChild(child, el, null, innerBag);
+  // Props diterapkan setelah children agar `value` pada <select> melihat
+  // opsi yang sudah ter-mount.
+  applyProps(el, vnode.props, innerBag, 'mount');
   parent.insertBefore(el, before);
 
   bag.push({

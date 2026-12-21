@@ -25,10 +25,28 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
 
   let child: ChildProcess | null = null;
   let stopping = false;
+  let restarting = false;
+  let restartQueue: Promise<void> = Promise.resolve();
 
-  const startServer = (): void => {
+  const stopServer = (): Promise<void> =>
+    new Promise((resolvePromise) => {
+      const current = child;
+      child = null;
+      if (!current || current.exitCode !== null || current.signalCode !== null) {
+        resolvePromise();
+        return;
+      }
+      current.once('exit', () => resolvePromise());
+      current.kill();
+    });
+
+  const startServer = async (): Promise<void> => {
     if (stopping) return;
-    child?.kill();
+    restarting = true;
+    await stopServer();
+    restarting = false;
+    if (stopping) return;
+
     child = spawn(process.execPath, [serverOut], {
       stdio: 'inherit',
       env: {
@@ -40,9 +58,17 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
       },
     });
     child.on('exit', (code) => {
-      if (!stopping) {
+      if (!stopping && !restarting) {
         console.log(`[quora] server berhenti (exit ${code ?? 0}); menunggu perubahan berkas ...`);
       }
+    });
+  };
+
+  // Restart diantrikan agar proses lama benar-benar berhenti (port bebas)
+  // sebelum proses baru dijalankan.
+  const scheduleStart = (): void => {
+    restartQueue = restartQueue.then(startServer).catch((error: unknown) => {
+      console.error('[quora] gagal menjalankan server:', error);
     });
   };
 
@@ -50,7 +76,7 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
     name: 'quora-restart',
     setup(buildApi) {
       buildApi.onEnd((result) => {
-        if (result.errors.length === 0) startServer();
+        if (result.errors.length === 0) scheduleStart();
       });
     },
   };
@@ -96,7 +122,8 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
   });
 
   stopping = true;
-  (child as ChildProcess | null)?.kill();
+  await restartQueue;
+  await stopServer();
   await serverContext.dispose();
   await clientContext?.dispose();
   return 0;

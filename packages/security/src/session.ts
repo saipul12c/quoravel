@@ -11,6 +11,7 @@ export function generateSessionId(): string {
 export class Session implements SessionContract {
   private values: Record<string, unknown>;
   private previousIds: string[] = [];
+  readonly createdAt: number;
   destroyed = false;
 
   constructor(
@@ -18,6 +19,7 @@ export class Session implements SessionContract {
     data: SessionData,
   ) {
     this.values = data.values;
+    this.createdAt = data.createdAt ?? Date.now();
   }
 
   get id(): string {
@@ -154,11 +156,21 @@ export class DatabaseSessionStore implements SessionStoreContract {
 
   async write(id: string, data: SessionData, expiresAt: number): Promise<void> {
     const payload = JSON.stringify(data);
-    const existing = await this.db.table(this.tableName).where('id', id).first<{ id: string }>();
+    const table = (): SessionQuery => this.db.table(this.tableName);
+    const existing = await table().where('id', id).first<{ id: string }>();
     if (existing) {
-      await this.db.table(this.tableName).where('id', id).update({ payload, expires_at: expiresAt });
-    } else {
-      await this.db.table(this.tableName).insert({ id, payload, expires_at: expiresAt });
+      await table().where('id', id).update({ payload, expires_at: expiresAt });
+      return;
+    }
+
+    try {
+      await table().insert({ id, payload, expires_at: expiresAt });
+    } catch (error) {
+      // Request lain bisa membuat baris yang sama di antara read dan insert;
+      // kalau barisnya memang sudah ada, tulis ulang sebagai update.
+      const raced = await table().where('id', id).first<{ id: string }>();
+      if (!raced) throw error;
+      await table().where('id', id).update({ payload, expires_at: expiresAt });
     }
   }
 
@@ -232,7 +244,7 @@ export class SessionManager {
 
     await this.store.write(
       session.id,
-      { values: session.all(), createdAt: Date.now(), lastActivity: Date.now() },
+      { values: session.all(), createdAt: session.createdAt, lastActivity: Date.now() },
       Date.now() + this.lifetimeMs,
     );
 

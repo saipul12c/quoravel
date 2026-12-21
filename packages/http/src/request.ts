@@ -20,6 +20,40 @@ export type ParsedBody =
   | { kind: 'json' | 'form' | 'text'; value: unknown };
 
 /**
+ * Reads the request body as text, aborting as soon as the byte limit is
+ * exceeded (Content-Length is optional, so the limit must be enforced while
+ * streaming rather than after buffering the whole body).
+ */
+export async function readTextWithLimit(request: Request, limit: number): Promise<string> {
+  if (!request.body) return '';
+
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = '';
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => undefined);
+        throw new HttpException(413, 'PAYLOAD_TOO_LARGE', `Body melebihi batas ${limit} byte.`);
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Stream sudah ditutup/dibatalkan.
+    }
+  }
+}
+
+/**
  * Reads and parses a request body. Supports JSON and urlencoded forms only
  * (multipart upload is out of scope for the beta).
  */
@@ -35,10 +69,7 @@ export async function readBody(request: Request, options: BodyOptions = {}): Pro
     throw new HttpException(413, 'PAYLOAD_TOO_LARGE', `Body melebihi batas ${limit} byte.`);
   }
 
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > limit) {
-    throw new HttpException(413, 'PAYLOAD_TOO_LARGE', `Body melebihi batas ${limit} byte.`);
-  }
+  const text = await readTextWithLimit(request, limit);
 
   if (text.length === 0) return { kind: 'empty', value: {} };
 
@@ -58,37 +89,129 @@ export async function readBody(request: Request, options: BodyOptions = {}): Pro
   return { kind: 'text', value: text };
 }
 
-/** Returns true when `ip` is inside `entry` (exact IP or CIDR). */
-export function ipMatches(ip: string, entry: string): boolean {
-  if (!entry) return false;
-  if (!entry.includes('/')) return ip === entry;
+/** Parses a dotted IPv4 address into four bytes, or null when invalid. */
+function parseIPv4(value: string): number[] | null {
+  const parts = value.split('.');
+  if (parts.length !== 4) return null;
 
-  const [network, bitsRaw] = entry.split('/');
-  if (!network || !bitsRaw) return false;
-  const bits = Number.parseInt(bitsRaw, 10);
+  const bytes: number[] = [];
+  for (const part of parts) {
+    if (!/^\d{1,3}$/.test(part)) return null;
+    const octet = Number.parseInt(part, 10);
+    if (octet < 0 || octet > 255) return null;
+    bytes.push(octet);
+  }
+  return bytes;
+}
 
-  if (network.includes(':') || ip.includes(':')) {
-    // Pragmatic IPv6 handling: compare the textual prefix.
-    return ip.toLowerCase().startsWith(network.toLowerCase().replace(/:+$/, ''));
+/** Parses an IPv6 address (with `::` compression and IPv4 tail) into 16 bytes. */
+function parseIPv6(value: string): number[] | null {
+  let input = value.split('%')[0]!.toLowerCase();
+  if (input.length === 0) return null;
+
+  if (input.includes('.')) {
+    const lastColon = input.lastIndexOf(':');
+    if (lastColon < 0) return null;
+    const tail = parseIPv4(input.slice(lastColon + 1));
+    if (!tail) return null;
+    const high = ((tail[0]! << 8) | tail[1]!).toString(16);
+    const low = ((tail[2]! << 8) | tail[3]!).toString(16);
+    input = `${input.slice(0, lastColon + 1)}${high}:${low}`;
   }
 
-  const toInt = (value: string): number | null => {
-    const parts = value.split('.');
-    if (parts.length !== 4) return null;
-    let result = 0;
-    for (const part of parts) {
-      const octet = Number.parseInt(part, 10);
-      if (Number.isNaN(octet) || octet < 0 || octet > 255) return null;
-      result = (result << 8) | octet;
+  const halves = input.split('::');
+  if (halves.length > 2) return null;
+
+  const toHextets = (part: string): number[] | null => {
+    if (part === '') return [];
+    const hextets: number[] = [];
+    for (const group of part.split(':')) {
+      if (!/^[0-9a-f]{1,4}$/.test(group)) return null;
+      hextets.push(Number.parseInt(group, 16));
     }
-    return result >>> 0;
+    return hextets;
   };
 
-  const target = toInt(ip);
-  const base = toInt(network);
-  if (target === null || base === null || bits < 0 || bits > 32) return false;
-  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
-  return (target & mask) === (base & mask);
+  const head = toHextets(halves[0] ?? '');
+  const tail = halves.length === 2 ? toHextets(halves[1] ?? '') : [];
+  if (!head || !tail) return null;
+
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 2 ? missing < 0 : missing !== 0) return null;
+
+  const groups = [...head, ...new Array<number>(missing).fill(0), ...tail];
+  const bytes: number[] = [];
+  for (const group of groups) bytes.push((group >> 8) & 0xff, group & 0xff);
+  return bytes;
+}
+
+interface ParsedIp {
+  bytes: number[];
+  family: 4 | 6;
+}
+
+function parseIp(value: string): ParsedIp | null {
+  if (value.includes(':')) {
+    const bytes = parseIPv6(value);
+    return bytes ? { bytes, family: 6 } : null;
+  }
+  const bytes = parseIPv4(value);
+  return bytes ? { bytes, family: 4 } : null;
+}
+
+/** Maps an IPv4 address into its IPv4-mapped IPv6 form (`::ffff:a.b.c.d`). */
+function toMappedIPv6(bytes: number[]): number[] {
+  return [...new Array<number>(10).fill(0), 0xff, 0xff, ...bytes];
+}
+
+/** Returns true when `ip` is inside `entry` (exact IP or CIDR, v4 or v6). */
+export function ipMatches(ip: string, entry: string): boolean {
+  if (!entry) return false;
+
+  const [networkPart, bitsRaw] = entry.split('/');
+  if (!networkPart) return false;
+
+  const target = parseIp(ip);
+  const network = parseIp(networkPart);
+  if (!target || !network) return false;
+
+  let targetBytes = target.bytes;
+  let networkBytes = network.bytes;
+  let bitsOffset = 0;
+  if (target.family !== network.family) {
+    // Bandingkan IPv4 dan IPv6 lewat bentuk IPv4-mapped agar proxy yang
+    // terhubung via ::ffff:x.x.x.x tetap cocok dengan konfigurasi IPv4.
+    if (target.family === 4) {
+      targetBytes = toMappedIPv6(targetBytes);
+    } else {
+      networkBytes = toMappedIPv6(networkBytes);
+      // Prefix IPv4 dihitung dari awal alamatnya, sedangkan bentuk mapped
+      // menambahkan 96 bit di depan.
+      bitsOffset = 96;
+    }
+  }
+
+  const maxBits = targetBytes.length * 8;
+  let bits: number;
+  if (bitsRaw === undefined) {
+    bits = maxBits;
+  } else {
+    const networkMaxBits = network.family === 4 ? 32 : 128;
+    const rawBits = Number.parseInt(bitsRaw, 10);
+    if (!Number.isInteger(rawBits) || rawBits < 0 || rawBits > networkMaxBits) return false;
+    bits = rawBits + bitsOffset;
+  }
+  if (bits < 0 || bits > maxBits) return false;
+
+  const fullBytes = Math.floor(bits / 8);
+  for (let index = 0; index < fullBytes; index++) {
+    if (targetBytes[index] !== networkBytes[index]) return false;
+  }
+
+  const remaining = bits % 8;
+  if (remaining === 0) return true;
+  const mask = (0xff << (8 - remaining)) & 0xff;
+  return (targetBytes[fullBytes]! & mask) === (networkBytes[fullBytes]! & mask);
 }
 
 /**

@@ -76,6 +76,24 @@ describe('Grammar', () => {
     expect(() => sqlite.compileSelect({ ...base, offset: 1.5 })).toThrow(/Offset/);
   });
 
+  it('rejects order directions outside asc/desc', () => {
+    expect(() =>
+      sqlite.compileSelect({
+        ...base,
+        orders: [{ column: 'id', direction: 'asc, (select 1)' as 'asc' }],
+      }),
+    ).toThrow(/Arah order/);
+  });
+
+  it('adds LIMIT -1 for offset-only selects on sqlite', () => {
+    expect(sqlite.compileSelect({ ...base, offset: 10 }).sql).toBe(
+      'select * from "users" limit -1 offset 10',
+    );
+    expect(postgres.compileSelect({ ...base, offset: 10 }).sql).toBe(
+      'select * from "users" offset 10',
+    );
+  });
+
   it('compiles count as a wrapped select', () => {
     const { sql, params } = sqlite.compileCount({
       ...base,

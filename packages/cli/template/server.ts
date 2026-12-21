@@ -1,3 +1,4 @@
+import './bootstrap';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Application } from '@quoravel/core';

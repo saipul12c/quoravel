@@ -1,6 +1,7 @@
 import type { ContainerContract, HttpContextContract, SessionContract } from '@quoravel/contracts';
-import { HttpException } from '@quoravel/core';
 import { CookieJar } from './cookies.js';
+import { readBody } from './request.js';
+import type { BodyOptions } from './request.js';
 
 export interface HttpContextOptions {
   requestId?: string;
@@ -45,32 +46,15 @@ export class HttpContext implements HttpContextContract {
   }
 
   /** Raw request input (JSON or urlencoded body) parsed once and cached. */
-  async input<T = Record<string, unknown>>(): Promise<T> {
+  async input<T = Record<string, unknown>>(options: BodyOptions = {}): Promise<T> {
     const cached = this.state.get('__input');
     if (cached !== undefined) return cached as T;
 
-    let parsed: unknown = {};
-    const contentType = this.request.headers.get('content-type') ?? '';
+    const parsed = await readBody(this.request, options);
+    const value = parsed.kind === 'empty' ? {} : parsed.value;
 
-    if (this.request.method !== 'GET' && this.request.method !== 'HEAD' && this.request.body) {
-      const text = await this.request.text();
-      if (text.length > 0) {
-        if (contentType.includes('application/json')) {
-          try {
-            parsed = JSON.parse(text);
-          } catch {
-            throw new HttpException(400, 'VALIDATION_ERROR', 'Body JSON tidak valid.');
-          }
-        } else if (contentType.includes('application/x-www-form-urlencoded')) {
-          parsed = Object.fromEntries(new URLSearchParams(text).entries());
-        } else {
-          parsed = text;
-        }
-      }
-    }
-
-    this.state.set('__input', parsed);
-    return parsed as T;
+    this.state.set('__input', value);
+    return value as T;
   }
 
   json(data: unknown, init: ResponseInit = {}): Response {

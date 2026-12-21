@@ -73,4 +73,16 @@ describe('csrfMiddleware', () => {
     );
     expect(await response.text()).toBe('ok');
   });
+
+  it('reports a malformed body as 400 instead of a CSRF failure', async () => {
+    await expect(
+      run(
+        makeCtx(makeSession(), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{invalid',
+        }),
+      ),
+    ).rejects.toThrow(/JSON/);
+  });
 });

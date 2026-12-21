@@ -105,7 +105,8 @@ export class QueryBuilder<TRow = Row> {
   }
 
   async first<T = TRow>(): Promise<T | null> {
-    const rows = await this.limit(1).get<T>();
+    // Klon agar `limit(1)` tidak bocor ke pemakaian builder berikutnya.
+    const rows = await this.clone().limit(1).get<T>();
     return rows[0] ?? null;
   }
 

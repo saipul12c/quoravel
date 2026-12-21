@@ -61,13 +61,11 @@ export function csrfMiddleware(manager: CsrfManager = new CsrfManager()): Middle
       let token = ctx.request.headers.get(manager.headerName) ?? undefined;
 
       if (!token) {
-        try {
-          const input = await ctx.input<Record<string, unknown>>();
-          const field = input?.[manager.fieldName];
-          if (typeof field === 'string') token = field;
-        } catch {
-          // Body parsing errors are reported by the handler/middleware chain.
-        }
+        // Error parsing body (mis. JSON rusak) sengaja dibiarkan naik sebagai
+        // 400, bukan berubah jadi 403 CSRF.
+        const input = await ctx.input<Record<string, unknown>>();
+        const field = input?.[manager.fieldName];
+        if (typeof field === 'string') token = field;
       }
 
       if (!token || !manager.validate(ctx.session, token)) {

@@ -49,6 +49,14 @@ describe('RadixRouter', () => {
     expect(result && 'allowed' in result ? result.allowed : null).toEqual(['POST']);
   });
 
+  it('includes HEAD in allowed methods when GET exists', () => {
+    const router = new RadixRouter();
+    router.add(entry('GET', '/page'));
+
+    const result = router.match('POST', '/page');
+    expect(result && 'allowed' in result ? result.allowed : null).toEqual(['GET', 'HEAD']);
+  });
+
   it('falls back HEAD to GET', () => {
     const router = new RadixRouter();
     router.add(entry('GET', '/page'));

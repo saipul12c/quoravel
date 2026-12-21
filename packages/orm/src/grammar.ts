@@ -44,6 +44,14 @@ function assertLimit(value: number, label: string): number {
   return value;
 }
 
+function assertDirection(value: string): 'ASC' | 'DESC' {
+  const normalized = value.toLowerCase();
+  if (normalized !== 'asc' && normalized !== 'desc') {
+    throw new Error(`Arah order tidak valid: "${value}". Gunakan "asc" atau "desc".`);
+  }
+  return normalized === 'asc' ? 'ASC' : 'DESC';
+}
+
 /**
  * Compiles query state to SQL with parameter placeholders. Every dynamic value
  * goes through parameter binding; identifiers are validated and quoted.
@@ -104,10 +112,15 @@ export class Grammar {
 
     if (state.orders.length > 0) {
       sql += ` order by ${state.orders
-        .map((order) => `${quoteIdentifier(order.column)} ${order.direction.toUpperCase()}`)
+        .map((order) => `${quoteIdentifier(order.column)} ${assertDirection(order.direction)}`)
         .join(', ')}`;
     }
-    if (state.limit !== undefined) sql += ` limit ${assertLimit(state.limit, 'Limit')}`;
+    if (state.limit !== undefined) {
+      sql += ` limit ${assertLimit(state.limit, 'Limit')}`;
+    } else if (state.offset !== undefined && this.driver.dialect === 'sqlite') {
+      // SQLite menolak OFFSET tanpa LIMIT; LIMIT -1 berarti tanpa batas.
+      sql += ' limit -1';
+    }
     if (state.offset !== undefined) sql += ` offset ${assertLimit(state.offset, 'Offset')}`;
 
     return { sql, params };

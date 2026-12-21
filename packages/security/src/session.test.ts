@@ -102,6 +102,15 @@ describe('SessionManager', () => {
     expect(cookie).toContain('Max-Age=0');
   });
 
+  it('preserves the original createdAt when committing', async () => {
+    const store = new MemorySessionStore();
+    const manager = new SessionManager(store);
+    const session = new Session('s1', { values: {}, createdAt: 123, lastActivity: 0 });
+
+    await manager.commit(session);
+    expect(store.read('s1')?.createdAt).toBe(123);
+  });
+
   it('attaches the session cookie through middleware', async () => {
     const manager = new SessionManager(new MemorySessionStore());
     const run = compose([sessionMiddleware(manager)], async (ctx) => {

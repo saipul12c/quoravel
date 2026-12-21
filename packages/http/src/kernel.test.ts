@@ -136,6 +136,24 @@ describe('HttpKernel', () => {
     expect(events).toEqual(['request', 'handler', 'disposed', 'terminate']);
   });
 
+  it('ignores errors thrown by onTerminate', async () => {
+    const router = new Router();
+    router.get('/ok', () => new Response('ok'));
+    const kernel = new HttpKernel({
+      router,
+      container: new Application(),
+      hooks: {
+        onTerminate: () => {
+          throw new Error('hook rusak');
+        },
+      },
+    });
+
+    const response = await kernel.handle(new Request('http://localhost/ok'));
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('ok');
+  });
+
   it('calls onError for unhandled route errors', async () => {
     const errors: unknown[] = [];
     const router = new Router();
@@ -183,6 +201,16 @@ describe('HttpContext', () => {
     const ctx = new HttpContext(request, app);
     expect(await ctx.input()).toEqual({ a: 1 });
     expect(await ctx.input()).toEqual({ a: 1 });
+  });
+
+  it('enforces the body limit while reading input', async () => {
+    const request = new Request('http://localhost/', {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: 'x'.repeat(100),
+    });
+    const ctx = new HttpContext(request, new Application());
+    await expect(ctx.input({ limit: 10 })).rejects.toThrow(/melebihi batas/);
   });
 
   it('builds JSON, HTML and redirect responses', async () => {

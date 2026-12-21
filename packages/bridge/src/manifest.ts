@@ -27,6 +27,12 @@ export function createActionManifest(actions: Iterable<Action<any, any>>): Actio
       );
     }
     byHash.set(hash, action);
+    const existingName = byName.get(action.name);
+    if (existingName && existingName !== action) {
+      throw new Error(
+        `Nama action bentrok: "${action.name}" dipakai oleh "${existingName.file || '(tanpa file)'}" dan "${action.file || '(tanpa file)'}". Gunakan nama unik.`,
+      );
+    }
     byName.set(action.name, action);
   }
 

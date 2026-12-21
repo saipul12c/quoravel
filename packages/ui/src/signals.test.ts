@@ -123,4 +123,23 @@ describe('signals', () => {
     count.value = 1;
     expect(runs).toBe(1);
   });
+
+  it('disposes computeds owned by an owner', () => {
+    const owner = createOwner();
+    const base = signal(1);
+    let runs = 0;
+
+    const doubled = runWithOwner(owner, () =>
+      computed(() => {
+        runs++;
+        return base.value * 2;
+      }),
+    );
+
+    expect(doubled.value).toBe(2);
+    disposeOwner(owner);
+    base.value = 2;
+    expect(runs).toBe(1);
+    expect(doubled.value).toBe(2);
+  });
 });

@@ -80,6 +80,15 @@ describe('QueryBuilder', () => {
     expect(driver.calls[0]?.sql).toBe('select "id", "name" from "users" limit 1');
   });
 
+  it('does not leak the limit from first() into later queries', async () => {
+    const { driver, connection } = setup();
+    driver.rows = [{ id: 1 }];
+    const builder = connection.table('users');
+    await builder.first();
+    await builder.get();
+    expect(driver.calls[1]?.sql).toBe('select * from "users"');
+  });
+
   it('counts with a wrapped aggregate', async () => {
     const { driver, connection } = setup();
     driver.rows = [{ aggregate: 3 }];
