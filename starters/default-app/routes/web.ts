@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { getApplicationEnvironment } from '@quoravel/core';
 import type { Application } from '@quoravel/core';
 import type { Router } from '@quoravel/http';
@@ -16,6 +17,13 @@ import { hasher } from '../app/Support/hash';
 import { TodoRepository } from '../app/Models/Todo';
 import { todoActions } from '../app/Actions/todo';
 import { securityConfig } from '../config/security';
+
+let dummyPasswordHash: Promise<string> | undefined;
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= hasher.hash(randomBytes(32).toString('hex'));
+  return dummyPasswordHash;
+}
 
 export function registerWebRoutes(router: Router, app: Application): void {
   const environment = getApplicationEnvironment();
@@ -66,9 +74,10 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
       const user = await db.table<UserRow>('users').where('email', parsed.value.email).first();
-      const verification = user
-        ? await hasher.verifyAndRehash(parsed.value.password, user.password)
-        : { valid: false, replacement: undefined };
+      // Verify against a same-policy dummy hash when the account does not exist,
+      // avoiding an obvious timing difference that enables email enumeration.
+      const storedHash = user?.password ?? await getDummyPasswordHash();
+      const verification = await hasher.verifyAndRehash(parsed.value.password, storedHash);
 
       if (!user || !verification.valid) {
         return renderPage(
