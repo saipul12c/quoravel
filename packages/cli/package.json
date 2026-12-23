@@ -41,6 +41,7 @@
     "esbuild": "^0.24.2"
   },
   "scripts": {
+    "prepack": "node ../../scripts/sync-template.mjs",
     "build": "tsup src/bin.ts src/index.ts --format esm --dts --sourcemap --clean",
     "clean": "node ../../scripts/clean.mjs"
   },
