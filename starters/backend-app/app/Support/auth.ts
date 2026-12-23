@@ -14,7 +14,7 @@ export const requireApiWriteToken: Middleware = async (ctx, next) => {
   }
 
   const authorization = ctx.request.headers.get('authorization') ?? '';
-  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
   const provided = match?.[1]?.trim() ?? '';
   const expectedDigest = createHash('sha256').update(expected, 'utf8').digest();
   const providedDigest = createHash('sha256').update(provided, 'utf8').digest();
