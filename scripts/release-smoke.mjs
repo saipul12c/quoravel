@@ -20,6 +20,10 @@ const packageDirectories = [
   'packages/cli',
   'packages/create-quoravel',
 ];
+const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
+  .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-'))
+  .map((entry) => join('packages', entry.name))
+  .sort();
 
 async function run(command, args, cwd, env = process.env) {
   await new Promise((resolvePromise, reject) => {
@@ -50,7 +54,7 @@ try {
 
   // Pack real publishable artifacts in dependency order. create-quoravel's
   // prepack hook synchronizes the starter into the package archive.
-  for (const directory of packageDirectories) {
+  for (const directory of [...packageDirectories, ...generatorDirectories]) {
     const tarball = await pack(directory);
     const packageJson = JSON.parse(await readFile(join(root, directory, 'package.json'), 'utf8'));
     tarballs.set(packageJson.name, tarball);
@@ -82,6 +86,58 @@ try {
     .filter(([name]) => name.startsWith('@quoravel/'));
   if (cliInternalDependencies.some(([, version]) => version !== expectedVersion)) {
     throw new Error(`Versi dependensi internal hasil quora new tidak sinkron; seharusnya ${expectedVersion}.`);
+  }
+
+  // Exercise every published create-quoravel-* executable, not only the
+  // umbrella creator. This catches missing packed templates, broken bin names,
+  // unresolved workspace ranges, and preset metadata regressions.
+  let generatorCount = 0;
+  for (const directory of generatorDirectories) {
+    const manifest = JSON.parse(await readFile(join(root, directory, 'package.json'), 'utf8'));
+    const binEntries = typeof manifest.bin === 'string'
+      ? [[manifest.name.replace(/^@[^/]+\\//, ''), manifest.bin]]
+      : Object.entries(manifest.bin ?? {});
+    if (binEntries.length !== 1) {
+      throw new Error(`Generator ${manifest.name} harus memiliki tepat satu executable bin.`);
+    }
+
+    const [binName] = binEntries[0];
+    const executable = join(toolsDir, 'node_modules', '.bin', binName);
+    const projectName = `preset-smoke-${manifest.name.replace(/^create-quoravel-/, '')}`;
+    await run(executable, [projectName], temp);
+
+    const generatedDirectory = join(temp, projectName);
+    const generatedManifest = JSON.parse(await readFile(join(generatedDirectory, 'package.json'), 'utf8'));
+    const unresolved = ['dependencies', 'devDependencies', 'optionalDependencies']
+      .flatMap((section) => Object.entries(generatedManifest[section] ?? {}))
+      .filter(([, version]) => typeof version === 'string' && version.startsWith('workspace:'));
+    if (unresolved.length > 0) {
+      throw new Error(`Generator ${manifest.name} menghasilkan workspace protocol: ${unresolved.map(([name]) => name).join(', ')}`);
+    }
+    const internal = ['dependencies', 'devDependencies']
+      .flatMap((section) => Object.entries(generatedManifest[section] ?? {}))
+      .filter(([name]) => name.startsWith('@quoravel/'));
+    if (internal.some(([, version]) => version !== expectedVersion)) {
+      throw new Error(`Generator ${manifest.name} menghasilkan versi dependensi internal yang tidak sinkron.`);
+    }
+
+    const binSource = await readFile(join(root, directory, 'bin', 'index.js'), 'utf8');
+    if (binSource.includes('preset:')) {
+      const presetPath = join(generatedDirectory, 'quoravel.preset.json');
+      const preset = JSON.parse(await readFile(presetPath, 'utf8'));
+      if (!['preset-metadata-only', 'starter-backed', 'stack-template-only'].includes(preset.implementationStatus)) {
+        throw new Error(`Generator ${manifest.name} tidak menandai status implementasi preset.`);
+      }
+      const readme = await readFile(join(generatedDirectory, 'README.md'), 'utf8');
+      if (!readme.includes('Status implementasi')) {
+        throw new Error(`README hasil generator ${manifest.name} tidak menjelaskan status implementasi.`);
+      }
+    }
+
+    generatorCount++;
+  }
+  if (generatorCount !== generatorDirectories.length || generatorCount !== 110) {
+    throw new Error(`Hanya ${generatorCount}/${generatorDirectories.length} generator yang diuji; target inventaris 110.`);
   }
 
   const appPackagePath = join(appDir, 'package.json');
