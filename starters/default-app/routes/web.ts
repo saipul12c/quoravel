@@ -1,3 +1,4 @@
+import { getApplicationEnvironment } from '@quoravel/core';
 import type { Application } from '@quoravel/core';
 import type { Router } from '@quoravel/http';
 import { TOKEN } from '@quoravel/contracts';
@@ -17,7 +18,7 @@ import { todoActions } from '../app/Actions/todo';
 import { securityConfig } from '../config/security';
 
 export function registerWebRoutes(router: Router, app: Application): void {
-  const environment = (process.env.APP_ENV ?? 'development') as 'development' | 'test' | 'production';
+  const environment = getApplicationEnvironment();
   const rpc = createRpcHandler({
     manifest: createActionManifest(Object.values(todoActions)),
     env: environment,
