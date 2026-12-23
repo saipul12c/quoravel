@@ -13,7 +13,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
 
   if (getApplicationEnvironment() !== 'production') {
     await connection.table('todos').insert([
-    { title: 'Baca dokumentasi Quoravel', done: 0, created_at: new Date().toISOString() },
+      { title: 'Baca dokumentasi Quoravel', done: 0, created_at: new Date().toISOString() },
       { title: 'Jalankan quora dev', done: 1, created_at: new Date().toISOString() },
     ]);
   }
