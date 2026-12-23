@@ -228,9 +228,9 @@ a {
   padding: 3px 10px;
 }
 
-.badge-paid {
-  background: #ecfdf5;
-  color: #047857;
+.badge-status {
+  background: #f1f5f9;
+  color: #475569;
 }
 
 .alert {
