@@ -71,6 +71,24 @@ Selain itu, hasil `record()`, sink, dan `query()` sebelumnya berbagi referensi o
 
 **Perbaikan:** order baru sekarang berstatus `pending`. Halaman admin menyebut nilai total order, bukan pendapatan yang sudah diterima. README menjelaskan bahwa gateway pembayaran belum diintegrasikan.
 
+### 5. File `.env` dibaca setelah konfigurasi starter dievaluasi
+
+Pada beberapa starter, `server.ts` mengimpor konfigurasi yang membaca `process.env` di level modul sebelum `app.loadEnvironment()` dijalankan. Karena import ESM dievaluasi sebelum body server, nilai seperti `APP_NAME`, `APP_URL`, dan `APP_ENV` dari file `.env` tidak selalu masuk ke snapshot konfigurasi. `default-app` sudah memiliki bootstrap khusus, tetapi pola yang sama belum diterapkan konsisten ke starter lain.
+
+**Perbaikan:** loader environment dipanggil di awal modul konfigurasi API, backend, frontend, admin, auth, blog, ecommerce, dan SaaS, serta di bootstrap Telwin CSS. Tes baru memastikan konfigurasi backend membaca nilai `.env` sebelum snapshot dibuat.
+
+### 6. Tes starter di root sebelumnya tidak dijalankan oleh perintah test CI
+
+Konfigurasi Vitest hanya memasukkan `packages/*/src/**/*.test.ts` dan `packages/*/test/**/*.test.ts`. Empat file tes di folder root `tests/` (starter auth, database config, security, dan static files) tidak cocok dengan pola tersebut. Akibatnya, tes starter yang tampak ada tidak dijalankan oleh `pnpm test`.
+
+**Perbaikan:** pola include Vitest sekarang juga memasukkan `tests/**/*.test.ts`, termasuk tes baru untuk backend bearer-token dan urutan pemuatan `.env`. CI terbaru akan menjadi verifikasi bahwa seluruh tes root dapat dijalankan.
+
+### 7. Banyak generator domain saat ini hanya menghasilkan starter generik plus metadata preset
+
+Pemeriksaan beberapa wrapper representatif (CRM, Clinic, AI Agent, Multi-tenant, Restaurant, Dashboard Analytics, Portfolio, Quiz, ETL, dan Whiteboard) menunjukkan bahwa wrapper tersebut memilih `default-app` sebagai template dan menambahkan metadata preset berisi deskripsi/daftar fitur. Mereka belum menghasilkan modul domain sesuai daftar fitur tersebut. Contohnya, generator Clinic belum otomatis menghasilkan alur pasien/antrean/resep, dan generator CRM belum otomatis menghasilkan pipeline penjualan.
+
+**Dampak:** nama generator dan daftar fitur dapat memberi kesan bahwa aplikasi domain sudah lengkap, padahal hasilnya masih berupa aplikasi generik dengan label/metadata. Ini adalah gap produk yang harus ditutup dengan starter domain nyata atau dengan dokumentasi/penamaan yang secara eksplisit menyebutnya sebagai blueprint/preset eksperimental.
+
 ## Batas kemampuan yang harus tetap dinyatakan dengan jujur
 
 - `queue` menyediakan driver in-memory dan kontrak driver; bukan worker durable lintas proses dengan recovery/locking.
