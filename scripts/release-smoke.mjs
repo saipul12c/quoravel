@@ -95,7 +95,7 @@ try {
   for (const directory of generatorDirectories) {
     const manifest = JSON.parse(await readFile(join(root, directory, 'package.json'), 'utf8'));
     const binEntries = typeof manifest.bin === 'string'
-      ? [[manifest.name.replace(/^@[^/]+\\//, ''), manifest.bin]]
+      ? [[manifest.name, manifest.bin]]
       : Object.entries(manifest.bin ?? {});
     if (binEntries.length !== 1) {
       throw new Error(`Generator ${manifest.name} harus memiliki tepat satu executable bin.`);
