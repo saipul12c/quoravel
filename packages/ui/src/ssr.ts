@@ -63,7 +63,7 @@ function ssrProps(props: Props): string {
 
   for (const [key, rawValue] of Object.entries(props)) {
     if (key === 'children' || key === 'key' || key === 'ref') continue;
-    if (key.length > 2 && key.startsWith('on') && key[2] === key[2]!.toUpperCase()) continue;
+    if (/^on[a-z]/i.test(key)) continue;
     if (key === 'innerHTML') {
       throw new Error('Prop innerHTML tidak diizinkan. Gunakan raw() secara eksplisit.');
     }

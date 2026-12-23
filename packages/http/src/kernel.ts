@@ -56,7 +56,10 @@ export class HttpKernel {
 
   async handle(request: Request): Promise<Response> {
     const startedAt = Date.now();
-    const incomingId = request.headers.get('x-request-id')?.slice(0, 100);
+    const candidateId = request.headers.get('x-request-id');
+    const incomingId = candidateId && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/.test(candidateId)
+      ? candidateId
+      : undefined;
     const scope = this.container.createScope();
     const ctx = new HttpContext(
       request,

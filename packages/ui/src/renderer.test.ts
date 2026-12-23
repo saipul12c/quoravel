@@ -24,6 +24,14 @@ describe('render (DOM)', () => {
     expect(container.querySelector('button')).toBeNull();
   });
 
+  it('never writes inline event-handler attributes, regardless of casing', () => {
+    const container = document.createElement('div');
+    render(h('img', { onclick: 'alert(1)', onerror: 'alert(2)' }), container);
+    const image = container.querySelector('img')!;
+    expect(image.hasAttribute('onclick')).toBe(false);
+    expect(image.hasAttribute('onerror')).toBe(false);
+  });
+
   it('updates reactive text and attributes at node level', () => {
     const container = document.createElement('div');
     const count = signal(0);

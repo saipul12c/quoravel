@@ -17,6 +17,10 @@ describe('redact', () => {
     expect(((result.list as unknown[])[0] as Record<string, unknown>).authorization).toBe('[REDACTED]');
     expect(((result.list as unknown[])[1] as string)).toBe('plain');
     expect((result.error as Record<string, unknown>).message).toBe('boom');
+    const unsafeError = redact(new Error('APP_KEY=secret-value token: abc123')) as Record<string, unknown>;
+    expect(unsafeError.message).toBe('APP_KEY=[REDACTED] token: [REDACTED]');
+    expect(unsafeError.message).not.toContain('secret-value');
+    expect(unsafeError.message).not.toContain('abc123');
   });
 });
 
@@ -31,12 +35,13 @@ describe('createLogger', () => {
     });
 
     const logger = createLogger({ env: 'production', level: 'info', bindings: { requestId: 'req_1' } });
-    logger.info('permintaan diterima', { password: 'rahasia', path: '/login' });
+    logger.info('permintaan diterima token=abc123', { password: 'rahasia', path: '/login' });
 
     expect(writes).toHaveLength(1);
     const parsed = JSON.parse(writes[0]!) as Record<string, unknown>;
     expect(parsed.level).toBe('info');
-    expect(parsed.msg).toBe('permintaan diterima');
+    expect(parsed.msg).toBe('permintaan diterima token=[REDACTED]');
+    expect(writes[0]).not.toContain('abc123');
     expect(parsed.requestId).toBe('req_1');
     expect(parsed.password).toBe('[REDACTED]');
     expect(parsed.path).toBe('/login');

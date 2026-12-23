@@ -3,6 +3,13 @@ import type { LoggerContract, LogLevel } from '@quoravel/contracts';
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key/i;
+const INLINE_SECRET = /\b(password|passwd|token|authorization|cookie|app[_-]?key|api[_-]?key|private[_-]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
+
+function redactText(value: string): string {
+  return value
+    .replace(INLINE_SECRET, '$1$2[REDACTED]')
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]');
+}
 
 /** Recursively replaces secret-looking values before they reach the output. */
 export function redact(value: unknown, depth = 0): unknown {
@@ -12,7 +19,11 @@ export function redact(value: unknown, depth = 0): unknown {
 
   if (typeof value === 'object') {
     if (value instanceof Error) {
-      return { name: value.name, message: value.message, stack: value.stack };
+      return {
+        name: value.name,
+        message: redactText(value.message),
+        ...(value.stack ? { stack: redactText(value.stack) } : {}),
+      };
     }
     const out: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
@@ -66,13 +77,14 @@ class Logger implements LoggerContract {
 
     const merged = { ...this.options.bindings, ...context };
     const safe = redact(merged) as Record<string, unknown>;
+    const safeMessage = redactText(message);
 
     let line: string;
     if (this.options.env === 'production') {
       line = JSON.stringify({
         level,
         time: new Date().toISOString(),
-        msg: message,
+        msg: safeMessage,
         ...safe,
       });
     } else {
@@ -80,7 +92,7 @@ class Logger implements LoggerContract {
       const fields = Object.entries(safe)
         .map(([key, value]) => `${key}=${formatValue(value)}`)
         .join(' ');
-      line = `[${time}] ${level.toUpperCase().padEnd(5)} ${message}${fields ? ` ${fields}` : ''}`;
+      line = `[${time}] ${level.toUpperCase().padEnd(5)} ${safeMessage}${fields ? ` ${fields}` : ''}`;
     }
 
     const stream = level === 'error' || level === 'warn' ? process.stderr : process.stdout;
