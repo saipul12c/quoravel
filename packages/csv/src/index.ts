@@ -15,7 +15,7 @@ export type CsvRecord = Record<string, string>;
 
 function getDelimiter(options: CsvOptions): string {
   const delimiter = options.delimiter ?? ',';
-  if (delimiter.length !== 1 || delimiter === '\\r' || delimiter === '\\n' || delimiter === '"') {
+  if (delimiter.length !== 1 || delimiter === '\r' || delimiter === '\n' || delimiter === '"') {
     throw new Error('Delimiter CSV harus tepat satu karakter selain quote atau newline.');
   }
   return delimiter;
