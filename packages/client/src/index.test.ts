@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { HttpClient, HttpError } from './index.js';
+import { HttpClient } from './index.js';
 describe('HttpClient',()=>{
  it('serializes query, applies interceptors and parses JSON',async()=>{
   const fetcher=vi.fn(async (url:RequestInfo|URL,init?:RequestInit)=>new Response(JSON.stringify({url:String(url),method:init?.method}),{headers:{'content-type':'application/json'}}));
