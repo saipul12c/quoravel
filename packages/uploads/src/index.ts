@@ -54,7 +54,7 @@ function validateRule(rule: UploadRule): void {
 function assertFile(file: File): void {
   if (!file || typeof file !== 'object'
     || typeof file.name !== 'string' || !file.name.trim()
-    || /[/\\\\\\u0000-\\u001f\\u007f]/.test(file.name)
+    || /[\/\\\u0000-\u001f\u007f]/.test(file.name)
     || !Number.isSafeInteger(file.size) || file.size < 0
     || typeof file.type !== 'string'
     || !Number.isFinite(file.lastModified)
