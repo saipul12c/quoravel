@@ -29,13 +29,22 @@ export class TenantNotFoundError extends Error {
   }
 }
 
+function normalizeDomain(domain: string): string {
+  const normalized = domain.trim().replace(/\\.$/, '').toLowerCase();
+  if (!normalized || /[\\s/\\?#@]/.test(normalized)) {
+    throw new Error(`Domain tenant tidak valid: "${domain}".`);
+  }
+  return normalized;
+}
+
 export class TenantRegistry {
   private readonly tenants = new Map<string, Tenant>();
   private readonly byDomain = new Map<string, string>();
 
   register(input: Omit<Tenant, 'active'> & { readonly active?: boolean }): Tenant {
     if (this.tenants.has(input.id)) throw new Error(`Tenant "${input.id}" sudah terdaftar.`);
-    if (input.domain !== undefined && this.byDomain.has(input.domain)) {
+    const domain = input.domain === undefined ? undefined : normalizeDomain(input.domain);
+    if (domain !== undefined && this.byDomain.has(domain)) {
       throw new Error(`Domain "${input.domain}" sudah dipakai tenant lain.`);
     }
     const tenant: Tenant = {
@@ -43,7 +52,7 @@ export class TenantRegistry {
       name: input.name,
       isolation: input.isolation,
       active: input.active ?? true,
-      ...(input.domain === undefined ? {} : { domain: input.domain }),
+      ...(domain === undefined ? {} : { domain }),
       ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
     };
     this.tenants.set(tenant.id, tenant);
@@ -55,7 +64,7 @@ export class TenantRegistry {
   resolve(identifier: string): Tenant {
     const direct = this.tenants.get(identifier);
     if (direct !== undefined) return direct;
-    const id = this.byDomain.get(identifier);
+    const id = this.byDomain.get(normalizeDomain(identifier));
     const tenant = id === undefined ? undefined : this.tenants.get(id);
     if (tenant === undefined) throw new TenantNotFoundError(identifier);
     return tenant;
