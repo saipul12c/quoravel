@@ -10,7 +10,7 @@ import {
 import { effect, runWithOwner } from './signals.js';
 import type { Child, ForProps, Props, ShowProps, VNode } from './vnode.js';
 import { ForType, Fragment, ShowType, isRaw, isVNode, readAccessor } from './vnode.js';
-import { isUnsafeUrlAttribute } from './url-safety.js';
+import { isSafeAttributeName, isSafeTagName, isUnsafeUrlAttribute } from './url-safety.js';
 
 export interface Mounted {
   dispose(): void;
@@ -78,6 +78,7 @@ function normalizeStyle(value: unknown): string {
 }
 
 export function applyProp(el: Element, key: string, value: unknown): void {
+  if (!isSafeAttributeName(key) || /^on[a-z]/i.test(key)) return;
   if (isUnsafeUrlAttribute(key, value)) {
     el.removeAttribute(key);
     return;
@@ -264,6 +265,7 @@ function mountVNode(vnode: VNode, parent: Node, before: Node | null, bag: Mounte
     return;
   }
 
+  if (!isSafeTagName(type as string)) throw new Error(`Nama tag HTML tidak valid: "${String(type)}".`);
   const el = document.createElement(type as string);
   const innerBag: Mounted[] = [];
   for (const child of vnode.children) mountChild(child, el, null, innerBag);
@@ -719,6 +721,7 @@ function hydrateVNode(vnode: VNode, parent: Node, cursor: HydrationCursor, bag: 
     return;
   }
 
+  if (!isSafeTagName(type as string)) throw new Error(`Nama tag HTML tidak valid: "${String(type)}".`);
   const el = cursor.claimElement(type as string);
   const innerBag: Mounted[] = [];
   applyProps(el, vnode.props, innerBag, 'hydrate');
