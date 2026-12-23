@@ -14,13 +14,13 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket creator/generator dan CLI installer `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 56 |
-| Paket implementasi tanpa tes lokal | 72 |
-| File tes di dalam folder paket (termasuk generator) | 88 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 59 |
+| Paket implementasi tanpa tes lokal | 69 |
+| File tes di dalam folder paket (termasuk generator) | 91 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
-**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 72 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
+**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 69 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
 
 ### Starter dan UI
 
@@ -140,7 +140,7 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Status validasi
 
-Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; assertion diperbaiki. Run `51463402748` kemudian menjalankan 466 tes: 464 lulus dan dua pemeriksaan inventory generator gagal karena CLI installer salah diklasifikasikan sebagai project generator dan manifest installer tidak memiliki dependency umbrella. Keduanya diperbaiki: inventaris sekarang membedakan 109 project generator dan 1 CLI installer, serta release smoke menguji keduanya dengan alur yang sesuai. Audit lanjutan menambahkan regression tests untuk paket auth, cookies, middleware, quotas, request, response, secrets, token, encryption, feature flags, retry, CSV, compression, compliance, policy, subscriptions, transactions, billing, alerts, dan health. Hasil CI final untuk head terbaru harus diperiksa; PR tetap Draft sampai semua quality gates lulus.
+Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; assertion diperbaiki. Run `51463402748` kemudian menjalankan 466 tes: 464 lulus dan dua pemeriksaan inventory generator gagal karena CLI installer salah diklasifikasikan sebagai project generator dan manifest installer tidak memiliki dependency umbrella. Keduanya diperbaiki: inventaris sekarang membedakan 109 project generator dan 1 CLI installer, serta release smoke menguji keduanya dengan alur yang sesuai. Audit lanjutan menambahkan regression tests untuk paket auth, cookies, middleware, quotas, request, response, secrets, token, encryption, feature flags, retry, CSV, compression, compliance, policy, subscriptions, transactions, billing, alerts, health, queue, cache, dan logger. Hasil CI final untuk head terbaru harus diperiksa; PR tetap Draft sampai semua quality gates lulus.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
@@ -264,3 +264,20 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `create-quoravel-cli` bukan generator aplikasi: executable-nya menambahkan `@quoravel/cli` ke proyek yang sudah ada. Mengujinya seperti generator akan salah mengharapkan folder scaffold dan dependency `create-quoravel`.
 
 **Perbaikan:** matriks inventaris membedakan 109 project generator dari 1 CLI installer. Release smoke menjalankan 109 generator dan memverifikasi perilaku installer secara terpisah.
+### 33. Queue mengekspos payload dan daftar failed job yang dapat dimutasi
+
+`Queue.push()` dan `MemoryQueueDriver` sebelumnya menyimpan referensi payload dari pemanggil. `failedJobs()` juga mengembalikan array internal, sehingga pemanggil dapat mengubah data job yang akan di-retry.
+
+**Perbaikan:** payload plain object/array/Date disalin saat enqueue, saat diberikan ke handler, saat disimpan sebagai failed job, dan saat failed job dibaca atau di-retry. Snapshot job tidak lagi membocorkan object internal.
+
+### 34. Cache dan queue belum memiliki regression suite lokal
+
+`@quoravel/cache` dan `@quoravel/queue` memiliki perilaku waktu dan state yang penting tetapi belum memiliki tes lokal.
+
+**Perbaikan pengujian:** tes cache mencakup TTL boundary, prefix isolation, remember/refresh, dan cleanup `forgetAfter`; tes queue mencakup delayed job, retry, failed jobs, payload isolation, validation, dan bounded processing.
+
+### 35. Logger menyimpan referensi context dari pemanggil
+
+`Logger` sebelumnya menyimpan object `options.context` langsung. Mutasi context oleh pemanggil setelah logger dibuat dapat mengubah data log berikutnya tanpa melalui API logger.
+
+**Perbaikan:** binding context plain object/array/Date kini disalin rekursif saat logger dibuat. Tes mencakup redaction, level filtering, child context, JSON/pretty formatting, dan named channel cache.
