@@ -11,16 +11,16 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Area | Hasil inventaris |
 | --- | ---: |
 | Paket implementasi di `packages/` | 128 |
-| Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
+| Paket creator/generator dan CLI installer `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 54 |
-| Paket implementasi tanpa tes lokal | 74 |
-| File tes di dalam folder paket (termasuk generator) | 86 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 56 |
+| Paket implementasi tanpa tes lokal | 72 |
+| File tes di dalam folder paket (termasuk generator) | 88 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
-**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 92 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
+**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 72 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
 
 ### Starter dan UI
 
@@ -43,7 +43,7 @@ Audit statis pada delapan stylesheet UI menemukan hanya `admin-app` yang memilik
 
 ### Generator
 
-Paket generator menggunakan runner scaffold bersama. Paket preset memilih starter dan menyimpan metadata preset; keberadaan nama generator domain tertentu tidak otomatis berarti setiap generator mempunyai implementasi domain unik atau integrasi semua paket Quoravel. Audit lanjutan perlu membuktikan hasil scaffold setiap preset dengan clean install dan build, bukan hanya menguji entrypoint wrapper.
+Inventaris 111 paket creator/generator terdiri dari 1 umbrella creator (`create-quoravel`), 109 project generator `create-quoravel-*`, dan 1 CLI installer (`create-quoravel-cli`) yang menambahkan `@quoravel/cli` ke proyek yang sudah ada. Paket generator project menggunakan runner scaffold bersama. Paket preset memilih starter dan menyimpan metadata preset; keberadaan nama generator domain tertentu tidak otomatis berarti setiap generator mempunyai implementasi domain unik atau integrasi semua paket Quoravel. Audit lanjutan perlu membuktikan hasil scaffold setiap preset dengan clean install dan build, bukan hanya menguji entrypoint wrapper.
 
 ## Temuan yang sudah diperbaiki di PR #26
 
@@ -131,16 +131,16 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Pekerjaan audit lanjutan
 
-- [x] Menambah release smoke yang mem-pack, meng-install, dan menjalankan seluruh 110 executable generator/preset; setiap hasil diperiksa untuk workspace protocol, versi dependensi internal, serta status implementasi preset.
+- [x] Menambah release smoke yang mem-pack, meng-install, dan menjalankan 109 project generator/preset serta menguji CLI installer secara terpisah; setiap hasil diperiksa untuk workspace protocol, versi dependensi internal, serta status implementasi preset.
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 74 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 72 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
 
-Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas sembilan website starter + API. Audit lanjutan juga menemukan dan memperbaiki isolasi snapshot `SecretStore`, validasi amount pada `QuotaManager`, validasi header/claims token HS256, dan cloning body pada `HttpRequest.with()`. Regression tests baru ditambahkan untuk delapan paket prioritas (auth, cookies, middleware, quotas, request, response, secrets, token). Run `51462341304` adalah CI pada head `8dcbef6` yang mencakup tes tambahan. Hasil seluruh quality gates harus diperiksa pada head final setelah dokumentasi diselaraskan. PR tetap Draft sampai semua quality gates terbaru lulus.
+Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; assertion diperbaiki. Run `51463402748` kemudian menjalankan 466 tes: 464 lulus dan dua pemeriksaan inventory generator gagal karena CLI installer salah diklasifikasikan sebagai project generator dan manifest installer tidak memiliki dependency umbrella. Keduanya diperbaiki: inventaris sekarang membedakan 109 project generator dan 1 CLI installer, serta release smoke menguji keduanya dengan alur yang sesuai. Audit lanjutan menambahkan regression tests untuk paket auth, cookies, middleware, quotas, request, response, secrets, token, encryption, feature flags, retry, CSV, compression, compliance, policy, subscriptions, transactions, billing, alerts, dan health. Hasil CI final untuk head terbaru harus diperiksa; PR tetap Draft sampai semua quality gates lulus.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
@@ -167,9 +167,9 @@ Sebagian besar stylesheet starter belum memiliki indikator `:focus-visible`, duk
 **Perbaikan:** menambahkan indikator fokus keyboard, aturan reduced-motion, dan baseline responsive pada delapan stylesheet yang memang disediakan starter UI. Tes regresi memeriksa ketiga kontrak CSS tersebut. Pemeriksaan visual/browser lintas semua starter tetap menjadi pekerjaan lanjutan; baseline CSS ini bukan pengganti audit axe dan uji keyboard per halaman.
 ### 16. Generator belum diverifikasi sebagai artefak distribusi satu per satu
 
-Sebelumnya clean-install smoke hanya mem-pack umbrella creator dan CLI, sehingga 110 executable `create-quoravel-*` belum terbukti dapat di-install dan menghasilkan proyek dari paket yang benar-benar dipaketkan.
+Sebelumnya clean-install smoke hanya mem-pack umbrella creator dan CLI, sehingga project generator dan CLI installer belum diverifikasi satu per satu sebagai artefak distribusi.
 
-**Perbaikan pengujian:** `scripts/release-smoke.mjs` kini mem-pack seluruh 110 generator, memasangnya bersama paket runtime pada consumer sementara, menjalankan setiap executable, lalu memeriksa manifest hasil scaffold, versi dependensi internal, tidak adanya `workspace:*`, serta metadata dan penjelasan status implementasi preset. `scripts/sync-template.mjs` dioptimalkan agar proses prepack hanya menyalin template yang dimiliki paket terkait, bukan mengulang penyalinan seluruh starter pada setiap paket.
+**Perbaikan pengujian:** `scripts/release-smoke.mjs` kini mem-pack 109 project generator, memasangnya bersama paket runtime pada consumer sementara, menjalankan setiap executable, lalu memeriksa manifest hasil scaffold, versi dependensi internal, tidak adanya `workspace:*`, serta metadata dan penjelasan status implementasi preset. `create-quoravel-cli` diuji terpisah untuk memastikan ia menambahkan dependency `@quoravel/cli` dan script CLI tanpa menganggapnya sebagai generator aplikasi. `scripts/sync-template.mjs` dioptimalkan agar proses prepack hanya menyalin template yang dimiliki paket terkait, bukan mengulang penyalinan seluruh starter pada setiap paket.
 
 ### 17. Website starter selain default-app belum memiliki browser regression matrix
 
@@ -253,3 +253,14 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `InvoiceBuilder.addLine()` sebelumnya menyimpan object `Money` dari pemanggil secara langsung, dan `build()` hanya menyalin array baris secara dangkal. Mutasi nilai harga setelah penambahan baris atau setelah invoice dibuat dapat membuat total dan rincian invoice tidak konsisten.
 
 **Perbaikan:** nilai `Money` disalin saat baris ditambahkan dan setiap line/unitPrice disalin kembali saat invoice dibangun. Tes mencakup aritmetika minor-unit, currency mismatch, quantity invalid, due date, overdue, dan isolasi snapshot.
+### 31. AlertManager membagikan metadata bertingkat melalui snapshot
+
+`AlertManager.raise()` dan `list()` sebelumnya hanya menyalin object metadata secara dangkal. Pemanggil atau listener dapat memodifikasi array/object bersarang dan mengubah data alert yang disimpan.
+
+**Perbaikan:** metadata plain object, array, dan Date kini disalin rekursif saat disimpan maupun saat snapshot dikembalikan. Tes memastikan mutasi input, hasil `raise()`, dan snapshot listener tidak memengaruhi data internal.
+
+### 32. Inventaris creator mengelompokkan CLI installer sebagai project generator
+
+`create-quoravel-cli` bukan generator aplikasi: executable-nya menambahkan `@quoravel/cli` ke proyek yang sudah ada. Mengujinya seperti generator akan salah mengharapkan folder scaffold dan dependency `create-quoravel`.
+
+**Perbaikan:** matriks inventaris membedakan 109 project generator dari 1 CLI installer. Release smoke menjalankan 109 generator dan memverifikasi perilaku installer secara terpisah.
