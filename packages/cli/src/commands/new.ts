@@ -88,7 +88,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
         if (version.startsWith('workspace:')) deps[dep] = releaseVersion;
       }
     }
-    const unresolved = ['dependencies', 'devDependencies'].flatMap((section) =>
+    const unresolved = (['dependencies', 'devDependencies'] as const).flatMap((section) =>
       Object.entries(pkg[section] ?? {}).filter(([, version]) => version.startsWith('workspace:')),
     );
     if (unresolved.length > 0) {
