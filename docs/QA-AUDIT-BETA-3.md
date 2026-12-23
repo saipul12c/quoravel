@@ -21,6 +21,9 @@ Dokumen ini mencatat perbaikan dalam PR audit beta.3 dan batas verifikasi yang m
 - Nilai undefined yang diberikan secara eksplisit tetap dikirim sebagai parameter SQL.
 - Ditambahkan regression test untuk overload dua dan tiga argumen.
 
+## Lockfile workspace
+Lockfile harus mencakup semua importer aktif dari 250 workspace project. Workflow audit sementara meregenerasi pnpm-lock.yaml menggunakan pnpm 9.15.4 dan mengirimkannya ke branch PR; setelah tersinkron, workflow sementara akan dihapus.
+
 ## Verifikasi versi
 Jalankan pnpm check:versions dari root. Script membandingkan versi root dengan manifest langsung di packages/*, starter di starters/*, dan template CLI bila tersedia. Target versi: 0.2.0-beta.3.
 
