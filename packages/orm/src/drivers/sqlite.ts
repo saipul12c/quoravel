@@ -157,7 +157,7 @@ export class SqliteDriver implements DatabaseDriver {
       return await this.withTransactionLock(async () => {
         this.db.exec('BEGIN IMMEDIATE');
         this.depth = 1;
-        const context = { active: true };
+        const context = { active: true, nestedBusy: false };
         try {
           const result = await this.transactionContext.run(context, fn);
           this.db.exec('COMMIT');
