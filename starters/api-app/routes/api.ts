@@ -1,0 +1,20 @@
+import type { Application } from '@quoravel/core';
+import type { Router } from '@quoravel/http';
+import { requireToken } from '../app/Support/auth';
+import {
+  destroy,
+  index,
+  show,
+  store,
+  update,
+} from '../app/Http/Controllers/PostController';
+
+export function registerApiRoutes(router: Router, _app: Application): void {
+  router.get('/api/posts', index);
+  router.get('/api/posts/:id', show);
+
+  router.post('/api/posts', store, { middleware: [requireToken] });
+  router.put('/api/posts/:id', update, { middleware: [requireToken] });
+  router.patch('/api/posts/:id', update, { middleware: [requireToken] });
+  router.delete('/api/posts/:id', destroy, { middleware: [requireToken] });
+}

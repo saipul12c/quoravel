@@ -1,0 +1,29 @@
+{
+  "name": "api-app",
+  "version": "0.2.0-beta.3",
+  "private": true,
+  "type": "module",
+  "description": "REST API starter for Quoravel with bearer tokens, validation and pagination",
+  "scripts": {
+    "dev": "quora dev",
+    "build": "quora build",
+    "start": "node dist/server/server.js",
+    "migrate": "quora migrate",
+    "migrate:rollback": "quora migrate:rollback"
+  },
+  "dependencies": {
+    "@quoravel/api": "workspace:*",
+    "@quoravel/auth": "workspace:*",
+    "@quoravel/contracts": "workspace:*",
+    "@quoravel/core": "workspace:*",
+    "@quoravel/http": "workspace:*",
+    "@quoravel/orm": "workspace:*",
+    "@quoravel/validation": "workspace:*",
+    "better-sqlite3": "^11.7.0"
+  },
+  "devDependencies": {
+    "@quoravel/cli": "workspace:*",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}

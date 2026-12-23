@@ -14,17 +14,72 @@ npx quora dev
 
 ## Paket
 
+Fondasi:
+
 | Paket | Peran |
 | :--- | :--- |
 | `@quoravel/contracts` | Kontrak antarmuka & tipe dasar lintas paket. |
-| `@quoravel/core` | Service container (IoC), lifecycle aplikasi, konfigurasi, logger. |
-| `@quoravel/http` | Radix router, request/response, middleware pipeline, error handling. |
-| `@quoravel/ui` | Signals, DOM renderer fine-grained, SSR & hydration. |
-| `@quoravel/bridge` | Server Actions tipe-aman (RPC) dengan validasi bersama. |
+| `@quoravel/core` | Fondasi framework: container, konfigurasi, logger, error inti. |
+| `@quoravel/kernel` | Pengelolaan lifecycle aplikasi (register → boot → terminate). |
+| `@quoravel/container` | Helper dependency injection. |
+| `@quoravel/config` | Konfigurasi aplikasi berlapis. |
+| `@quoravel/events` | Event dispatcher. |
+| `@quoravel/hooks` | Lifecycle hooks (action & filter). |
+
+Backend:
+
+| Paket | Peran |
+| :--- | :--- |
+| `@quoravel/http` | HTTP engine: radix router, request/response, kernel. |
+| `@quoravel/router` | DSL routing & resource RESTful. |
+| `@quoravel/middleware` | Komposisi middleware. |
+| `@quoravel/api` | Helper pengembangan API REST. |
+| `@quoravel/database` | Abstraksi & manajemen koneksi database. |
 | `@quoravel/orm` | Query builder berparameter, driver SQLite/PostgreSQL, migrasi. |
-| `@quoravel/security` | CSRF, sesi, cookie, hashing password, enkripsi, auth guard. |
+| `@quoravel/auth` | Guard autentikasi. |
+| `@quoravel/authorization` | Role, permission, policy, gate. |
+| `@quoravel/validation` | Validasi data berbasis skema. |
+| `@quoravel/security` | CSRF, sesi, cookie, hashing password, enkripsi. |
+| `@quoravel/bridge` | Server Actions tipe-aman (RPC) dengan validasi bersama. |
+
+Frontend:
+
+| Paket | Peran |
+| :--- | :--- |
+| `@quoravel/ui` | Signals, DOM renderer fine-grained, SSR & hydration. |
+| `@quoravel/forms` | Manajemen form reaktif. |
+| `@quoravel/client` | HTTP client. |
+| `@quoravel/state` | State management berbasis signals. |
+| `@quoravel/router-client` | Routing frontend. |
+
+Tooling & operasional:
+
+| Paket | Peran |
+| :--- | :--- |
 | `@quoravel/cli` (`quora`) | Scaffold, dev server, build, migrasi. |
-| `create-quoravel` | Pembungkus `npx` untuk membuat proyek baru. |
+| `@quoravel/testing` | Utilitas pengujian. |
+| `@quoravel/logger` | Logging terstruktur. |
+| `@quoravel/cache` | Caching. |
+| `@quoravel/queue` | Job queue. |
+| `@quoravel/realtime` | WebSocket & realtime. |
+
+Starter (`create-*`):
+
+| Paket | Menghasilkan |
+| :--- | :--- |
+| `create-quoravel` | Aplikasi full-stack lengkap. |
+| `create-quoravel-cli` | Installer CLI `quora`. |
+| `create-quoravel-frontend` | Frontend saja. |
+| `create-quoravel-backend` | Backend saja. |
+| `create-quoravel-admin` | Dashboard admin. |
+| `create-quoravel-auth` | Sistem autentikasi. |
+| `create-quoravel-api` | REST API. |
+| `create-quoravel-saas` | SaaS starter. |
+| `create-quoravel-ecommerce` | Website e-commerce full stack. |
+| `create-quoravel-blog` | Website blog. |
+| `create-quoravel-telwincss` | Frontend dengan Telwin CSS 4.3.0. |
+
+Daftar lengkap beserta tanggung jawab tiap paket ada di [`docs/PACKAGES.md`](docs/PACKAGES.md); katalog ekstensi (99 paket framework + 100 preset `create-quoravel-*` tambahan) ada di [`docs/PACKAGES-EXTENDED.md`](docs/PACKAGES-EXTENDED.md).
 
 ## Pengembangan
 
@@ -39,6 +94,9 @@ pnpm typecheck
 
 ## Dokumentasi
 
+- [`docs/PACKAGES.md`](docs/PACKAGES.md) — katalog seluruh paket dan starter.
+- [`docs/PACKAGES-EXTENDED.md`](docs/PACKAGES-EXTENDED.md) — katalog 199 paket ekstensi.
+- [`docs/INTEGRATION.md`](docs/INTEGRATION.md) — cara mengombinasikan paket, preset, dan starter.
 - [`docs/QUICKSTART.md`](docs/QUICKSTART.md) — panduan memulai aplikasi.
 - [`docs/API.md`](docs/API.md) — ringkasan API publik.
 - [`docs/PRD.md`](docs/PRD.md) — kebutuhan produk.

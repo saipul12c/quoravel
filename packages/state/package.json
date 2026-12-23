@@ -1,0 +1,42 @@
+{
+  "name": "@quoravel/state",
+  "version": "0.2.0-beta.3",
+  "description": "Signal-based state management with selectors, watchers and persistence for Quoravel",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/state"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@quoravel/ui": "workspace:*"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

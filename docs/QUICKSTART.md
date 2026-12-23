@@ -23,6 +23,25 @@ npx quora dev
 
 Buka `http://localhost:3000`. Akun demo starter: `demo@quoravel.dev` / `password`.
 
+## Varian starter
+
+Selain aplikasi full-stack di atas, tersedia paket `create-quoravel-*` (daftar lengkap di [`PACKAGES.md`](PACKAGES.md)):
+
+```bash
+npx create-quoravel-frontend@beta my-frontend   # frontend saja
+npx create-quoravel-backend@beta my-api         # backend saja
+npx create-quoravel-admin@beta my-admin         # dashboard admin
+npx create-quoravel-auth@beta my-auth           # sistem autentikasi
+npx create-quoravel-api@beta my-rest            # REST API + token
+npx create-quoravel-saas@beta my-saas           # SaaS (tim & billing)
+npx create-quoravel-ecommerce@beta my-shop      # toko online
+npx create-quoravel-blog@beta my-blog           # blog
+npx create-quoravel-telwincss@beta my-ui        # frontend + Telwin CSS 4.3.0
+npx create-quoravel-cli@beta                    # pasang CLI quora ke proyek yang ada
+```
+
+Perintah `create-quoravel-*` menerima opsi `--install` untuk langsung menjalankan `npm install`.
+
 ## Mengenal struktur proyek
 
 ```text

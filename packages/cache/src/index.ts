@@ -1,0 +1,146 @@
+/**
+ * @quoravel/cache
+ *
+ * Cache abstraction with TTL and the `remember()` pattern. Ships an
+ * in-memory store; Redis or database stores are userland adapters that
+ * implement `CacheStore`.
+ */
+
+export interface CacheStore {
+  get<T = unknown>(key: string): T | undefined;
+  set<T>(key: string, value: T, ttlSeconds?: number): void;
+  has(key: string): boolean;
+  delete(key: string): boolean;
+  clear(): void;
+}
+
+export interface CacheEntry<T> {
+  value: T;
+  /** Epoch milliseconds, or `null` for no expiry. */
+  expiresAt: number | null;
+}
+
+export class MemoryStore implements CacheStore {
+  private readonly entries = new Map<string, CacheEntry<unknown>>();
+  private readonly clock: () => number;
+
+  constructor(clock: () => number = Date.now) {
+    this.clock = clock;
+  }
+
+  get<T = unknown>(key: string): T | undefined {
+    const entry = this.entries.get(key);
+    if (!entry) return undefined;
+
+    if (entry.expiresAt !== null && entry.expiresAt <= this.clock()) {
+      this.entries.delete(key);
+      return undefined;
+    }
+
+    return entry.value as T;
+  }
+
+  set<T>(key: string, value: T, ttlSeconds?: number): void {
+    this.entries.set(key, {
+      value,
+      expiresAt: ttlSeconds === undefined ? null : this.clock() + ttlSeconds * 1000,
+    });
+  }
+
+  has(key: string): boolean {
+    return this.get(key) !== undefined;
+  }
+
+  delete(key: string): boolean {
+    return this.entries.delete(key);
+  }
+
+  clear(): void {
+    this.entries.clear();
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+}
+
+export interface CacheManagerOptions {
+  /** Prefix applied to every key. */
+  prefix?: string;
+  /** Default TTL in seconds. */
+  ttlSeconds?: number;
+}
+
+export class CacheManager {
+  private readonly store: CacheStore;
+  private readonly prefix: string;
+  private readonly defaultTtl: number | undefined;
+
+  constructor(store: CacheStore = new MemoryStore(), options: CacheManagerOptions = {}) {
+    this.store = store;
+    this.prefix = options.prefix ?? '';
+    this.defaultTtl = options.ttlSeconds;
+  }
+
+  private key(key: string): string {
+    return this.prefix ? `${this.prefix}:${key}` : key;
+  }
+
+  get<T = unknown>(key: string): T | undefined {
+    return this.store.get<T>(this.key(key));
+  }
+
+  set<T>(key: string, value: T, ttlSeconds?: number): void {
+    this.store.set(this.key(key), value, ttlSeconds ?? this.defaultTtl);
+  }
+
+  has(key: string): boolean {
+    return this.store.has(this.key(key));
+  }
+
+  delete(key: string): boolean {
+    return this.store.delete(this.key(key));
+  }
+
+  clear(): void {
+    this.store.clear();
+  }
+
+  /** Returns the cached value or computes and stores it. */
+  async remember<T>(
+    key: string,
+    ttlSeconds: number | undefined,
+    factory: () => T | Promise<T>,
+  ): Promise<T> {
+    const cached = this.get<T>(key);
+    if (cached !== undefined) return cached;
+
+    const value = await factory();
+    this.set(key, value, ttlSeconds);
+    return value;
+  }
+
+  /** Like `remember`, but always recomputes and overwrites. */
+  async refresh<T>(
+    key: string,
+    ttlSeconds: number | undefined,
+    factory: () => T | Promise<T>,
+  ): Promise<T> {
+    const value = await factory();
+    this.set(key, value, ttlSeconds);
+    return value;
+  }
+
+  /** Removes a key after the callback settles (success or failure). */
+  async forgetAfter<T>(key: string, callback: () => T | Promise<T>): Promise<T> {
+    try {
+      return await callback();
+    } finally {
+      this.delete(key);
+    }
+  }
+}
+
+export function createCache(store?: CacheStore, options?: CacheManagerOptions): CacheManager {
+  return new CacheManager(store, options);
+}

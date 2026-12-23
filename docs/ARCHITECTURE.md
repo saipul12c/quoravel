@@ -62,6 +62,8 @@ quoravel/
 └── tsconfig.base.json      # Konfigurasi dasar TypeScript strict mode
 ```
 
+> Ekosistem paket kini mencakup fondasi (`kernel`, `container`, `config`, `events`, `hooks`), backend (`router`, `middleware`, `api`, `database`, `auth`, `authorization`, `validation`), frontend (`forms`, `client`, `state`, `router-client`), dan operasional (`testing`, `logger`, `cache`, `queue`, `realtime`) selain paket inti yang tampil pada diagram di atas. Daftar lengkap dan starter `create-*` ada di [`PACKAGES.md`](PACKAGES.md).
+
 ### 2.1. Aturan Dependensi Antar Paket
 
 | Paket | Boleh Bergantung Pada | Catatan |

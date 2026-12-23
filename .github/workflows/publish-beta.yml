@@ -62,29 +62,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for pkg in contracts core ui http orm security bridge cli; do
-            echo "Publishing @quoravel/$pkg"
-            (cd "packages/$pkg" && npm publish --access public --tag beta)
-          done
-          echo "Publishing create-quoravel"
-          (cd packages/create-quoravel && npm publish --access public --tag beta)
-
+          # Urutan topologis + lewati versi yang sudah terbit (aman untuk rerun).
+          node scripts/publish-all.mjs
       - name: Verify npm registry metadata, beta tags and clean installation
         shell: bash
         run: |
           set -euo pipefail
           expected_version="${GITHUB_REF_NAME#v}"
-          packages=(
-            @quoravel/contracts
-            @quoravel/core
-            @quoravel/http
-            @quoravel/ui
-            @quoravel/bridge
-            @quoravel/orm
-            @quoravel/security
-            @quoravel/cli
-            create-quoravel
-          )
+
+          # Daftar paket diturunkan dari workspace agar tidak perlu diperbarui manual.
+          packages=()
+          for manifest in packages/*/package.json; do
+            packages+=("$(node -p "require('./$manifest').name")")
+          done
 
           for package in "${packages[@]}"; do
             echo "Checking registry version for $package@$expected_version"

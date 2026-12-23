@@ -1,0 +1,34 @@
+{
+  "name": "create-quoravel-school",
+  "version": "0.2.0-beta.3",
+  "description": "Scaffold sistem informasi sekolah: npx create-quoravel-school@beta my-app",
+  "type": "module",
+  "bin": {
+    "create-quoravel-school": "./bin/index.js"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/create-quoravel-school"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "create-quoravel": "workspace:*"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/prepare-package.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

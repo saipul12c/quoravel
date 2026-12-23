@@ -1,13 +1,25 @@
 {
   "name": "create-quoravel",
   "version": "0.2.0-beta.3",
-  "description": "Scaffold a new Quoravel application: npx create-quoravel@beta my-app",
+  "description": "Scaffold a full-stack Quoravel application: npx create-quoravel@beta my-app",
   "type": "module",
   "bin": {
     "create-quoravel": "./bin/index.js"
   },
+  "exports": {
+    ".": {
+      "types": "./lib/scaffold.d.ts",
+      "import": "./lib/scaffold.js"
+    },
+    "./scaffold": {
+      "types": "./lib/scaffold.d.ts",
+      "import": "./lib/scaffold.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
     "bin",
+    "lib",
     "template",
     "README.md",
     "CHANGELOG.md",

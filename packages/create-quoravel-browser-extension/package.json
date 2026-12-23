@@ -1,0 +1,34 @@
+{
+  "name": "create-quoravel-browser-extension",
+  "version": "0.2.0-beta.3",
+  "description": "Scaffold ekstensi browser: npx create-quoravel-browser-extension@beta my-app",
+  "type": "module",
+  "bin": {
+    "create-quoravel-browser-extension": "./bin/index.js"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/create-quoravel-browser-extension"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "create-quoravel": "workspace:*"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/prepare-package.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

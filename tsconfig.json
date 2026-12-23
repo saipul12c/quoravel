@@ -4,15 +4,8 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@quoravel/contracts": ["packages/contracts/src/index.ts"],
-      "@quoravel/core": ["packages/core/src/index.ts"],
-      "@quoravel/http": ["packages/http/src/index.ts"],
-      "@quoravel/ui": ["packages/ui/src/index.ts"],
-      "@quoravel/bridge": ["packages/bridge/src/index.ts"],
       "@quoravel/bridge/server": ["packages/bridge/src/server-entry.ts"],
-      "@quoravel/orm": ["packages/orm/src/index.ts"],
-      "@quoravel/security": ["packages/security/src/index.ts"],
-      "@quoravel/cli": ["packages/cli/src/index.ts"]
+      "@quoravel/*": ["packages/*/src/index.ts"]
     }
   },
   "include": [

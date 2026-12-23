@@ -1,0 +1,38 @@
+{
+  "name": "@quoravel/mfa",
+  "version": "0.2.0-beta.3",
+  "description": "Multi-factor authentication with TOTP, HOTP and recovery codes for Quoravel",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/mfa"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

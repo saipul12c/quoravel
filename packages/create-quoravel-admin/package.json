@@ -1,0 +1,36 @@
+{
+  "name": "create-quoravel-admin",
+  "version": "0.2.0-beta.3",
+  "description": "Scaffold a Quoravel admin dashboard: npx create-quoravel-admin@beta my-admin",
+  "type": "module",
+  "bin": {
+    "create-quoravel-admin": "./bin/index.js"
+  },
+  "files": [
+    "bin",
+    "template",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/create-quoravel-admin"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "create-quoravel": "workspace:*"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

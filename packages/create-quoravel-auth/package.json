@@ -1,0 +1,36 @@
+{
+  "name": "create-quoravel-auth",
+  "version": "0.2.0-beta.3",
+  "description": "Scaffold a Quoravel authentication app: npx create-quoravel-auth@beta my-app",
+  "type": "module",
+  "bin": {
+    "create-quoravel-auth": "./bin/index.js"
+  },
+  "files": [
+    "bin",
+    "template",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saipul12c/quoravel.git",
+    "directory": "packages/create-quoravel-auth"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "create-quoravel": "workspace:*"
+  },
+  "scripts": {
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs"
+  },
+  "license": "MIT",
+  "sideEffects": false
+}

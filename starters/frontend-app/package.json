@@ -1,0 +1,22 @@
+{
+  "name": "frontend-app",
+  "version": "0.2.0-beta.3",
+  "private": true,
+  "type": "module",
+  "description": "Frontend-only Quoravel starter: SSR shell + hydrated signal islands",
+  "scripts": {
+    "dev": "quora dev",
+    "build": "quora build",
+    "start": "node dist/server/server.js"
+  },
+  "dependencies": {
+    "@quoravel/core": "workspace:*",
+    "@quoravel/http": "workspace:*",
+    "@quoravel/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@quoravel/cli": "workspace:*",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}

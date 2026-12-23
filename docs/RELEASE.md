@@ -16,16 +16,7 @@ Dokumen ini adalah sumber utama prosedur rilis seluruh paket Quoravel. Semua pak
 
 ## 1. Paket dan sinkronisasi
 
-Versi harus sama pada root workspace `quoravel`, seluruh paket di bawah, dan `starters/default-app`:
-- `@quoravel/contracts`
-- `@quoravel/core`
-- `@quoravel/http`
-- `@quoravel/ui`
-- `@quoravel/bridge`
-- `@quoravel/orm`
-- `@quoravel/security`
-- `@quoravel/cli`
-- `create-quoravel`
+Versi harus sama pada root workspace `quoravel`, seluruh paket `@quoravel/*` (128 paket), seluruh paket `create-quoravel*` (111 paket), dan seluruh starter di `starters/*`. Daftar lengkap ada di [`PACKAGES.md`](PACKAGES.md) dan [`PACKAGES-EXTENDED.md`](PACKAGES-EXTENDED.md); daftar paket yang dipublikasikan dan urutannya ada di [`publish-beta.yml`](../.github/workflows/publish-beta.yml).
 
 Starter bukan paket npm terpisah. Sinkronisasi diperiksa oleh `pnpm check:versions`.
 
@@ -75,19 +66,20 @@ Tag memicu `.github/workflows/publish-beta.yml`. Jangan mendorong tag saat PR be
 
 ## 5. Urutan publikasi
 
-1. `@quoravel/contracts`
-2. `@quoravel/core` dan `@quoravel/ui`
-3. `@quoravel/http`
-4. `@quoravel/orm` dan `@quoravel/security`
-5. `@quoravel/bridge`
-6. `@quoravel/cli`
-7. `create-quoravel`
+Urutan lengkap (29 paket `@quoravel/*` + 11 paket `create-quoravel*`) berada di `.github/workflows/publish-beta.yml`. Prinsipnya:
+
+1. `@quoravel/contracts` lebih dulu (leaf).
+2. Paket tanpa dependensi internal (`events`, `hooks`, `cache`, `queue`, `realtime`, `authorization`, `validation`, `client`, ...).
+3. Paket yang bergantung padanya: `core` → `http` → `router`, `orm`/`security` → `bridge`, `kernel`, dst.
+4. `@quoravel/cli`.
+5. `create-quoravel`, lalu `create-quoravel-*` lain (semuanya bergantung pada `create-quoravel`).
 
 Semua paket dipublikasikan dengan `npm publish --access public --tag beta`. Jika workflow gagal di tengah urutan, periksa paket yang sudah terbit sebelum mengambil tindakan.
 
 ## 6. Verifikasi registry
 
 ```bash
+# Jalankan untuk setiap paket pada daftar publish-beta.yml, misalnya:
 npm view @quoravel/contracts dist-tags version
 npm view @quoravel/core dist-tags version
 npm view @quoravel/http dist-tags version
@@ -97,6 +89,7 @@ npm view @quoravel/orm dist-tags version
 npm view @quoravel/security dist-tags version
 npm view @quoravel/cli dist-tags version
 npm view create-quoravel dist-tags version
+npm view create-quoravel-frontend dist-tags version
 ```
 
 Pastikan versi tepat, dist-tag `beta` menunjuk ke beta.3, dan `latest` tidak menunjuk ke beta. Periksa metadata provenance. Workflow publikasi juga menginstal scaffold dari registry lalu menjalankan `scripts/registry-smoke.mjs` untuk memastikan health endpoint melaporkan versi scaffold yang tepat dan halaman SSR merespons.

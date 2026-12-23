@@ -21,3 +21,5 @@ export {
   installGracefulShutdown,
 } from './server.js';
 export type { ServeOptions, RunningServer, ShutdownOptions, ShutdownController } from './server.js';
+export { staticFiles } from './static-files.js';
+export type { StaticRoot } from './static-files.js';

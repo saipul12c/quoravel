@@ -1,0 +1,118 @@
+/**
+ * @quoravel/rate-limit
+ *
+ * In-memory, key-based rate limiting with a token-bucket algorithm.
+ * Pure TypeScript with an injectable clock for deterministic tests.
+ */
+
+export interface RateLimitOptions {
+  /** Bucket capacity (maximum burst). */
+  limit: number;
+  /** Tokens refilled per window. Defaults to `limit`. */
+  refill?: number;
+  /** Window length in milliseconds. */
+  window: number;
+  now?: () => number;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  /** Epoch ms when the bucket is full again. */
+  reset: number;
+  /** Milliseconds until the next token; 0 when allowed. */
+  retryAfter: number;
+}
+
+interface Bucket {
+  tokens: number;
+  updatedAt: number;
+}
+
+export class TokenBucketLimiter {
+  private readonly buckets = new Map<string, Bucket>();
+  private readonly limit: number;
+  private readonly refill: number;
+  private readonly window: number;
+  private readonly now: () => number;
+
+  constructor(options: RateLimitOptions) {
+    if (options.limit <= 0) throw new Error('limit harus lebih besar dari 0.');
+    if (options.window <= 0) throw new Error('window harus lebih besar dari 0.');
+    this.limit = options.limit;
+    this.refill = options.refill ?? options.limit;
+    if (this.refill <= 0) throw new Error('refill harus lebih besar dari 0.');
+    this.window = options.window;
+    this.now = options.now ?? Date.now;
+  }
+
+  /** Consumes `cost` tokens when available. */
+  consume(key: string, cost = 1): RateLimitResult {
+    if (cost <= 0) throw new Error('cost harus lebih besar dari 0.');
+    const timestamp = this.now();
+    const bucket = this.bucket(key, timestamp);
+    const allowed = bucket.tokens >= cost;
+    if (allowed) bucket.tokens -= cost;
+    const deficit = allowed ? 0 : cost - bucket.tokens;
+    return {
+      allowed,
+      limit: this.limit,
+      remaining: Math.floor(bucket.tokens),
+      reset: timestamp + this.timeToFull(bucket),
+      retryAfter: allowed ? 0 : Math.ceil((deficit / this.refill) * this.window),
+    };
+  }
+
+  /** Reads the bucket state without consuming tokens. */
+  peek(key: string): RateLimitResult {
+    const timestamp = this.now();
+    const bucket = this.bucket(key, timestamp);
+    const deficit = Math.max(0, 1 - bucket.tokens);
+    return {
+      allowed: deficit === 0,
+      limit: this.limit,
+      remaining: Math.floor(bucket.tokens),
+      reset: timestamp + this.timeToFull(bucket),
+      retryAfter: deficit === 0 ? 0 : Math.ceil((deficit / this.refill) * this.window),
+    };
+  }
+
+  /** Clears one key, or every bucket when the key is omitted. */
+  reset(key?: string): void {
+    if (key === undefined) this.buckets.clear();
+    else this.buckets.delete(key);
+  }
+
+  get size(): number {
+    return this.buckets.size;
+  }
+
+  private bucket(key: string, timestamp: number): Bucket {
+    const existing = this.buckets.get(key);
+    if (!existing) {
+      const created: Bucket = { tokens: this.limit, updatedAt: timestamp };
+      this.buckets.set(key, created);
+      return created;
+    }
+    const elapsed = Math.max(0, timestamp - existing.updatedAt);
+    existing.tokens = Math.min(this.limit, existing.tokens + (elapsed / this.window) * this.refill);
+    existing.updatedAt = timestamp;
+    return existing;
+  }
+
+  private timeToFull(bucket: Bucket): number {
+    return Math.ceil(((this.limit - bucket.tokens) / this.refill) * this.window);
+  }
+}
+
+/** Standard rate-limit headers for a response. */
+export function rateLimitHeaders(result: RateLimitResult): Record<string, string> {
+  const headers: Record<string, string> = {
+    'x-ratelimit-limit': String(result.limit),
+    'x-ratelimit-remaining': String(result.remaining),
+    'x-ratelimit-reset': String(Math.ceil(result.reset / 1000)),
+  };
+  if (!result.allowed) headers['retry-after'] = String(Math.ceil(result.retryAfter / 1000));
+  return headers;
+}

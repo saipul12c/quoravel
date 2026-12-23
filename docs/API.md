@@ -34,6 +34,7 @@ Reference lengkap dihasilkan dari deklarasi TypeScript (`.d.ts`) setiap paket. D
 | `installGracefulShutdown` | `ShutdownController` (`shutdown`, `dispose`); injectable signals/exit untuk test. |
 | `errorToResponse` | Envelope error seragam (`ARCHITECTURE §7.2`). |
 | `toWebRequest`, `sendWebResponse` | Konversi Node ⇄ Web standard. |
+| `staticFiles` | Middleware penyaji aset statis dengan pemeriksaan path (realpath) dan cache produksi. |
 
 ## `@quoravel/ui`
 
@@ -86,3 +87,31 @@ Reference lengkap dihasilkan dari deklarasi TypeScript (`.d.ts`) setiap paket. D
 ## `@quoravel/cli` (`quora`)
 
 `new`, `dev`, `build`, `migrate`, `migrate:rollback`, `version`, `help`. Lihat [QUICKSTART](QUICKSTART.md).
+
+## Paket ekosistem tambahan
+
+Ringkasan ekspor utama; detail per paket ada di README masing-masing dan katalog [`PACKAGES.md`](PACKAGES.md).
+
+| Paket | Ekspor utama |
+| :--- | :--- |
+| `@quoravel/kernel` | `Kernel`, `createKernel`, `KERNEL_HOOKS`, `KernelPhase`. |
+| `@quoravel/container` | `createToken`, `createContainer`, `injectable`, `bindIf`, `resolveAll`, `lazy`. |
+| `@quoravel/config` | `defineConfig`, `mergeConfig`, `ConfigLoader`, `createConfig`, `getPath`, `setPath`, `hasPath`. |
+| `@quoravel/events` | `EventDispatcher`, `createEvents`, `matchesEvent`, `EventEnvelope`, `Subscription`. |
+| `@quoravel/hooks` | `HookRegistry`, `createHooks`, `HookOptions`, `Unhook`. |
+| `@quoravel/router` | `defineRoutes`, `resource`, `apiResource`, `ResourceController`, `ResourceOptions`. |
+| `@quoravel/middleware` | `compose`, `defineMiddleware`, `when`, `only`, `except`, `MiddlewareRegistry`. |
+| `@quoravel/api` | `ok`, `created`, `accepted`, `noContent`, `fail`, `notFound`, `unauthorized`, `forbidden`, `validationFailed`, `paginate`, `apiResource`, `ApiResource`, `bearerToken`. |
+| `@quoravel/database` | `DatabaseManager`, `createDatabase`, `defineConnection`, `ConnectionConfig`, `DriverFactory`. |
+| `@quoravel/auth` | `Guard`, `TokenGuard`, `AuthManager`, `createAuthManager`, `decodeTokenPayload`, `isTokenExpired`. |
+| `@quoravel/authorization` | `AuthorizationManager`, `createAuthorization`, `UserAuthorization`, `AuthorizationError`. |
+| `@quoravel/validation` | `Schema`, `string`, `number`, `boolean`, `literal`, `enumOf`, `array`, `object`, `record`, `union`, `any`, `unknown`, `ValidationError`, `issuesToFields`, `fromFormData`. |
+| `@quoravel/forms` | `createForm`, `Form`, `FormField`, `BoundField`, `FormOptions`. |
+| `@quoravel/client` | `HttpClient`, `createClient`, `HttpError`, `RequestInterceptor`, `QueryParams`. |
+| `@quoravel/state` | `createStore`, `defineStore`, `Store`, `SignalState`, `PersistOptions`. |
+| `@quoravel/router-client` | `ClientRouter`, `createRouter`, `createBrowserHistory`, `createMemoryHistory`, `matchPath`, `NavigationGuard`. |
+| `@quoravel/testing` | `createTestContext`, `createTestSession`, `createTestContainer`, `createTestApplication`, `readJson`, `readText`, `expectStatus`. |
+| `@quoravel/logger` | `Logger`, `createLogger`, `LoggerManager`, `consoleSink`, `jsonSink`, `memorySink`, `formatPretty`, `formatJson`. |
+| `@quoravel/cache` | `CacheManager`, `createCache`, `MemoryStore`, `CacheStore`, `CacheEntry`. |
+| `@quoravel/queue` | `Queue`, `createQueue`, `MemoryQueueDriver`, `QueueDriver`, `Job`, `JobHandler`. |
+| `@quoravel/realtime` | `RealtimeHub`, `createRealtime`, `Channel`, `PresenceChannel`, `attachSocket`, `SocketLike`. |

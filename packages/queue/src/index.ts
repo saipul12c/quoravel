@@ -1,0 +1,205 @@
+/**
+ * @quoravel/queue
+ *
+ * In-process job queue with retries and delayed jobs. Drivers are
+ * pluggable (`QueueDriver`) so Redis or database-backed queues can be added
+ * without changing job handlers.
+ */
+
+export interface QueuedJob {
+  id: string;
+  name: string;
+  data: unknown;
+  /** Number of failed attempts so far. */
+  attempts: number;
+  maxAttempts: number;
+  /** Epoch milliseconds when the job becomes available. */
+  availableAt: number;
+}
+
+export interface Job<TData = unknown> {
+  id: string;
+  name: string;
+  data: TData;
+  /** 1-based attempt number for the current run. */
+  attempts: number;
+  maxAttempts: number;
+}
+
+export type JobHandler<TData = unknown> = (
+  data: TData,
+  job: Job<TData>,
+) => void | Promise<void>;
+
+export interface PushOptions {
+  delayMs?: number;
+  maxAttempts?: number;
+}
+
+export interface FailedJob {
+  job: QueuedJob;
+  error: unknown;
+  failedAt: number;
+}
+
+export interface QueueDriver {
+  push(job: QueuedJob): void | Promise<void>;
+  pop(): QueuedJob | undefined | Promise<QueuedJob | undefined>;
+  size(): number | Promise<number>;
+  clear(): void | Promise<void>;
+}
+
+export class MemoryQueueDriver implements QueueDriver {
+  private jobs: QueuedJob[] = [];
+  private readonly clock: () => number;
+
+  constructor(clock: () => number = Date.now) {
+    this.clock = clock;
+  }
+
+  push(job: QueuedJob): void {
+    this.jobs.push(job);
+    this.jobs.sort((a, b) => a.availableAt - b.availableAt);
+  }
+
+  pop(): QueuedJob | undefined {
+    const now = this.clock();
+    const index = this.jobs.findIndex((job) => job.availableAt <= now);
+    if (index < 0) return undefined;
+    const [job] = this.jobs.splice(index, 1);
+    return job;
+  }
+
+  size(): number {
+    return this.jobs.length;
+  }
+
+  clear(): void {
+    this.jobs = [];
+  }
+}
+
+export interface QueueOptions {
+  /** Base delay between retries. Default `1000` ms. */
+  retryDelayMs?: number;
+  clock?: () => number;
+}
+
+let nextJobId = 1;
+
+function createJobId(): string {
+  return `job_${Date.now().toString(36)}_${nextJobId++}`;
+}
+
+export class Queue {
+  private readonly handlers = new Map<string, JobHandler>();
+  private readonly failures: FailedJob[] = [];
+  private readonly driver: QueueDriver;
+  private readonly retryDelayMs: number;
+  private readonly clock: () => number;
+
+  constructor(driver: QueueDriver = new MemoryQueueDriver(), options: QueueOptions = {}) {
+    this.driver = driver;
+    this.retryDelayMs = options.retryDelayMs ?? 1000;
+    this.clock = options.clock ?? Date.now;
+  }
+
+  /** Registers (or replaces) a handler for a job name. */
+  register<TData = unknown>(name: string, handler: JobHandler<TData>): this {
+    this.handlers.set(name, handler as unknown as JobHandler);
+    return this;
+  }
+
+  has(name: string): boolean {
+    return this.handlers.has(name);
+  }
+
+  async push<TData>(name: string, data: TData, options: PushOptions = {}): Promise<string> {
+    const id = createJobId();
+    await this.driver.push({
+      id,
+      name,
+      data,
+      attempts: 0,
+      maxAttempts: options.maxAttempts ?? 3,
+      availableAt: this.clock() + (options.delayMs ?? 0),
+    });
+    return id;
+  }
+
+  /** Runs up to `limit` available jobs. Returns how many were processed. */
+  async process(limit = Number.POSITIVE_INFINITY): Promise<number> {
+    let processed = 0;
+    while (processed < limit) {
+      const job = await this.driver.pop();
+      if (!job) break;
+      await this.run(job);
+      processed++;
+    }
+    return processed;
+  }
+
+  async size(): Promise<number> {
+    return this.driver.size();
+  }
+
+  failedJobs(): readonly FailedJob[] {
+    return this.failures;
+  }
+
+  retryFailed(): Promise<number> {
+    return this.requeueFailures();
+  }
+
+  private async requeueFailures(): Promise<number> {
+    const failures = this.failures.splice(0);
+    for (const failure of failures) {
+      await this.driver.push({ ...failure.job, availableAt: this.clock() });
+    }
+    return failures.length;
+  }
+
+  async clear(): Promise<void> {
+    await this.driver.clear();
+    this.failures.length = 0;
+  }
+
+  private async run(job: QueuedJob): Promise<void> {
+    const handler = this.handlers.get(job.name);
+    if (!handler) {
+      this.fail(job, new Error(`Handler job "${job.name}" belum terdaftar.`));
+      return;
+    }
+
+    const attempts = job.attempts + 1;
+    const record: Job = {
+      id: job.id,
+      name: job.name,
+      data: job.data,
+      attempts,
+      maxAttempts: job.maxAttempts,
+    };
+
+    try {
+      await handler(job.data, record);
+    } catch (error) {
+      if (attempts < job.maxAttempts) {
+        await this.driver.push({
+          ...job,
+          attempts,
+          availableAt: this.clock() + this.retryDelayMs * attempts,
+        });
+      } else {
+        this.fail({ ...job, attempts }, error);
+      }
+    }
+  }
+
+  private fail(job: QueuedJob, error: unknown): void {
+    this.failures.push({ job, error, failedAt: this.clock() });
+  }
+}
+
+export function createQueue(driver?: QueueDriver, options?: QueueOptions): Queue {
+  return new Queue(driver, options);
+}

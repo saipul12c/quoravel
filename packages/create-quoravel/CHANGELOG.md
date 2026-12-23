@@ -2,6 +2,7 @@
 
 ## 0.2.0-beta.3
 
+- Menambahkan keluarga starter `create-quoravel-*` (frontend, backend, admin, auth, api, saas, ecommerce, blog, telwincss, cli) dengan mesin scaffold bersama pada subpath `create-quoravel/scaffold`.
 - Memperbaiki metadata publikasi agar dependency workspace ditulis sebagai versi npm yang valid.
 - Menyelaraskan template starter dan memperkuat pengujian scaffold serta keamanan jalur/proxy.
 - Status: disiapkan di repository; belum dipublikasikan ke npm.

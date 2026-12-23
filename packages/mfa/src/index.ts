@@ -1,0 +1,118 @@
+/**
+ * @quoravel/mfa
+ *
+ * Multi-factor authentication: RFC 4226/6238 HOTP and TOTP codes,
+ * Base32 secrets and one-time recovery codes, all on Web Crypto.
+ */
+
+export interface TotpOptions {
+  /** Time step in seconds. Default 30. */
+  period?: number;
+  /** Code length. Default 6. */
+  digits?: number;
+  /** Unix time in milliseconds. Default Date.now(). */
+  now?: number;
+}
+
+export interface TotpVerificationOptions extends TotpOptions {
+  /** Accepted counter offsets before and after the current step. Default 1. */
+  window?: number;
+}
+
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+export function base32Encode(bytes: Uint8Array): string {
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (const byte of bytes) {
+    value = (value << 8) | byte;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31] ?? '';
+      bits -= 5;
+    }
+  }
+  if (bits > 0) output += BASE32_ALPHABET[(value << (5 - bits)) & 31] ?? '';
+  return output;
+}
+
+export function base32Decode(input: string): Uint8Array {
+  const clean = input.replace(/[\s=]/g, '').toUpperCase();
+  const bytes: number[] = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of clean) {
+    const index = BASE32_ALPHABET.indexOf(char);
+    if (index < 0) throw new Error(`Karakter Base32 tidak valid: ${char}`);
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+async function hmacCode(secret: Uint8Array, counter: number, digits: number): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const message = new Uint8Array(8);
+  new DataView(message.buffer).setBigUint64(0, BigInt(counter), false);
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, message));
+  const offset = (signature[signature.length - 1] ?? 0) & 0x0f;
+  const binary =
+    (((signature[offset] ?? 0) & 0x7f) << 24) |
+    (((signature[offset + 1] ?? 0) & 0xff) << 16) |
+    (((signature[offset + 2] ?? 0) & 0xff) << 8) |
+    ((signature[offset + 3] ?? 0) & 0xff);
+  return (binary % 10 ** digits).toString().padStart(digits, '0');
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index += 1) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
+function counterAt(options: TotpOptions): number {
+  return Math.floor((options.now ?? Date.now()) / 1000 / (options.period ?? 30));
+}
+
+/** Generates a random Base32 secret suitable for authenticator apps. */
+export function generateTotpSecret(byteLength = 20): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return base32Encode(bytes);
+}
+
+export async function generateTotp(secret: string, options: TotpOptions = {}): Promise<string> {
+  return hmacCode(base32Decode(secret), counterAt(options), options.digits ?? 6);
+}
+
+export async function verifyTotp(
+  secret: string,
+  code: string,
+  options: TotpVerificationOptions = {},
+): Promise<boolean> {
+  const counter = counterAt(options);
+  const window = options.window ?? 1;
+  const digits = options.digits ?? 6;
+  const key = base32Decode(secret);
+  for (let offset = -window; offset <= window; offset += 1) {
+    if (timingSafeEqual(await hmacCode(key, counter + offset, digits), code)) return true;
+  }
+  return false;
+}
+
+/** Generates single-use recovery codes that should be hashed before storage. */
+export function generateRecoveryCodes(count = 8, length = 10): string[] {
+  return Array.from({ length: count }, () => {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    return base32Encode(bytes).slice(0, length);
+  });
+}
