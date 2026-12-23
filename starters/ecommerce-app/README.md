@@ -32,7 +32,7 @@ Buka http://localhost:3000. Akun demo (development):
 | `GET /admin/orders` | Semua pesanan + pendapatan (admin). |
 | `GET/POST /login`, `POST /logout` | Autentikasi. |
 
-Keranjang disimpan di sesi; checkout memindahkannya ke tabel `orders`/`order_items` dan mengosongkan keranjang.
+Keranjang disimpan di sesi; checkout memindahkannya ke tabel `orders`/`order_items` dan mengosongkan keranjang. Order baru berstatus `pending`, bukan `paid`: starter ini belum mengintegrasikan gateway atau konfirmasi pembayaran. Angka di halaman admin adalah nilai total order, bukan pendapatan yang sudah diterima.
 
 ## Struktur
 
