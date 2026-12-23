@@ -73,7 +73,7 @@ export class InvoiceBuilder {
   addLine(description: string, unitPrice: Money, quantity = 1): this {
     if (unitPrice.currency !== this.currency) throw new Error(`Baris invoice harus memakai ${this.currency}.`);
     if (!Number.isInteger(quantity) || quantity <= 0) throw new Error('Kuantitas baris harus bilangan bulat positif.');
-    this.lines.push({ description, quantity, unitPrice });
+    this.lines.push({ description, quantity, unitPrice: { ...unitPrice } });
     return this;
   }
 
@@ -101,7 +101,7 @@ export class InvoiceBuilder {
       id: this.id,
       customerId: this.customerId,
       status: this.status,
-      lines: [...this.lines],
+      lines: this.lines.map((line) => ({ ...line, unitPrice: { ...line.unitPrice } })),
       total: this.total(),
       issuedAt,
     };
