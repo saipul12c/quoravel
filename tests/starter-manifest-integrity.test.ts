@@ -74,3 +74,35 @@ describe('API starter mutation protection', () => {
     }
   });
 });
+
+
+describe('generator package inventory', () => {
+  it('keeps every create-quoravel generator wired to a real starter and scaffold runtime', async () => {
+    const packageDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-'))
+      .map((entry) => entry.name)
+      .sort();
+    const starterDirectories = new Set(
+      (await readdir(join(root, 'starters'), { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name),
+    );
+
+    expect(packageDirectories).toHaveLength(110);
+
+    for (const directory of packageDirectories) {
+      const packageRoot = join(root, 'packages', directory);
+      const manifest = await readManifest(join(packageRoot, 'package.json'));
+      const binPath = join(packageRoot, 'bin', 'index.js');
+      const binSource = await readFile(binPath, 'utf8');
+      const starter = binSource.match(/starterName:\\s*['"]([^'"]+)['"]/)?.[1];
+
+      expect(manifest.name, directory).toBe(directory);
+      expect(manifest.dependencies, directory).toHaveProperty('create-quoravel');
+      expect(starter, directory).toBeDefined();
+      expect(starterDirectories.has(starter!), `${directory} references missing starter ${starter}`).toBe(true);
+      expect(manifest.scripts, directory).toHaveProperty('prepack');
+      expect((manifest.scripts as Record<string, string>).prepack).toContain('prepare-package.mjs');
+    }
+  });
+});
