@@ -83,7 +83,7 @@ Selain itu, hasil `record()`, sink, dan `query()` sebelumnya berbagi referensi o
 
 `backend-app` sebelumnya mengizinkan `POST /api/posts` dan `DELETE /api/posts/:id` tanpa autentikasi, dan bootstrap server belum memasang body limit maupun security headers.
 
-**Perbaikan:** endpoint mutasi sekarang menggunakan bearer token ketika dikonfigurasi; di production `API_WRITE_TOKEN` wajib tersedia dan server menolak startup bila kosong. Perbandingan token menggunakan digest SHA-256 dan `timingSafeEqual`. Endpoint mutasi juga mendapat rate limit, validasi ID, batas panjang judul/isi, sementara bootstrap memasang security headers dan body limit. README dan `.env.example` menjelaskan konfigurasi token. Development/test tetap mengizinkan mutasi tanpa token agar starter mudah dicoba.
+**Perbaikan:** endpoint mutasi sekarang menggunakan bearer token ketika dikonfigurasi; di production `API_WRITE_TOKEN` wajib tersedia dan server menolak startup bila kosong. Perbandingan token menggunakan digest SHA-256 dan `timingSafeEqual`. Seluruh endpoint mutasi (`POST`, `PUT`, `PATCH`, `DELETE`) juga mendapat rate limit dan bearer-token authentication, validasi ID, serta batas panjang judul/isi, sementara bootstrap memasang security headers dan body limit. README dan `.env.example` menjelaskan konfigurasi token. Development/test tetap mengizinkan mutasi tanpa token agar starter mudah dicoba.
 
 ### 7. Ecommerce starter menganggap checkout sebagai pembayaran berhasil
 
@@ -140,13 +140,13 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Status validasi
 
-Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada sebelum penambahan tes integritas manifest lintas 10 starter. Commit tes manifest terbaru memicu CI baru; hasil run pada head terbaru harus diperiksa. Kelulusan sebelumnya tidak dianggap sebagai validasi commit terbaru. Ini juga tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
+Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada sebelum penambahan tes integritas manifest lintas 10 starter. Commit tes manifest dan perlindungan API memicu CI baru (run `51460896060` pada head `67ab6b3fd2f50635...`); hasil run tersebut harus diperiksa. Kelulusan sebelumnya tidak dianggap sebagai validasi commit terbaru. Ini juga tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
 Sebagian server starter mengimpor konfigurasi yang membaca `process.env` pada level modul sebelum `app.loadEnvironment()` dipanggil. Pada proses Node ESM, dependency statis dievaluasi sebelum body modul, sehingga pemanggilan `loadEnvironment()` di tengah `server.ts` dapat terlambat untuk konfigurasi yang sudah ter-import.
 
-**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut. Tes integritas manifest tambahan memeriksa seluruh 10 starter: keselarasan versi, keberadaan paket workspace internal, dan script `dev`/`build`/`start`.
+**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut. Tes tambahan memeriksa seluruh 10 manifest starter untuk versi yang selaras, dependensi internal workspace yang tersedia, dan script `dev`/`build`/`start`. Tes integritas manifest tambahan memeriksa seluruh 10 starter: keselarasan versi, keberadaan paket workspace internal, dan script `dev`/`build`/`start`.
 
 ### 13. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
 
