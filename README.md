@@ -2,6 +2,8 @@
 
 > **Versi repository: 0.2.0-beta.3 — Public Beta (disiapkan, belum dipublikasikan).** Beta.2 sudah terbit di npm; beta.3 memuat perbaikan scaffold dan manifest paket. Seluruh paket tetap beta, bukan stable. Lihat [panduan rilis](docs/RELEASE.md) untuk status versi dan verifikasi registry.
 
+> **Catatan registry:** `0.2.0-beta.3` belum dipublikasikan. Sampai rilis tersebut selesai, npm dist-tag `beta` masih menunjuk ke `0.2.0-beta.2` yang memiliki known issue pada instalasi scaffold. Jangan menganggap perintah `@beta` sudah mengambil beta.3 sebelum verifikasi registry.
+
 Ekosistem **full-stack web framework** terpadu untuk TypeScript yang menggabungkan DX ekspresif ala Laravel di backend dengan UI reaktif *fine-grained* (signals, tanpa Virtual DOM) di frontend.
 
 ```bash
