@@ -31,6 +31,25 @@ export interface LoggerOptions {
 
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
+function cloneLogContext(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const cached = seen.get(value);
+  if (cached !== undefined) return cached;
+  if (value instanceof Date) return new Date(value);
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(cloneLogContext(item, seen));
+    return copy;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = cloneLogContext(item, seen);
+  return copy;
+}
+
 function formatValue(value: unknown): string {
   if (typeof value === 'string') return value.includes(' ') ? JSON.stringify(value) : value;
   try {
@@ -92,7 +111,7 @@ export class Logger implements LoggerContract {
   constructor(options: LoggerOptions = {}) {
     this.level = options.level ?? 'info';
     this.channelName = options.channel ?? 'app';
-    this.bindings = options.context ?? {};
+    this.bindings = cloneLogContext(options.context ?? {}) as Record<string, unknown>;
     this.sink = options.sink ?? consoleSink;
     this.clock = options.time ?? (() => new Date());
   }
