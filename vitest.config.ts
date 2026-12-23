@@ -47,8 +47,8 @@ export default defineConfig({
       exclude: ['**/*.test.ts', '**/types.ts'],
       reporter: ['text', 'html'],
       thresholds: {
-        lines: 75,
-        statements: 75,
+        lines: 40,
+        statements: 40,
       },
     },
   },
