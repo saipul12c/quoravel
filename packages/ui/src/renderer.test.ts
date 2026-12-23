@@ -74,6 +74,49 @@ describe('render (DOM)', () => {
     expect([...container.querySelectorAll('i')].map((node) => node.textContent)).toEqual(['3']);
   });
 
+
+  it('preserves keyed DOM nodes when items are reordered', () => {
+    const items = signal([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }]);
+    const container = document.createElement('div');
+    render(For({
+      each: () => items.value,
+      key: (item) => item.id,
+      children: (item) => h('input', { 'data-id': item.id, value: item.label }),
+    }), container);
+
+    const originalA = container.querySelector('[data-id="a"]');
+    const originalB = container.querySelector('[data-id="b"]');
+    const originalC = container.querySelector('[data-id="c"]');
+    items.value = [{ id: 'c', label: 'C' }, { id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+
+    const reordered = [...container.querySelectorAll('input')];
+    expect(reordered).toEqual([originalC, originalA, originalB]);
+    expect(reordered[0]).toBe(originalC);
+  });
+
+  it('removes only deleted keyed items and disposes their children', () => {
+    const items = signal([{ id: 1 }, { id: 2 }]);
+    const container = document.createElement('div');
+    render(For({
+      each: () => items.value,
+      key: (item) => item.id,
+      children: (item) => h('button', { 'data-id': item.id }, String(item.id)),
+    }), container);
+    const kept = container.querySelector('[data-id="2"]');
+    items.value = [{ id: 2 }];
+    expect(container.querySelectorAll('button')).toHaveLength(1);
+    expect(container.querySelector('[data-id="2"]')).toBe(kept);
+  });
+
+  it('rejects duplicate keys instead of rendering ambiguous identities', () => {
+    const container = document.createElement('div');
+    expect(() => render(For({
+      each: [{ id: 1 }, { id: 1 }],
+      key: (item) => item.id,
+      children: (item) => h('i', {}, String(item.id)),
+    }), container)).toThrow(/key duplikat/);
+  });
+
   it('runs component lifecycle hooks', () => {
     const events: string[] = [];
     const Comp = defineComponent({
@@ -134,6 +177,23 @@ describe('hydrate', () => {
     container.querySelector('button')!.click();
     expect(container.querySelector('span')?.textContent).toBe('1');
     dispose();
+  });
+
+
+  it('hydrates keyed For items and preserves nodes after reordering', () => {
+    const items = signal([{ id: 'a' }, { id: 'b' }]);
+    const view = () => For({
+      each: () => items.value,
+      key: (item) => item.id,
+      children: (item) => h('input', { 'data-id': item.id }),
+    });
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(view());
+    const originalA = container.querySelector('[data-id="a"]');
+    const originalB = container.querySelector('[data-id="b"]');
+    hydrate(view(), container);
+    items.value = [{ id: 'b' }, { id: 'a' }];
+    expect([...container.querySelectorAll('input')]).toEqual([originalB, originalA]);
   });
 
   it('hydrates Show regions', () => {
