@@ -1,3 +1,5 @@
+import './bootstrap';
+
 import { join } from 'node:path';
 
 import { Application, getApplicationEnvironment } from '@quoravel/core';
