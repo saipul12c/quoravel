@@ -83,13 +83,39 @@ export class MemoryFilesystem implements FilesystemAdapter {
 
   async list(directory: string): Promise<FileStat[]> {
     const prefix = normalizePath(directory);
-    const stats: FileStat[] = [];
+    const childPrefix = prefix ? prefix + '/' : '';
+    const stats = new Map<string, FileStat>();
+
     for (const [path, entry] of this.files) {
-      const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-      if (parent !== prefix) continue;
-      stats.push({ path, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt });
+      const relative = prefix
+        ? (path.startsWith(childPrefix) ? path.slice(childPrefix.length) : null)
+        : path;
+      if (relative === null || relative.length === 0) continue;
+
+      const separator = relative.indexOf('/');
+      if (separator === -1) {
+        stats.set(path, {
+          path,
+          size: byteLength(entry.contents),
+          isDirectory: false,
+          updatedAt: entry.updatedAt,
+        });
+        continue;
+      }
+
+      const directoryPath = prefix
+        ? prefix + '/' + relative.slice(0, separator)
+        : relative.slice(0, separator);
+      const existing = stats.get(directoryPath);
+      stats.set(directoryPath, {
+        path: directoryPath,
+        size: 0,
+        isDirectory: true,
+        updatedAt: Math.max(existing?.updatedAt ?? 0, entry.updatedAt),
+      });
     }
-    return stats.sort((a, b) => a.path.localeCompare(b.path));
+
+    return [...stats.values()].sort((a, b) => a.path.localeCompare(b.path));
   }
 
   async copy(from: string, to: string): Promise<void> {
