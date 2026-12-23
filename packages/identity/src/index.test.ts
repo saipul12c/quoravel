@@ -27,7 +27,7 @@ describe('IdentityStore defensive snapshots', () => {
     store.add({ ...first, id: 'shared-id' });
     expect(() => store.add({ ...second, id: 'shared-id' })).toThrow(/sudah terdaftar/);
     store.add(second);
-    store.link(first.id === 'shared-id' ? 'shared-id' : first.id, { provider: 'oidc', subject: 'same-subject' });
+    store.link('shared-id', { provider: 'oidc', subject: 'same-subject' });
     expect(() => store.link(second.id, { provider: 'oidc', subject: 'same-subject' })).toThrow(/pengguna lain/);
   });
 
