@@ -48,7 +48,13 @@ export class MemoryStore implements CacheStore {
   }
 
   has(key: string): boolean {
-    return this.get(key) !== undefined;
+    const entry = this.entries.get(key);
+    if (!entry) return false;
+    if (entry.expiresAt !== null && entry.expiresAt <= this.clock()) {
+      this.entries.delete(key);
+      return false;
+    }
+    return true;
   }
 
   delete(key: string): boolean {
@@ -75,6 +81,7 @@ export class CacheManager {
   private readonly store: CacheStore;
   private readonly prefix: string;
   private readonly defaultTtl: number | undefined;
+  private readonly ownedKeys = new Set<string>();
 
   constructor(store: CacheStore = new MemoryStore(), options: CacheManagerOptions = {}) {
     this.store = store;
@@ -91,7 +98,9 @@ export class CacheManager {
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
-    this.store.set(this.key(key), value, ttlSeconds ?? this.defaultTtl);
+    const scopedKey = this.key(key);
+    this.store.set(scopedKey, value, ttlSeconds ?? this.defaultTtl);
+    this.ownedKeys.add(scopedKey);
   }
 
   has(key: string): boolean {
@@ -99,11 +108,14 @@ export class CacheManager {
   }
 
   delete(key: string): boolean {
-    return this.store.delete(this.key(key));
+    const scopedKey = this.key(key);
+    this.ownedKeys.delete(scopedKey);
+    return this.store.delete(scopedKey);
   }
 
   clear(): void {
-    this.store.clear();
+    for (const key of this.ownedKeys) this.store.delete(key);
+    this.ownedKeys.clear();
   }
 
   /** Returns the cached value or computes and stores it. */
@@ -112,8 +124,7 @@ export class CacheManager {
     ttlSeconds: number | undefined,
     factory: () => T | Promise<T>,
   ): Promise<T> {
-    const cached = this.get<T>(key);
-    if (cached !== undefined) return cached;
+    if (this.has(key)) return this.get<T>(key) as T;
 
     const value = await factory();
     this.set(key, value, ttlSeconds);
