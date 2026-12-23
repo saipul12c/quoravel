@@ -1,6 +1,6 @@
 # Quoravel
 
-> **Versi repository: 0.2.0-beta.1 — Public Beta.** Seluruh paket tetap berstatus beta; versi ini belum merupakan rilis stabil. Riwayat beta pertama: `0.1.0-beta.1`. Lihat [panduan rilis](docs/RELEASE.md) untuk status versi dan verifikasi npm registry.
+> **Versi repository: 0.2.0-beta.3 — Public Beta (disiapkan, belum dipublikasikan).** Beta.2 sudah terbit di npm; beta.3 memuat perbaikan scaffold dan manifest paket. Seluruh paket tetap beta, bukan stable. Lihat [panduan rilis](docs/RELEASE.md) untuk status versi dan verifikasi registry.
 
 Ekosistem **full-stack web framework** terpadu untuk TypeScript yang menggabungkan DX ekspresif ala Laravel di backend dengan UI reaktif *fine-grained* (signals, tanpa Virtual DOM) di frontend.
 
