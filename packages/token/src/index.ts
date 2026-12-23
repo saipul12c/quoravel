@@ -138,7 +138,7 @@ export async function verifyToken(
   if (claims.iat !== undefined && !Number.isFinite(claims.iat)) return { valid: false, reason: 'malformed' };
   if (claims.iss !== undefined && typeof claims.iss !== 'string') return { valid: false, reason: 'malformed' };
   if (claims.aud !== undefined && typeof claims.aud !== 'string' &&
-      (!Array.isArray(claims.aud) || claims.aud.some((item) => typeof item !== 'string))) {
+      (!Array.isArray(claims.aud) || claims.aud.some((item) => typeof item !== 'string'))) {
     return { valid: false, reason: 'malformed' };
   }
   const now = options.now ?? Math.floor(Date.now() / 1000);
