@@ -1,0 +1,31 @@
+const URL_ATTRIBUTES = new Set([
+  'href',
+  'src',
+  'action',
+  'formaction',
+  'xlink:href',
+  'poster',
+  'cite',
+  'background',
+]);
+
+/**
+ * Blocks executable URL schemes and iframe srcdoc content by default.
+ * Trusted rich HTML remains available only through the explicit raw() API.
+ */
+export function isUnsafeUrlAttribute(key: string, value: unknown): boolean {
+  const name = key.toLowerCase();
+  if (name === 'srcdoc') return true;
+  if (!URL_ATTRIBUTES.has(name)) return false;
+
+  // Browsers ignore ASCII whitespace/control characters around URL schemes.
+  const normalized = String(value).trim().replace(/[\\u0000-\\u0020\\u007f]+/g, '');
+  if (/^(?:javascript|vbscript):/i.test(normalized)) return true;
+  if (/^data:/i.test(normalized)) {
+    return !(
+      name === 'src' &&
+      /^data:image\\/(?:png|jpeg|gif|webp|avif);base64,/i.test(normalized)
+    );
+  }
+  return false;
+}
