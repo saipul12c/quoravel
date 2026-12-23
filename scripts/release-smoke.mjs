@@ -145,10 +145,40 @@ try {
     try {
       const response = await fetch('http://127.0.0.1:3187/_quoravel/health');
       if (response.ok) {
-        const home = await fetch('http://127.0.0.1:3187/');
+        // The dashboard is intentionally protected now. Exercise the real
+        // CSRF-protected login flow before asserting the authenticated SSR page.
+        const loginPage = await fetch('http://127.0.0.1:3187/login');
+        const loginHtml = await loginPage.text();
+        const csrfToken = loginHtml.match(/name="\\_token" value="([^"]+)"/)?.[1];
+        const initialCookie = loginPage.headers.get('set-cookie')?.split(';', 1)[0];
+        if (!loginPage.ok || !csrfToken || !initialCookie) {
+          throw new Error('Halaman login/CSRF hasil scaffold tidak merespons sesuai harapan.');
+        }
+
+        const login = await fetch('http://127.0.0.1:3187/login', {
+          method: 'POST',
+          redirect: 'manual',
+          headers: {
+            cookie: initialCookie,
+            'content-type': 'application/x-www-form-urlencoded',
+          },
+          body: new URLSearchParams({
+            _token: csrfToken,
+            email: 'demo@quoravel.dev',
+            password: 'password',
+          }),
+        });
+        const authenticatedCookie = login.headers.get('set-cookie')?.split(';', 1)[0];
+        if (login.status !== 302 || !authenticatedCookie) {
+          throw new Error(`Login hasil scaffold gagal (HTTP ${login.status}).`);
+        }
+
+        const home = await fetch('http://127.0.0.1:3187/', {
+          headers: { cookie: authenticatedCookie },
+        });
         const html = await home.text();
         if (!home.ok || !html.includes('Ekosistem Quoravel')) {
-          throw new Error('Halaman beranda hasil scaffold tidak merespons sesuai harapan.');
+          throw new Error('Halaman beranda terautentikasi hasil scaffold tidak merespons sesuai harapan.');
         }
         healthy = true;
         break;
