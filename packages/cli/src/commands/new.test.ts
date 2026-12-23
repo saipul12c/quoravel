@@ -78,7 +78,7 @@ describe('quora new', () => {
     originalCwd = process.cwd();
     process.chdir(temporaryDirectory);
     await mkdir(join(temporaryDirectory, 'packages'));
-    await writeFile(join(temporaryDirectory, 'pnpm-workspace.yaml'), "packages:\\n  - 'packages/*'\\n  - 'starters/*'\\n");
+    await writeFile(join(temporaryDirectory, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n  - 'starters/*'\n");
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
 
     const result = await newCommand(parseArgs(['new', 'packages/demo-app']));
