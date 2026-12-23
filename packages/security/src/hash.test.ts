@@ -54,6 +54,10 @@ describe('PasswordHasher', () => {
     expect(await current.verify('correct horse', result.replacement!)).toBe(true);
   });
 
+  it('rejects scrypt hashes with unsafe parameters', async () => {
+    expect(await hasher.verify('pw', 'scrypt$1073741824$8$1$c2FsdA$aGFzaA')).toBe(false);
+  });
+
   it('does not replace hashes that already match the current policy', async () => {
     const stored = await hasher.hash('correct');
     await expect(hasher.verifyAndRehash('correct', stored)).resolves.toEqual({
