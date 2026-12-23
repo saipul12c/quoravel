@@ -1,5 +1,5 @@
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
+import { extname, isAbsolute, join, normalize, relative as relativePath, sep } from 'node:path';
 import type { Middleware } from '@quoravel/contracts';
 
 const MIME: Record<string, string> = {
