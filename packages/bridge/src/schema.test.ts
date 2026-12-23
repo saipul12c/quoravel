@@ -63,6 +63,12 @@ describe('schema', () => {
     }
   });
 
+  it('does not accept inherited properties as validated input', () => {
+    const input = Object.create({ email: 'inherited@example.test' }) as Record<string, unknown>;
+    const result = v.object({ email: v.string({ email: true }) }).parse(input);
+    expect(result.ok).toBe(false);
+  });
+
   it('rejects wrong root shapes', () => {
     expect(v.object({}).parse([]).ok).toBe(false);
     expect(v.array(v.string()).parse('x').ok).toBe(false);
