@@ -95,7 +95,7 @@ describe('generator package inventory', () => {
       const manifest = await readManifest(join(packageRoot, 'package.json'));
       const binPath = join(packageRoot, 'bin', 'index.js');
       const binSource = await readFile(binPath, 'utf8');
-      const starter = binSource.match(/starterName:\\s*['"]([^'"]+)['"]/)?.[1];
+      const starter = binSource.match(/starterName:\s*['"]([^'"]+)['"]/)?.[1];
 
       expect(manifest.name, directory).toBe(directory);
       expect(manifest.dependencies, directory).toHaveProperty('create-quoravel');
