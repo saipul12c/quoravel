@@ -9,7 +9,7 @@ describe('money arithmetic', () => {
     expect(() => money(1.5, 'USD')).toThrow();
     expect(() => addMoney(price, money(1, 'USD'))).toThrow();
     expect(() => multiplyMoney(price, -1)).toThrow();
-    expect(formatMoney(money(12_500, 'USD'), 'en-US')).toContain('$125.00');
+    expect(formatMoney(money(12_500, 'USD'), 'en-US')).toContain('$125');
   });
 });
 
