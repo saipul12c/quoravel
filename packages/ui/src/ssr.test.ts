@@ -34,6 +34,10 @@ describe('renderToString', () => {
     );
   });
 
+  it('never serializes inline event-handler attributes, regardless of casing', () => {
+    expect(renderToString(h('img', { onclick: 'alert(1)', onerror: 'alert(2)' }))).toBe('<img>');
+  });
+
   it('renders components with props and defaults', () => {
     const Greeting = defineComponent({
       props: { name: { type: 'string', required: true }, greeting: { type: 'string', default: 'Halo' } },
