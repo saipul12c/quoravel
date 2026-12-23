@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tokenize, compileExpression } from './index.js';
+import { tokenize, compile } from './index.js';
 describe('expression compiler',()=>{
  it('tokenizes expressions and respects operator precedence',()=>{
   const tokens=tokenize('2 + value * 3'); expect(tokens[0]).toMatchObject({kind:'number',value:'2'});
