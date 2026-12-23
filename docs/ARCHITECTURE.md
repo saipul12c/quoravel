@@ -1,7 +1,7 @@
 # Architecture Specification — Quoravel Ecosystem
 
 **Versi Dokumen:** 0.2.0 (Beta)  
-**Status:** Current Beta Architecture (`v0.2.0-beta.1`)  
+**Status:** Current Beta Architecture (`v0.2.0-beta.3`, disiapkan)  
 **Tanggal Pembaruan:** 23 Desember 2026  
 **Repositori:** [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel)  
 **Lisensi:** MIT  
@@ -9,7 +9,7 @@
 
 ---
 
-> Riwayat versi: `0.1.0-beta.1` adalah beta pertama. Baseline source terbaru adalah `0.2.0-beta.1`; seluruh paket tetap beta dan belum stable. Untuk publikasi dan pemeriksaan registry, ikuti [Panduan Rilis](RELEASE.md).
+> Riwayat versi: `0.1.0-beta.1` adalah beta pertama. Baseline source terbaru adalah `0.2.0-beta.3` (belum dipublikasikan); versi npm terakhir yang terbit adalah `0.2.0-beta.2`. Seluruh paket tetap beta dan belum stable. Untuk publikasi dan pemeriksaan registry, ikuti [Panduan Rilis](RELEASE.md).
 
 ## 1. Filosofi Arsitektur
 Arsitektur **Quoravel** dibangun di atas empat prinsip rekayasa utama:
@@ -222,7 +222,7 @@ Agar Quoravel dapat diinstal oleh pengguna secara publik (`npm install @quoravel
 1. Repositori publik: `https://github.com/saipul12c/quoravel` (akun/organisasi GitHub yang menaungi proyek saat ini).
 2. Sertakan `LICENSE` (MIT), `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, dan `CODE_OF_CONDUCT.md` di *root*, serta `README.md` dan `CHANGELOG.md` di setiap direktori `packages/*`.
 3. Seluruh paket yang dipublikasikan (`@quoravel/*` dan `create-quoravel`) memakai versi lockstep; `starters/default-app` tidak dipublikasikan terpisah.
-4. Gunakan konvensi *Semantic Versioning Pre-release*: `0.2.0-beta.1`, `0.2.0-beta.2`, dan seterusnya hingga siap menuju `1.0.0`.
+4. Gunakan konvensi *Semantic Versioning Pre-release*: `0.2.0-beta.3`, `0.2.0-beta.2`, `0.2.0-beta.3`, dan seterusnya hingga siap menuju `1.0.0`.
 
 ### 5.2. Registrasi & Publikasi di npm (JavaScript / TypeScript)
 1. **Amankan Scope Organisasi:**
@@ -290,7 +290,7 @@ Apabila Quoravel juga merilis paket pendamping berbasis PHP (`quoravel/core`):
      }
    }
    ```
-2. Buat Git tag rilis (`git tag v0.2.0-beta.1 && git push --tags`).
+2. Buat Git tag rilis (`git tag v0.2.0-beta.3 && git push origin v0.2.0-beta.3`).
 3. Daftarkan URL repositori GitHub (`https://github.com/saipul12c/quoravel`) di `packagist.org/packages/submit` dan aktifkan *GitHub Webhook* untuk sinkronisasi otomatis.
 4. Cara instalasi oleh pengguna:
    ```bash
@@ -444,7 +444,7 @@ Urutan prioritas (rendah → tinggi):
 | Benchmark | Skrip di `benchmarks/` | Cold start core, pencocokan radix router, query ORM, render UI; dibandingkan dengan anggaran PRD §5. |
 
 * CI: matriks `ubuntu-latest` + `windows-latest`, Node `20` & `22`, service PostgreSQL 14; gerbang coverage `75%`, anggaran bundel UI `12 KB`, serta pemeriksaan `publint` dan `@arethetypeswrong/cli`.
-* Workflow publikasi hanya berjalan dari tag `v0.2.0-beta.*` dengan `--provenance` dan environment protection.
+* Workflow publikasi hanya berjalan dari tag `v0.2.0-beta.*` dengan Trusted Publishing OIDC dan environment protection; npm otomatis menghasilkan provenance untuk publikasi yang memenuhi syarat.
 
 ### 7.5. Build Toolchain & Standar Kode
 
