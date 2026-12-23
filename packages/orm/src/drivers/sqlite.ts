@@ -74,23 +74,26 @@ export class SqliteDriver implements DatabaseDriver {
       parentContext.nestedBusy = true;
       const nestedContext = { active: true, nestedBusy: false };
       const savepoint = `q_sp_${this.depth}`;
-      this.db.exec(`SAVEPOINT ${savepoint}`);
-      this.depth++;
       try {
-        const result = await this.transactionContext.run(nestedContext, () => fn(this));
-        this.db.exec(`RELEASE ${savepoint}`);
-        return result;
-      } catch (error) {
+        this.db.exec(`SAVEPOINT ${savepoint}`);
+        this.depth++;
         try {
-          this.db.exec(`ROLLBACK TO ${savepoint}`);
+          const result = await this.transactionContext.run(nestedContext, () => fn(this));
           this.db.exec(`RELEASE ${savepoint}`);
-        } catch {
-          // Preserve the original transaction error.
+          return result;
+        } catch (error) {
+          try {
+            this.db.exec(`ROLLBACK TO ${savepoint}`);
+            this.db.exec(`RELEASE ${savepoint}`);
+          } catch {
+            // Preserve the original transaction error.
+          }
+          throw error;
+        } finally {
+          this.depth--;
         }
-        throw error;
       } finally {
         nestedContext.active = false;
-        this.depth--;
         parentContext.nestedBusy = false;
       }
     }
