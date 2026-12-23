@@ -1,6 +1,6 @@
 import { basename, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { flagBool } from '../args.js';
 import type { ParsedArgs } from '../args.js';
 import { copyDir, findUp, pathExists, readJson, writeJson } from '../fs-utils.js';
@@ -65,7 +65,6 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   const envExample = join(target, '.env.example');
   if (await pathExists(envExample)) {
     const env = await readFile(envExample, 'utf8');
-    const { writeFile } = await import('node:fs/promises');
     await writeFile(join(target, '.env'), env.replace(/APP_KEY=.*/g, ''), 'utf8');
   }
 
@@ -80,7 +79,11 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     console.log('Memasang dependensi ...');
     const code = await new Promise<number>((resolvePromise) => {
       const child = spawn(installCommand, ['install'], { cwd: target, stdio: 'inherit', shell: true });
-      child.on('exit', (exitCode) => resolvePromise(exitCode ?? 1));
+      child.once('error', (error) => {
+        console.error(`Gagal menjalankan ${installCommand}: ${error.message}`);
+        resolvePromise(1);
+      });
+      child.once('exit', (exitCode) => resolvePromise(exitCode ?? 1));
     });
     if (code !== 0) return code;
     console.log('✔ Dependensi terpasang.');
