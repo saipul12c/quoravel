@@ -18,7 +18,7 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket implementasi tanpa tes lokal | 92 |
 | File tes di dalam folder paket (termasuk generator) | 68 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
-| File E2E Playwright | 2 |
+| File E2E Playwright | 3 |
 
 **Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 92 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
 
@@ -37,7 +37,7 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | saas-app | 5 | 1 |
 | telwincss-app | 1 | 1 |
 
-Suite Playwright saat ini terutama menguji `default-app` (SSR, hydration, login/logout, form dan axe). Tes starter lain di root mencakup autentikasi default starter, konfigurasi database, keamanan, dan static files. Starter khusus seperti admin, blog, ecommerce, SaaS, API, backend, frontend, dan Telwin CSS masih membutuhkan smoke/integration/E2E yang lebih spesifik.
+Suite Playwright kini mencakup `default-app` (SSR, hydration, login/logout, form dan axe) serta matriks browser untuk sembilan starter UI dan health/API smoke untuk `api-app`. Setiap website diuji dengan viewport mobile 390px, fokus keyboard awal, dan axe WCAG 2.2 A/AA (menolak pelanggaran serious/critical). Tes ini memperluas coverage runtime, tetapi belum menggantikan review manual semua halaman, state error/success, dan alur bisnis spesifik setiap starter.
 
 Audit statis pada delapan stylesheet UI menemukan hanya `admin-app` yang memiliki breakpoint `@media` eksplisit, hanya `default-app` yang memiliki aturan `:focus-visible` eksplisit, dan belum ada stylesheet yang menangani `prefers-reduced-motion`. Ini belum membuktikan tampilan pasti rusak di mobile atau gagal aksesibilitas (browser masih memiliki perilaku default), tetapi menunjukkan standar responsive/focus/motion belum konsisten. Perlu pengujian viewport mobile dan keyboard pada semua starter UI, bukan hanya axe di default-app.
 
@@ -131,8 +131,8 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Pekerjaan audit lanjutan
 
-- [ ] Menambah smoke test clean-install untuk setiap starter dan generator preset.
-- [ ] Menambah E2E untuk alur auth/admin/blog/ecommerce/SaaS dan pengujian API/backend.
+- [x] Menambah release smoke yang mem-pack, meng-install, dan menjalankan seluruh 110 executable generator/preset; setiap hasil diperiksa untuk workspace protocol, versi dependensi internal, serta status implementasi preset.
+- [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
 - [ ] Memprioritaskan tes lokal untuk 92 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
@@ -140,13 +140,13 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Status validasi
 
-Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada sebelum penambahan tes integritas manifest lintas 10 starter. Commit tes manifest dan perlindungan API memicu CI baru (run `51460896060` pada head `67ab6b3fd2f50635...`); hasil run tersebut harus diperiksa. Kelulusan sebelumnya tidak dianggap sebagai validasi commit terbaru. Ini juga tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
+Run `51460939292` pada head `90978eb` menemukan kegagalan di assertion tes route API (pola regex tes tidak cocok dengan source meskipun middleware ada); test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Selanjutnya ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas 9 website starter + API. CI untuk perubahan tersebut sedang berjalan pada run `51461591866` (head `678d849` saat run dimulai). Hasil run tersebut dan run yang dipicu commit lanjutan wajib diperiksa; keberhasilan head sebelumnya tidak dianggap sebagai validasi head terbaru. PR tetap Draft sampai semua quality gates terbaru lulus.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
 Sebagian server starter mengimpor konfigurasi yang membaca `process.env` pada level modul sebelum `app.loadEnvironment()` dipanggil. Pada proses Node ESM, dependency statis dievaluasi sebelum body modul, sehingga pemanggilan `loadEnvironment()` di tengah `server.ts` dapat terlambat untuk konfigurasi yang sudah ter-import.
 
-**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut. Tes tambahan memeriksa seluruh 10 manifest starter untuk versi yang selaras, dependensi internal workspace yang tersedia, dan script `dev`/`build`/`start`. Tes integritas manifest tambahan memeriksa seluruh 10 starter: keselarasan versi, keberadaan paket workspace internal, dan script `dev`/`build`/`start`.
+**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut. Tes tambahan memeriksa seluruh 10 manifest starter untuk versi yang selaras, dependensi internal workspace yang tersedia, dan script `dev`/`build`/`start`.
 
 ### 13. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
 
@@ -165,3 +165,14 @@ Template yang disalin oleh `quora new` masih menetapkan versi health endpoint `0
 Sebagian besar stylesheet starter belum memiliki indikator `:focus-visible`, dukungan `prefers-reduced-motion`, atau aturan layout pada viewport sempit. Ini bukan bukti otomatis bahwa seluruh halaman gagal WCAG, tetapi membuat pengalaman keyboard dan pengurangan animasi tidak konsisten.
 
 **Perbaikan:** menambahkan indikator fokus keyboard, aturan reduced-motion, dan baseline responsive pada delapan stylesheet yang memang disediakan starter UI. Tes regresi memeriksa ketiga kontrak CSS tersebut. Pemeriksaan visual/browser lintas semua starter tetap menjadi pekerjaan lanjutan; baseline CSS ini bukan pengganti audit axe dan uji keyboard per halaman.
+### 16. Generator belum diverifikasi sebagai artefak distribusi satu per satu
+
+Sebelumnya clean-install smoke hanya mem-pack umbrella creator dan CLI, sehingga 110 executable `create-quoravel-*` belum terbukti dapat di-install dan menghasilkan proyek dari paket yang benar-benar dipaketkan.
+
+**Perbaikan pengujian:** `scripts/release-smoke.mjs` kini mem-pack seluruh 110 generator, memasangnya bersama paket runtime pada consumer sementara, menjalankan setiap executable, lalu memeriksa manifest hasil scaffold, versi dependensi internal, tidak adanya `workspace:*`, serta metadata dan penjelasan status implementasi preset. `scripts/sync-template.mjs` dioptimalkan agar proses prepack hanya menyalin template yang dimiliki paket terkait, bukan mengulang penyalinan seluruh starter pada setiap paket.
+
+### 17. Website starter selain default-app belum memiliki browser regression matrix
+
+Sebelumnya Playwright hanya menjalankan aplikasi default. CSS baseline lintas starter belum membuktikan server setiap starter bisa boot atau halaman awalnya bisa digunakan dengan keyboard dan bebas pelanggaran aksesibilitas serius.
+
+**Perbaikan pengujian:** `e2e/starters.spec.ts` menjalankan server hasil build pada sembilan starter UI, melakukan migrasi SQLite terisolasi bila diperlukan, menguji health, membuka halaman utama pada browser, menguji fokus keyboard pada viewport 390px, dan menjalankan axe WCAG 2.2 A/AA. `api-app` mendapat smoke test health dan daftar post. Temuan runtime dari job E2E terbaru harus ditindaklanjuti; tes ini belum menggantikan audit manual seluruh halaman dan seluruh state bisnis.
