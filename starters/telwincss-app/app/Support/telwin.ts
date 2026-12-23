@@ -32,3 +32,6 @@ export async function tailwindStylesheet(): Promise<string> {
 export function tailwindClass(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }
+
+/** @deprecated Use tailwindClass. */
+export const telwinClass = tailwindClass;
