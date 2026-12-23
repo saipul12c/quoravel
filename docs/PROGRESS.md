@@ -21,6 +21,10 @@ Versi root workspace, seluruh paket `@quoravel/*`, `create-quoravel`, dan `start
 
 ## 2. Pekerjaan yang telah diperkuat di repository
 
+Untuk target source `0.2.0-beta.3`, PR #21 memperbaiki publikasi manifest npm dan scaffold dari kedua generator, menambahkan release smoke test end-to-end, serta memperketat validasi jalur scaffold dan rantai proxy. Beta.3 belum dipublikasikan; beta.2 tetap versi registry terbaru sampai publikasi beta.3 diverifikasi.
+
+
+
 Daftar ini merangkum pekerjaan yang memiliki perubahan source/test/workflow pada PR sebelumnya; ini bukan klaim bahwa semua acceptance criteria produk telah selesai.
 
 - Fondasi monorepo TypeScript, paket modular, kontrak bersama, build, lint, typecheck, dan test.
