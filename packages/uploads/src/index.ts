@@ -53,9 +53,11 @@ function validateRule(rule: UploadRule): void {
 
 function assertFile(file: File): void {
   if (!file || typeof file !== 'object'
-    || typeof file.name !== 'string'
-    || !Number.isFinite(file.size) || file.size < 0
+    || typeof file.name !== 'string' || !file.name.trim()
+    || /[/\\\\\\u0000-\\u001f\\u007f]/.test(file.name)
+    || !Number.isSafeInteger(file.size) || file.size < 0
     || typeof file.type !== 'string'
+    || !Number.isFinite(file.lastModified)
     || typeof file.arrayBuffer !== 'function'
     || typeof file.text !== 'function') {
     throw new TypeError('Objek upload harus berupa File yang valid.');
