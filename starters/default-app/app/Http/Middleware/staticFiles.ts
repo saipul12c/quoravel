@@ -41,7 +41,7 @@ export function staticFiles(roots: StaticRoot[]): Middleware {
     }
 
     for (const root of roots) {
-      const prefix = root.prefix === '/' ? '' : root.prefix.replace(/\\/$/, '');
+      const prefix = root.prefix === '/' ? '' : root.prefix.replace(/\/+$/, '');
       if (!pathname.startsWith(`${prefix}/`)) continue;
       const relative = pathname.slice(prefix.length + 1);
       try {
