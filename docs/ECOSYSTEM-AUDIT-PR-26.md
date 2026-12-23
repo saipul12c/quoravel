@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 53 |
-| Paket implementasi tanpa tes lokal | 75 |
-| File tes di dalam folder paket (termasuk generator) | 85 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 54 |
+| Paket implementasi tanpa tes lokal | 74 |
+| File tes di dalam folder paket (termasuk generator) | 86 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
@@ -135,7 +135,7 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 75 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 74 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
@@ -248,3 +248,8 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `TransactionManager.run()` sebelumnya menormalisasi `attempts` dengan `Math.max(1, value)`. Nilai pecahan/NaN dapat menghasilkan jumlah loop yang tidak sesuai kontrak dan bahkan gagal tanpa menjalankan transaksi.
 
 **Perbaikan:** jumlah percobaan wajib bilangan bulat positif yang aman dan divalidasi sebelum driver membuka transaksi. Tes mencakup commit, rollback, retry callback, savepoint, serta nilai attempts invalid.
+### 30. InvoiceBuilder menyimpan referensi Money dari pemanggil
+
+`InvoiceBuilder.addLine()` sebelumnya menyimpan object `Money` dari pemanggil secara langsung, dan `build()` hanya menyalin array baris secara dangkal. Mutasi nilai harga setelah penambahan baris atau setelah invoice dibuat dapat membuat total dan rincian invoice tidak konsisten.
+
+**Perbaikan:** nilai `Money` disalin saat baris ditambahkan dan setiap line/unitPrice disalin kembali saat invoice dibangun. Tes mencakup aritmetika minor-unit, currency mismatch, quantity invalid, due date, overdue, dan isolasi snapshot.
