@@ -168,7 +168,9 @@ function toMappedIPv6(bytes: number[]): number[] {
 export function ipMatches(ip: string, entry: string): boolean {
   if (!entry) return false;
 
-  const [networkPart, bitsRaw] = entry.split('/');
+  const parts = entry.split('/');
+  if (parts.length > 2) return false;
+  const [networkPart, bitsRaw] = parts;
   if (!networkPart) return false;
 
   const target = parseIp(ip);
