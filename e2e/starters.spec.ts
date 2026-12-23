@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ const uiStarters = [
 async function withStarterServer<T>(
   starter: string,
   port: number,
-  callback: (page: Page) => Promise<T>,
+  callback: () => Promise<T>,
 ): Promise<T> {
   const appDir = join(root, 'starters', starter);
   const temporaryDirectory = await mkdtemp(join(tmpdir(), `quoravel-${starter}-`));
@@ -77,7 +77,7 @@ async function withStarterServer<T>(
     }
     if (!healthy) throw new Error(`${starter} tidak siap dalam 30 detik: ${stderr}`);
 
-    return await callback((globalThis as { __unused?: Page }).__unused as Page);
+    return await callback();
   } finally {
     if (server && server.exitCode === null) {
       server.kill('SIGTERM');
