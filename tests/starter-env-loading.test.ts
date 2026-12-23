@@ -23,7 +23,7 @@ describe('starter environment loading', () => {
     for (const key of keys) originalValues.set(key, process.env[key]);
     const directory = await mkdtemp(join(tmpdir(), 'quoravel-env-'));
     try {
-      await writeFile(join(directory, '.env'), 'APP_NAME=Loaded From Env\\nAPP_ENV=test\\nAPP_URL=https://example.test\\n');
+      await writeFile(join(directory, '.env'), 'APP_NAME=Loaded From Env\nAPP_ENV=test\nAPP_URL=https://example.test\n');
       process.chdir(directory);
       for (const key of keys) delete process.env[key];
       vi.resetModules();
