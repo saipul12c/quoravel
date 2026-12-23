@@ -286,7 +286,11 @@ export class SessionManager {
   ) {}
 
   private get lifetimeMs(): number {
-    return (this.options.lifetimeSeconds ?? 7200) * 1000;
+    const seconds = this.options.lifetimeSeconds ?? 7200;
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 31_536_000) {
+      throw new RangeError('Masa hidup session harus 1-31536000 detik.');
+    }
+    return seconds * 1000;
   }
 
   cookieName(): string {
