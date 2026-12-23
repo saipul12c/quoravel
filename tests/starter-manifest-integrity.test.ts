@@ -99,10 +99,10 @@ describe('generator package inventory', () => {
 
       expect(manifest.name, directory).toBe(directory);
       const dependencies = {
-        ...(manifest.dependencies ?? {}),
-        ...(manifest.devDependencies ?? {}),
-        ...(manifest.optionalDependencies ?? {}),
-        ...(manifest.peerDependencies ?? {}),
+        ...(manifest.dependencies as Record<string, string> | undefined),
+        ...(manifest.devDependencies as Record<string, string> | undefined),
+        ...(manifest.optionalDependencies as Record<string, string> | undefined),
+        ...(manifest.peerDependencies as Record<string, string> | undefined),
       };
       expect(dependencies, directory).toHaveProperty('create-quoravel');
       expect(starter, directory).toBeDefined();
