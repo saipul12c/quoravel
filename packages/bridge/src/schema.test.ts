@@ -52,6 +52,17 @@ describe('schema', () => {
     expect(v.any().parse({ x: 1 })).toEqual({ ok: true, value: { x: 1 } });
   });
 
+  it('keeps prototype-sensitive field errors in a safe map', () => {
+    const shape = Object.create(null) as Record<string, ReturnType<typeof v.number>>;
+    shape['__proto__'] = v.number();
+    const result = v.object(shape).parse(JSON.parse('{"__proto__":"invalid"}'));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(Object.getPrototypeOf(result.fields)).toBeNull();
+      expect(result.fields['__proto__']).toBeDefined();
+    }
+  });
+
   it('rejects wrong root shapes', () => {
     expect(v.object({}).parse([]).ok).toBe(false);
     expect(v.array(v.string()).parse('x').ok).toBe(false);
