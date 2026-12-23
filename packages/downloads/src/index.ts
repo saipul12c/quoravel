@@ -49,16 +49,16 @@ function validateFilename(filename: string): void {
   if (typeof filename !== 'string' || !filename.trim()) {
     throw new TypeError('Nama berkas unduhan tidak boleh kosong.');
   }
-  if (filename === '.' || filename === '..' || /[/\\]/.test(filename)) {
+  if (hasControlCharacters(filename)) {
     throw new TypeError('Nama berkas unduhan harus berupa nama berkas, bukan path.');
   }
-  if (/[\u0000-\u001f\u007f]/.test(filename)) {
+  if (hasControlCharacters(filename)) {
     throw new TypeError('Nama berkas unduhan tidak boleh mengandung karakter kontrol.');
   }
 }
 
 function validateMimeType(mimeType: string): void {
-  if (typeof mimeType !== 'string' || !mimeType.trim() || /[\r\n\u0000]/.test(mimeType)) {
+  if (typeof mimeType !== 'string' || !mimeType.trim() || hasControlCharacters(mimeType)) {
     throw new TypeError('MIME type tidak valid.');
   }
 }
