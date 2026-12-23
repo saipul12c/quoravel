@@ -15,7 +15,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
   const environment = getApplicationEnvironment();
 
   if (environment === 'development' || environment === 'test') {
-    const hasher = new PasswordHasher({ warnOnFallback: false });
+    const hasher = new PasswordHasher({ warnOnFallback: environment === 'production' });
     await connection.table('users').insert({
       name: 'Demo User',
       email: 'demo@quoravel.dev',
