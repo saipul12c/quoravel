@@ -12,7 +12,6 @@ describe('InMemoryMemory defensive snapshots', () => {
     const loaded = memory.get(added.id)!;
     expect((loaded.metadata!.source as { label: string }).label).toBe('original');
     loaded.content = 'mutated';
-    loaded.metadata!.tags as string[];
     (loaded.metadata!.tags as string[]).push('two');
 
     expect(memory.all()[0]!.content).toBe('hello world');
