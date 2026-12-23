@@ -12,7 +12,10 @@ export function serializeCookie(name: string, value: string, options: CookieOpti
   if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
     throw new TypeError('Nama cookie tidak valid.');
   }
-  if (options.path && /[\u0000-\u001f\u007f;]/.test(options.path)) {
+  if (options.path && [...options.path].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 0x1f || code === 0x7f || character === ';';
+  })) {
     throw new TypeError('Path cookie tidak valid.');
   }
   if (options.domain && !/^\.?[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(options.domain)) {
