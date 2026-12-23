@@ -28,11 +28,17 @@ const mappings = [
 ];
 
 const ignored = new Set(['node_modules', 'dist', '.quoravel', '.env', 'database.sqlite']);
+const currentPackage = process.cwd().replaceAll('\\\\', '/');
+const packageRoot = root.replaceAll('\\\\', '/');
+const currentRelative = currentPackage.startsWith(`${packageRoot}/`)
+  ? currentPackage.slice(packageRoot.length + 1)
+  : null;
 
 for (const { starter, targets } of mappings) {
   const starterDirectory = join(root, 'starters', starter);
 
   for (const targetPackage of targets) {
+    if (currentRelative && currentRelative !== targetPackage) continue;
     const target = join(root, targetPackage, 'template');
 
     await rm(target, { recursive: true, force: true });
