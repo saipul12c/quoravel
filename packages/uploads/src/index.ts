@@ -3,6 +3,9 @@
  *
  * Upload management for incoming files: size/type validation,
  * multi-file collections and FormData assembly.
+ *
+ * Validation is metadata-based only; inspect file signatures and scan content
+ * in a trusted server-side storage pipeline before treating uploads as safe.
  */
 
 export interface UploadRule {
@@ -27,8 +30,22 @@ export function extensionOf(name: string): string {
   return index === -1 ? '' : name.slice(index + 1).toLowerCase();
 }
 
-/** Returns a list of validation errors; an empty list means the file is valid. */
+function validateRule(rule: UploadRule): void {
+  if (rule.maxSize !== undefined && (!Number.isSafeInteger(rule.maxSize) || rule.maxSize < 0)) {
+    throw new RangeError('maxSize harus berupa bilangan bulat non-negatif.');
+  }
+  if (rule.allowedTypes?.some((type) => typeof type !== 'string' || !type.trim())) {
+    throw new TypeError('allowedTypes tidak boleh berisi nilai kosong.');
+  }
+  if (rule.allowedExtensions?.some((extension) =>
+    typeof extension !== 'string' || !extension.trim() || extension.includes('.'))) {
+    throw new TypeError('allowedExtensions harus berisi ekstensi tanpa titik dan tidak kosong.');
+  }
+}
+
+/** Returns a list of validation errors; an empty list means metadata rules pass. */
 export function validateFile(file: File, rule: UploadRule = {}): string[] {
+  validateRule(rule);
   const errors: string[] = [];
   if (rule.maxSize !== undefined && file.size > rule.maxSize) {
     errors.push(`Ukuran berkas melebihi batas ${rule.maxSize} byte.`);
@@ -38,7 +55,8 @@ export function validateFile(file: File, rule: UploadRule = {}): string[] {
   }
   if (rule.allowedExtensions && rule.allowedExtensions.length > 0) {
     const extension = extensionOf(file.name);
-    if (!rule.allowedExtensions.includes(extension)) {
+    const allowed = rule.allowedExtensions.map((value) => value.toLowerCase());
+    if (!allowed.includes(extension)) {
       errors.push(`Ekstensi berkas tidak diizinkan: ${extension || 'tidak ada'}.`);
     }
   }
@@ -49,7 +67,9 @@ export class UploadedFile {
   constructor(
     readonly file: File,
     readonly field: string = 'file',
-  ) {}
+  ) {
+    if (!field.trim()) throw new Error('Nama field upload tidak boleh kosong.');
+  }
 
   get info(): UploadedFileInfo {
     return {
