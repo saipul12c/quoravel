@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 export type ApplicationEnvironment = 'development' | 'test' | 'production';
 
 /**
@@ -24,9 +27,6 @@ export function getApplicationEnvironment(
   }
   return value;
 }
-
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 /** Parses the contents of a `.env` file (dotenv-compatible subset). */
 export function parseEnv(content: string): Record<string, string> {
