@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AuthManager, Guard, TokenGuard, createAuthManager, decodeTokenPayload, isTokenExpired } from './index.js';
+import { Guard, TokenGuard, createAuthManager, decodeTokenPayload, isTokenExpired } from './index.js';
 
 describe('authentication guards', () => {
   it('validates credentials and resolves users through a provider', async () => {
