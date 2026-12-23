@@ -21,6 +21,12 @@ export interface TotpVerificationOptions extends TotpOptions {
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 export function base32Encode(bytes: Uint8Array): string {
   let bits = 0;
   let value = 0;
@@ -56,7 +62,7 @@ export function base32Decode(input: string): Uint8Array {
 }
 
 async function hmacCode(secret: Uint8Array, counter: number, digits: number): Promise<string> {
-  const key = await crypto.subtle.importKey('raw', secret, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', toArrayBuffer(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
   const message = new Uint8Array(8);
   new DataView(message.buffer).setBigUint64(0, BigInt(counter), false);
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, message));
