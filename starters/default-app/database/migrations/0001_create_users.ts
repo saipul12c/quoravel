@@ -42,7 +42,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
       throw new Error('BOOTSTRAP_ADMIN_PASSWORD harus 12-1024 karakter.');
     }
 
-    const hasher = new PasswordHasher({ warnOnFallback: false });
+    const hasher = new PasswordHasher({ warnOnFallback: environment === 'production' });
     await connection.table('users').insert({
       name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'Administrator',
       email,
