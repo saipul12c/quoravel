@@ -14,13 +14,13 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket creator/generator dan CLI installer `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 59 |
-| Paket implementasi tanpa tes lokal | 69 |
-| File tes di dalam folder paket (termasuk generator) | 91 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 128 |
+| Paket implementasi tanpa tes lokal | 0 |
+| File tes di dalam folder paket (termasuk generator) | 160 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
-**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 69 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
+**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Seluruh 128 paket implementasi kini memiliki setidaknya satu file tes lokal. Ini meningkatkan kemampuan validasi terisolasi, tetapi tidak berarti setiap API/edge case sudah tercakup; kualitas dan kedalaman tes tetap harus ditingkatkan secara bertahap.
 
 ### Starter dan UI
 
@@ -281,3 +281,8 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `Logger` sebelumnya menyimpan object `options.context` langsung. Mutasi context oleh pemanggil setelah logger dibuat dapat mengubah data log berikutnya tanpa melalui API logger.
 
 **Perbaikan:** binding context plain object/array/Date kini disalin rekursif saat logger dibuat. Tes mencakup redaction, level filtering, child context, JSON/pretty formatting, dan named channel cache.
+### 31. Menutup gap tes lokal pada paket implementasi
+
+Audit ulang tree repository menemukan 71 paket implementasi yang belum memiliki file tes lokal (lebih akurat daripada estimasi 79/69 pada inventaris terdahulu). PR ini menambahkan `src/index.test.ts` untuk seluruh 71 paket tersebut, sehingga seluruh 128 paket implementasi kini memiliki tes lokal. Tes baru mencakup perilaku inti, validasi input, lifecycle, routing, serialisasi, dan kasus gagal sesuai kontrak paket.
+
+**Batas klaim:** keberadaan tes lokal bukan bukti bahwa semua fitur paket telah tercakup. Seluruh tes baru harus tetap melewati lint, typecheck, test suite lintas OS/Node, coverage, package integrity, dan build. Tes yang membutuhkan DOM, database nyata, atau layanan eksternal tetap memerlukan integration/E2E khusus.
