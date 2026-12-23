@@ -57,7 +57,7 @@ export function resolveProps(schema: PropsSchema | undefined, raw: Props): Props
   const resolved = Object.create(null) as Props;
 
   for (const [name, definition] of Object.entries(schema)) {
-    let value = raw[name];
+    let value = Object.hasOwn(raw, name) ? raw[name] : undefined;
 
     if (value === undefined && 'default' in definition) {
       value = typeof definition.default === 'function' ? (definition.default as () => unknown)() : definition.default;
