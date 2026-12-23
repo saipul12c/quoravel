@@ -1179,6 +1179,9 @@ importers:
       '@quoravel/orm':
         specifier: workspace:*
         version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
       '@quoravel/validation':
         specifier: workspace:*
         version: link:../../packages/validation
