@@ -91,6 +91,25 @@ describe('HttpKernel', () => {
     expect(payload.error.requestId).toBeTruthy();
   });
 
+  it('uses APP_ENV to hide errors when the kernel environment is omitted', async () => {
+    const previous = process.env.APP_ENV;
+    process.env.APP_ENV = 'production';
+    try {
+      const router = new Router();
+      router.get('/boom', () => {
+        throw new Error('detail rahasia');
+      });
+      const kernel = new HttpKernel({ router, container: new Application() });
+      const response = await kernel.handle(new Request('http://localhost/boom'));
+      const payload = (await response.json()) as { error: { message: string; stack?: string } };
+      expect(payload.error.message).toBe('Terjadi kesalahan internal.');
+      expect(payload.error.stack).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.APP_ENV;
+      else process.env.APP_ENV = previous;
+    }
+  });
+
   it('hides internal error messages in production', async () => {
     const { router, kernel } = makeKernel('production');
     router.get('/boom', () => {
