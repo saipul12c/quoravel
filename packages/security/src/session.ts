@@ -204,11 +204,12 @@ export class DatabaseSessionStore implements SessionStoreContract {
     expiresAt: number,
   ): Promise<void> {
     const payload = JSON.stringify(data);
+    const key = this.storageKey(id);
 
     const table = (): SessionQuery => this.db.table(this.tableName);
 
     const existing = await table()
-      .where('id', id)
+      .where('id', key)
       .first<{ id: string }>();
 
     if (existing) {
