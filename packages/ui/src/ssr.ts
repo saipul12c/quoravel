@@ -9,6 +9,7 @@ import {
 import { runWithOwner } from './signals.js';
 import type { Child, ForProps, Props, ShowProps, VNode } from './vnode.js';
 import { ForType, Fragment, ShowType, isRaw, isVNode, readAccessor } from './vnode.js';
+import { isUnsafeUrlAttribute } from './url-safety.js';
 
 const VOID_ELEMENTS = new Set([
   'area',
@@ -83,6 +84,7 @@ function ssrProps(props: Props): string {
     }
 
     if (value === null || value === undefined || value === false) continue;
+    if (isUnsafeUrlAttribute(key, value)) continue;
     if (value === true) {
       out += ` ${key}`;
       continue;
