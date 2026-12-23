@@ -19,9 +19,10 @@ const packageDirectories = [
   'packages/bridge',
   'packages/cli',
   'packages/create-quoravel',
+  'packages/create-quoravel-cli',
 ];
 const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-'))
+  .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-') && entry.name !== 'create-quoravel-cli')
   .map((entry) => join('packages', entry.name))
   .sort();
 
@@ -136,8 +137,23 @@ try {
 
     generatorCount++;
   }
-  if (generatorCount !== generatorDirectories.length || generatorCount !== 110) {
-    throw new Error(`Hanya ${generatorCount}/${generatorDirectories.length} generator yang diuji; target inventaris 110.`);
+  if (generatorCount !== generatorDirectories.length || generatorCount !== 109) {
+    throw new Error(`Hanya ${generatorCount}/${generatorDirectories.length} generator yang diuji; target inventaris 109.`);
+  }
+
+  // create-quoravel-cli is an installer for an existing project, not a
+  // project generator. Verify its distinct behavior separately.
+  const cliInstallTarget = 'cli-installer-smoke';
+  const cliInstaller = join(toolsDir, 'node_modules', '.bin', 'create-quoravel-cli');
+  await run(cliInstaller, [cliInstallTarget], temp);
+  const installedCliManifest = JSON.parse(await readFile(join(temp, cliInstallTarget, 'package.json'), 'utf8'));
+  if (installedCliManifest.devDependencies?.['@quoravel/cli'] !== expectedVersion) {
+    throw new Error('create-quoravel-cli tidak menambahkan versi @quoravel/cli yang sesuai.');
+  }
+  for (const script of ['dev', 'build', 'migrate']) {
+    if (typeof installedCliManifest.scripts?.[script] !== 'string') {
+      throw new Error(`create-quoravel-cli tidak menambahkan script ${script}.`);
+    }
   }
 
   const appPackagePath = join(appDir, 'package.json');
