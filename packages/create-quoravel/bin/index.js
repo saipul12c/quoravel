@@ -16,7 +16,7 @@ if (!targetName) {
 }
 
 const cwd = await realpath(process.cwd());
-if (isAbsolute(targetName) || targetName.split(/[\\\\/]/).includes('..')) {
+if (isAbsolute(targetName) || targetName.split(/[\\/]/).includes('..')) {
   console.error('Nama/path proyek tidak boleh berupa path absolut atau keluar dari direktori kerja.');
   process.exit(1);
 }
@@ -74,7 +74,7 @@ const pkgPath = join(target, 'package.json');
 const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
 const ownManifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
 const releaseVersion = ownManifest.version;
-if (typeof releaseVersion !== 'string' || !/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(releaseVersion)) {
+if (typeof releaseVersion !== 'string' || !/^0\.\d+\.\d+-beta\.\d+$/.test(releaseVersion)) {
   throw new Error(`Versi create-quoravel tidak valid untuk scaffold beta: ${String(releaseVersion)}`);
 }
 pkg.name = basename(target).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
@@ -92,7 +92,7 @@ const unresolved = ['dependencies', 'devDependencies', 'optionalDependencies']
 if (unresolved.length > 0) {
   throw new Error(`Templat masih memiliki workspace protocol: ${unresolved.map(([name]) => name).join(', ')}`);
 }
-await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\\n`, 'utf8');
+await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 
 try {
   const env = await readFile(join(target, '.env.example'), 'utf8');
@@ -101,12 +101,12 @@ try {
   if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') throw error;
 }
 
-console.log(`\\n✔ Proyek "${pkg.name}" dibuat di ${target}\\n`);
+console.log(`\n✔ Proyek "${pkg.name}" dibuat di ${target}\n`);
 console.log('Langkah berikutnya:');
 console.log(`  cd ${targetName}`);
 console.log('  npm install');
 console.log('  npx quora migrate');
-console.log('  npx quora dev\\n');
+console.log('  npx quora dev\n');
 
 if (shouldInstall) {
   const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
