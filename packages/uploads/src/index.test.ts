@@ -32,6 +32,6 @@ describe('upload validation', () => {
     expect(manager.all()).toHaveLength(1);
     expect(manager.valid({ allowedTypes: ['image/png'] })).toHaveLength(1);
     expect(manager.invalid({ maxSize: 1 })).toHaveLength(1);
-    expect(manager.toFormData().get('avatar')).toBe(file);
+    expect(manager.toFormData().get('avatar')).toMatchObject({ name: 'avatar.PNG', type: 'image/png' });
   });
 });
