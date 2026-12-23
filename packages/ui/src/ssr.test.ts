@@ -38,6 +38,13 @@ describe('renderToString', () => {
     expect(renderToString(h('img', { onclick: 'alert(1)', onerror: 'alert(2)' }))).toBe('<img>');
   });
 
+  it('blocks executable URL schemes and iframe srcdoc attributes', () => {
+    expect(renderToString(h('a', { href: 'java\\nscript:alert(1)' }, 'tautan'))).toBe('<a>tautan</a>');
+    expect(renderToString(h('iframe', { srcdoc: '<script>alert(1)</script>' }))).toBe('<iframe></iframe>');
+    expect(renderToString(h('img', { src: 'data:image/png;base64,AAAA' }))).toBe('<img src="data:image/png;base64,AAAA">');
+    expect(renderToString(h('a', { href: 'https://example.test' }, 'aman'))).toBe('<a href="https://example.test">aman</a>');
+  });
+
   it('renders components with props and defaults', () => {
     const Greeting = defineComponent({
       props: { name: { type: 'string', required: true }, greeting: { type: 'string', default: 'Halo' } },
