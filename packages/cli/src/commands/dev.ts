@@ -10,10 +10,6 @@ import { loadConfig } from '../config.js';
 
 const NATIVE_EXTERNALS = ['better-sqlite3', 'pg', 'argon2'];
 
-/**
- * `quora dev`: bundles the server entry with esbuild, restarts it on change,
- * and rebuilds the client entry incrementally.
- */
 export async function devCommand(args: ParsedArgs): Promise<number> {
   const cwd = process.cwd();
   const config = await loadConfig(cwd);
@@ -36,8 +32,19 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
         resolvePromise();
         return;
       }
-      current.once('exit', () => resolvePromise());
-      current.kill();
+      let settled = false;
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        resolvePromise();
+      };
+      current.once('exit', finish);
+      current.once('error', finish);
+      try {
+        current.kill();
+      } catch {
+        finish();
+      }
     });
 
   const startServer = async (): Promise<void> => {
@@ -47,25 +54,35 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
     restarting = false;
     if (stopping) return;
 
-    child = spawn(process.execPath, [serverOut], {
-      stdio: 'inherit',
-      env: {
-        ...process.env,
-        APP_ENV: process.env.APP_ENV ?? 'development',
-        PORT: String(port),
-        QUORAVEL_ASSETS_DIR: clientOut,
-        QUORAVEL_DEV: 'true',
-      },
+    try {
+      child = spawn(process.execPath, [serverOut], {
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          APP_ENV: process.env.APP_ENV ?? 'development',
+          PORT: String(port),
+          QUORAVEL_ASSETS_DIR: clientOut,
+          QUORAVEL_DEV: 'true',
+        },
+      });
+    } catch (error) {
+      restarting = false;
+      throw error;
+    }
+
+    const startedChild = child;
+    startedChild.once('error', (error) => {
+      if (!stopping) console.error('[quora] server gagal dijalankan:', error.message);
+      if (child === startedChild) child = null;
     });
-    child.on('exit', (code) => {
+    startedChild.on('exit', (code) => {
+      if (child === startedChild) child = null;
       if (!stopping && !restarting) {
         console.log(`[quora] server berhenti (exit ${code ?? 0}); menunggu perubahan berkas ...`);
       }
     });
   };
 
-  // Restart diantrikan agar proses lama benar-benar berhenti (port bebas)
-  // sebelum proses baru dijalankan.
   const scheduleStart = (): void => {
     restartQueue = restartQueue.then(startServer).catch((error: unknown) => {
       console.error('[quora] gagal menjalankan server:', error);
@@ -129,7 +146,6 @@ export async function devCommand(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
-/** Builds the server entry once (used by the dev command's first iteration). */
 export async function buildServerOnce(entry: string, outfile: string): Promise<void> {
   await build({
     entryPoints: [entry],

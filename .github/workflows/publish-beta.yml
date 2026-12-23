@@ -24,10 +24,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm check:cycles
       - run: pnpm test
       - name: Enforce beta coverage threshold
         run: pnpm test:coverage
-      - run: pnpm build
+      - name: Validate package metadata, declarations and archives
+        run: |
+          pnpm build
+          pnpm check:publint
+          pnpm check:types
+          pnpm check:pack
       - name: Build starter and enforce UI bundle budget
         run: pnpm --filter default-app build
       - name: Install E2E browsers

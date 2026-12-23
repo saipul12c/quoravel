@@ -36,6 +36,22 @@ jobs:
       - run: pnpm check:cycles
       - run: pnpm test
 
+  package-integrity:
+    name: Package integrity (publint, types & npm pack)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check:publint
+      - run: pnpm check:types
+      - run: pnpm check:pack
+
   coverage:
     name: Coverage (75% minimum)
     runs-on: ubuntu-latest
