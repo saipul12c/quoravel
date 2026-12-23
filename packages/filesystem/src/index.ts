@@ -26,7 +26,7 @@ export interface FilesystemAdapter {
 export function normalizePath(path: string): string {
   if (typeof path !== 'string') throw new TypeError('Path harus berupa string.');
   const stack: string[] = [];
-  for (const part of path.replace(/\\\\/g, '/').split('/')) {
+  for (const part of path.replace(/\\/g, '/').split('/')) {
     if (part === '' || part === '.') continue;
     if (part === '..') {
       stack.pop();
