@@ -33,7 +33,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   }
 
   const cwd = await realpath(process.cwd());
-  if (isAbsolute(name) || name.split(/[\\\\/]/).includes('..')) {
+  if (isAbsolute(name) || name.split(/[\\/]/).includes('..')) {
     console.error('Nama/path proyek tidak boleh berupa path absolut atau keluar dari direktori kerja.');
     return 1;
   }
@@ -79,7 +79,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   if (!inMonorepo) {
     const ownManifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as PackageJson;
     const releaseVersion = ownManifest.version;
-    if (!releaseVersion || !/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(releaseVersion)) {
+    if (!releaseVersion || !/^0\.\d+\.\d+-beta\.\d+$/.test(releaseVersion)) {
       throw new Error(`Versi CLI tidak valid untuk scaffold beta: ${releaseVersion ?? 'tidak tersedia'}`);
     }
     for (const section of ['dependencies', 'devDependencies'] as const) {
@@ -105,16 +105,16 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     await writeFile(join(target, '.env'), env.replace(/^APP_KEY=.*$/gm, 'APP_KEY='), 'utf8');
   }
 
-  console.log(`\\n✔ Proyek dibuat di ${target}\\n`);
+  console.log(`\n✔ Proyek dibuat di ${target}\n`);
   console.log('Langkah berikutnya:');
   console.log(`  cd ${name}`);
   console.log(`  ${installCommand} install`);
   console.log('  npx quora migrate');
-  console.log('  npx quora dev\\n');
+  console.log('  npx quora dev\n');
 
   if (flagBool(args, 'install')) {
     console.log('Memasang dependensi ...');
-    const command = process.platform === 'win32' ? 'pnpm.cmd' : installCommand;
+    const command = process.platform === 'win32' ? (installCommand === 'pnpm' ? 'pnpm.cmd' : 'npm.cmd') : installCommand;
     const code = await new Promise<number>((resolvePromise) => {
       const child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: false });
       child.once('error', (error) => {
