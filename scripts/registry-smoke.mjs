@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const cwd = process.cwd();
-const manifest = JSON.parse(await readFile(new URL('./package.json', `file://${cwd}/`), 'utf8'));
+const manifest = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'));
 const port = Number(process.env.PORT ?? 3188);
 const env = {
   ...process.env,
