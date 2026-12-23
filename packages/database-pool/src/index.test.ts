@@ -37,7 +37,7 @@ describe('ConnectionPool', () => {
       max: 1,
       create: () => {
         calls += 1;
-        if (calls === 1) throw new Error('temporary create failure');
+        if (calls === 1) return Promise.reject(new Error('temporary create failure'));
         return { id: calls };
       },
     });
