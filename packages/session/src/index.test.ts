@@ -17,9 +17,13 @@ describe('Session state isolation', () => {
       flags: [{ enabled: true }],
     });
 
-    loaded!.data.profile.roles.push('editor');
+    const loadedProfile = loaded!.data.profile as { roles: string[] };
+    loadedProfile.roles.push('editor');
     const loadedAgain = await store.get('session-1');
-    expect(loadedAgain?.data.profile.roles).toEqual(['reader']);
+    expect(loadedAgain?.data).toEqual({
+      profile: { roles: ['reader'] },
+      flags: [{ enabled: true }],
+    });
   });
 
   it('validates TTL, clock and generated session IDs', async () => {
