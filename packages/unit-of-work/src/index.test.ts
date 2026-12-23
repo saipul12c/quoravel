@@ -10,7 +10,7 @@ describe('UnitOfWork',()=>{
   expect(calls).toEqual(['begin','insert','update','delete','commit']); expect(uow.isDirty()).toBe(false);
  });
  it('rolls back on persistence failure',async()=>{
-  const uow=new UnitOfWork().register({id:1},'new'); const rollback=vi.fn(async()=>{});
+  const uow=new UnitOfWork(); uow.register({id:1},'new'); const rollback=vi.fn(async()=>{});
   await expect(uow.commit({begin:async()=>{},persist:async()=>{throw new Error('fail')},commit:async()=>{},rollback})).rejects.toThrow('fail');
   expect(rollback).toHaveBeenCalledOnce();
  });
