@@ -18,7 +18,7 @@ for (const target of targets) {
   await rm(target, { recursive: true, force: true });
   await cp(starter, target, {
     recursive: true,
-    filter: (source) => !ignored.has(source.split(/[\\\\/]/).pop() ?? ''),
+    filter: (source) => !ignored.has(source.split(/[\\/]/).pop() ?? ''),
   });
 
   const manifestPath = join(target, 'package.json');
@@ -36,6 +36,6 @@ for (const target of targets) {
   if (remaining.length > 0) {
     throw new Error(`Template ${target} masih mengandung workspace protocol: ${remaining.map(([name]) => name).join(', ')}`);
   }
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`, 'utf8');
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   console.log(`Templat disalin dan dependensi diselaraskan ke ${version}: ${target}`);
 }
