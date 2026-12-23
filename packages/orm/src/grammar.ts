@@ -149,7 +149,7 @@ export class Grammar {
     if (columns.length === 0) throw new Error('Insert membutuhkan minimal satu kolom.');
 
     for (const row of list) {
-      if (!columns.every((column) => column in row)) {
+      if (!columns.every((column) => Object.hasOwn(row, column))) {
         throw new Error('Seluruh baris insert harus memiliki kolom yang sama.');
       }
     }
