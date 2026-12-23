@@ -124,7 +124,7 @@ export function applyProp(el: Element, key: string, value: unknown): void {
 }
 
 function isEventKey(key: string): boolean {
-  return key.length > 2 && key.startsWith('on') && key[2] === key[2]!.toUpperCase();
+  return /^on[a-z]/i.test(key);
 }
 
 function applyProps(el: Element, props: Props, bag: Mounted[], mode: 'mount' | 'hydrate'): void {
