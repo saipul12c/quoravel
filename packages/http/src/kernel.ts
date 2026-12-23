@@ -97,7 +97,8 @@ export class HttpKernel {
       return response;
     } finally {
       try {
-        // terminate(): release request-scoped resources, run hooks, then log.\n      await scope.dispose?.();
+        // terminate(): release request-scoped resources, run hooks, then log.
+        await scope.dispose?.();
       } catch (error) {
         this.logger?.error('Gagal membersihkan scoped container', {
           requestId: ctx.requestId,
@@ -109,7 +110,8 @@ export class HttpKernel {
         try {
           await this.hooks?.onTerminate?.(ctx, response);
         } catch (error) {
-          // Hook terminate tidak boleh membatalkan response yang sudah jadi.\n          this.logger?.error('Hook onTerminate gagal', {
+          // Hook terminate tidak boleh membatalkan response yang sudah jadi.
+          this.logger?.error('Hook onTerminate gagal', {
             requestId: ctx.requestId,
             error: error instanceof Error ? error.message : String(error),
           });
