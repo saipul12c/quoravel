@@ -24,7 +24,7 @@ let memoryDatabaseId = 0;
 export class SqliteDriver implements DatabaseDriver {
   readonly dialect = 'sqlite' as const;
   private depth = 0;
-  private readonly transactionContext = new AsyncLocalStorage<{ active: boolean }>();
+  private readonly transactionContext = new AsyncLocalStorage<{ active: boolean; nestedBusy: boolean }>();
   private transactionTail: Promise<void> = Promise.resolve();
 
   constructor(
@@ -65,17 +65,22 @@ export class SqliteDriver implements DatabaseDriver {
   }
 
   async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
-    if (this.transactionContext.getStore()?.active) {
+    const parentContext = this.transactionContext.getStore();
+    if (parentContext?.active) {
+      if (parentContext.nestedBusy) {
+        throw new Error('Transaksi nested SQLite harus dijalankan berurutan, bukan bersamaan.');
+      }
+
+      parentContext.nestedBusy = true;
+      const nestedContext = { active: true, nestedBusy: false };
       const savepoint = `q_sp_${this.depth}`;
       this.db.exec(`SAVEPOINT ${savepoint}`);
       this.depth++;
       try {
-        const result = await fn(this);
-        this.depth--;
+        const result = await this.transactionContext.run(nestedContext, () => fn(this));
         this.db.exec(`RELEASE ${savepoint}`);
         return result;
       } catch (error) {
-        this.depth--;
         try {
           this.db.exec(`ROLLBACK TO ${savepoint}`);
           this.db.exec(`RELEASE ${savepoint}`);
@@ -83,13 +88,17 @@ export class SqliteDriver implements DatabaseDriver {
           // Preserve the original transaction error.
         }
         throw error;
+      } finally {
+        nestedContext.active = false;
+        this.depth--;
+        parentContext.nestedBusy = false;
       }
     }
 
     return this.withTransactionLock(async () => {
       this.db.exec('BEGIN');
       this.depth = 1;
-      const context = { active: true };
+      const context = { active: true, nestedBusy: false };
       try {
         const result = await this.transactionContext.run(context, () => fn(this));
         this.db.exec('COMMIT');
