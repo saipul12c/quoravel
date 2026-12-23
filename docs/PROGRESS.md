@@ -134,10 +134,10 @@
 ---
 
 ## 4. Langkah Berikutnya (Immediate Next Actions)
-1. **Amankan Identitas npm:** Daftarkan *scope* `@quoravel` di `npmjs.com` dan aktifkan 2FA. (Repositori GitHub [saipul12c/quoravel](https://github.com/saipul12c/quoravel) sudah tersedia.)
-2. **Inisialisasi Monorepo:** Buat `pnpm-workspace.yaml`, `package.json` versi `0.1.0-beta.1`, `tsconfig.base.json`, dan berkas tata kelola dasar.
-3. **Bangun Paket Pertama:** Mulai menulis kode `@quoravel/contracts` dan `@quoravel/core` agar siap diuji dan dipublikasikan sebagai rilis beta pertama.
-4. **Tutup Keputusan Terbuka:** Tentukan pustaka validasi (OQ-09), strategi styling (OQ-10), dan generator API reference (OQ-11) sebelum fase terkait dimulai.
+1. **Selesaikan gate CI baru:** pastikan job coverage minimum 75% dan build starter + pemeriksaan bundle lulus pada PR.
+2. **Verifikasi kesiapan npm:** periksa scope/organisasi `@quoravel`, 2FA, Environment `npm-publish`, token/trusted publishing, lalu uji instalasi dari registry.
+3. **Tuntaskan QA manual:** checklist keyboard dan pengujian Safari/Edge, lalu catat versi browser, OS, dan hasilnya.
+4. **Siapkan rilis beta:** setelah semua gate di atas terpenuhi, perbarui changelog, buat tag versi beta, dan publikasikan melalui workflow.
 
 ---
 
