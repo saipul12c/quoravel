@@ -34,7 +34,7 @@ for (const { starter, targets } of mappings) {
   const starterDirectory = join(root, 'starters', starter);
 
   for (const targetPackage of targets) {
-    if (currentRelative && currentRelative !== targetPackage) continue;
+    if (currentRelative !== '.' && currentRelative !== targetPackage) continue;
     const target = join(root, targetPackage, 'template');
 
     await rm(target, { recursive: true, force: true });
