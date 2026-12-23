@@ -32,6 +32,21 @@ describe('render (DOM)', () => {
     expect(image.hasAttribute('onerror')).toBe(false);
   });
 
+  it('blocks executable URL schemes and srcdoc in the live DOM', () => {
+    const container = document.createElement('div');
+    render(
+      h('div', {},
+        h('a', { href: 'javascript:alert(1)' }, 'unsafe'),
+        h('iframe', { srcdoc: '<script>alert(1)</script>' }),
+        h('img', { src: 'data:image/png;base64,AAAA' }),
+      ),
+      container,
+    );
+    expect(container.querySelector('a')?.hasAttribute('href')).toBe(false);
+    expect(container.querySelector('iframe')?.hasAttribute('srcdoc')).toBe(false);
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+  });
+
   it('updates reactive text and attributes at node level', () => {
     const container = document.createElement('div');
     const count = signal(0);
