@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 const IGNORED = new Set(['node_modules', 'dist', '.quoravel', '.env', 'database.sqlite']);
 const BETA_VERSION = '^0.1.0-beta.1';
-
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const targetName = args.find((arg) => !arg.startsWith('-'));
@@ -22,8 +21,8 @@ try {
   await access(target);
   console.error(`Direktori "${target}" sudah ada.`);
   process.exit(1);
-} catch {
-  // target does not exist: good
+} catch (error) {
+  if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') throw error;
 }
 
 let template = null;
@@ -50,9 +49,7 @@ await cp(template, target, {
 
 const pkgPath = join(target, 'package.json');
 const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
-pkg.name = basename(target)
-  .toLowerCase()
-  .replace(/[^a-z0-9-_]/g, '-');
+pkg.name = basename(target).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
 
 for (const section of ['dependencies', 'devDependencies']) {
   for (const [dependency, version] of Object.entries(pkg[section] ?? {})) {
@@ -64,8 +61,8 @@ await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 try {
   const env = await readFile(join(target, '.env.example'), 'utf8');
   await writeFile(join(target, '.env'), env.replace(/APP_KEY=.*/g, ''), 'utf8');
-} catch {
-  // no .env.example: nothing to do
+} catch (error) {
+  if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') throw error;
 }
 
 console.log(`\n✔ Proyek "${pkg.name}" dibuat di ${target}\n`);
@@ -78,8 +75,25 @@ console.log('  npx quora dev\n');
 if (shouldInstall) {
   const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   const code = await new Promise((resolvePromise) => {
-    const child = spawn(command, ['install'], { cwd: target, stdio: 'inherit' });
-    child.on('exit', (exitCode) => resolvePromise(exitCode ?? 1));
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      resolvePromise(value);
+    };
+    let child;
+    try {
+      child = spawn(command, ['install'], { cwd: target, stdio: 'inherit' });
+    } catch (error) {
+      console.error(`Gagal menjalankan ${command}: ${error.message}`);
+      finish(1);
+      return;
+    }
+    child.once('error', (error) => {
+      console.error(`Gagal menjalankan ${command}: ${error.message}`);
+      finish(1);
+    });
+    child.once('exit', (exitCode) => finish(exitCode ?? 1));
   });
   if (code !== 0) process.exit(code);
   console.log('✔ Dependensi terpasang.');

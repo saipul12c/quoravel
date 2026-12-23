@@ -1,25 +1,17 @@
 # @quoravel/contracts
 
-Kontrak antarmuka, tipe dasar, kode error, dan token layanan yang dipakai bersama seluruh paket Quoravel.
+Leaf package containing shared TypeScript contracts, environment types, error
+envelopes, and globally registered dependency-injection tokens.
 
-## Instalasi
+## Design rules
 
-```bash
-npm install @quoravel/contracts@beta
+- This package must not import another `@quoravel/*` package.
+- Keep runtime exports limited to stable shared values such as `TOKEN`.
+- Prefer structural interfaces so applications can provide compatible adapters.
+- Treat additions to public interfaces as API changes and document compatibility.
+
+## Build
+
+```sh
+pnpm --filter @quoravel/contracts build
 ```
-
-## Contoh
-
-```ts
-import type { ContainerContract, Middleware } from '@quoravel/contracts';
-import { TOKEN } from '@quoravel/contracts';
-```
-
-## Dokumentasi
-
-- [README ekosistem](https://github.com/saipul12c/quoravel#readme)
-- [Dokumentasi & arsitektur](https://github.com/saipul12c/quoravel/tree/main/docs)
-
-## Lisensi
-
-MIT
