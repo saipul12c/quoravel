@@ -111,6 +111,12 @@ Pemeriksaan beberapa wrapper representatif (CRM, Clinic, AI Agent, Multi-tenant,
 
 **Perbaikan transparansi:** hasil scaffold sekarang menulis `implementationStatus` ke `quoravel.preset.json` dan memberi penjelasan eksplisit di README hasil generate: `preset-metadata-only` untuk starter generik, `starter-backed` untuk template domain yang tersedia, dan `stack-template-only` ketika flag frontend/backend mengganti template. Tes scaffold memastikan status tersebut.
 
+### 11. Coverage gate sebelumnya mengecualikan entrypoint implementasi paket
+
+Konfigurasi coverage Vitest sebelumnya mengecualikan semua file `**/index.ts`. Padahal inventaris menemukan 128 entrypoint `packages/*/src/index.ts`, dan banyak paket menempatkan implementasi utamanya langsung di file tersebut (bukan hanya barrel export). Akibatnya, threshold 75% tidak mengukur bagian penting dari source package.
+
+**Perbaikan:** pengecualian `**/index.ts` dihapus. Tes tetap mengecualikan file test dan deklarasi types. Hasil coverage baru wajib diperiksa; bila threshold gagal, itu adalah sinyal gap nyata yang perlu ditangani, bukan alasan untuk mengecualikan entrypoint kembali.
+
 ## Batas kemampuan yang harus tetap dinyatakan dengan jujur
 
 - `queue` menyediakan driver in-memory dan kontrak driver; bukan worker durable lintas proses dengan recovery/locking.
