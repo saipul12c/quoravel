@@ -8,7 +8,7 @@ const INLINE_SECRET = /\b(password|passwd|token|authorization|cookie|app[_-]?key
 function redactText(value: string): string {
   return value
     .replace(INLINE_SECRET, '$1$2[REDACTED]')
-    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, 'Bearer [REDACTED]');
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]');
 }
 
 /** Recursively replaces secret-looking values before they reach the output. */
@@ -77,6 +77,7 @@ class Logger implements LoggerContract {
 
     const merged = { ...this.options.bindings, ...context };
     const safe = redact(merged) as Record<string, unknown>;
+    const safeMessage = redactText(message);
 
     let line: string;
     if (this.options.env === 'production') {
