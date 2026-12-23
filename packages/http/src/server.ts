@@ -127,7 +127,8 @@ export interface ShutdownController {
 
 /**
  * Handles SIGTERM/SIGINT: stop accepting connections, let in-flight requests
- * finish within `timeoutMs`, run cleanup, then exit 0.
+ * finish within `timeoutMs`, run cleanup, then exit with the appropriate code.
+ * Concurrent calls share one promise so callers can reliably await shutdown.
  */
 export function installGracefulShutdown(
   server: Server,
@@ -136,23 +137,40 @@ export function installGracefulShutdown(
   const timeoutMs = options.timeoutMs ?? 10_000;
   const signals = options.signals ?? process;
   const exit = options.exit ?? ((code: number) => process.exit(code));
-  let shuttingDown = false;
+  let shutdownPromise: Promise<void> | undefined;
 
-  const shutdown = async (): Promise<void> => {
-    if (shuttingDown) return;
-    shuttingDown = true;
+  const shutdown = (): Promise<void> => {
+    if (shutdownPromise) return shutdownPromise;
 
-    const force = setTimeout(() => {
-      server.closeAllConnections?.();
-      exit(1);
-    }, timeoutMs);
-    force.unref();
+    shutdownPromise = (async () => {
+      let timedOut = false;
+      const force = setTimeout(() => {
+        timedOut = true;
+        server.closeAllConnections?.();
+      }, timeoutMs);
+      force.unref();
 
-    server.closeIdleConnections?.();
-    await new Promise<void>((resolvePromise) => server.close(() => resolvePromise()));
-    await options.onShutdown?.();
-    clearTimeout(force);
-    exit(0);
+      server.closeIdleConnections?.();
+      await new Promise<void>((resolvePromise) => {
+        if (!server.listening) {
+          resolvePromise();
+          return;
+        }
+        server.close(() => resolvePromise());
+      });
+      clearTimeout(force);
+
+      try {
+        await options.onShutdown?.();
+      } catch {
+        exit(1);
+        return;
+      }
+
+      exit(timedOut ? 1 : 0);
+    })();
+
+    return shutdownPromise;
   };
 
   const onSigterm = (): void => void shutdown();
