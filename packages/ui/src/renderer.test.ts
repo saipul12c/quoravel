@@ -47,6 +47,13 @@ describe('render (DOM)', () => {
     expect(container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AAAA');
   });
 
+  it('ignores injected attribute names and rejects malformed tag names', () => {
+    const container = document.createElement('div');
+    render(h('div', { ['title" onmouseover="alert(1)']: 'x' }), container);
+    expect(container.querySelector('div')?.hasAttribute('onmouseover')).toBe(false);
+    expect(() => render(h('div><script', {}, 'x'), container)).toThrow(/Nama tag HTML tidak valid/);
+  });
+
   it('updates reactive text and attributes at node level', () => {
     const container = document.createElement('div');
     const count = signal(0);
