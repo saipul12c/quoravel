@@ -14,7 +14,7 @@ const manifestPath = join(packageDirectory, 'package.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const version = rootManifest.version;
 
-if (!/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(version)) {
+if (!/^0\.\d+\.\d+-beta\.\d+$/.test(version)) {
   throw new Error(`Versi workspace bukan beta yang valid: ${version}`);
 }
 
@@ -50,5 +50,5 @@ if (remaining.length > 0) {
   throw new Error(`Manifest paket masih mengandung workspace protocol: ${remaining.join(', ')}`);
 }
 
-await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`, 'utf8');
+await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 console.log(`Manifest ${manifest.name} disiapkan untuk publikasi versi ${version} tanpa workspace protocol.`);
