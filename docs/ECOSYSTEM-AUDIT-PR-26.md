@@ -14,10 +14,10 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket | 32 |
-| Paket implementasi tanpa tes lokal | 96 |
-| File tes paket | 63 |
-| File tes starter lintas-repository | 4 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 34 |
+| Paket implementasi tanpa tes lokal | 94 |
+| File tes di dalam folder paket (termasuk generator) | 66 |
+| File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 6 |
 | File E2E Playwright | 2 |
 
 **Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 96 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
@@ -88,6 +88,8 @@ Konfigurasi Vitest hanya memasukkan `packages/*/src/**/*.test.ts` dan `packages/
 Pemeriksaan beberapa wrapper representatif (CRM, Clinic, AI Agent, Multi-tenant, Restaurant, Dashboard Analytics, Portfolio, Quiz, ETL, dan Whiteboard) menunjukkan bahwa wrapper tersebut memilih `default-app` sebagai template dan menambahkan metadata preset berisi deskripsi/daftar fitur. Mereka belum menghasilkan modul domain sesuai daftar fitur tersebut. Contohnya, generator Clinic belum otomatis menghasilkan alur pasien/antrean/resep, dan generator CRM belum otomatis menghasilkan pipeline penjualan.
 
 **Dampak:** nama generator dan daftar fitur dapat memberi kesan bahwa aplikasi domain sudah lengkap, padahal hasilnya masih berupa aplikasi generik dengan label/metadata. Ini adalah gap produk yang harus ditutup dengan starter domain nyata atau dengan dokumentasi/penamaan yang secara eksplisit menyebutnya sebagai blueprint/preset eksperimental.
+
+**Perbaikan transparansi:** hasil scaffold sekarang menulis `implementationStatus` ke `quoravel.preset.json` dan memberi penjelasan eksplisit di README hasil generate: `preset-metadata-only` untuk starter generik, `starter-backed` untuk template domain yang tersedia, dan `stack-template-only` ketika flag frontend/backend mengganti template. Tes scaffold memastikan status tersebut.
 
 ## Batas kemampuan yang harus tetap dinyatakan dengan jujur
 
