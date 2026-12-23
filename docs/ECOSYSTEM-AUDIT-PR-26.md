@@ -20,7 +20,7 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 6 |
 | File E2E Playwright | 2 |
 
-**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 96 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
+**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 92 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
 
 ### Starter dan UI
 
@@ -135,32 +135,32 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [ ] Menambah E2E untuk alur auth/admin/blog/ecommerce/SaaS dan pengujian API/backend.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 96 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 92 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
 
-Perbaikan pada dokumen ini sudah dikomit ke branch PR #26. Status tes final menunggu hasil GitHub Actions untuk head terbaru; jangan anggap PR siap merge sebelum semua quality gates selesai dan lulus.
+Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada, tetapi tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
 
-### 6. Urutan pemuatan environment belum seragam pada entrypoint starter
+### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
 Sebagian server starter mengimpor konfigurasi yang membaca `process.env` pada level modul sebelum `app.loadEnvironment()` dipanggil. Pada proses Node ESM, dependency statis dievaluasi sebelum body modul, sehingga pemanggilan `loadEnvironment()` di tengah `server.ts` dapat terlambat untuk konfigurasi yang sudah ter-import.
 
 **Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut.
 
-### 7. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
+### 13. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
 
 `api-app` sebelumnya tidak memasang `securityHeaders` atau `bodyLimit` pada HTTP kernel dan mencetak teks token demo saat server mulai, termasuk pada environment production. Endpoint mutasi sudah memerlukan token, tetapi belum memiliki rate limit.
 
 **Perbaikan:** memasang security headers dan body limit global, rate limit pada endpoint mutasi, dan hanya menampilkan petunjuk token demo di development/test. Token demo tetap hanya dibuat oleh migrasi non-production.
 
-### 8. Template CLI melaporkan versi health endpoint yang usang
+### 14. Template CLI melaporkan versi health endpoint yang usang
 
 Template yang disalin oleh `quora new` masih menetapkan versi health endpoint `0.1.0-beta.1`, sementara workspace sekarang `0.2.0-beta.3` dan template sudah membaca manifest proyek.
 
 **Perbaikan:** health endpoint template sekarang menggunakan versi dari `package.json` hasil scaffold.
 
-### 9. Baseline aksesibilitas stylesheet starter belum konsisten
+### 15. Baseline aksesibilitas stylesheet starter belum konsisten
 
 Sebagian besar stylesheet starter belum memiliki indikator `:focus-visible`, dukungan `prefers-reduced-motion`, atau aturan layout pada viewport sempit. Ini bukan bukti otomatis bahwa seluruh halaman gagal WCAG, tetapi membuat pengalaman keyboard dan pengurangan animasi tidak konsisten.
 
