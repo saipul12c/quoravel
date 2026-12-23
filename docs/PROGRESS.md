@@ -7,7 +7,7 @@
 **Repositori:** [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel)  
 **Lisensi:** MIT  
 **Dokumen Terkait:** [`PRD.md`](PRD.md), [`ARCHITECTURE.md`](ARCHITECTURE.md)  
-**Status Keseluruhan:** Terimplementasi pada level beta `0.1.0-beta.1`; tersisa gate eksternal (registrasi scope npm, publikasi registry, E2E/a11y, uji PostgreSQL, dan benchmark penuh).  
+**Status Keseluruhan:** Implementasi inti beta tersedia; CI otomatis mencakup kualitas, build, PostgreSQL, E2E, dan axe. Gate tersisa: verifikasi npm/publikasi, coverage threshold, pemeriksaan bundle starter di CI, serta QA keyboard/Safari/Edge.  
 
 ---
 
@@ -93,14 +93,14 @@
 - [x] Pembuatan paket *scaffolding* `create-quoravel` beserta templat `starters/default-app`.
 - [x] Konfigurasi GitHub Actions `.github/workflows/publish-beta.yml` untuk rilis otomatis berlabel `beta`.
 - [x] Konfigurasi Changesets untuk versi lockstep dan jalankan urutan publikasi (ARCHITECTURE §5.6).
-- [x] Verifikasi lokal dengan `npm pack --dry-run` untuk seluruh paket `@quoravel/*` dan `create-quoravel`.
+- [x] Verifikasi lokal dengan `npm pack --dry-run` untuk seluruh paket `@quoravel/*` dan `create-quoravel` (hasil lokal; bukan bukti publikasi registry).
 - [x] Verifikasi `publint` dan `@arethetypeswrong/cli` untuk setiap paket.
 - [x] Lengkapi `docs/` (quickstart, arsitektur, API reference, migrasi, rilis beta).
 - [x] Lengkapi `README.md` dan `CHANGELOG.md` setiap paket.
 - [ ] Publikasi perdana `v0.1.0-beta.1` ke registry publik (`npm publish --access public --tag beta --provenance`).
-- [x] Uji coba instalasi bersih di lingkungan baru menggunakan `npx create-quoravel@beta`.
+- [ ] Uji instalasi bersih dari npm registry menggunakan `npx create-quoravel@beta` (perlu verifikasi registry; hasil uji lokal tidak menggantikan ini).
 - [ ] Lakukan audit aksesibilitas dan uji manual Safari/Edge sebelum rilis beta.
-- [x] Jalankan benchmark penuh dan lampirkan laporan di `docs/`.
+- [x] Sediakan harness dan dokumentasi benchmark; [ ] jalankan ulang serta arsipkan angka hasil aktual untuk rilis.
 
 ### Fase 6: Menuju Rilis Stabil `v1.0.0` (Pasca-Beta)
 - [ ] Pengumpulan dan perbaikan *bug* dari umpan balik pengguna versi `0.1.x`.
@@ -164,9 +164,9 @@
 | Cold start `@quoravel/core` | < 50 ms | Belum diukur | Skrip benchmark `benchmarks/` |
 | Waktu instalasi bersih | < 3 menit | Belum diukur | Checklist manual `npx create-quoravel@beta` |
 | Paket terpublikasi | 8 paket inti `@quoravel/*` + `create-quoravel` | Belum diverifikasi terhadap npm registry | Verifikasi `npm view <paket> dist-tags` untuk setiap paket |
-| Rute & komponen contoh di starter | Satu contoh per fitur inti | 0 | Review `starters/default-app` |
-| Audit aksesibilitas (`axe-core`) | 0 pelanggaran serius | Belum diukur | QA gate otomatis + manual |
-| Dokumentasi paket | README + CHANGELOG di seluruh paket terbit | 0 | Pemeriksaan `npm pack` |
+| Rute & komponen contoh di starter | Satu contoh per fitur inti | Perlu audit starter secara terpisah | Review `starters/default-app` |
+| Audit aksesibilitas (`axe-core`) | 0 pelanggaran serius | Dua halaman (beranda/login) diuji otomatis; hasil run perlu dilihat pada CI terbaru | QA gate otomatis + manual |
+| Dokumentasi paket | README + CHANGELOG di seluruh paket terbit | Berkas tersedia di repo; isi paket arsip perlu diverifikasi saat publish | Pemeriksaan `npm pack` |
 
 ---
 
@@ -179,7 +179,7 @@
 | **BLK-03** | CI tersedia dan berjalan pada push/PR; job kualitas, build, PostgreSQL, dan E2E terdefinisi. | Kualitas kode dijaga otomatis pada pipeline. | Pantau status run terbaru dan pertahankan matriks Node/OS. | ✅ Selesai |
 | **BLK-04** | Berkas tata kelola utama tersedia di root repository. | Tidak ada blocker tata kelola pada level file. | Tinjau berkala isi kebijakan dan tautannya. | ✅ Selesai |
 | **BLK-05** | PostgreSQL 14 service container dan test integrasi tersedia di CI. | Integrasi lintas driver sudah memiliki jalur otomatis. | Tambah skenario edge-case jika ditemukan; QA lokal opsional. | ✅ Selesai |
-| **BLK-06** | Keputusan teknis terbuka (OQ-09 validasi, OQ-10 styling, OQ-11 API reference) belum ditetapkan. | Implementasi Fase 2–3 dan dokumentasi berisiko rework. | Tetapkan pemilik dan target keputusan pada tabel OQ di `PRD.md` §11. | 🟠 Direncanakan |
+| **BLK-06** | OQ-09 sudah diputuskan melalui ADR-011; OQ-10 (styling) dan OQ-11 (generator API reference) masih terbuka. | Keputusan UI/docs dapat berubah pada iterasi berikutnya. | Tetapkan keputusan sebelum API beta dibekukan; bukan blocker CI saat ini. | 🟡 Terbuka |
 | **BLK-07** | Workflow merujuk GitHub Environment `npm-publish` dan `NPM_TOKEN`, tetapi pengaturan/secret aktual tidak dapat dibaca dari file repository. | Publikasi otomatis belum dapat dipastikan siap. | Verifikasi Environment, approval rules, token granular, dan trusted publishing/provenance. | 🟡 Perlu Verifikasi |
 
 > Risiko produk (scope, performa, keamanan, bus factor, dll.) dilacak di [`PRD.md`](PRD.md) §8.
@@ -193,7 +193,7 @@
 | Repositori GitHub | [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel) |
 | Issues | [github.com/saipul12c/quoravel/issues](https://github.com/saipul12c/quoravel/issues) |
 | Discussions | `https://github.com/saipul12c/quoravel/discussions` (aktifkan saat beta) |
-| npm Scope | `@quoravel` (menunggu registrasi) |
+| npm Scope | `@quoravel` (status belum diverifikasi) |
 | Packagist (opsional) | `quoravel/core` (pasca-beta) |
 | Dokumen proyek | [`PRD.md`](PRD.md), [`ARCHITECTURE.md`](ARCHITECTURE.md), [`PROGRESS.md`](PROGRESS.md) |
 
@@ -201,10 +201,10 @@
 
 ## 9. Checklist Rilis `v0.1.0-beta.1` (QA Gate)
 
-- [ ] `pnpm lint` dan `pnpm typecheck` bersih di seluruh workspace.
-- [ ] Unit + integration test hijau dengan coverage ≥ 75%.
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, dan `pnpm build` bersih pada run rilis terbaru.
+- [ ] Unit + integration test hijau dan laporan coverage ≥ 75% (CI saat ini belum enforce coverage threshold).
 - [ ] E2E SSR/hydration hijau di Chromium dan Firefox; uji manual Safari dan Edge tercatat.
-- [ ] `npm pack --dry-run` setiap paket memuat `dist`, `README.md`, `CHANGELOG.md`, dan `LICENSE`.
+- [ ] `npm pack --dry-run` setiap paket memuat `dist`, `README.md`, `CHANGELOG.md`, dan `LICENSE`; hasil per-paket disimpan sebagai bukti.
 - [ ] `publint` dan `@arethetypeswrong/cli` lulus untuk setiap paket.
 - [ ] Uji instalasi bersih di direktori sementara (`npx create-quoravel@beta my-app`), dev server menyala < 3 menit.
 - [ ] `CHANGELOG.md` diperbarui dan tag git `v0.1.0-beta.1` dibuat.
