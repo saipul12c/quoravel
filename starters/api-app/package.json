@@ -19,7 +19,8 @@
     "@quoravel/http": "workspace:*",
     "@quoravel/orm": "workspace:*",
     "@quoravel/validation": "workspace:*",
-    "better-sqlite3": "^11.7.0"
+    "better-sqlite3": "^11.7.0",
+    "@quoravel/security": "workspace:*"
   },
   "devDependencies": {
     "@quoravel/cli": "workspace:*",
