@@ -245,7 +245,11 @@ function mountVNode(vnode: VNode, parent: Node, before: Node | null, bag: Mounte
   }
 
   if (type === ForType) {
-    mountForRegion(vnode.props as unknown as ForProps<unknown>, parent, before, bag, 'mount');
+    {
+      const props = vnode.props as unknown as ForProps<unknown>;
+      if (props.key) mountForRegion(props, parent, before, bag, 'mount');
+      else mountRegion(forAccessor(props), parent, before, bag, 'mount');
+    }
     return;
   }
 
@@ -290,6 +294,10 @@ function mountComponent(vnode: VNode, parent: Node, before: Node | null, bag: Mo
       disposeComponentContext(context);
     },
   });
+}
+
+function forAccessor<T>(props: ForProps<T>): () => Child {
+  return () => readAccessor(props.each).map((item, index) => props.children(item, index)) as Child;
 }
 
 function showAccessor(props: ShowProps): () => Child {
@@ -684,7 +692,11 @@ function hydrateVNode(vnode: VNode, parent: Node, cursor: HydrationCursor, bag: 
   }
 
   if (type === ForType) {
-    mountForRegion(vnode.props as unknown as ForProps<unknown>, parent, null, bag, 'hydrate', cursor);
+    {
+      const props = vnode.props as unknown as ForProps<unknown>;
+      if (props.key) mountForRegion(props, parent, null, bag, 'hydrate', cursor);
+      else mountRegion(forAccessor(props), parent, null, bag, 'hydrate', cursor);
+    }
     return;
   }
 
