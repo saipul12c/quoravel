@@ -31,6 +31,40 @@ describe('PasswordHasher', () => {
     expect(stronger.needsRehash('unknown')).toBe(true);
   });
 
+  it('verifies old hashes and returns a replacement when policy is stronger', async () => {
+    const legacy = new PasswordHasher({
+      scryptCost: { N: 16384, r: 8, p: 1 },
+      warnOnFallback: false,
+      autoLoadArgon2: false,
+    });
+    const stored = await legacy.hash('correct horse');
+
+    const current = new PasswordHasher({
+      scryptCost: { N: 32768, r: 8, p: 1 },
+      warnOnFallback: false,
+      autoLoadArgon2: false,
+    });
+
+    await expect(current.verifyAndRehash('wrong', stored)).resolves.toEqual({
+      valid: false,
+    });
+    const result = await current.verifyAndRehash('correct horse', stored);
+    expect(result.valid).toBe(true);
+    expect(result.replacement).toMatch(/^scrypt\$32768\$/);
+    expect(await current.verify('correct horse', result.replacement!)).toBe(true);
+  });
+
+  it('rejects scrypt hashes with unsafe parameters', async () => {
+    expect(await hasher.verify('pw', 'scrypt$1073741824$8$1$c2FsdA$aGFzaA')).toBe(false);
+  });
+
+  it('does not replace hashes that already match the current policy', async () => {
+    const stored = await hasher.hash('correct');
+    await expect(hasher.verifyAndRehash('correct', stored)).resolves.toEqual({
+      valid: true,
+    });
+  });
+
   it('uses Argon2id when a module is provided', async () => {
     const fake: Argon2Like = {
       hash: async (password) => `$argon2id$fake-${password}`,
