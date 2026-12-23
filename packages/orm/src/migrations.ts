@@ -82,7 +82,7 @@ export class Migrator {
     }
 
     return entries
-      .filter((entry) => /\.(ts|js|mjs|cjs)$/.test(entry) && !entry.endsWith('.d.ts'))
+      .filter((entry) => /^\d{3,}_[a-z0-9][a-z0-9_-]*\.(ts|js|mjs|cjs)$/i.test(entry))
       .sort()
       .map((entry) => join(this.options.directory, entry));
   }
