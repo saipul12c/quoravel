@@ -223,16 +223,17 @@ export class Queue {
     }
 
     const attempts = job.attempts + 1;
+    const handlerData = clonePayload(job.data);
     const record: Job = {
       id: job.id,
       name: job.name,
-      data: clonePayload(job.data),
+      data: handlerData,
       attempts,
       maxAttempts: job.maxAttempts,
     };
 
     try {
-      await handler(clonePayload(job.data), record);
+      await handler(handlerData, record);
     } catch (error) {
       if (attempts < job.maxAttempts) {
         await this.driver.push({
