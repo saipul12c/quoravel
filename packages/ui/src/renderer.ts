@@ -445,7 +445,7 @@ function reconcileFor<T>(
   current: ForItemMount[],
 ): ForItemMount[] {
   const keys = assertUniqueKeys(props, items);
-  const previous = new Map(current.map((item) => [item.key, item]));
+  const previous = new Map<string | number, ForItemMount>(current.map((item) => [item.key, item] as const));
   const next = items.map((item, index) => {
     const key = keys[index]!;
     const existing = previous.get(key);
