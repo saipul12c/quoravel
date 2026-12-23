@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type {
   SessionContract,
   SessionData,
@@ -170,10 +170,16 @@ export class DatabaseSessionStore implements SessionStoreContract {
     private readonly tableName = 'sessions',
   ) {}
 
+  /** Store a one-way digest so a database read cannot reveal bearer cookie IDs. */
+  private storageKey(id: string): string {
+    return createHash('sha256').update(id, 'utf8').digest('hex');
+  }
+
   async read(id: string): Promise<SessionData | null> {
+    const key = this.storageKey(id);
     const row = await this.db
       .table(this.tableName)
-      .where('id', id)
+      .where('id', key)
       .first<SessionRow>();
 
     if (!row) {
@@ -207,7 +213,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
 
     if (existing) {
       await table()
-        .where('id', id)
+        .where('id', key)
         .update({
           payload,
           expires_at: expiresAt,
@@ -218,13 +224,13 @@ export class DatabaseSessionStore implements SessionStoreContract {
 
     try {
       await table().insert({
-        id,
+        id: key,
         payload,
         expires_at: expiresAt,
       });
     } catch (error) {
       const raced = await table()
-        .where('id', id)
+        .where('id', key)
         .first<{ id: string }>();
 
       if (!raced) {
@@ -232,7 +238,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
       }
 
       await table()
-        .where('id', id)
+        .where('id', key)
         .update({
           payload,
           expires_at: expiresAt,
@@ -243,7 +249,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
   async destroy(id: string): Promise<void> {
     await this.db
       .table(this.tableName)
-      .where('id', id)
+      .where('id', this.storageKey(id))
       .delete();
   }
 }
