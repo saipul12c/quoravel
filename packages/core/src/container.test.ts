@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BindingNotFoundError, CircularDependencyError, Container } from './container.js';
+import { BindingNotFoundError, CircularDependencyError, Container, ScopeLeakError } from './container.js';
 
 describe('Container', () => {
   it('resolves transient bindings to new instances', () => {
@@ -76,6 +76,44 @@ describe('Container', () => {
   it('throws a helpful error for missing bindings', () => {
     expect(() => new Container().resolve('missing')).toThrow(BindingNotFoundError);
     expect(() => new Container().resolve('missing')).toThrow(/"missing"/);
+  });
+
+
+  it('rejects singleton bindings that capture scoped dependencies', () => {
+    const container = new Container();
+    container.scoped('request', () => ({ id: 'request' }));
+    container.singleton('service', (scope) => ({
+      request: scope.resolve('request'),
+    }));
+
+    expect(() => container.resolve('service')).toThrow(ScopeLeakError);
+    expect(() => container.resolve('service')).toThrow(/service.*request/);
+  });
+
+  it('rejects scoped dependencies hidden behind transient bindings', () => {
+    const container = new Container();
+    container.scoped('request', () => ({ id: 'request' }));
+    container.bind('transient-service', (scope) => ({
+      request: scope.resolve('request'),
+    }));
+    container.singleton('singleton-service', (scope) =>
+      scope.resolve('transient-service'),
+    );
+
+    expect(() => container.resolve('singleton-service')).toThrow(ScopeLeakError);
+  });
+
+  it('allows scoped bindings to depend on singletons', () => {
+    const container = new Container();
+    container.singleton('config', () => ({ appName: 'Quoravel' }));
+    container.scoped('request', (scope) => ({
+      config: scope.resolve('config'),
+    }));
+    const firstScope = container.createScope();
+    const secondScope = container.createScope();
+
+    expect(firstScope.resolve('request').config).toBe(container.resolve('config'));
+    expect(secondScope.resolve('request').config).toBe(container.resolve('config'));
   });
 
   it('forgets cached instances while keeping the binding', () => {
