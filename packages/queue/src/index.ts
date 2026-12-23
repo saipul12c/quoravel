@@ -54,6 +54,7 @@ export class MemoryQueueDriver implements QueueDriver {
   private readonly clock: () => number;
 
   constructor(clock: () => number = Date.now) {
+    if (typeof clock !== 'function') throw new TypeError('Clock queue harus berupa fungsi.');
     this.clock = clock;
   }
 
@@ -91,6 +92,12 @@ function createJobId(): string {
   return `job_${Date.now().toString(36)}_${nextJobId++}`;
 }
 
+function assertNonNegativeFinite(value: number, name: string): void {
+  if (!Number.isFinite(value) || value < 0) {
+    throw new RangeError(`${name} harus berupa angka finite yang tidak negatif.`);
+  }
+}
+
 export class Queue {
   private readonly handlers = new Map<string, JobHandler>();
   private readonly failures: FailedJob[] = [];
@@ -102,10 +109,20 @@ export class Queue {
     this.driver = driver;
     this.retryDelayMs = options.retryDelayMs ?? 1000;
     this.clock = options.clock ?? Date.now;
+    assertNonNegativeFinite(this.retryDelayMs, 'retryDelayMs');
+    if (typeof this.clock !== 'function') throw new TypeError('Clock queue harus berupa fungsi.');
+  }
+
+  private now(): number {
+    const value = this.clock();
+    if (!Number.isFinite(value)) throw new RangeError('Clock queue harus menghasilkan angka finite.');
+    return value;
   }
 
   /** Registers (or replaces) a handler for a job name. */
   register<TData = unknown>(name: string, handler: JobHandler<TData>): this {
+    if (typeof name !== 'string' || !name.trim()) throw new TypeError('Nama job wajib diisi.');
+    if (typeof handler !== 'function') throw new TypeError('Handler job harus berupa fungsi.');
     this.handlers.set(name, handler as unknown as JobHandler);
     return this;
   }
@@ -115,20 +132,30 @@ export class Queue {
   }
 
   async push<TData>(name: string, data: TData, options: PushOptions = {}): Promise<string> {
+    if (typeof name !== 'string' || !name.trim()) throw new TypeError('Nama job wajib diisi.');
+    const delayMs = options.delayMs ?? 0;
+    const maxAttempts = options.maxAttempts ?? 3;
+    assertNonNegativeFinite(delayMs, 'delayMs');
+    if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
+      throw new RangeError('maxAttempts harus berupa bilangan bulat positif.');
+    }
     const id = createJobId();
     await this.driver.push({
       id,
       name,
       data,
       attempts: 0,
-      maxAttempts: options.maxAttempts ?? 3,
-      availableAt: this.clock() + (options.delayMs ?? 0),
+      maxAttempts,
+      availableAt: this.now() + delayMs,
     });
     return id;
   }
 
   /** Runs up to `limit` available jobs. Returns how many were processed. */
   async process(limit = Number.POSITIVE_INFINITY): Promise<number> {
+    if (limit !== Number.POSITIVE_INFINITY && (!Number.isSafeInteger(limit) || limit < 0)) {
+      throw new RangeError('limit harus berupa bilangan bulat tidak negatif atau Infinity.');
+    }
     let processed = 0;
     while (processed < limit) {
       const job = await this.driver.pop();
@@ -154,7 +181,8 @@ export class Queue {
   private async requeueFailures(): Promise<number> {
     const failures = this.failures.splice(0);
     for (const failure of failures) {
-      await this.driver.push({ ...failure.job, availableAt: this.clock() });
+      // Explicit retry starts a fresh attempt cycle.
+      await this.driver.push({ ...failure.job, attempts: 0, availableAt: this.now() });
     }
     return failures.length;
   }
@@ -187,7 +215,7 @@ export class Queue {
         await this.driver.push({
           ...job,
           attempts,
-          availableAt: this.clock() + this.retryDelayMs * attempts,
+          availableAt: this.now() + this.retryDelayMs * attempts,
         });
       } else {
         this.fail({ ...job, attempts }, error);
@@ -196,7 +224,7 @@ export class Queue {
   }
 
   private fail(job: QueuedJob, error: unknown): void {
-    this.failures.push({ job, error, failedAt: this.clock() });
+    this.failures.push({ job, error, failedAt: this.now() });
   }
 }
 

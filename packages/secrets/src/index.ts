@@ -24,6 +24,12 @@ export interface EncryptedSecret {
   ciphertext: string;
 }
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 export interface SecretReference {
   name: string;
   version?: number;
@@ -64,9 +70,9 @@ export async function encryptSecret(plaintext: string, keyMaterial: string): Pro
 export async function decryptSecret(secret: EncryptedSecret, keyMaterial: string): Promise<string> {
   const key = await deriveKey(keyMaterial);
   const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64Url(secret.iv) },
+    { name: 'AES-GCM', iv: toArrayBuffer(fromBase64Url(secret.iv)) },
     key,
-    fromBase64Url(secret.ciphertext),
+    toArrayBuffer(fromBase64Url(secret.ciphertext)),
   );
   return new TextDecoder().decode(plaintext);
 }

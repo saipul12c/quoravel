@@ -3,10 +3,11 @@ import type { DatabaseConfig } from '@quoravel/orm';
 
 export function databaseConfig(env: NodeJS.ProcessEnv = process.env): DatabaseConfig {
   if ((env.DB_CONNECTION ?? 'sqlite') === 'postgres') {
-    return {
-      driver: 'postgres',
-      url: env.DB_URL ?? 'postgres://quoravel:quoravel@localhost:5432/quoravel',
-    };
+    const url = env.DB_URL?.trim();
+    if (!url) {
+      throw new Error('DB_URL wajib diisi saat DB_CONNECTION=postgres.');
+    }
+    return { driver: 'postgres', url };
   }
   return {
     driver: 'sqlite',

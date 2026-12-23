@@ -48,14 +48,27 @@ export class ConnectionPool<T> {
   private destroyed = 0;
   private closed = false;
 
-  constructor(private readonly options: PoolOptions<T>) {}
+  constructor(private readonly options: PoolOptions<T>) {
+    const max = options.max ?? 10;
+    const min = options.min ?? 0;
+    if (!Number.isInteger(max) || max < 1) {
+      throw new Error('Batas maksimum pool harus bilangan bulat positif.');
+    }
+    if (!Number.isInteger(min) || min < 0 || min > max) {
+      throw new Error('Batas minimum resource idle harus bilangan bulat antara 0 dan max.');
+    }
+    if (options.idleTimeoutMs !== undefined &&
+      (!Number.isFinite(options.idleTimeoutMs) || options.idleTimeoutMs < 0)) {
+      throw new Error('idleTimeoutMs harus berupa angka finite non-negatif.');
+    }
+  }
 
   get max(): number {
-    return Math.max(1, this.options.max ?? 10);
+    return this.options.max ?? 10;
   }
 
   get min(): number {
-    return Math.max(0, this.options.min ?? 0);
+    return this.options.min ?? 0;
   }
 
   /** Mengambil resource; menunggu bila pool penuh dan semuanya dipakai. */
@@ -74,9 +87,22 @@ export class ConnectionPool<T> {
     }
 
     if (this.size < this.max) {
-      const resource = await this.options.create();
+      // Reserve capacity before awaiting create(), otherwise concurrent
+      // acquire() calls can all pass the limit check at the same time.
       this.size++;
+      let resource: T;
+      try {
+        resource = await this.options.create();
+      } catch (error) {
+        this.size--;
+        this.wakeWaiter();
+        throw error;
+      }
       this.created++;
+      if (this.closed) {
+        await this.destroy(resource);
+        throw new Error('Pool ditutup saat resource sedang dibuat.');
+      }
       this.active.add(resource);
       return resource;
     }
@@ -152,7 +178,22 @@ export class ConnectionPool<T> {
 
   private isValid(resource: T): boolean {
     const validate = this.options.validate;
-    return validate ? validate(resource) : true;
+    if (!validate) return true;
+    try {
+      return validate(resource);
+    } catch {
+      return false;
+    }
+  }
+
+  private wakeWaiter(): void {
+    if (this.closed || this.waiters.length === 0 || this.size >= this.max) return;
+    const waiter = this.waiters.shift();
+    if (!waiter) return;
+    void this.acquire().then(waiter.resolve, (error: unknown) => {
+      waiter.reject(error);
+      this.wakeWaiter();
+    });
   }
 
   private isExpired(entry: IdleResource<T>): boolean {

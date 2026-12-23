@@ -23,7 +23,10 @@ interface PgModule {
 
 class PgClientDriver implements DatabaseDriver {
   readonly dialect = 'postgres' as const;
-  private depth = 0;
+  // The owning PostgresDriver has already issued BEGIN before exposing this
+  // transaction-scoped driver. Nested Connection.transaction() calls must
+  // therefore use SAVEPOINT, not issue a second BEGIN on the same client.
+  private depth = 1;
 
   constructor(private readonly client: PgClientLike) {}
 

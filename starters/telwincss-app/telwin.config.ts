@@ -1,19 +1,18 @@
 /**
- * Integrasi Telwin CSS.
+ * Integrasi Tailwind CSS.
  *
- * Versi dikunci ke 4.3.0. `entry` adalah path modul CSS resmi di dalam paket
- * Telwin; satu-satunya tempat yang perlu diubah bila distribusi paket berbeda.
+ * Versi dipin ke 4.3.0. Entry mengarah ke stylesheet publik paket Tailwind CSS.
  */
-export interface TelwinConfig {
+export interface TailwindConfig {
   version: string;
   entry: string;
   content: string[];
   theme: Record<string, string>;
 }
 
-const config: TelwinConfig = {
+const config: TailwindConfig = {
   version: '4.3.0',
-  entry: 'telwincss/dist/telwin.css',
+  entry: 'tailwindcss',
   content: ['resources/ui/**/*.ts', 'routes/**/*.ts'],
   theme: {
     primary: '#2563eb',

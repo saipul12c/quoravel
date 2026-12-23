@@ -33,15 +33,14 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       reject(signal.reason);
       return;
     }
-    let timer: ReturnType<typeof setTimeout>;
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
     const onAbort = (): void => {
       clearTimeout(timer);
       reject(signal?.reason);
     };
-    timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort);
-      resolve();
-    }, ms);
     signal?.addEventListener('abort', onAbort, { once: true });
   });
 }

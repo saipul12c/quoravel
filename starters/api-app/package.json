@@ -5,11 +5,11 @@
   "type": "module",
   "description": "REST API starter for Quoravel with bearer tokens, validation and pagination",
   "scripts": {
-    "dev": "quora dev",
-    "build": "quora build",
+    "dev": "node ../../packages/cli/dist/bin.js dev",
+    "build": "node ../../packages/cli/dist/bin.js build",
     "start": "node dist/server/server.js",
-    "migrate": "quora migrate",
-    "migrate:rollback": "quora migrate:rollback"
+    "migrate": "node ../../packages/cli/dist/bin.js migrate",
+    "migrate:rollback": "node ../../packages/cli/dist/bin.js migrate:rollback"
   },
   "dependencies": {
     "@quoravel/api": "workspace:*",

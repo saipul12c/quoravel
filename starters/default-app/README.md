@@ -52,6 +52,21 @@ quoravel.config.ts# Konfigurasi CLI (entry, database, migrasi)
 | `quora migrate` | Jalankan migrasi. |
 | `quora migrate:rollback` | Batalkan batch migrasi terakhir. |
 
+## Menggunakan PostgreSQL
+
+SQLite digunakan secara default. Untuk PostgreSQL, pasang driver opsional dan isi URL koneksi sebelum menjalankan migrasi maupun server:
+
+```bash
+npm install pg
+```
+
+```dotenv
+DB_CONNECTION=postgres
+DB_URL=postgres://user:password@localhost:5432/quoravel
+```
+
+`quora migrate` dan `quora dev` membaca konfigurasi database yang sama. `DB_URL` wajib diisi saat memilih PostgreSQL.
+
 ## Menyiapkan akun administrator production
 
 Jangan memakai kredensial demo di production. Sebelum menjalankan migrasi pertama, atur rahasia berikut pada environment deployment (jangan commit nilainya):

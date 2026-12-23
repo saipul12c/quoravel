@@ -111,7 +111,7 @@ export function createStore<S extends object>(initial: S): Store<S> {
 
     select: (selector) => computed(() => selector(signals)),
 
-    watch: (selector, listener) => {
+    watch: <T>(selector: (signals: SignalState<S>) => T, listener: (value: T, previous: T | undefined) => void) => {
       let previous: T | undefined;
       let initialized = false;
 

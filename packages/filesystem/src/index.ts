@@ -24,6 +24,7 @@ export interface FilesystemAdapter {
 
 /** Collapses separators, `.` segments and resolves `..` segments. */
 export function normalizePath(path: string): string {
+  if (typeof path !== 'string') throw new TypeError('Path harus berupa string.');
   const stack: string[] = [];
   for (const part of path.replace(/\\/g, '/').split('/')) {
     if (part === '' || part === '.') continue;
@@ -50,8 +51,24 @@ export class MemoryFilesystem implements FilesystemAdapter {
   private readonly files = new Map<string, MemoryEntry>();
   private clock = 0;
 
+  private assertFilePathAvailable(key: string): void {
+    const segments = key.split('/');
+    for (let index = 1; index < segments.length; index += 1) {
+      const ancestor = segments.slice(0, index).join('/');
+      if (this.files.has(ancestor)) {
+        throw new Error(`Path bertabrakan dengan berkas yang sudah ada: ${ancestor}`);
+      }
+    }
+    for (const existing of this.files.keys()) {
+      if (existing.startsWith(key + '/')) {
+        throw new Error(`Path bertabrakan dengan direktori yang sudah ada: ${key}`);
+      }
+    }
+  }
+
   async exists(path: string): Promise<boolean> {
-    return this.files.has(normalizePath(path));
+    const key = normalizePath(path);
+    return this.files.has(key) || [...this.files.keys()].some((entry) => entry.startsWith(key ? key + '/' : ''));
   }
 
   async read(path: string): Promise<string> {
@@ -61,11 +78,18 @@ export class MemoryFilesystem implements FilesystemAdapter {
   }
 
   async write(path: string, contents: string): Promise<void> {
-    this.files.set(normalizePath(path), { contents, updatedAt: ++this.clock });
+    const key = normalizePath(path);
+    if (!key) throw new Error('Path berkas tidak boleh kosong atau root.');
+    if (typeof contents !== 'string') throw new TypeError('Isi berkas harus berupa string.');
+    this.assertFilePathAvailable(key);
+    this.files.set(key, { contents, updatedAt: ++this.clock });
   }
 
   async append(path: string, contents: string): Promise<void> {
     const key = normalizePath(path);
+    if (!key) throw new Error('Path berkas tidak boleh kosong atau root.');
+    if (typeof contents !== 'string') throw new TypeError('Isi berkas harus berupa string.');
+    this.assertFilePathAvailable(key);
     const current = this.files.get(key)?.contents ?? '';
     this.files.set(key, { contents: current + contents, updatedAt: ++this.clock });
   }
@@ -77,19 +101,57 @@ export class MemoryFilesystem implements FilesystemAdapter {
   async stat(path: string): Promise<FileStat | null> {
     const key = normalizePath(path);
     const entry = this.files.get(key);
-    if (!entry) return null;
-    return { path: key, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt };
+    if (entry) {
+      return { path: key, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt };
+    }
+
+    const prefix = key ? key + '/' : '';
+    let updatedAt = 0;
+    let found = false;
+    for (const [filePath, file] of this.files) {
+      if (filePath.startsWith(prefix)) {
+        found = true;
+        updatedAt = Math.max(updatedAt, file.updatedAt);
+      }
+    }
+    return found ? { path: key, size: 0, isDirectory: true, updatedAt } : null;
   }
 
   async list(directory: string): Promise<FileStat[]> {
     const prefix = normalizePath(directory);
-    const stats: FileStat[] = [];
+    const childPrefix = prefix ? prefix + '/' : '';
+    const stats = new Map<string, FileStat>();
+
     for (const [path, entry] of this.files) {
-      const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-      if (parent !== prefix) continue;
-      stats.push({ path, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt });
+      const relative = prefix
+        ? (path.startsWith(childPrefix) ? path.slice(childPrefix.length) : null)
+        : path;
+      if (relative === null || relative.length === 0) continue;
+
+      const separator = relative.indexOf('/');
+      if (separator === -1) {
+        stats.set(path, {
+          path,
+          size: byteLength(entry.contents),
+          isDirectory: false,
+          updatedAt: entry.updatedAt,
+        });
+        continue;
+      }
+
+      const directoryPath = prefix
+        ? prefix + '/' + relative.slice(0, separator)
+        : relative.slice(0, separator);
+      const existing = stats.get(directoryPath);
+      stats.set(directoryPath, {
+        path: directoryPath,
+        size: 0,
+        isDirectory: true,
+        updatedAt: Math.max(existing?.updatedAt ?? 0, entry.updatedAt),
+      });
     }
-    return stats.sort((a, b) => a.path.localeCompare(b.path));
+
+    return [...stats.values()].sort((a, b) => a.path.localeCompare(b.path));
   }
 
   async copy(from: string, to: string): Promise<void> {

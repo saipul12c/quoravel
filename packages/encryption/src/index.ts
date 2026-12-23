@@ -10,6 +10,12 @@ const decoder = new TextDecoder();
 
 const IV_LENGTH = 12;
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 export interface EncryptedPayload {
   readonly algorithm: 'AES-GCM';
   /** Base64 IV 12 byte. */
@@ -31,7 +37,7 @@ export async function generateKey(usages: readonly KeyUsage[] = ['encrypt', 'dec
 }
 
 export async function importKey(raw: string, usages: readonly KeyUsage[] = ['encrypt', 'decrypt']): Promise<CryptoKey> {
-  return crypto.subtle.importKey('raw', fromBase64(raw), { name: 'AES-GCM' }, false, [...usages]);
+  return crypto.subtle.importKey('raw', toArrayBuffer(fromBase64(raw)), { name: 'AES-GCM' }, false, [...usages]);
 }
 
 export async function exportKey(key: CryptoKey): Promise<string> {
@@ -46,9 +52,9 @@ export async function encrypt(plaintext: string, key: CryptoKey): Promise<Encryp
 
 export async function decrypt(payload: EncryptedPayload, key: CryptoKey): Promise<string> {
   const plaintext = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64(payload.iv) },
+    { name: 'AES-GCM', iv: toArrayBuffer(fromBase64(payload.iv)) },
     key,
-    fromBase64(payload.ciphertext),
+    toArrayBuffer(fromBase64(payload.ciphertext)),
   );
   return decoder.decode(plaintext);
 }

@@ -3,10 +3,10 @@
   "version": "0.2.0-beta.3",
   "private": true,
   "type": "module",
-  "description": "Quoravel frontend starter wired to Telwin CSS 4.3.0",
+  "description": "Quoravel frontend starter wired to Tailwind CSS 4.3.0",
   "scripts": {
-    "dev": "quora dev",
-    "build": "quora build",
+    "dev": "node ../../packages/cli/dist/bin.js dev",
+    "build": "node ../../packages/cli/dist/bin.js build",
     "start": "node dist/server/server.js"
   },
   "dependencies": {
@@ -15,10 +15,10 @@
     "@quoravel/ui": "workspace:*"
   },
   "peerDependencies": {
-    "telwincss": "4.3.0"
+    "tailwindcss": "4.3.0"
   },
   "peerDependenciesMeta": {
-    "telwincss": {
+    "tailwindcss": {
       "optional": true
     }
   },

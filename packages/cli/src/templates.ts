@@ -8,9 +8,13 @@ import { pathExists } from './fs-utils.js';
  */
 export async function locateStarter(): Promise<string | null> {
   const packageRoot = fileURLToPath(new URL('..', import.meta.url));
+  // In the monorepo, the canonical starter is the source of truth. The
+  // bundled template is refreshed by prepack and may be stale between packs.
+  // In a published install the workspace path does not exist, so fall back to
+  // the template shipped inside this package.
   const candidates = [
-    join(packageRoot, 'template'),
     join(packageRoot, '..', '..', 'starters', 'default-app'),
+    join(packageRoot, 'template'),
   ];
 
   for (const candidate of candidates) {

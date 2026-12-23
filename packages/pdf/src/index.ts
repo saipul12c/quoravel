@@ -108,7 +108,7 @@ export class PdfDocument {
   }
 
   toBlob(): Blob {
-    return new Blob([this.toBytes()], { type: 'application/pdf' });
+    return new Blob([Uint8Array.from(this.toBytes()).buffer], { type: 'application/pdf' });
   }
 
   private renderContent(page: Page): string {

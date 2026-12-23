@@ -1,26 +1,26 @@
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 
-import telwinConfig from '../../telwin.config';
+import tailwindConfig from '../../telwin.config';
 
 const requireFromHere = createRequire(import.meta.url);
 
 let cached: string | null = null;
 
 /**
- * Resolves and reads the Telwin CSS entry pinned by `telwin.config.ts`.
- * Throws a descriptive error when the package is not installed.
+ * Resolves and reads the Tailwind CSS entry pinned by the starter config.
+ * Throws a descriptive error when the optional peer dependency is not installed.
  */
-export async function telwinStylesheet(): Promise<string> {
+export async function tailwindStylesheet(): Promise<string> {
   if (cached !== null) return cached;
 
   let entry: string;
   try {
-    entry = requireFromHere.resolve(telwinConfig.entry);
+    entry = requireFromHere.resolve(tailwindConfig.entry);
   } catch {
     throw new Error(
-      `Telwin CSS tidak ditemukan pada "${telwinConfig.entry}". ` +
-        'Pastikan paket Telwin 4.3.0 terpasang atau sesuaikan entry di telwin.config.ts.',
+      `Tailwind CSS tidak ditemukan pada "${tailwindConfig.entry}". ` +
+        'Pasang tailwindcss@4.3.0 atau sesuaikan entry di konfigurasi starter.',
     );
   }
 
@@ -28,7 +28,10 @@ export async function telwinStylesheet(): Promise<string> {
   return cached;
 }
 
-/** Joins conditional class names: `telwinClass('btn', isActive && 'btn-primary')`. */
-export function telwinClass(...classes: Array<string | false | null | undefined>): string {
+/** Joins conditional class names. */
+export function tailwindClass(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }
+
+/** @deprecated Use tailwindClass. */
+export const telwinClass = tailwindClass;

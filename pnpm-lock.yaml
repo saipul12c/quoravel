@@ -54,6 +54,52 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.8)(happy-dom@15.11.7)
 
+  packages/accessibility: {}
+
+  packages/ai-core: {}
+
+  packages/ai-evaluation: {}
+
+  packages/ai-memory: {}
+
+  packages/ai-models: {}
+
+  packages/ai-prompts: {}
+
+  packages/ai-tools: {}
+
+  packages/ai-workflows: {}
+
+  packages/alerts: {}
+
+  packages/animation: {}
+
+  packages/api:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
+  packages/api-keys: {}
+
+  packages/application: {}
+
+  packages/audio: {}
+
+  packages/audit-log: {}
+
+  packages/auth:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
+  packages/authorization: {}
+
+  packages/backup: {}
+
+  packages/billing: {}
+
   packages/bridge:
     dependencies:
       '@quoravel/contracts':
@@ -68,6 +114,12 @@ importers:
       '@quoravel/ui':
         specifier: workspace:*
         version: link:../ui
+
+  packages/cache: {}
+
+  packages/charts: {}
+
+  packages/circuit-breaker: {}
 
   packages/cli:
     dependencies:
@@ -87,7 +139,41 @@ importers:
         specifier: ^0.24.2
         version: 0.24.2
 
+  packages/client: {}
+
+  packages/codegen: {}
+
+  packages/compiler: {}
+
+  packages/compliance: {}
+
+  packages/compression: {}
+
+  packages/config:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/container:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/content: {}
+
+  packages/context: {}
+
   packages/contracts: {}
+
+  packages/cookies: {}
 
   packages/core:
     dependencies:
@@ -97,6 +183,723 @@ importers:
 
   packages/create-quoravel: {}
 
+  packages/create-quoravel-accessibility:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-admin:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-agriculture:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-ai:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-ai-agent:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-analytics:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-api:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-api-gateway:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-auth:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-automation:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-backend:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-bi:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-blog:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-booking:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-browser-extension:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-chat:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-cli: {}
+
+  packages/create-quoravel-clinic:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-cloud-native:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-collaboration:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-community:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-computer-vision:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-course-platform:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-crm:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-cron:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-dashboard-analytics:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-data-pipeline:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-data-visualization:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-data-warehouse:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-deployment:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-desktop:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-directory:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-distributed:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-document-ai:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-documentation:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-ecommerce:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-edge:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-elearning:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-embedded:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-erp:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-etl:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-event-driven:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-examination:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-feedback:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-file-processing:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-flashcards:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-forum:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-frontend:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-headless:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-healthcare:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-helpdesk:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-hospital:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-hotel:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-hrm:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-integration-hub:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-inventory:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-invoicing:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-iot:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-kiosk:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-knowledge-base:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-landing:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-llm:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-lms:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-logistics:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-marketplace:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-media-processing:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-membership:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-message-broker:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-messaging:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-ml:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-modular:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-monolith:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-multilingual:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-multitenant:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-news-portal:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-performance:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-plugin-platform:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-polling:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-portfolio:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-pos:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-project-management:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-pwa:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-quiz:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-rag:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-real-estate:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-recommendation:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-reporting:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-research:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-restaurant:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-saas:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-school:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-search-engine:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-serverless:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-support-center:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-survey:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-task-management:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-telwincss:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-testing-platform:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-translation:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-transportation:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-travel:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-tutoring:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-university:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-vector-search:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-video-conference:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-voice:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-webhook:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-whiteboard:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-worker:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/create-quoravel-workflow:
+    dependencies:
+      create-quoravel:
+        specifier: workspace:*
+        version: link:../create-quoravel
+
+  packages/csv: {}
+
+  packages/data-mapper: {}
+
+  packages/database:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
+  packages/database-introspection: {}
+
+  packages/database-pool: {}
+
+  packages/database-replication: {}
+
+  packages/debugger: {}
+
+  packages/decorators: {}
+
+  packages/design-system: {}
+
+  packages/diagnostics: {}
+
+  packages/documents: {}
+
+  packages/downloads: {}
+
+  packages/embeddings: {}
+
+  packages/encryption: {}
+
+  packages/error-tracking: {}
+
+  packages/events: {}
+
+  packages/experimentation: {}
+
+  packages/extensions: {}
+
+  packages/feature-flags: {}
+
+  packages/filesystem: {}
+
+  packages/formatter: {}
+
+  packages/forms:
+    dependencies:
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@quoravel/validation':
+        specifier: workspace:*
+        version: link:../validation
+
+  packages/guardrails: {}
+
+  packages/health: {}
+
+  packages/hooks: {}
+
   packages/http:
     dependencies:
       '@quoravel/contracts':
@@ -105,6 +908,67 @@ importers:
       '@quoravel/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/i18n: {}
+
+  packages/icons: {}
+
+  packages/identity: {}
+
+  packages/image: {}
+
+  packages/incident: {}
+
+  packages/inspector: {}
+
+  packages/kernel:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../core
+      '@quoravel/hooks':
+        specifier: workspace:*
+        version: link:../hooks
+
+  packages/linter: {}
+
+  packages/load-balancer: {}
+
+  packages/localization: {}
+
+  packages/logger:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/manifest: {}
+
+  packages/metadata: {}
+
+  packages/mfa: {}
+
+  packages/middleware:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+
+  packages/migrations: {}
+
+  packages/modules: {}
+
+  packages/multiregion: {}
+
+  packages/oauth: {}
+
+  packages/oidc: {}
 
   packages/orm:
     dependencies:
@@ -121,6 +985,63 @@ importers:
       better-sqlite3:
         specifier: ^11.7.0
         version: 11.10.0
+
+  packages/passkeys: {}
+
+  packages/payments: {}
+
+  packages/pdf: {}
+
+  packages/policy: {}
+
+  packages/profiler: {}
+
+  packages/providers: {}
+
+  packages/proxy: {}
+
+  packages/query-builder: {}
+
+  packages/queue: {}
+
+  packages/quotas: {}
+
+  packages/rate-limit: {}
+
+  packages/realtime: {}
+
+  packages/registry: {}
+
+  packages/repository: {}
+
+  packages/request: {}
+
+  packages/resilience: {}
+
+  packages/response: {}
+
+  packages/retry: {}
+
+  packages/router:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../http
+
+  packages/router-client:
+    dependencies:
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../ui
+
+  packages/scaffolding: {}
+
+  packages/schematics: {}
+
+  packages/secrets: {}
 
   packages/security:
     dependencies:
@@ -144,11 +1065,238 @@ importers:
         specifier: ^11.7.0
         version: 11.10.0
 
+  packages/seeder: {}
+
+  packages/semantic-cache: {}
+
+  packages/session: {}
+
+  packages/sso: {}
+
+  packages/state:
+    dependencies:
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../ui
+
+  packages/subscriptions: {}
+
+  packages/tables: {}
+
+  packages/telemetry: {}
+
+  packages/tenancy: {}
+
+  packages/testing:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/theme: {}
+
+  packages/token: {}
+
+  packages/tracing: {}
+
+  packages/transactions: {}
+
+  packages/transform: {}
+
   packages/ui:
     dependencies:
       '@quoravel/contracts':
         specifier: workspace:*
         version: link:../contracts
+
+  packages/unit-of-work: {}
+
+  packages/uploads: {}
+
+  packages/validation: {}
+
+  packages/video: {}
+
+  packages/virtualization: {}
+
+  starters/admin-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/api-app:
+    dependencies:
+      '@quoravel/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@quoravel/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/auth-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/backend-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/blog-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
 
   starters/default-app:
     dependencies:
@@ -179,6 +1327,127 @@ importers:
       better-sqlite3:
         specifier: ^11.7.0
         version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/ecommerce-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/frontend-app:
+    dependencies:
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/saas-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
+  starters/telwincss-app:
+    dependencies:
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      tailwindcss:
+        specifier: 4.3.0
+        version: 4.3.0
     devDependencies:
       '@quoravel/cli':
         specifier: workspace:*
@@ -2221,6 +3490,9 @@ packages:
   supports-hyperlinks@3.2.0:
     resolution: {integrity: sha512-zFObLMyZeEwzAoKCyu1B91U79K2t7ApXuQfo8OuxwXLDgcKxuwM+YvcbIhm6QWqz7mHUH1TVytR1PwVVjEuMig==}
     engines: {node: '>=14.18'}
+
+  tailwindcss@4.3.0:
+    resolution: {integrity: sha512-y6nxMGB1nMW9R6k96e5gdIFzcfL/gTJRNaqGes1YvkLnPVXzWgbqFF2yLC0T8G774n24cx3Pe8XrKoniCOAH+Q==}
 
   tar-fs@2.1.6:
     resolution: {integrity: sha512-vsdruOmnweDIXJXWpfc5aszWMVOj6qFI+dXxNuprh6Kt+WrGJh1MQL/2xYUEzI3EX86o9b2Rop8ziIF5Ol/UoQ==}
@@ -4376,6 +5648,8 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
       supports-color: 7.2.0
+
+  tailwindcss@4.3.0: {}
 
   tar-fs@2.1.6:
     dependencies:

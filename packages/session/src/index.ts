@@ -32,15 +32,41 @@ export interface SessionOptions {
 }
 
 function defaultId(): string {
-  const webCrypto = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (webCrypto && webCrypto.randomUUID) return webCrypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const webCrypto = globalThis.crypto;
+  if (webCrypto?.randomUUID) return webCrypto.randomUUID();
+  if (!webCrypto?.getRandomValues) {
+    throw new Error('Session ID membutuhkan sumber acak kriptografis yang aman.');
+  }
+  const bytes = webCrypto.getRandomValues(new Uint8Array(24));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function cloneValue<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (value === null || typeof value !== 'object') return value;
+  const source = value as object;
+  const existing = seen.get(source);
+  if (existing) return existing as T;
+  if (value instanceof Date) return new Date(value.getTime()) as T;
+  if (Array.isArray(value)) {
+    const result: unknown[] = [];
+    seen.set(source, result);
+    for (const item of value) result.push(cloneValue(item, seen));
+    return result as T;
+  }
+  const result: Record<string, unknown> = {};
+  seen.set(source, result);
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    result[key] = cloneValue(item, seen);
+  }
+  return result as T;
 }
 
 function cloneSession(session: Session): Session {
-  const flashes: Record<string, unknown[]> = {};
-  for (const [key, values] of Object.entries(session.flashes)) flashes[key] = [...values];
-  return { ...session, data: { ...session.data }, flashes };
+  return {
+    ...session,
+    data: cloneValue(session.data),
+    flashes: cloneValue(session.flashes),
+  };
 }
 
 export class MemorySessionStore implements SessionStore {
@@ -69,13 +95,22 @@ export class SessionManager {
     this.ttl = options.ttl ?? 2 * 60 * 60 * 1000;
     this.now = options.now ?? Date.now;
     this.generateId = options.generateId ?? defaultId;
+    if (!Number.isFinite(this.ttl) || this.ttl <= 0) {
+      throw new RangeError('TTL session harus berupa angka finite positif.');
+    }
+    if (typeof this.now !== 'function' || typeof this.generateId !== 'function') {
+      throw new TypeError('Clock dan generator ID session harus berupa fungsi.');
+    }
   }
 
   async create(data: SessionData = {}): Promise<Session> {
     const timestamp = this.now();
+    if (!Number.isFinite(timestamp)) throw new RangeError('Clock session harus menghasilkan angka finite.');
+    const id = this.generateId();
+    if (typeof id !== 'string' || !id.trim()) throw new Error('Generator ID session menghasilkan ID tidak valid.');
     const session: Session = {
-      id: this.generateId(),
-      data,
+      id,
+      data: cloneValue(data),
       flashes: {},
       createdAt: timestamp,
       lastAccessedAt: timestamp,

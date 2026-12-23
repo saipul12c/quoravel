@@ -20,11 +20,18 @@ export interface CacheEntry<T> {
   expiresAt: number | null;
 }
 
+function validateTtl(ttlSeconds: number, label = 'ttlSeconds'): void {
+  if (!Number.isFinite(ttlSeconds) || ttlSeconds < 0) {
+    throw new RangeError(`${label} harus berupa angka finite non-negatif.`);
+  }
+}
+
 export class MemoryStore implements CacheStore {
   private readonly entries = new Map<string, CacheEntry<unknown>>();
   private readonly clock: () => number;
 
   constructor(clock: () => number = Date.now) {
+    if (typeof clock !== 'function') throw new TypeError('Clock cache harus berupa fungsi.');
     this.clock = clock;
   }
 
@@ -41,6 +48,8 @@ export class MemoryStore implements CacheStore {
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
+    if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
+    if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
     this.entries.set(key, {
       value,
       expiresAt: ttlSeconds === undefined ? null : this.clock() + ttlSeconds * 1000,
@@ -48,7 +57,13 @@ export class MemoryStore implements CacheStore {
   }
 
   has(key: string): boolean {
-    return this.get(key) !== undefined;
+    const entry = this.entries.get(key);
+    if (!entry) return false;
+    if (entry.expiresAt !== null && entry.expiresAt <= this.clock()) {
+      this.entries.delete(key);
+      return false;
+    }
+    return true;
   }
 
   delete(key: string): boolean {
@@ -75,11 +90,14 @@ export class CacheManager {
   private readonly store: CacheStore;
   private readonly prefix: string;
   private readonly defaultTtl: number | undefined;
+  private readonly ownedKeys = new Set<string>();
 
   constructor(store: CacheStore = new MemoryStore(), options: CacheManagerOptions = {}) {
     this.store = store;
     this.prefix = options.prefix ?? '';
     this.defaultTtl = options.ttlSeconds;
+    if (this.defaultTtl !== undefined) validateTtl(this.defaultTtl, 'ttlSeconds default');
+    if (typeof this.prefix !== 'string') throw new TypeError('Prefix cache harus berupa string.');
   }
 
   private key(key: string): string {
@@ -91,7 +109,11 @@ export class CacheManager {
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
-    this.store.set(this.key(key), value, ttlSeconds ?? this.defaultTtl);
+    if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
+    if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
+    const scopedKey = this.key(key);
+    this.store.set(scopedKey, value, ttlSeconds ?? this.defaultTtl);
+    this.ownedKeys.add(scopedKey);
   }
 
   has(key: string): boolean {
@@ -99,11 +121,14 @@ export class CacheManager {
   }
 
   delete(key: string): boolean {
-    return this.store.delete(this.key(key));
+    const scopedKey = this.key(key);
+    this.ownedKeys.delete(scopedKey);
+    return this.store.delete(scopedKey);
   }
 
   clear(): void {
-    this.store.clear();
+    for (const key of this.ownedKeys) this.store.delete(key);
+    this.ownedKeys.clear();
   }
 
   /** Returns the cached value or computes and stores it. */
@@ -112,8 +137,7 @@ export class CacheManager {
     ttlSeconds: number | undefined,
     factory: () => T | Promise<T>,
   ): Promise<T> {
-    const cached = this.get<T>(key);
-    if (cached !== undefined) return cached;
+    if (this.has(key)) return this.get<T>(key) as T;
 
     const value = await factory();
     this.set(key, value, ttlSeconds);
