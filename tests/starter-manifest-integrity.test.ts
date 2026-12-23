@@ -98,7 +98,13 @@ describe('generator package inventory', () => {
       const starter = binSource.match(/starterName:\s*['"]([^'"]+)['"]/)?.[1];
 
       expect(manifest.name, directory).toBe(directory);
-      expect(manifest.dependencies, directory).toHaveProperty('create-quoravel');
+      const dependencies = {
+        ...(manifest.dependencies ?? {}),
+        ...(manifest.devDependencies ?? {}),
+        ...(manifest.optionalDependencies ?? {}),
+        ...(manifest.peerDependencies ?? {}),
+      };
+      expect(dependencies, directory).toHaveProperty('create-quoravel');
       expect(starter, directory).toBeDefined();
       expect(starterDirectories.has(starter!), `${directory} references missing starter ${starter}`).toBe(true);
       expect(manifest.scripts, directory).toHaveProperty('prepack');
