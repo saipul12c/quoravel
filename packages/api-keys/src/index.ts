@@ -41,6 +41,25 @@ export type VerifyApiKeyResult =
 
 const KEY_PREFIX = 'qk';
 
+function cloneRecord(record: ApiKeyRecord): ApiKeyRecord {
+  return {
+    ...record,
+    scopes: record.scopes.map((scope) => ({ resource: scope.resource, actions: [...scope.actions] })),
+  };
+}
+
+function validateScopes(scopes: readonly ApiKeyScope[]): void {
+  for (const scope of scopes) {
+    if (!scope || typeof scope.resource !== 'string' || !scope.resource.trim()) {
+      throw new Error('Resource scope API key tidak boleh kosong.');
+    }
+    if (!Array.isArray(scope.actions) || scope.actions.length === 0 ||
+      scope.actions.some((action) => typeof action !== 'string' || !action.trim())) {
+      throw new Error('Setiap scope API key harus memiliki minimal satu action yang valid.');
+    }
+  }
+}
+
 function toHex(bytes: Uint8Array): string {
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -70,15 +89,23 @@ export class ApiKeyManager {
 
   async issue(input: IssueApiKeyInput): Promise<IssuedApiKey> {
     const now = input.now ?? Date.now();
+    if (typeof input.name !== 'string' || !input.name.trim()) {
+      throw new Error('Nama API key tidak boleh kosong.');
+    }
+    if (input.ttlSeconds !== undefined && (!Number.isFinite(input.ttlSeconds) || input.ttlSeconds <= 0)) {
+      throw new Error('TTL API key harus berupa angka positif yang finite.');
+    }
+    const scopes = input.scopes ?? [];
+    validateScopes(scopes);
     const id = toHex(randomBytes(8));
     const prefix = toHex(randomBytes(4));
     const key = `${KEY_PREFIX}_${prefix}_${toHex(randomBytes(24))}`;
     const record: ApiKeyRecord = {
       id,
-      name: input.name,
+      name: input.name.trim(),
       prefix,
       hash: await hashApiKey(key),
-      scopes: input.scopes ?? [],
+      scopes: scopes.map((scope) => ({ resource: scope.resource, actions: [...scope.actions] })),
       createdAt: now,
       expiresAt: input.ttlSeconds === undefined ? null : now + input.ttlSeconds * 1000,
       lastUsedAt: null,
@@ -86,7 +113,7 @@ export class ApiKeyManager {
     };
     this.byHash.set(record.hash, record);
     this.byId.set(record.id, record);
-    return { record, key };
+    return { record: cloneRecord(record), key };
   }
 
   async verify(key: string, required?: ApiKeyScope, now = Date.now()): Promise<VerifyApiKeyResult> {
@@ -98,7 +125,7 @@ export class ApiKeyManager {
     const used: ApiKeyRecord = { ...record, lastUsedAt: now };
     this.byHash.set(used.hash, used);
     this.byId.set(used.id, used);
-    return { valid: true, record: used };
+    return { valid: true, record: cloneRecord(used) };
   }
 
   revoke(id: string, now = Date.now()): boolean {
@@ -111,6 +138,6 @@ export class ApiKeyManager {
   }
 
   list(): ApiKeyRecord[] {
-    return [...this.byId.values()];
+    return [...this.byId.values()].map(cloneRecord);
   }
 }
