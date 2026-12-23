@@ -67,7 +67,9 @@ export class IdentityStore {
   private readonly byEmail = new Map<string, string>();
 
   add(identity: Identity): void {
+    if (!identity.id.trim()) throw new Error('ID identity wajib diisi.');
     const email = normalizeEmail(identity.email);
+    if (this.byId.has(identity.id)) throw new Error(`Identity "${identity.id}" sudah terdaftar.`);
     if (this.byEmail.has(email)) throw new Error(`Email "${email}" sudah terdaftar.`);
     const stored = cloneIdentity({ ...identity, email });
     this.byId.set(stored.id, stored);
@@ -95,6 +97,13 @@ export class IdentityStore {
   /** Attaches an external identity; linking twice is a no-op. */
   link(id: string, external: ExternalIdentity): Identity {
     const identity = this.require(id);
+    if (!external.provider.trim() || !external.subject.trim()) {
+      throw new Error('Provider dan subject external identity wajib diisi.');
+    }
+    const existingOwner = this.findByExternalId(external.provider, external.subject);
+    if (existingOwner && existingOwner.id !== id) {
+      throw new Error('External identity sudah terhubung ke pengguna lain.');
+    }
     const exists = identity.externalIds.some(
       (candidate) => candidate.provider === external.provider && candidate.subject === external.subject,
     );
