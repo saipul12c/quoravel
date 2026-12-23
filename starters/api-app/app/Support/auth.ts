@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { HttpContextContract, Middleware } from '@quoravel/contracts';
+import type { Middleware } from '@quoravel/contracts';
 import { TOKEN } from '@quoravel/contracts';
 import { UnauthorizedError } from '@quoravel/core';
 import type { Connection } from '@quoravel/orm';
