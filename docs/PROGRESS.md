@@ -58,7 +58,7 @@
 - [x] Implementasi hierarki error (`QuoravelError`, `HttpException`, dll.) dan handler global.
 - [x] Implementasi logger terstruktur dengan `requestId` dan endpoint `/_quoravel/health`.
 - [x] Siapkan harness `benchmarks/` untuk cold start core.
-- [x] Penulisan *unit test* inti (target cakupan awal: > 75%).
+- [x] Penulisan *unit test* inti; [ ] enforce dan arsipkan ambang coverage `75%` (konfigurasi Vitest menghasilkan laporan, tetapi CI belum menjalankan `test:coverage` atau menetapkan threshold).
 
 ### Fase 2: Reactive UI & SSR (`@quoravel/ui` v0.1.0-beta)
 - [x] Implementasi primitif reaktivitas: `signal`, `computed`, `effect`, dan `batch`.
@@ -68,8 +68,8 @@
 - [x] Tangani hydration mismatch dan uji escaping state SSR (`__QUORAVEL_STATE__`).
 - [x] Siapkan Playwright untuk E2E SSR/hydration.
 - [x] Tambahkan pengujian aksesibilitas otomatis `axe-core` pada E2E CI (beranda dan login); [ ] checklist keyboard manual masih perlu QA lintas browser.
-- [x] Verifikasi ukuran bundel klien maksimal `12 KB` (*gzipped*).
-- [x] Tambahkan gerbang anggaran bundel UI `12 KB` gzip di CI.
+- [ ] Ukur dan arsipkan ukuran bundel starter aktual (target `12 KB` gzip); pemeriksaan anggaran tersedia di `quora build`, tetapi belum dipanggil oleh workflow CI saat ini.
+- [ ] Hubungkan pemeriksaan anggaran bundel `quora build` ke CI setelah jalur build starter ditetapkan.
 
 ### Fase 3: Full-Stack Bridge (`@quoravel/bridge` v0.1.0-beta)
 - [x] Desain dan implementasi API `defineAction` untuk *Server Action* dengan skema validasi.
@@ -159,8 +159,8 @@
 
 | Metrik | Target | Aktual | Cara Ukur |
 | :--- | :--- | :--- | :--- |
-| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | Belum diverifikasi dari artefak coverage terbaru | Jalankan `pnpm test:coverage` dan simpan laporan CI |
-| Ukuran bundel klien `@quoravel/ui` | ≤ 12 KB gzip | Build CLI memiliki pemeriksaan anggaran; angka hasil aktual belum dicatat di dokumen ini | Simpan ukuran aktual dari build starter |
+| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | Belum diverifikasi; coverage tidak dijalankan oleh job CI saat ini | Jalankan `pnpm test:coverage`, tetapkan threshold, dan arsipkan laporan CI |
+| Ukuran bundel klien `@quoravel/ui` | ≤ 12 KB gzip | `quora build` memiliki pemeriksaan anggaran, tetapi CI belum menjalankan build starter dan angka aktual belum dicatat | Jalankan build starter di CI dan simpan ukuran aktual |
 | Cold start `@quoravel/core` | < 50 ms | Belum diukur | Skrip benchmark `benchmarks/` |
 | Waktu instalasi bersih | < 3 menit | Belum diukur | Checklist manual `npx create-quoravel@beta` |
 | Paket terpublikasi | 8 paket inti `@quoravel/*` + `create-quoravel` | Belum diverifikasi terhadap npm registry | Verifikasi `npm view <paket> dist-tags` untuk setiap paket |
@@ -174,13 +174,13 @@
 
 | ID | Deskripsi | Dampak | Mitigasi / Next Step | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **BLK-01** | Scope npm `@quoravel` dan 2FA belum terdaftar/terverifikasi. | Publikasi beta tertunda. | Daftarkan organisasi npm, aktifkan 2FA, siapkan token granular. | 🔴 Terbuka |
+| **BLK-01** | Status scope npm `@quoravel` dan 2FA belum diverifikasi dari sumber akun. | Publikasi beta belum dapat dinyatakan siap. | Periksa organisasi/scope npm, 2FA, dan hak publish. | 🟡 Perlu Verifikasi |
 | **BLK-02** | Workspace monorepo sudah tersedia (`pnpm-workspace.yaml`, `package.json`, `pnpm-lock.yaml`). | Tidak ada blocker implementasi workspace. | Pertahankan lockfile dan validasi `pnpm install --frozen-lockfile` di CI. | ✅ Selesai |
 | **BLK-03** | CI tersedia dan berjalan pada push/PR; job kualitas, build, PostgreSQL, dan E2E terdefinisi. | Kualitas kode dijaga otomatis pada pipeline. | Pantau status run terbaru dan pertahankan matriks Node/OS. | ✅ Selesai |
 | **BLK-04** | Berkas tata kelola utama tersedia di root repository. | Tidak ada blocker tata kelola pada level file. | Tinjau berkala isi kebijakan dan tautannya. | ✅ Selesai |
 | **BLK-05** | PostgreSQL 14 service container dan test integrasi tersedia di CI. | Integrasi lintas driver sudah memiliki jalur otomatis. | Tambah skenario edge-case jika ditemukan; QA lokal opsional. | ✅ Selesai |
 | **BLK-06** | Keputusan teknis terbuka (OQ-09 validasi, OQ-10 styling, OQ-11 API reference) belum ditetapkan. | Implementasi Fase 2–3 dan dokumentasi berisiko rework. | Tetapkan pemilik dan target keputusan pada tabel OQ di `PRD.md` §11. | 🟠 Direncanakan |
-| **BLK-07** | GitHub Environment protection dan token publikasi belum dikonfigurasi. | Publikasi `--provenance` tidak dapat dijalankan otomatis. | Konfigurasi environment `npm-publish` dan token granular. | 🔴 Terbuka |
+| **BLK-07** | Workflow merujuk GitHub Environment `npm-publish` dan `NPM_TOKEN`, tetapi pengaturan/secret aktual tidak dapat dibaca dari file repository. | Publikasi otomatis belum dapat dipastikan siap. | Verifikasi Environment, approval rules, token granular, dan trusted publishing/provenance. | 🟡 Perlu Verifikasi |
 
 > Risiko produk (scope, performa, keamanan, bus factor, dll.) dilacak di [`PRD.md`](PRD.md) §8.
 
@@ -235,7 +235,7 @@
 
 ## 12. Audit Implementasi Repository (23 Desember 2026)
 
-Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang membutuhkan akses akun eksternal. Baseline pemeriksaan: branch `main`, commit `e4759681dbbdc9856c530c84b7bfba4b768b3c0b`.
+Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang membutuhkan akses akun eksternal. Baseline pemeriksaan source: branch `main`, commit `e4759681dbbdc9856c530c84b7bfba4b768b3c0b`; perubahan audit ini berada pada branch `chore/roadmap-and-qa-gaps`.
 
 ### Terverifikasi dari source dan workflow
 - CI memiliki job lint/typecheck/test pada Ubuntu Node 20, Ubuntu Node 22, dan Windows Node 22; job build; PostgreSQL 14; serta E2E Playwright dengan axe-core.
@@ -246,13 +246,14 @@ Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang me
 
 ### Belum dapat diverifikasi hanya dari repository
 - Kepemilikan/aktivasi scope npm `@quoravel`, status 2FA, hasil publikasi paket, dan apakah `npx create-quoravel@beta` saat ini dapat diinstal dari registry.
-- Nilai aktual coverage dan ukuran bundle dari run terbaru; workflow menjalankan build/test, tetapi dokumen ini tidak menyimpan artefak angka yang bisa dijadikan bukti.
+- Coverage aktual: Vitest hanya mengonfigurasi reporter, sementara workflow CI tidak menjalankan `pnpm test:coverage` dan tidak menetapkan threshold coverage.
+- Ukuran bundle aktual: pemeriksaan 12 KB ada di perintah `quora build`, tetapi workflow CI saat ini hanya menjalankan build workspace; starter build dan pemeriksaan anggaran belum menjadi job CI.
 - Proteksi branch, konfigurasi Environment `npm-publish`, serta keberadaan dan validitas secret/token npm. Workflow merujuk Environment dan secret tersebut, tetapi tidak membuktikan pengaturan akun.
 - QA keyboard manual, Safari, dan Edge.
 
 ### Prioritas berikutnya
 1. Verifikasi publikasi dan instalasi dari npm registry sebelum menyatakan beta tersedia untuk publik.
-2. Jalankan dan arsipkan laporan coverage serta ukuran bundle aktual.
+2. Tambahkan job CI untuk coverage dengan threshold 75% dan build starter yang menjalankan pemeriksaan anggaran bundle, lalu arsipkan laporannya.
 3. Lakukan checklist keyboard dan browser Safari/Edge; catat versi browser, OS, dan hasil.
 4. Perbarui checklist rilis hanya setelah bukti di atas tersedia.
 
