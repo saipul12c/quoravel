@@ -1,3 +1,5 @@
+import './bootstrap';
+
 import { Application, getApplicationEnvironment } from '@quoravel/core';
 import { HttpKernel, Router, installGracefulShutdown, serve } from '@quoravel/http';
 import { Connection } from '@quoravel/orm';
