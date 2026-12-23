@@ -26,7 +26,7 @@ export class ConfigRepository {
     for (let i = 0; i < segments.length - 1; i++) {
       const segment = segments[i]!;
       const next = target[segment];
-      if (next === null || typeof next !== 'object') {
+      if (!Object.hasOwn(target, segment) || next === null || typeof next !== 'object') {
         target[segment] = {};
       }
       target = target[segment] as Record<string, unknown>;
