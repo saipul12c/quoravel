@@ -104,7 +104,6 @@ export class CircuitBreaker {
   reset(): void {
     this.failures = 0;
     this.successes = 0;
-    this.halfOpenInFlight = 0;
     this.transition('closed');
   }
 
