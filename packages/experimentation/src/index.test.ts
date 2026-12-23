@@ -6,7 +6,7 @@ describe('Experimentation',()=>{
   experiment.define({key:'checkout',variants:[{name:'A'},{name:'B'}]});
   const first=experiment.assign('checkout','user-1'); const again=experiment.assign('checkout','user-1');
   expect(first?.variant).toBe(again?.variant); expect(experiment.variant('checkout','user-1')).toBe(first?.variant);
-  expect(experiment.results('checkout')).toBeDefined(); expect(onExposure).toHaveBeenCalledTimes(2);
+  expect(experiment.results()).toBeDefined(); expect(onExposure).toHaveBeenCalledTimes(2);
   expect(hashString('stable')).toBe(hashString('stable'));
  });
  it('does not assign disabled or unknown experiments and validates variants',()=>{
