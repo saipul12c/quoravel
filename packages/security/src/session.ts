@@ -21,7 +21,10 @@ export class Session implements SessionContract {
     private currentId: string,
     data: SessionData,
   ) {
-    this.values = Object.assign(Object.create(null) as Record<string, unknown>, data.values);
+    const source = data.values && typeof data.values === 'object' && !Array.isArray(data.values)
+      ? data.values
+      : {};
+    this.values = Object.assign(Object.create(null) as Record<string, unknown>, source);
     this.createdAt = data.createdAt ?? Date.now();
   }
 
@@ -63,9 +66,13 @@ export class Session implements SessionContract {
   }
 
   flashed<T = unknown>(key: string): T | undefined {
-    const flash = this.values._flash as Record<string, unknown> | undefined;
+    const storedFlash = this.values._flash;
+    if (!storedFlash || typeof storedFlash !== 'object' || Array.isArray(storedFlash)) {
+      return undefined;
+    }
+    const flash = storedFlash as Record<string, unknown>;
 
-    if (!flash || !Object.hasOwn(flash, key)) {
+    if (!Object.hasOwn(flash, key)) {
       return undefined;
     }
 
