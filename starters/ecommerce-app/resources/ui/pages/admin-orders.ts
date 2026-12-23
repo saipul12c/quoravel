@@ -7,7 +7,7 @@ export interface AdminOrdersProps {
   user: { name: string; role?: string };
   orders: Array<{ id: number; user_id: number; status: string; total: number; created_at: string }>;
   buyers: Record<number, string>;
-  revenue: number;
+  orderValue: number;
   cartCount: number;
   csrfToken: string;
 }
@@ -20,7 +20,7 @@ export function AdminOrdersPage(props: AdminOrdersProps): Child {
     cartCount: props.cartCount,
     children: [
       h('h1', {}, 'Pesanan masuk'),
-      h('p', { class: 'total' }, `Pendapatan: ${formatPrice(props.revenue)}`),
+      h('p', { class: 'total' }, `Total nilai pesanan: ${formatPrice(props.orderValue)}`),
       h(
         'section',
         { class: 'card' },
