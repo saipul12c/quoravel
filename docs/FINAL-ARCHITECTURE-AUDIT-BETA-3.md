@@ -13,18 +13,18 @@ Namun, **jumlah direktori paket bukan ukuran jumlah fitur produksi yang selesai*
 - 111 paket pembuat/preset: `create-quoravel` dan 110 paket `create-quoravel-*` selain generator utama `create-quoravel`.
 - 10 starter app yang benar-benar tersedia di `starters/`.
 
-Audit ini adalah inventaris dan pemeriksaan arsitektur lintas area dengan penelusuran kode pada paket inti, keamanan, database, AI, integrasi, distribusi, serta starter. Ini **bukan** klaim bahwa setiap baris dari 129 paket telah ditinjau manual satu per satu.
+Audit ini adalah inventaris dan pemeriksaan arsitektur lintas area dengan penelusuran kode pada paket inti, keamanan, database, AI, integrasi, distribusi, serta starter. Ini **bukan** klaim bahwa setiap baris dari 128 paket telah ditinjau manual satu per satu.
 
 ## Inventaris dan bukti pengujian
 
-- Tree repository memuat 237 file source JS/TS di bawah paket, termasuk 128 entry `src/index.ts`.
-- Ada 52 file test di dalam direktori source paket.
-- Tes paket lokal ditemukan pada 23 dari 128 paket implementasi/library utama. Artinya, 105 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
+- Tree repository memuat 238 file source JS/TS di bawah paket, termasuk 128 entry `src/index.ts`.
+- Ada 53 file test di dalam direktori source paket.
+- Tes paket lokal ditemukan pada 24 dari 128 paket implementasi/library utama. Artinya, 104 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
 - CI menetapkan coverage agregat minimum 75%. Angka agregat ini tidak membuktikan setiap paket memiliki coverage memadai.
 - Workspace memiliki 10 starter: `default-app`, `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, dan `telwincss-app`.
 - Build workspace menjalankan skrip build semua workspace package/starter. Namun, release smoke test dan E2E browser saat ini berpusat pada `default-app`; starter lain belum memperoleh validasi runtime end-to-end yang setara.
 
-Paket yang memiliki tes source saat audit: `api-keys`, `authorization`, `backup`, `bridge`, `cache`, `circuit-breaker`, `cli`, `contracts`, `core`, `database-pool`, `events`, `hooks`, `http`, `mfa`, `oauth`, `orm`, `payments`, `rate-limit`, `resilience`, `security`, `tenancy`, `ui`, dan `validation`.
+Paket yang memiliki tes source saat audit: `api-keys`, `authorization`, `backup`, `bridge`, `cache`, `circuit-breaker`, `cli`, `contracts`, `core`, `database-pool`, `events`, `filesystem`, `hooks`, `http`, `mfa`, `oauth`, `orm`, `payments`, `rate-limit`, `resilience`, `security`, `tenancy`, `ui`, dan `validation`.
 
 ## Temuan utama
 
@@ -96,7 +96,7 @@ Selain tiga temuan di atas, PR ini juga menangani temuan audit sebelumnya:
 
 `default-app` sudah mengintegrasikan paket inti yang memang diperlukan oleh starter: contracts, core, HTTP, ORM, security, UI, bridge, dan CLI. Alur SSR + hydration island, login/session, CSRF, rate limit login, route authorization, Server Action RPC, migrasi, static assets, graceful shutdown, dan database sudah punya implementasi yang dapat ditelusuri. CI release smoke dan E2E memvalidasi jalur utama tersebut.
 
-Starter ini **tidak dimaksudkan mengintegrasikan semua 129 paket secara otomatis**. Paket tambahan harus dipasang dan dikonfigurasi sesuai kebutuhan aplikasi. Integrasi lintas paket yang belum diuji tidak boleh dianggap otomatis kompatibel hanya karena semua paket dapat dibangun.
+Starter ini **tidak dimaksudkan mengintegrasikan semua 128 paket secara otomatis**. Paket tambahan harus dipasang dan dikonfigurasi sesuai kebutuhan aplikasi. Integrasi lintas paket yang belum diuji tidak boleh dianggap otomatis kompatibel hanya karena semua paket dapat dibangun.
 
 ## Rekomendasi sebelum menyebut ekosistem siap rilis
 
@@ -107,7 +107,7 @@ Starter ini **tidak dimaksudkan mengintegrasikan semua 129 paket secara otomatis
 5. Ubah README preset yang masih mengklaim fitur domain tetapi hanya menghasilkan metadata.
 6. Tetapkan status kapabilitas yang eksplisit pada dokumentasi: `primitive`, `adapter contract`, `in-memory`, `integrated`, atau `production-ready`.
 
-**Kesimpulan:** Quoravel sudah memiliki framework core dan starter default yang nyata serta berhasil melewati pipeline CI pada commit sebelumnya. Namun, seluruh ekosistem 129 paket belum dapat dinyatakan matang/teruji merata, dan keluarga 110 generator preset belum sesuai ekspektasi bila dipahami sebagai 110 aplikasi domain yang sudah terimplementasi. Semua paket masih beta; status produksi harus diberikan per kapabilitas, bukan berdasarkan jumlah paket atau keberhasilan build.
+**Kesimpulan:** Quoravel sudah memiliki framework core dan starter default yang nyata serta berhasil melewati pipeline CI pada commit sebelumnya. Namun, seluruh ekosistem 128 paket belum dapat dinyatakan matang/teruji merata, dan keluarga 110 generator preset belum sesuai ekspektasi bila dipahami sebagai 110 aplikasi domain yang sudah terimplementasi. Semua paket masih beta; status produksi harus diberikan per kapabilitas, bukan berdasarkan jumlah paket atau keberhasilan build.
 
 
 ## Audit lanjutan setelah pemeriksaan awal
@@ -134,3 +134,11 @@ Batasan yang tetap berlaku:
 - Cache dan MemorySessionStore tetap in-memory; tidak menyediakan persistence/distribusi antar proses.
 - Clone session ditujukan untuk struktur data biasa (plain objects, arrays, Date); aplikasi sebaiknya menyimpan data sesi yang serializable.
 - PostgreSQL transaction tetap bergantung pada satu dedicated pooled client selama transaksi.
+
+## Audit lanjutan: filesystem in-memory
+
+Pemeriksaan `MemoryFilesystem.list()` menemukan bahwa implementasi sebelumnya hanya mengembalikan file yang parent-nya tepat sama dengan direktori yang diminta. Subdirektori tidak pernah muncul, meskipun `FileStat` sudah menyediakan properti `isDirectory`. Akibatnya, pemanggil tidak dapat menelusuri struktur direktori secara bertahap.
+
+Perbaikan di PR #25 membuat `list()` mengembalikan file langsung dan direktori anak langsung, termasuk untuk root dan direktori bertingkat. Entri direktori disintesis dari jalur file yang tersimpan, diberi `isDirectory: true`, dan timestamp-nya mengikuti perubahan terbaru di bawah direktori tersebut. Regression tests ditambahkan untuk normalisasi path, traversal yang dibatasi ke root virtual, listing direktori bertingkat, direktori yang tidak ada, serta operasi copy/stat/delete.
+
+Batasan: paket ini tetap merupakan adapter in-memory; ia bukan adapter filesystem OS dan tidak menyediakan persistence ke disk.
