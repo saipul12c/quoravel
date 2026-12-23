@@ -1,14 +1,14 @@
 /**
  * @quoravel/downloads
  *
- * Download management: describe a downloadable payload, derive its
- * response headers and expose it as a Blob for browser or server.
+ * Download management: describe a downloadable payload, derive response
+ * headers and expose it as a Blob for browser or server adapters.
  */
 
 export type DownloadContent = Blob | string | Uint8Array;
 
 export interface DownloadOptions {
-  /** Suggested filename including extension. */
+  /** Suggested filename including extension (a basename, not a path). */
   filename: string;
   /** MIME type; inferred from the filename when omitted. */
   mimeType?: string;
@@ -37,24 +37,53 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   zip: 'application/zip',
 };
 
+function validateFilename(filename: string): void {
+  if (typeof filename !== 'string' || !filename.trim()) {
+    throw new TypeError('Nama berkas unduhan tidak boleh kosong.');
+  }
+  if (filename === '.' || filename === '..' || /[/\\]/.test(filename)) {
+    throw new TypeError('Nama berkas unduhan harus berupa nama berkas, bukan path.');
+  }
+  if (/[\u0000-\u001f\u007f]/.test(filename)) {
+    throw new TypeError('Nama berkas unduhan tidak boleh mengandung karakter kontrol.');
+  }
+}
+
+function validateMimeType(mimeType: string): void {
+  if (typeof mimeType !== 'string' || !mimeType.trim() || /[\r\n\u0000]/.test(mimeType)) {
+    throw new TypeError('MIME type tidak valid.');
+  }
+}
+
 export function mimeTypeOf(filename: string): string {
+  validateFilename(filename);
   const extension = filename.slice(filename.lastIndexOf('.') + 1).toLowerCase();
   return MIME_BY_EXTENSION[extension] ?? 'application/octet-stream';
 }
 
 export function toBlob(content: DownloadContent, mimeType: string): Blob {
-  if (content instanceof Blob) return content;
+  validateMimeType(mimeType);
+  if (content instanceof Blob) return new Blob([content], { type: mimeType });
   if (typeof content === 'string') return new Blob([content], { type: mimeType });
-  return new Blob([Uint8Array.from(content).buffer], { type: mimeType });
+  if (content instanceof Uint8Array) {
+    return new Blob([Uint8Array.from(content).buffer], { type: mimeType });
+  }
+  throw new TypeError('Konten unduhan harus berupa Blob, string, atau Uint8Array.');
 }
 
-/** Builds a `Content-Disposition` header with an ASCII fallback and UTF-8 name. */
+/** Builds a safe Content-Disposition value with ASCII and UTF-8 filenames. */
 export function contentDisposition(
   filename: string,
   disposition: 'attachment' | 'inline' = 'attachment',
 ): string {
-  const fallback = filename.replace(/["\\\r\n]/g, '_');
-  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  validateFilename(filename);
+  if (disposition !== 'attachment' && disposition !== 'inline') {
+    throw new TypeError('Disposition harus attachment atau inline.');
+  }
+  const fallback = filename.replace(/[^\x20-\x7e]|["\\]/g, '_') || 'download';
+  const encoded = encodeURIComponent(filename).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `${disposition}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
 export class Download {
@@ -64,10 +93,21 @@ export class Download {
   private readonly content: DownloadContent;
 
   constructor(content: DownloadContent, options: DownloadOptions) {
-    this.content = content;
+    if (!options || typeof options !== 'object') {
+      throw new TypeError('Opsi unduhan wajib diberikan.');
+    }
+    validateFilename(options.filename);
     this.filename = options.filename;
     this.mimeType = options.mimeType ?? mimeTypeOf(options.filename);
+    validateMimeType(this.mimeType);
     this.disposition = options.disposition ?? 'attachment';
+    if (this.disposition !== 'attachment' && this.disposition !== 'inline') {
+      throw new TypeError('Disposition harus attachment atau inline.');
+    }
+    if (!(content instanceof Blob) && typeof content !== 'string' && !(content instanceof Uint8Array)) {
+      throw new TypeError('Konten unduhan harus berupa Blob, string, atau Uint8Array.');
+    }
+    this.content = content;
   }
 
   get blob(): Blob {
@@ -102,6 +142,12 @@ export class DownloadManager {
   private readonly items = new Map<string, Download>();
 
   register(key: string, download: Download): void {
+    if (typeof key !== 'string' || !key.trim()) {
+      throw new TypeError('Key unduhan tidak boleh kosong.');
+    }
+    if (!(download instanceof Download)) {
+      throw new TypeError('Nilai yang didaftarkan harus berupa Download.');
+    }
     this.items.set(key, download);
   }
 
