@@ -15,7 +15,7 @@ export function registerApiRoutes(router: Router, _app: Application): void {
   router.get('/api/posts/:id', show);
 
   router.post('/api/posts', store, { middleware: [rateLimit({ limit: 30 }), requireToken] });
-  router.put('/api/posts/:id', update, { middleware: [requireToken] });
-  router.patch('/api/posts/:id', update, { middleware: [requireToken] });
-  router.delete('/api/posts/:id', destroy, { middleware: [requireToken] });
+  router.put('/api/posts/:id', update, { middleware: [rateLimit({ limit: 30 }), requireToken] });
+  router.patch('/api/posts/:id', update, { middleware: [rateLimit({ limit: 30 }), requireToken] });
+  router.delete('/api/posts/:id', destroy, { middleware: [rateLimit({ limit: 30 }), requireToken] });
 }
