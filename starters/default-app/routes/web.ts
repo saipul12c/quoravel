@@ -68,14 +68,23 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
       const user = await db.table<UserRow>('users').where('email', parsed.value.email).first();
-      const valid = user ? await hasher.verify(parsed.value.password, user.password) : false;
+      const verification = user
+        ? await hasher.verifyAndRehash(parsed.value.password, user.password)
+        : { valid: false };
 
-      if (!user || !valid) {
+      if (!user || !verification.valid) {
         return renderPage(
           ctx,
           LoginPage({ csrfToken: csrf.token(ctx.session!), error: 'Kredensial tidak cocok.', email: parsed.value.email }),
           { title: 'Masuk', status: 401 },
         );
+      }
+
+      // Persist an upgraded hash only after the password has been verified.
+      if (verification.replacement) {
+        await db.table<UserRow>('users').where('id', user.id).update({
+          password: verification.replacement,
+        });
       }
 
       await auth(ctx).login(user);

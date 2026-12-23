@@ -6,7 +6,7 @@
   "description": "Starter application for the Quoravel framework",
   "scripts": {
     "dev": "quora dev",
-    "build": "node ../../packages/cli/dist/bin.js build",
+    "build": "quora build",
     "start": "node dist/server/server.js",
     "migrate": "quora migrate",
     "migrate:rollback": "quora migrate:rollback"

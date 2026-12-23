@@ -143,8 +143,8 @@ export class PasswordHasher {
 
   /**
    * Verifies a password and returns a replacement hash when the stored hash
-   * no longer matches the configured hashing policy. The caller must persist
-   * `replacement` atomically with the successful authentication flow.
+   * no longer matches the configured hashing policy. This also upgrades valid
+   * scrypt hashes to Argon2id when the Argon2 module becomes available.
    */
   async verifyAndRehash(
     password: string,
@@ -153,11 +153,10 @@ export class PasswordHasher {
     const valid = await this.verify(password, stored);
     if (!valid) return { valid: false };
 
-    let rehash = this.needsRehash(stored);
-    if (stored.startsWith('$argon2')) {
-      const argon2 = await this.argon2Module();
-      rehash = argon2?.needsRehash?.(stored) ?? false;
-    }
+    const argon2 = await this.argon2Module();
+    const rehash = stored.startsWith('$argon2')
+      ? (argon2?.needsRehash?.(stored) ?? false)
+      : Boolean(argon2) || this.needsRehash(stored);
 
     if (!rehash) return { valid: true };
     return { valid: true, replacement: await this.hash(password) };
@@ -168,6 +167,9 @@ export class PasswordHasher {
       return this.argon2?.needsRehash?.(stored) ?? false;
     }
     if (!stored.startsWith('scrypt$')) return true;
+    // When Argon2id is explicitly configured, legacy scrypt hashes should
+    // migrate on the next successful authentication.
+    if (this.argon2) return true;
     const [, n, r, p] = stored.split('$');
     return (
       Number(n) !== this.cost.N || Number(r) !== this.cost.r || Number(p) !== this.cost.p
