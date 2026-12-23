@@ -24,7 +24,7 @@ const deadline = Date.now() + 60_000;
 
 try {
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) {
+    if (server.exitCode !== null || server.signalCode !== null) {
       throw new Error(`Server hasil instalasi registry berhenti (exit ${server.exitCode}).`);
     }
 
@@ -62,7 +62,7 @@ try {
 
   console.log('✔ Registry smoke test berhasil: aplikasi dari npm aktif, health version cocok, dan SSR merespons.');
 } finally {
-  if (server.exitCode === null) {
+  if (server.exitCode === null && server.signalCode === null) {
     await new Promise((resolve) => {
       const timeout = setTimeout(resolve, 10_000);
       timeout.unref();
@@ -73,5 +73,5 @@ try {
       server.kill('SIGTERM');
     });
   }
-  if (server.exitCode === null) server.kill('SIGKILL');
+  if (server.exitCode === null && server.signalCode === null) server.kill('SIGKILL');
 }
