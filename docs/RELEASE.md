@@ -7,7 +7,8 @@ Dokumen ini adalah sumber utama prosedur rilis untuk seluruh paket Quoravel. Sem
 | Versi | Status | Keterangan |
 |---|---|---|
 | `0.1.0-beta.1` | Beta pertama / riwayat | Rilis beta awal ekosistem Quoravel. |
-| **`0.2.0-beta.1`** | **Beta terbaru yang ditetapkan di repository** | Versi lockstep yang sudah diterbitkan ke npm. Tetap pre-release, bukan stable. |
+| `0.2.0-beta.1` | Beta sebelumnya | Sudah diterbitkan ke npm. Tetap pre-release, bukan stable. |
+| **`0.2.0-beta.2`** | **Versi berikutnya yang sedang disiapkan** | Disiapkan untuk validasi publikasi Trusted Publishing OIDC; belum dipublikasikan. Tidak ada perubahan API/runtime yang diklaim. |
 | `1.0.0` | Belum dirilis | Target rilis stabil setelah API dan acceptance criteria dibekukan. |
 
 Versi `0.2.0-beta.1` berarti baseline minor `0.2.0`, dengan nomor beta pertama. Versi ini **tidak** boleh dipromosikan ke npm dist-tag `latest`.
@@ -80,9 +81,11 @@ Gerbang tersebut memeriksa kualitas kode, coverage minimum yang dikonfigurasi CI
 5. Buat tag yang sesuai dengan versi manifest. Untuk lini saat ini, pola tag adalah `v0.2.0-beta.N`, misalnya:
 
 ```bash
-git tag v0.2.0-beta.1
-git push origin v0.2.0-beta.1
+git tag v0.2.0-beta.2
+git push origin v0.2.0-beta.2
 ```
+
+Untuk `0.2.0-beta.2`, jangan jalankan perintah di atas sampai PR persiapan versi digabung dan maintainer memberikan persetujuan eksplisit untuk publikasi OIDC.
 
 Jangan membuat atau mendorong tag sebelum versi, isi paket, izin publikasi, dan hasil CI diperiksa. Workflow `.github/workflows/publish-beta.yml` dipicu oleh tag `v0.2.0-beta.*`.
 
