@@ -63,7 +63,7 @@ export const securityConfig = {
 export function validateSecurityConfig(): void {
   const appKey = process.env.APP_KEY?.trim();
 
-  if (process.env.APP_ENV === 'production' && !appKey) {
+  if (environment === 'production' && !appKey) {
     throw new Error(
       'APP_KEY wajib diisi ketika APP_ENV=production.',
     );
@@ -81,7 +81,7 @@ export function validateSecurityConfig(): void {
   }
 
   if (
-    process.env.APP_ENV === 'production' &&
+    environment === 'production' &&
     !securityConfig.secureCookies
   ) {
     throw new Error(
