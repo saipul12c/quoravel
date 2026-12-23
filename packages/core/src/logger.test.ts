@@ -2,6 +2,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createLogger, redact } from './logger.js';
 
 describe('redact', () => {
+  it('redacts secrets embedded in context strings and database URLs', () => {
+    const result = redact({
+      note: 'password=inline-secret',
+      url: 'postgres://quoravel:db-password@db.internal:5432/app',
+      connectionString: 'postgres://user:another-secret@db.internal/app',
+      nested: ['secret=inside-array'],
+    }) as Record<string, unknown>;
+
+    expect(result.note).toBe('password=[REDACTED]');
+    expect(result.url).toBe('postgres://quoravel:[REDACTED]@db.internal:5432/app');
+    expect(result.connectionString).toBe('[REDACTED]');
+    expect((result.nested as string[])[0]).toBe('secret=[REDACTED]');
+  });
+
   it('hides secret-looking keys recursively', () => {
     const result = redact({
       appKey: 'abc',
