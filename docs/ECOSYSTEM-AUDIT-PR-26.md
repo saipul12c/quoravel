@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 35 |
-| Paket implementasi tanpa tes lokal | 93 |
-| File tes di dalam folder paket (termasuk generator) | 67 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 36 |
+| Paket implementasi tanpa tes lokal | 92 |
+| File tes di dalam folder paket (termasuk generator) | 68 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 6 |
 | File E2E Playwright | 2 |
 
@@ -56,6 +56,12 @@ Pada `@quoravel/query-builder`, nilai binding ditambahkan ke array sebelum place
 `@quoravel/identity` sebelumnya mengembalikan object internal langsung dari `get()`, `findByEmail()`, `findByExternalId()`, `list()`, dan operasi update. Pemanggil dapat memodifikasi roles/externalIds tanpa melalui store. Selain itu, `add()` tidak menolak ID duplikat; menimpa record berdasarkan ID dapat meninggalkan indeks email yang menunjuk ke record yang salah. External identity yang sama juga dapat ditautkan ke beberapa pengguna.
 
 **Perbaikan:** semua hasil baca/tulis sekarang berupa snapshot terpisah, input disalin saat disimpan, ID duplikat ditolak, dan external identity yang sudah dimiliki akun lain tidak dapat ditautkan ulang. Tes regresi mencakup mutasi snapshot, konflik ID, dan kepemilikan external identity.
+
+### 2. AI memory mengembalikan referensi internal dan tidak memvalidasi opsi pencarian
+
+`@quoravel/ai-memory` sebelumnya mengembalikan entry yang sama dengan object di penyimpanan melalui `add()`, `get()`, `all()`, dan `search()`. Pemanggil dapat mengubah konten, importance, atau metadata dan mengubah hasil pencarian berikutnya. Kapasitas juga menerima angka pecahan, sementara limit negatif dapat menghasilkan perilaku `slice()` yang tidak diharapkan.
+
+**Perbaikan:** entry dan metadata sekarang disalin saat masuk/keluar store; capacity harus bilangan bulat positif; limit pencarian harus bilangan bulat non-negatif; dan minScore harus finite. Tes regresi mencakup mutasi input/output dan opsi invalid.
 
 ### 2. Redaksi audit-log melewatkan object di dalam array
 
