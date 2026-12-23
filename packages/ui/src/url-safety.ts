@@ -27,7 +27,12 @@ export function isUnsafeUrlAttribute(key: string, value: unknown): boolean {
   if (!URL_ATTRIBUTES.has(name)) return false;
 
   // Browsers ignore ASCII whitespace/control characters around URL schemes.
-  const normalized = String(value).trim().replace(/[\u0000-\u0020\u007f]+/g, '');
+  const normalized = [...String(value).trim()]
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code > 0x20 && code !== 0x7f;
+    })
+    .join('');
   if (/^(?:javascript|vbscript):/i.test(normalized)) return true;
   if (/^data:/i.test(normalized)) {
     return !(
