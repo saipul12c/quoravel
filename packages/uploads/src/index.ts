@@ -1,8 +1,8 @@
 /**
  * @quoravel/uploads
  *
- * Upload management for incoming files: size/type validation,
- * multi-file collections and FormData assembly.
+ * Upload management for incoming files: metadata validation, multi-file
+ * collections and FormData assembly.
  *
  * Validation is metadata-based only; inspect file signatures and scan content
  * in a trusted server-side storage pipeline before treating uploads as safe.
@@ -26,32 +26,55 @@ export interface UploadedFileInfo {
 }
 
 export function extensionOf(name: string): string {
+  if (typeof name !== 'string') throw new TypeError('Nama berkas harus berupa string.');
   const index = name.lastIndexOf('.');
   return index === -1 ? '' : name.slice(index + 1).toLowerCase();
 }
 
 function validateRule(rule: UploadRule): void {
+  if (!rule || typeof rule !== 'object') throw new TypeError('Aturan upload harus berupa objek.');
   if (rule.maxSize !== undefined && (!Number.isSafeInteger(rule.maxSize) || rule.maxSize < 0)) {
     throw new RangeError('maxSize harus berupa bilangan bulat non-negatif.');
   }
-  if (rule.allowedTypes?.some((type) => typeof type !== 'string' || !type.trim())) {
-    throw new TypeError('allowedTypes tidak boleh berisi nilai kosong.');
+  if (rule.allowedTypes !== undefined && !Array.isArray(rule.allowedTypes)) {
+    throw new TypeError('allowedTypes harus berupa array string.');
+  }
+  if (rule.allowedTypes?.some((type) => typeof type !== 'string' || !type.trim() || /[\r\n]/.test(type))) {
+    throw new TypeError('allowedTypes tidak boleh berisi nilai kosong atau karakter baris baru.');
+  }
+  if (rule.allowedExtensions !== undefined && !Array.isArray(rule.allowedExtensions)) {
+    throw new TypeError('allowedExtensions harus berupa array string.');
   }
   if (rule.allowedExtensions?.some((extension) =>
-    typeof extension !== 'string' || !extension.trim() || extension.includes('.'))) {
-    throw new TypeError('allowedExtensions harus berisi ekstensi tanpa titik dan tidak kosong.');
+    typeof extension !== 'string' || !extension.trim() || extension.includes('.') || /[/\\\s]/.test(extension))) {
+    throw new TypeError('allowedExtensions harus berisi ekstensi tanpa titik, spasi, atau pemisah path.');
   }
 }
 
-/** Returns a list of validation errors; an empty list means metadata rules pass. */
+function assertFile(file: File): void {
+  if (!file || typeof file !== 'object'
+    || typeof file.name !== 'string'
+    || !Number.isFinite(file.size) || file.size < 0
+    || typeof file.type !== 'string'
+    || typeof file.arrayBuffer !== 'function'
+    || typeof file.text !== 'function') {
+    throw new TypeError('Objek upload harus berupa File yang valid.');
+  }
+}
+
+/** Returns validation errors; an empty list means metadata rules pass. */
 export function validateFile(file: File, rule: UploadRule = {}): string[] {
+  assertFile(file);
   validateRule(rule);
   const errors: string[] = [];
   if (rule.maxSize !== undefined && file.size > rule.maxSize) {
     errors.push(`Ukuran berkas melebihi batas ${rule.maxSize} byte.`);
   }
-  if (rule.allowedTypes && rule.allowedTypes.length > 0 && !rule.allowedTypes.includes(file.type)) {
-    errors.push(`Tipe berkas tidak diizinkan: ${file.type || 'tidak diketahui'}.`);
+  if (rule.allowedTypes && rule.allowedTypes.length > 0) {
+    const allowed = rule.allowedTypes.map((type) => type.trim().toLowerCase());
+    if (!allowed.includes(file.type.toLowerCase())) {
+      errors.push(`Tipe berkas tidak diizinkan: ${file.type || 'tidak diketahui'}.`);
+    }
   }
   if (rule.allowedExtensions && rule.allowedExtensions.length > 0) {
     const extension = extensionOf(file.name);
@@ -68,7 +91,10 @@ export class UploadedFile {
     readonly file: File,
     readonly field: string = 'file',
   ) {
-    if (!field.trim()) throw new Error('Nama field upload tidak boleh kosong.');
+    assertFile(file);
+    if (typeof field !== 'string' || !field.trim() || /[\r\n\u0000]/.test(field)) {
+      throw new TypeError('Nama field upload tidak valid.');
+    }
   }
 
   get info(): UploadedFileInfo {
