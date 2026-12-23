@@ -41,6 +41,19 @@ describe('Session', () => {
     expect(session.destroyed).toBe(true);
     expect(session.all()).toEqual({});
   });
+
+  it('treats prototype-sensitive names as ordinary own session keys', () => {
+    const session = newSession();
+    session.set('__proto__', { polluted: true, auth_id: 99 });
+
+    expect(session.get('auth_id')).toBeUndefined();
+    expect(session.has('auth_id')).toBe(false);
+    expect(session.get('__proto__')).toEqual({ polluted: true, auth_id: 99 });
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+
+    session.flash('__proto__', 'safe flash');
+    expect(session.flashed('__proto__')).toBe('safe flash');
+  });
 });
 
 describe('MemorySessionStore', () => {
