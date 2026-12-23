@@ -45,7 +45,7 @@ export function mimeTypeOf(filename: string): string {
 export function toBlob(content: DownloadContent, mimeType: string): Blob {
   if (content instanceof Blob) return content;
   if (typeof content === 'string') return new Blob([content], { type: mimeType });
-  return new Blob([content], { type: mimeType });
+  return new Blob([Uint8Array.from(content).buffer], { type: mimeType });
 }
 
 /** Builds a `Content-Disposition` header with an ASCII fallback and UTF-8 name. */
