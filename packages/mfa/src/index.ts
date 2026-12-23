@@ -33,7 +33,7 @@ function validateTotpOptions(options: TotpOptions): void {
   const now = options.now ?? Date.now();
   if (!Number.isSafeInteger(period) || period <= 0) throw new RangeError('TOTP period must be a positive integer.');
   if (digits !== 6 && digits !== 8) throw new RangeError('TOTP digits must be 6 or 8.');
-  if (!Number.isFinite(now) || now < 0) throw new RangeError('TOTP now must be a non-negative finite timestamp.');
+  if (!Number.isSafeInteger(now) || now < 0) throw new RangeError('TOTP now must be a non-negative safe-integer timestamp.');
 }
 
 export function base32Encode(bytes: Uint8Array): string {
@@ -95,6 +95,12 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+function decodeTotpSecret(secret: string): Uint8Array {
+  const key = base32Decode(secret);
+  if (key.byteLength < 16) throw new RangeError('TOTP secret must contain at least 128 bits (16 bytes).');
+  return key;
+}
+
 function counterAt(options: TotpOptions): number {
   validateTotpOptions(options);
   return Math.floor((options.now ?? Date.now()) / 1000 / (options.period ?? 30));
@@ -102,8 +108,8 @@ function counterAt(options: TotpOptions): number {
 
 /** Generates a random Base32 secret suitable for authenticator apps. */
 export function generateTotpSecret(byteLength = 20): string {
-  if (!Number.isSafeInteger(byteLength) || byteLength < 1 || byteLength > 1024) {
-    throw new RangeError('TOTP secret byteLength must be an integer between 1 and 1024.');
+  if (!Number.isSafeInteger(byteLength) || byteLength < 16 || byteLength > 1024) {
+    throw new RangeError('TOTP secret byteLength must be an integer between 16 and 1024.');
   }
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
@@ -113,7 +119,7 @@ export function generateTotpSecret(byteLength = 20): string {
 export async function generateTotp(secret: string, options: TotpOptions = {}): Promise<string> {
   const counter = counterAt(options);
   const digits = options.digits ?? 6;
-  const key = base32Decode(secret);
+  const key = decodeTotpSecret(secret);
   return hmacCode(key, counter, digits);
 }
 
@@ -128,10 +134,12 @@ export async function verifyTotp(
   if (!Number.isSafeInteger(window) || window < 0 || window > 10) {
     throw new RangeError('TOTP window must be an integer between 0 and 10.');
   }
-  const key = base32Decode(secret);
+  const key = decodeTotpSecret(secret);
   if (typeof code !== 'string' || !new RegExp(`^\\d{${digits}}$`).test(code)) return false;
   for (let offset = -window; offset <= window; offset += 1) {
-    if (timingSafeEqual(await hmacCode(key, counter + offset, digits), code)) return true;
+    const candidateCounter = counter + offset;
+    if (candidateCounter < 0) continue;
+    if (timingSafeEqual(await hmacCode(key, candidateCounter, digits), code)) return true;
   }
   return false;
 }
