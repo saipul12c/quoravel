@@ -57,13 +57,13 @@ Pada `@quoravel/query-builder`, nilai binding ditambahkan ke array sebelum place
 
 **Perbaikan:** semua hasil baca/tulis sekarang berupa snapshot terpisah, input disalin saat disimpan, ID duplikat ditolak, dan external identity yang sudah dimiliki akun lain tidak dapat ditautkan ulang. Tes regresi mencakup mutasi snapshot, konflik ID, dan kepemilikan external identity.
 
-### 2. AI memory mengembalikan referensi internal dan tidak memvalidasi opsi pencarian
+### 3. AI memory mengembalikan referensi internal dan tidak memvalidasi opsi pencarian
 
 `@quoravel/ai-memory` sebelumnya mengembalikan entry yang sama dengan object di penyimpanan melalui `add()`, `get()`, `all()`, dan `search()`. Pemanggil dapat mengubah konten, importance, atau metadata dan mengubah hasil pencarian berikutnya. Kapasitas juga menerima angka pecahan, sementara limit negatif dapat menghasilkan perilaku `slice()` yang tidak diharapkan.
 
 **Perbaikan:** entry dan metadata sekarang disalin saat masuk/keluar store; capacity harus bilangan bulat positif; limit pencarian harus bilangan bulat non-negatif; dan minScore harus finite. Tes regresi mencakup mutasi input/output dan opsi invalid.
 
-### 2. Redaksi audit-log melewatkan object di dalam array
+### 4. Redaksi audit-log melewatkan object di dalam array
 
 Fungsi redaksi `@quoravel/audit-log` sebelumnya hanya menelusuri object biasa dan melewati array. Metadata seperti `{ events: [{ accessToken: "..." }] }` dapat menyimpan token mentah ke audit log meskipun dokumentasi menyatakan redaksi rekursif.
 
@@ -71,31 +71,31 @@ Selain itu, hasil `record()`, sink, dan `query()` sebelumnya berbagi referensi o
 
 **Perbaikan:** redaksi sekarang berjalan rekursif pada array dan object. Entry yang dikembalikan, dikirim ke sink, dan dikembalikan oleh query menjadi snapshot terpisah. Tes regresi mencakup secret di dalam array bertingkat serta isolasi mutasi dari pemanggil dan sink.
 
-### 3. Backend starter membuka endpoint mutasi tanpa autentikasi
+### 5. Backend starter membuka endpoint mutasi tanpa autentikasi
 
 `backend-app` sebelumnya mengizinkan `POST /api/posts` dan `DELETE /api/posts/:id` tanpa autentikasi, dan bootstrap server belum memasang body limit maupun security headers.
 
 **Perbaikan:** endpoint mutasi sekarang menggunakan bearer token ketika dikonfigurasi; di production `API_WRITE_TOKEN` wajib tersedia dan server menolak startup bila kosong. Perbandingan token menggunakan digest SHA-256 dan `timingSafeEqual`. Endpoint mutasi juga mendapat rate limit, validasi ID, batas panjang judul/isi, sementara bootstrap memasang security headers dan body limit. README dan `.env.example` menjelaskan konfigurasi token. Development/test tetap mengizinkan mutasi tanpa token agar starter mudah dicoba.
 
-### 4. Ecommerce starter menganggap checkout sebagai pembayaran berhasil
+### 6. Ecommerce starter menganggap checkout sebagai pembayaran berhasil
 
 `ecommerce-app` sebelumnya membuat order dengan status `paid` langsung saat checkout, padahal alur tersebut hanya membuat order, menyimpan item, dan mengurangi stok; tidak ada payment intent, gateway, atau konfirmasi pembayaran.
 
 **Perbaikan:** order baru sekarang berstatus `pending`. Halaman admin menyebut nilai total order, bukan pendapatan yang sudah diterima. README menjelaskan bahwa gateway pembayaran belum diintegrasikan.
 
-### 5. File `.env` dibaca setelah konfigurasi starter dievaluasi
+### 7. File `.env` dibaca setelah konfigurasi starter dievaluasi
 
 Pada beberapa starter, `server.ts` mengimpor konfigurasi yang membaca `process.env` di level modul sebelum `app.loadEnvironment()` dijalankan. Karena import ESM dievaluasi sebelum body server, nilai seperti `APP_NAME`, `APP_URL`, dan `APP_ENV` dari file `.env` tidak selalu masuk ke snapshot konfigurasi. `default-app` sudah memiliki bootstrap khusus, tetapi pola yang sama belum diterapkan konsisten ke starter lain.
 
 **Perbaikan:** loader environment dipanggil di awal modul konfigurasi API, backend, frontend, admin, auth, blog, ecommerce, dan SaaS, serta di bootstrap Telwin CSS. Tes baru memastikan konfigurasi backend membaca nilai `.env` sebelum snapshot dibuat.
 
-### 6. Tes starter di root sebelumnya tidak dijalankan oleh perintah test CI
+### 8. Tes starter di root sebelumnya tidak dijalankan oleh perintah test CI
 
 Konfigurasi Vitest hanya memasukkan `packages/*/src/**/*.test.ts` dan `packages/*/test/**/*.test.ts`. Empat file tes di folder root `tests/` (starter auth, database config, security, dan static files) tidak cocok dengan pola tersebut. Akibatnya, tes starter yang tampak ada tidak dijalankan oleh `pnpm test`.
 
 **Perbaikan:** pola include Vitest sekarang juga memasukkan `tests/**/*.test.ts`, termasuk tes baru untuk backend bearer-token dan urutan pemuatan `.env`. CI terbaru akan menjadi verifikasi bahwa seluruh tes root dapat dijalankan.
 
-### 7. Banyak generator domain saat ini hanya menghasilkan starter generik plus metadata preset
+### 9. Banyak generator domain saat ini hanya menghasilkan starter generik plus metadata preset
 
 Pemeriksaan beberapa wrapper representatif (CRM, Clinic, AI Agent, Multi-tenant, Restaurant, Dashboard Analytics, Portfolio, Quiz, ETL, dan Whiteboard) menunjukkan bahwa wrapper tersebut memilih `default-app` sebagai template dan menambahkan metadata preset berisi deskripsi/daftar fitur. Mereka belum menghasilkan modul domain sesuai daftar fitur tersebut. Contohnya, generator Clinic belum otomatis menghasilkan alur pasien/antrean/resep, dan generator CRM belum otomatis menghasilkan pipeline penjualan.
 
