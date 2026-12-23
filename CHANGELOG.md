@@ -1,20 +1,27 @@
 # Changelog
 
-## 0.2.0-beta.2 — Persiapan validasi Trusted Publishing
+## 0.2.0-beta.3 — Perbaikan rilis dan hardening scaffold (disiapkan)
 
-- Menyiapkan versi lockstep berikutnya untuk menguji publikasi npm menggunakan GitHub Actions OIDC pada seluruh sembilan paket.
-- Tidak ada perubahan API/runtime yang diklaim dalam bump ini; fokusnya validasi jalur rilis dan provenance.
+- Memperbaiki manifest paket npm agar dependency internal workspace dikonversi ke versi registry saat prepack.
+- Memperbaiki scaffold create-quoravel dan quora new beserta penyelarasan versi dependency.
+- Menambahkan smoke test kedua binary CLI dari tarball, instalasi, build, migrasi, health endpoint, dan SSR.
+- Memperketat validasi lokasi scaffold terhadap path traversal dan symlink escape.
+- Memperbaiki kepercayaan rantai proxy untuk resolusi IP klien dan validasi CIDR.
 - Status: disiapkan di repository; belum dipublikasikan ke npm.
 
-Riwayat rilis ekosistem Quoravel. Seluruh paket `@quoravel/*` dan `create-quoravel` menggunakan versi lockstep. Versi di bawah ini adalah riwayat versi source/repository; publikasi npm harus diverifikasi secara terpisah.
+## 0.2.0-beta.2 — Validasi Trusted Publishing OIDC
 
-## 0.2.0-beta.1 — Beta terbaru di repository
+- Seluruh sembilan paket berhasil dipublikasikan ke npm melalui GitHub Actions Trusted Publishing OIDC.
+- Provenance ditandatangani dan dipublikasikan; versi dan dist-tag beta diverifikasi pada seluruh paket.
+- Ditemukan known issue instalasi scaffold akibat dependency workspace:*; perbaikan disiapkan pada beta.3.
+- Status: sudah dipublikasikan ke npm, dengan known issue scaffold.
 
-- Menetapkan baseline versi minor beta terbaru untuk seluruh paket, root workspace, dan starter.
-- Menambahkan validasi otomatis sinkronisasi versi paket dan pemeriksaan pasca-publikasi npm registry.
-- Memperbarui panduan rilis, instalasi, kompatibilitas, dan dokumentasi proyek agar mencerminkan status beta terkini.
-- Status: beta; bukan rilis stabil. Publikasi registry tidak dinyatakan selesai tanpa bukti verifikasi.
+## 0.2.0-beta.1 — Beta sebelumnya
+
+- Rilis beta sebelumnya untuk seluruh sembilan paket Quoravel. Sudah dipublikasikan ke npm.
 
 ## 0.1.0-beta.1 — Beta pertama
 
 - Rilis beta pertama: contracts, core, http, ui, bridge, orm, security, cli, dan create-quoravel.
+
+Seluruh paket publik menggunakan versi lockstep. Versi repository bukan bukti bahwa versi sudah tersedia di npm; status publikasi harus diverifikasi terpisah.
