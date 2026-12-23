@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigRepository } from './config.js';
-import { envBool, envInt, parseEnv } from './env.js';
+import { envBool, envInt, getApplicationEnvironment, parseEnv } from './env.js';
 
 describe('ConfigRepository', () => {
   it('reads nested keys with dot notation', () => {
@@ -30,6 +30,19 @@ describe('ConfigRepository', () => {
     expect(() => config.set('constructor.prototype.polluted', true)).toThrow(/prototype/);
     expect(config.get('constructor')).toBeUndefined();
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
+});
+
+describe('application environment', () => {
+  it('treats production Node runtime as production by default', () => {
+    expect(getApplicationEnvironment({ NODE_ENV: 'production' })).toBe('production');
+    expect(getApplicationEnvironment({ NODE_ENV: 'test' })).toBe('test');
+  });
+
+  it('rejects an explicitly non-production APP_ENV in production Node runtime', () => {
+    expect(() =>
+      getApplicationEnvironment({ NODE_ENV: 'production', APP_ENV: 'development' }),
+    ).toThrow(/APP_ENV=production/);
   });
 });
 
