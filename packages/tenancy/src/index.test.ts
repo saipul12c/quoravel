@@ -27,3 +27,18 @@ describe('TenantRegistry domain resolution', () => {
       .toThrow(/Domain tenant tidak valid/);
   });
 });
+
+describe('TenantRegistry record isolation', () => {
+  it('copies metadata on input and on returned tenant records', () => {
+    const registry = new TenantRegistry();
+    const metadata = { plan: 'starter' };
+    const created = registry.register({
+      id: 'isolated', name: 'Isolated', isolation: 'shared', metadata,
+    });
+    metadata.plan = 'mutated-input';
+    (created.metadata as Record<string, string>).plan = 'mutated-return';
+    (registry.resolve('isolated').metadata as Record<string, string>).plan = 'mutated-resolve';
+    (registry.list()[0]!.metadata as Record<string, string>).plan = 'mutated-list';
+    expect(registry.resolve('isolated').metadata?.plan).toBe('starter');
+  });
+});
