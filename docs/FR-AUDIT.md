@@ -2,21 +2,21 @@
 
 **Tanggal audit:** 23 Desember 2026  
 **Repositori:** `saipul12c/quoravel`  
-**Baseline:** `main` setelah PR #7 dan PR #8 digabung.  
+**Baseline:** `main` setelah PR #7 sampai PR #11 digabung.  
 **Metode:** pemeriksaan source code, unit/integration test, starter, dan workflow GitHub Actions. Audit ini bukan penetration test dan bukan QA manual browser.
 
 ## Ringkasan
 
 | Requirement | Status audit | Bukti implementasi | Pekerjaan tersisa |
 |---|---|---|---|
-| FR-01 Container & DI | 🟡 Sebagian besar ada | `Container`: bind/singleton/scoped/instance, auto-resolve, circular dependency, child scope, dispose. Validasi singleton tidak menangkap dependency scoped sedang ditambahkan. | Utamakan `static inject` daripada parsing nama parameter constructor; perluas validasi lintas container dan async factory. |
+| FR-01 Container & DI | 🟡 Sebagian besar ada | `Container`: bind/singleton/scoped/instance, auto-resolve, circular dependency, child scope, dispose, dan pencegahan singleton bergantung pada scoped. | Utamakan `static inject`; perluas validasi lintas container dan async factory. |
 | FR-02 Routing & Middleware | ✅ Terimplementasi | GET/POST/PUT/PATCH/DELETE/OPTIONS, HEAD tambahan, parameter, nested group, named route, middleware onion async. | Perlu uji beban dan edge-case routing tambahan; bukan blocker dasar beta yang terlihat. |
-| FR-03 Reactive UI & Komponen | 🟡 Sebagian | signal/computed/effect/batch, component setup, lifecycle, Show/For, SSR escaping, hydration. | `For` mendukung keyed reconciliation pada client dan hydration; QA keyboard/manual serta Safari/Edge belum selesai. |
+| FR-03 Reactive UI & Komponen | 🟡 Sebagian besar ada | signal/computed/effect/batch, component setup, lifecycle, Show/For, keyed reconciliation, SSR escaping, hydration. | QA keyboard/manual serta Safari/Edge belum selesai; perlu perluasan pengujian hydration edge-case. |
 | FR-04 Full-Stack Bridge | 🟡 Sebagian besar ada | defineAction, manifest hash, schema client/server, error per-field, middleware action. | Skema input/output bersifat opsional; setiap action sensitif harus memasang auth/authorization middleware secara eksplisit. Tambah E2E otorisasi lintas app. |
 | FR-05 ORM & Migrasi | ✅ Terimplementasi untuk cakupan beta | Query Builder parameterized, identifier/operator validation, SQLite/PostgreSQL, transaksi, migration up/down dan rollback batch. | Perlu uji kegagalan koneksi, konkurensi migrasi SQLite, dan tipe/dialek edge-case. |
 | FR-06 Distribusi Paket | ⏳ Belum terverifikasi end-to-end | Metadata paket, publish workflow beta dan provenance tersedia; gate workflow kini menjalankan quality checks sebelum publish. | Periksa scope npm, hak publish, Environment/secrets, status paket registry, dan fresh install `npx create-quoravel@beta`. |
 | FR-07 CLI & DX | 🟡 Implementasi ada, penerimaan parsial | `new/dev/build/migrate/migrate:rollback/version/help`; dev watcher dan build server/client. | Tambah CLI integration test pada direktori sementara dan verifikasi output produksi benar-benar dapat dijalankan. Fresh install registry masih menunggu FR-06. |
-| FR-08 Security & Session | 🟡 Sebagian | CSRF, session memory/database, cookie HttpOnly/SameSite, Secure di starter production, rotasi ID, encryption, auth guard. | Argon2 peer bersifat optional dan PasswordHasher fallback ke scrypt; `needsRehash` tersedia tetapi belum otomatis dipanggil saat autentikasi. Tegaskan kebijakan produksi. |
+| FR-08 Security & Session | 🟡 Sebagian | CSRF, session memory/database, cookie HttpOnly/SameSite, Secure di starter production, rotasi ID, encryption, auth guard, dan helper `verifyAndRehash`. | Integrasikan helper rehash ke penyimpanan password aplikasi; tegaskan kebijakan Argon2id produksi dan uji alur login end-to-end. |
 | FR-09 Observability & Operasional | 🟡 Sebagian besar ada | Logger terstruktur, requestId, redaction key, health endpoint, SIGTERM/SIGINT graceful shutdown dengan timeout dan cleanup DB pada starter. | Tambah test timeout/in-flight request; sanitasi request ID masuk dan redaksi secret di teks log perlu diuji (hardening sudah disiapkan di branch audit ini). |
 
 ## Temuan yang diperbaiki pada branch audit ini
