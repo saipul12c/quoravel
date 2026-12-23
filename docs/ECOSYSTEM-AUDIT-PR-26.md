@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 49 |
-| Paket implementasi tanpa tes lokal | 79 |
-| File tes di dalam folder paket (termasuk generator) | 81 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 52 |
+| Paket implementasi tanpa tes lokal | 76 |
+| File tes di dalam folder paket (termasuk generator) | 84 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
@@ -135,7 +135,7 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 79 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 76 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
@@ -224,3 +224,21 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `compressResponse()` mengembalikan response asli untuk status 204/304 sebelum mengaplikasikan header `Vary: accept-encoding`, sehingga cache dapat memperlakukan response bodyless berbeda dari response yang dinegosiasikan encoding-nya.
 
 **Perbaikan:** response 204/304 kini dibuat ulang tanpa body tetapi mempertahankan status/statusText dan header `Vary`. Tes mencakup negosiasi encoding, threshold, encoder pluggable, dan response bodyless.
+
+### 26. ConsentLedger mengekspos referensi catatan persetujuan
+
+`ConsentLedger.grant()`/`revoke()` sebelumnya mengembalikan object yang disimpan, dan `history()` mengembalikan referensi record internal. Pemanggil dapat mengubah riwayat consent tanpa memanggil API ledger.
+
+**Perbaikan:** hasil mutasi dan riwayat kini berupa snapshot; subject dan purpose wajib terisi. Tes memverifikasi perubahan snapshot tidak mengubah status consent yang tersimpan.
+
+### 27. PolicyEngine menyimpan rule dan array input tanpa snapshot
+
+`PolicyEngine.add()` sebelumnya menyimpan referensi rule, `actions`, dan `resources` dari pemanggil; `rulesFor()` juga mengembalikan rule internal. Perubahan array setelah registrasi dapat mengubah keputusan otorisasi tanpa melewati API engine.
+
+**Perbaikan:** rule dan array disalin ketika didaftarkan dan saat dikembalikan; ID, effect, daftar action/resource, dan priority divalidasi. Tes mencakup default-deny, prioritas, wildcard, konflik ID, serta isolasi snapshot.
+
+### 28. SubscriptionManager mengembalikan record langganan internal
+
+`start()`, `get()`, `cancel()`, `renew()`, dan `refresh()` sebelumnya dapat mengembalikan object yang sama dengan penyimpanan internal. Pemanggil dapat mengubah status atau customerId langganan tanpa menjalankan transisi lifecycle.
+
+**Perbaikan:** penyimpanan dan semua hasil operasi kini memakai salinan record. Tes mencakup lifecycle trial/renew/cancel/expiry dan isolasi mutasi hasil baca.
