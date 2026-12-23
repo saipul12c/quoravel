@@ -64,7 +64,7 @@ describe('starter package integrity', () => {
 describe('API starter mutation protection', () => {
   it('requires authentication and rate limiting on every mutating route', async () => {
     const routes = await readFile(join(root, 'starters', 'api-app', 'routes', 'api.ts'), 'utf8');
-    const routeLines = routes.split(/\\r?\\n/);
+    const routeLines = routes.split('\n');
 
     for (const method of ['post', 'put', 'patch', 'delete']) {
       const route = routeLines.find((line) => line.trimStart().startsWith(`router.${method}(`));
