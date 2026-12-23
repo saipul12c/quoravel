@@ -14,7 +14,7 @@ export type CsvRow = string[];
 export type CsvRecord = Record<string, string>;
 
 function getDelimiter(options: CsvOptions): string {
-  const delimiter = getDelimiter(options);
+  const delimiter = options.delimiter ?? ',';
   if (delimiter.length !== 1 || delimiter === '\\r' || delimiter === '\\n' || delimiter === '"') {
     throw new Error('Delimiter CSV harus tepat satu karakter selain quote atau newline.');
   }
@@ -23,7 +23,7 @@ function getDelimiter(options: CsvOptions): string {
 
 /** Parses raw CSV text into rows, honoring quoted fields and escaped quotes. */
 export function parseCsv(input: string, options: CsvOptions = {}): CsvRow[] {
-  const delimiter = options.delimiter ?? ',';
+  const delimiter = getDelimiter(options);
   const rows: CsvRow[] = [];
   let row: CsvRow = [];
   let field = '';
@@ -88,7 +88,7 @@ export function parseCsvRecords(input: string, options: CsvOptions = {}): CsvRec
 
 /** Serializes rows to CSV, quoting fields that contain separators or newlines. */
 export function stringifyCsv(rows: ReadonlyArray<ReadonlyArray<unknown>>, options: CsvOptions = {}): string {
-  const delimiter = options.delimiter ?? ',';
+  const delimiter = getDelimiter(options);
   return rows.map((row) => row.map((value) => escapeField(value, delimiter)).join(delimiter)).join('\n');
 }
 
