@@ -45,6 +45,12 @@ describe('renderToString', () => {
     expect(renderToString(h('a', { href: 'https://example.test' }, 'aman'))).toBe('<a href="https://example.test">aman</a>');
   });
 
+  it('rejects injected attribute names and malformed tag names', () => {
+    const props = { ['title" onmouseover="alert(1)']: 'x' };
+    expect(renderToString(h('div', props))).toBe('<div></div>');
+    expect(() => renderToString(h('div><script', {}, 'x'))).toThrow(/Nama tag HTML tidak valid/);
+  });
+
   it('renders components with props and defaults', () => {
     const Greeting = defineComponent({
       props: { name: { type: 'string', required: true }, greeting: { type: 'string', default: 'Halo' } },
