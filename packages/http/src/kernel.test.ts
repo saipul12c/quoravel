@@ -32,7 +32,7 @@ describe('HttpKernel', () => {
     const { router, kernel } = makeKernel();
     router.get('/id', (ctx) => ctx.json({ requestId: ctx.requestId }));
     const response = await kernel.handle(new Request('http://localhost/id', {
-      headers: { 'x-request-id': 'attacker\nforged-log-entry' },
+      headers: { 'x-request-id': 'attacker\tforged-log-entry' },
     }));
     const payload = await response.json() as { requestId: string };
     expect(payload.requestId).toMatch(/^req_/);
