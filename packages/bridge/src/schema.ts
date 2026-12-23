@@ -88,7 +88,11 @@ export class ObjectSchema<S extends ObjectShape> extends BaseSchema<InferObject<
     const source = input as Record<string, unknown>;
     const result = Object.create(null) as Record<string, unknown>;
     for (const [key, schema] of Object.entries(this.shape)) {
-      const value = schema._parse(source[key], path ? `${path}.${key}` : key, errors);
+      const value = schema._parse(
+        Object.hasOwn(source, key) ? source[key] : undefined,
+        path ? `${path}.${key}` : key,
+        errors,
+      );
       if (value !== undefined) result[key] = value;
     }
     return result as InferObject<S>;
