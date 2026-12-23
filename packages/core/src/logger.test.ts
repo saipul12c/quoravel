@@ -17,6 +17,10 @@ describe('redact', () => {
     expect(((result.list as unknown[])[0] as Record<string, unknown>).authorization).toBe('[REDACTED]');
     expect(((result.list as unknown[])[1] as string)).toBe('plain');
     expect((result.error as Record<string, unknown>).message).toBe('boom');
+    const unsafeError = redact(new Error('APP_KEY=secret-value token: abc123')) as Record<string, unknown>;
+    expect(unsafeError.message).toBe('APP_KEY=[REDACTED] token: [REDACTED]');
+    expect(unsafeError.message).not.toContain('secret-value');
+    expect(unsafeError.message).not.toContain('abc123');
   });
 });
 
