@@ -13,6 +13,21 @@ afterEach(async () => {
 });
 
 describe('staticFiles', () => {
+  it('supports HEAD requests without returning a response body', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'quoravel-static-head-'));
+    directories.push(root);
+    await writeFile(join(root, 'app.css'), 'body { color: red; }');
+    const middleware = staticFiles([{ prefix: '/assets/', directory: root }]);
+    const ctx = new HttpContext(
+      new Request('http://localhost/assets/app.css', { method: 'HEAD' }),
+      new Application(),
+    );
+    const response = await middleware(ctx, async () => new Response('not found', { status: 404 }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/css');
+    expect(await response.text()).toBe('');
+  });
+
   it.skipIf(process.platform === 'win32')('does not follow a symlink outside the configured root', async () => {
     const parent = await mkdtemp(join(tmpdir(), 'quoravel-static-'));
     directories.push(parent);
