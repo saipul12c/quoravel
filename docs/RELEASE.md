@@ -18,6 +18,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm test:coverage && pnpm build
 pnpm --filter default-app build
 pnpm exec playwright install --with-deps chromium firefox
 pnpm test:e2e
+pnpm test:release-smoke # pack, install, build, migrate, boot fresh scaffold
 
 # 2. Catat perubahan (Changesets, lockstep)
 pnpm changeset          # pilih paket, tipe bump, tulis ringkasan
@@ -32,6 +33,8 @@ git commit -m "chore(release): v0.1.0-beta.N"
 git tag v0.1.0-beta.N
 git push origin main --tags
 ```
+
+CI juga menjalankan `pnpm test:release-smoke`: semua paket dipaketkan sebagai tarball, `create-quoravel` dipasang dari tarball lokal, lalu proyek hasil scaffold memasang tarball paket lokal, membangun server, menjalankan migrasi SQLite, dan diverifikasi melalui HTTP health check serta SSR. Tes ini tidak memakai kredensial npm dan tidak melakukan publikasi.
 
 Workflow `publish-beta.yml` berjalan pada tag `v0.1.0-beta.*` dan mengulang seluruh gerbang rilis: lint → typecheck → unit test → coverage minimum 75% → build workspace → build starter + anggaran UI → E2E/axe → `npm publish --access public --tag beta --provenance` dengan urutan dependensi:
 

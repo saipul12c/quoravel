@@ -123,3 +123,18 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium firefox
       - run: pnpm test:e2e
+
+  release-smoke:
+    name: Clean install & scaffold release smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack, install and boot a fresh scaffold using local release artifacts
+        run: pnpm test:release-smoke
