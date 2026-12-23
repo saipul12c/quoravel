@@ -10,6 +10,7 @@ import {
 import { effect, runWithOwner } from './signals.js';
 import type { Child, ForProps, Props, ShowProps, VNode } from './vnode.js';
 import { ForType, Fragment, ShowType, isRaw, isVNode, readAccessor } from './vnode.js';
+import { isUnsafeUrlAttribute } from './url-safety.js';
 
 export interface Mounted {
   dispose(): void;
@@ -77,6 +78,11 @@ function normalizeStyle(value: unknown): string {
 }
 
 export function applyProp(el: Element, key: string, value: unknown): void {
+  if (isUnsafeUrlAttribute(key, value)) {
+    el.removeAttribute(key);
+    return;
+  }
+
   if (key === 'class' || key === 'className') {
     const className = normalizeClass(value);
     if (className) el.setAttribute('class', className);
