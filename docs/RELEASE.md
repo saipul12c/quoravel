@@ -99,7 +99,7 @@ npm view @quoravel/cli dist-tags version
 npm view create-quoravel dist-tags version
 ```
 
-Pastikan versi tepat, dist-tag `beta` menunjuk ke beta.3, dan `latest` tidak menunjuk ke beta. Periksa metadata provenance.
+Pastikan versi tepat, dist-tag `beta` menunjuk ke beta.3, dan `latest` tidak menunjuk ke beta. Periksa metadata provenance. Workflow publikasi juga menginstal scaffold dari registry lalu menjalankan `scripts/registry-smoke.mjs` untuk memastikan health endpoint melaporkan versi scaffold yang tepat dan halaman SSR merespons.
 
 Uji registry dari direktori kosong:
 
