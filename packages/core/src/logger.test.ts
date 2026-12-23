@@ -35,12 +35,13 @@ describe('createLogger', () => {
     });
 
     const logger = createLogger({ env: 'production', level: 'info', bindings: { requestId: 'req_1' } });
-    logger.info('permintaan diterima', { password: 'rahasia', path: '/login' });
+    logger.info('permintaan diterima token=abc123', { password: 'rahasia', path: '/login' });
 
     expect(writes).toHaveLength(1);
     const parsed = JSON.parse(writes[0]!) as Record<string, unknown>;
     expect(parsed.level).toBe('info');
-    expect(parsed.msg).toBe('permintaan diterima');
+    expect(parsed.msg).toBe('permintaan diterima token=[REDACTED]');
+    expect(writes[0]).not.toContain('abc123');
     expect(parsed.requestId).toBe('req_1');
     expect(parsed.password).toBe('[REDACTED]');
     expect(parsed.path).toBe('/login');
