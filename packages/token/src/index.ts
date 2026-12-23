@@ -80,7 +80,11 @@ export async function createToken(
   options: CreateTokenOptions = {},
 ): Promise<string> {
   if (!secret) throw new Error('Secret token tidak boleh kosong.');
+  if (options.ttlSeconds !== undefined && (!Number.isFinite(options.ttlSeconds) || options.ttlSeconds < 0)) {
+    throw new Error('TTL token harus berupa angka finite non-negatif.');
+  }
   const now = options.now ?? Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(now)) throw new Error('Waktu token harus berupa angka finite.');
   const claims: TokenPayload = { ...payload, iat: payload.iat ?? now };
   if (claims.exp === undefined && options.ttlSeconds !== undefined) claims.exp = now + options.ttlSeconds;
   if (claims.iss === undefined && options.issuer !== undefined) claims.iss = options.issuer;
@@ -119,8 +123,29 @@ export async function verifyToken(
   }
   const claims = decodeToken(token);
   if (!claims) return { valid: false, reason: 'malformed' };
+  let tokenHeader: unknown;
+  try {
+    tokenHeader = decodeJson(header);
+  } catch {
+    return { valid: false, reason: 'malformed' };
+  }
+  if (
+    typeof tokenHeader !== 'object' || tokenHeader === null ||
+    (tokenHeader as Record<string, unknown>).alg !== 'HS256' ||
+    (tokenHeader as Record<string, unknown>).typ !== 'JWT'
+  ) return { valid: false, reason: 'malformed' };
+  if (claims.exp !== undefined && !Number.isFinite(claims.exp)) return { valid: false, reason: 'malformed' };
+  if (claims.iat !== undefined && !Number.isFinite(claims.iat)) return { valid: false, reason: 'malformed' };
+  if (claims.iss !== undefined && typeof claims.iss !== 'string') return { valid: false, reason: 'malformed' };
+  if (claims.aud !== undefined && typeof claims.aud !== 'string' &&
+      (!Array.isArray(claims.aud) || claims.aud.some((item) => typeof item !== 'string))) {
+    return { valid: false, reason: 'malformed' };
+  }
   const now = options.now ?? Math.floor(Date.now() / 1000);
   const skew = options.clockSkewSeconds ?? 60;
+  if (!Number.isFinite(now) || !Number.isFinite(skew) || skew < 0) {
+    return { valid: false, reason: 'malformed' };
+  }
   if (claims.exp !== undefined && claims.exp + skew < now) return { valid: false, reason: 'expired' };
   if (options.issuer !== undefined && claims.iss !== options.issuer) return { valid: false, reason: 'issuer' };
   if (options.audience !== undefined) {
