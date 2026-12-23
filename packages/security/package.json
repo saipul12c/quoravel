@@ -44,7 +44,7 @@
   },
   "devDependencies": {
     "@quoravel/orm": "workspace:*",
-    "better-sqlite3": "^11.7.0"
+    "better-sqlite3": "^13.2.0"
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",

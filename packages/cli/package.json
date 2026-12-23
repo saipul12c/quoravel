@@ -38,7 +38,7 @@
     "@quoravel/core": "workspace:*",
     "@quoravel/http": "workspace:*",
     "@quoravel/orm": "workspace:*",
-    "esbuild": "^0.24.2"
+    "esbuild": "^0.28.2"
   },
   "scripts": {
     "build": "tsup src/bin.ts src/index.ts --format esm --dts --sourcemap --clean",
