@@ -1,7 +1,6 @@
-import type { HttpContextContract } from '@quoravel/contracts';
 import { TOKEN } from '@quoravel/contracts';
+import type { HttpContextContract, Middleware } from '@quoravel/contracts';
 import type { Connection } from '@quoravel/orm';
-import type { Middleware } from '@quoravel/contracts';
 import { UnauthorizedError } from '@quoravel/core';
 import { AuthManager } from '@quoravel/security';
 
