@@ -15,7 +15,7 @@ export interface TotpOptions {
 }
 
 export interface TotpVerificationOptions extends TotpOptions {
-  /** Accepted counter offsets before and after the current step. Default 1. */
+  /** Accepted counter offsets before and after the current step. Default 1 (maximum 10). */
   window?: number;
 }
 
@@ -25,6 +25,15 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return copy.buffer;
+}
+
+function validateTotpOptions(options: TotpOptions): void {
+  const period = options.period ?? 30;
+  const digits = options.digits ?? 6;
+  const now = options.now ?? Date.now();
+  if (!Number.isSafeInteger(period) || period <= 0) throw new RangeError('TOTP period must be a positive integer.');
+  if (digits !== 6 && digits !== 8) throw new RangeError('TOTP digits must be 6 or 8.');
+  if (!Number.isFinite(now) || now < 0) throw new RangeError('TOTP now must be a non-negative finite timestamp.');
 }
 
 export function base32Encode(bytes: Uint8Array): string {
@@ -44,7 +53,9 @@ export function base32Encode(bytes: Uint8Array): string {
 }
 
 export function base32Decode(input: string): Uint8Array {
+  if (typeof input !== 'string') throw new TypeError('TOTP secret must be a Base32 string.');
   const clean = input.replace(/[\s=]/g, '').toUpperCase();
+  if (clean.length === 0) throw new Error('TOTP secret must not be empty.');
   const bytes: number[] = [];
   let bits = 0;
   let value = 0;
@@ -85,18 +96,25 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 function counterAt(options: TotpOptions): number {
+  validateTotpOptions(options);
   return Math.floor((options.now ?? Date.now()) / 1000 / (options.period ?? 30));
 }
 
 /** Generates a random Base32 secret suitable for authenticator apps. */
 export function generateTotpSecret(byteLength = 20): string {
+  if (!Number.isSafeInteger(byteLength) || byteLength < 1 || byteLength > 1024) {
+    throw new RangeError('TOTP secret byteLength must be an integer between 1 and 1024.');
+  }
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
   return base32Encode(bytes);
 }
 
 export async function generateTotp(secret: string, options: TotpOptions = {}): Promise<string> {
-  return hmacCode(base32Decode(secret), counterAt(options), options.digits ?? 6);
+  const counter = counterAt(options);
+  const digits = options.digits ?? 6;
+  const key = base32Decode(secret);
+  return hmacCode(key, counter, digits);
 }
 
 export async function verifyTotp(
@@ -107,7 +125,11 @@ export async function verifyTotp(
   const counter = counterAt(options);
   const window = options.window ?? 1;
   const digits = options.digits ?? 6;
+  if (!Number.isSafeInteger(window) || window < 0 || window > 10) {
+    throw new RangeError('TOTP window must be an integer between 0 and 10.');
+  }
   const key = base32Decode(secret);
+  if (typeof code !== 'string' || !new RegExp(`^\\d{${digits}}$`).test(code)) return false;
   for (let offset = -window; offset <= window; offset += 1) {
     if (timingSafeEqual(await hmacCode(key, counter + offset, digits), code)) return true;
   }
@@ -116,6 +138,8 @@ export async function verifyTotp(
 
 /** Generates single-use recovery codes that should be hashed before storage. */
 export function generateRecoveryCodes(count = 8, length = 10): string[] {
+  if (!Number.isSafeInteger(count) || count < 1 || count > 100) throw new RangeError('Recovery code count must be between 1 and 100.');
+  if (!Number.isSafeInteger(length) || length < 8 || length > 64) throw new RangeError('Recovery code length must be between 8 and 64.');
   return Array.from({ length: count }, () => {
     const bytes = new Uint8Array(length);
     crypto.getRandomValues(bytes);
