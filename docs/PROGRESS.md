@@ -2,7 +2,7 @@
 
 **Versi Target Saat Ini:** `0.1.0-beta.1` (Public Beta)  
 **Tanggal Inisiasi:** 21 Desember 2026  
-**Terakhir Diperbarui:** 21 Desember 2026  
+**Terakhir Diperbarui:** 23 Desember 2026  
 **Owner:** Maintainer `saipul12c`  
 **Repositori:** [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel)  
 **Lisensi:** MIT  
@@ -15,7 +15,7 @@
 
 | Fase | Nama Fase | Target Utama | Status | Progres | Estimasi (proposal) | Pemilik | Dependensi |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fase 0** | Inisiasi, Fondasi & Registrasi | PRD, Arsitektur, Monorepo, Akun Registry `@quoravel` | 🔄 Sedang Berjalan | `13/16 (81%)` | Selesai sebelum Fase 1 dimulai | Maintainer | — |
+| **Fase 0** | Inisiasi, Fondasi & Registrasi | PRD, Arsitektur, Monorepo, Akun Registry `@quoravel` | 🔄 Gate eksternal tersisa | `13/16 (81%)` | Selesai sebelum Fase 1 dimulai | Maintainer | — |
 | **Fase 1** | Core & HTTP Engine (`0.1.0-beta`) | IoC Container, Config, Radix Router, Middleware, Observability | ✅ Selesai | `10/10` | 2–3 minggu | Maintainer | Fase 0 |
 | **Fase 2** | Reactive UI & SSR (`0.1.0-beta`) | Signals, DOM Renderer, SSR dasar, Hydration, E2E | 🔄 Berjalan | `8/9` | 2–3 minggu | Maintainer | Fase 1 |
 | **Fase 3** | Full-Stack Bridge (`0.1.0-beta`) | Type-safe RPC (`defineAction`), Shared Validation, Otorisasi | ✅ Selesai | `5/5` | 1–2 minggu | Maintainer | Fase 2 |
@@ -36,14 +36,14 @@
 - [x] Penyusunan cetak biru arsitektur dan panduan registrasi paket (`ARCHITECTURE.md`).
 - [x] Penyusunan pelacak progres pengembangan (`PROGRESS.md`).
 - [x] Repositori GitHub utama tersedia: [saipul12c/quoravel](https://github.com/saipul12c/quoravel).
-- [ ] Pendaftaran akun & organisasi `@quoravel` di `npmjs.com` (dengan 2FA aktif).
+- [ ] Verifikasi pendaftaran akun/organisasi `@quoravel` di npm dan status 2FA (perlu akses akun npm; tidak dapat dibuktikan dari repository).
 - [x] Inisialisasi konfigurasi *workspace* (`pnpm-workspace.yaml`, `package.json` versi `0.1.0-beta.1`, `tsconfig.base.json`).
 - [x] Penambahan berkas tata kelola (`README.md`, `LICENSE` MIT, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`).
 - [x] Konfigurasi lint/format (`eslint.config.js`, `prettier.config.js`, `.editorconfig`, `.gitignore`, `.npmrc`).
 - [x] Inisialisasi Changesets dan struktur `CHANGELOG.md`.
 - [x] Siapkan `docker-compose.yml` PostgreSQL untuk test integrasi lokal.
 - [x] Tambahkan templat `docs/`, `README.md` per paket, dan `CHANGELOG.md` per paket.
-- [ ] Konfigurasi proteksi branch, GitHub Environment publikasi, dan token npm granular + provenance.
+- [ ] Verifikasi proteksi branch, GitHub Environment `npm-publish`, dan token npm granular (pengaturan akun/repository; belum dapat dibuktikan dari file kode).
 - [x] Aktifkan Dependabot/`pnpm audit` dan templat issue/PR.
 - [x] Konfigurasi CI dasar (`.github/workflows/ci.yml`).
 - [x] Implementasi awal paket `@quoravel/contracts`.
@@ -67,7 +67,7 @@
 - [x] Implementasi *Server-Side Renderer (SSR)* dasar dan *Client Hydration*.
 - [x] Tangani hydration mismatch dan uji escaping state SSR (`__QUORAVEL_STATE__`).
 - [x] Siapkan Playwright untuk E2E SSR/hydration.
-- [ ] Siapkan pengujian aksesibilitas (`axe-core`) dan checklist keyboard manual.
+- [x] Tambahkan pengujian aksesibilitas otomatis `axe-core` pada E2E CI (beranda dan login); [ ] checklist keyboard manual masih perlu QA lintas browser.
 - [x] Verifikasi ukuran bundel klien maksimal `12 KB` (*gzipped*).
 - [x] Tambahkan gerbang anggaran bundel UI `12 KB` gzip di CI.
 
@@ -82,7 +82,7 @@
 - [x] Implementasi adapter driver SQLite dan PostgreSQL.
 - [x] Implementasi *Fluent Query Builder* dengan *parameterized queries*.
 - [x] Implementasi sistem migrasi dasar (`up` dan `down`).
-- [ ] Tambahkan test integrasi migrasi SQLite dan PostgreSQL (advisory lock PG).
+- [x] Tambahkan test integrasi SQLite dan PostgreSQL, termasuk migrasi dan advisory lock PostgreSQL; CI menjalankannya pada service PostgreSQL 14.
 - [x] Implementasi utilitas kriptografi (`AES-256-GCM` & `Argon2id`) serta *CSRF Protection Middleware*.
 - [x] Implementasikan session store, cookie `__Host-` di produksi, dan rotasi session ID + token CSRF.
 - [x] Implementasikan auth guard `auth()`, signed cookie, dan rotasi `APP_KEY`.
@@ -159,11 +159,11 @@
 
 | Metrik | Target | Aktual | Cara Ukur |
 | :--- | :--- | :--- | :--- |
-| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | `0%` (belum ada kode) | `vitest --coverage` di CI |
-| Ukuran bundel klien `@quoravel/ui` | ≤ 12 KB gzip | Belum diukur | Pemeriksaan anggaran bundel di CI |
+| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | Belum diverifikasi dari artefak coverage terbaru | Jalankan `pnpm test:coverage` dan simpan laporan CI |
+| Ukuran bundel klien `@quoravel/ui` | ≤ 12 KB gzip | Build CLI memiliki pemeriksaan anggaran; angka hasil aktual belum dicatat di dokumen ini | Simpan ukuran aktual dari build starter |
 | Cold start `@quoravel/core` | < 50 ms | Belum diukur | Skrip benchmark `benchmarks/` |
 | Waktu instalasi bersih | < 3 menit | Belum diukur | Checklist manual `npx create-quoravel@beta` |
-| Paket terpublikasi | 8 paket inti `@quoravel/*` + `create-quoravel` | 0 | `npm view <paket> dist-tags` |
+| Paket terpublikasi | 8 paket inti `@quoravel/*` + `create-quoravel` | Belum diverifikasi terhadap npm registry | Verifikasi `npm view <paket> dist-tags` untuk setiap paket |
 | Rute & komponen contoh di starter | Satu contoh per fitur inti | 0 | Review `starters/default-app` |
 | Audit aksesibilitas (`axe-core`) | 0 pelanggaran serius | Belum diukur | QA gate otomatis + manual |
 | Dokumentasi paket | README + CHANGELOG di seluruh paket terbit | 0 | Pemeriksaan `npm pack` |
@@ -175,10 +175,10 @@
 | ID | Deskripsi | Dampak | Mitigasi / Next Step | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **BLK-01** | Scope npm `@quoravel` dan 2FA belum terdaftar/terverifikasi. | Publikasi beta tertunda. | Daftarkan organisasi npm, aktifkan 2FA, siapkan token granular. | 🔴 Terbuka |
-| **BLK-02** | Workspace monorepo belum diinisialisasi. | Seluruh pengembangan kode tertunda. | Buat `pnpm-workspace.yaml`, `package.json`, dan `tsconfig.base.json`. | 🔴 Terbuka |
-| **BLK-03** | Belum ada CI (`.github/workflows/ci.yml`). | Kualitas rilis bergantung pada pengecekan manual. | Tambahkan workflow lint, typecheck, test, dan build. | 🟠 Direncanakan |
-| **BLK-04** | Berkas tata kelola (README, LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT) belum ada. | Syarat publikasi dan kontribusi belum terpenuhi. | Tambahkan ke Fase 0 sebelum rilis. | 🟠 Direncanakan |
-| **BLK-05** | PostgreSQL untuk test integrasi belum disiapkan. | Test ORM lintas driver tertunda. | Gunakan Docker Compose lokal + service container di CI. | 🟡 Menunggu |
+| **BLK-02** | Workspace monorepo sudah tersedia (`pnpm-workspace.yaml`, `package.json`, `pnpm-lock.yaml`). | Tidak ada blocker implementasi workspace. | Pertahankan lockfile dan validasi `pnpm install --frozen-lockfile` di CI. | ✅ Selesai |
+| **BLK-03** | CI tersedia dan berjalan pada push/PR; job kualitas, build, PostgreSQL, dan E2E terdefinisi. | Kualitas kode dijaga otomatis pada pipeline. | Pantau status run terbaru dan pertahankan matriks Node/OS. | ✅ Selesai |
+| **BLK-04** | Berkas tata kelola utama tersedia di root repository. | Tidak ada blocker tata kelola pada level file. | Tinjau berkala isi kebijakan dan tautannya. | ✅ Selesai |
+| **BLK-05** | PostgreSQL 14 service container dan test integrasi tersedia di CI. | Integrasi lintas driver sudah memiliki jalur otomatis. | Tambah skenario edge-case jika ditemukan; QA lokal opsional. | ✅ Selesai |
 | **BLK-06** | Keputusan teknis terbuka (OQ-09 validasi, OQ-10 styling, OQ-11 API reference) belum ditetapkan. | Implementasi Fase 2–3 dan dokumentasi berisiko rework. | Tetapkan pemilik dan target keputusan pada tabel OQ di `PRD.md` §11. | 🟠 Direncanakan |
 | **BLK-07** | GitHub Environment protection dan token publikasi belum dikonfigurasi. | Publikasi `--provenance` tidak dapat dijalankan otomatis. | Konfigurasi environment `npm-publish` dan token granular. | 🔴 Terbuka |
 
@@ -232,29 +232,34 @@
 
 ---
 
-## 11. Riwayat Pembaruan Dokumen (Changelog)
+
+## 12. Audit Implementasi Repository (23 Desember 2026)
+
+Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang membutuhkan akses akun eksternal. Baseline pemeriksaan: branch `main`, commit `e4759681dbbdc9856c530c84b7bfba4b768b3c0b`.
+
+### Terverifikasi dari source dan workflow
+- CI memiliki job lint/typecheck/test pada Ubuntu Node 20, Ubuntu Node 22, dan Windows Node 22; job build; PostgreSQL 14; serta E2E Playwright dengan axe-core.
+- Test E2E axe memeriksa halaman beranda dan login terhadap tag WCAG 2.2 AA dan menggagalkan tes pada pelanggaran berdampak serious/critical.
+- ORM memiliki integration test SQLite untuk CRUD, transaksi, SQL injection, dan migrasi; PostgreSQL integration test memeriksa CRUD, rollback transaksi, dan migrasi dengan advisory lock.
+- HTTP adapter memiliki test server dan test graceful shutdown dasar.
+- Fitur yang memang ditunda berdasarkan keputusan produk: API plugin publik, Redis session adapter, streaming SSR, multipart upload, Bun/Deno, dan HMR penuh. Fitur-fitur ini bukan blocker beta selama ruang lingkup PRD tidak berubah.
+
+### Belum dapat diverifikasi hanya dari repository
+- Kepemilikan/aktivasi scope npm `@quoravel`, status 2FA, hasil publikasi paket, dan apakah `npx create-quoravel@beta` saat ini dapat diinstal dari registry.
+- Nilai aktual coverage dan ukuran bundle dari run terbaru; workflow menjalankan build/test, tetapi dokumen ini tidak menyimpan artefak angka yang bisa dijadikan bukti.
+- Proteksi branch, konfigurasi Environment `npm-publish`, serta keberadaan dan validitas secret/token npm. Workflow merujuk Environment dan secret tersebut, tetapi tidak membuktikan pengaturan akun.
+- QA keyboard manual, Safari, dan Edge.
+
+### Prioritas berikutnya
+1. Verifikasi publikasi dan instalasi dari npm registry sebelum menyatakan beta tersedia untuk publik.
+2. Jalankan dan arsipkan laporan coverage serta ukuran bundle aktual.
+3. Lakukan checklist keyboard dan browser Safari/Edge; catat versi browser, OS, dan hasil.
+4. Perbarui checklist rilis hanya setelah bukti di atas tersedia.
+
+> Catatan: status hijau pada CI membuktikan job yang didefinisikan berhasil pada commit yang diuji, bukan bahwa seluruh acceptance criteria produk atau konfigurasi eksternal telah terpenuhi.
+
+## 13. Riwayat Pembaruan Dokumen (Tambahan)
 
 | Tanggal | Versi | Perubahan |
 | :--- | :--- | :--- |
-| 21 Des 2026 | v1 | Dokumen awal: ringkasan fase, checklist beta, ADR, dan next actions. |
-| 21 Des 2026 | v2 | Menambahkan exit criteria, metrik pelacakan, blocker/risiko, tautan proyek, QA gate rilis, catatan lingkungan, dan changelog; memperbarui status repositori GitHub `saipul12c/quoravel`. |
-| 21 Des 2026 | v3 | Sinkronisasi dengan PRD/ARCHITECTURE: `create-quoravel`, lisensi MIT, task sesi/auth/keamanan, dokumentasi, benchmark, E2E, Changesets, Docker Compose, ADR-006–010, serta tabel fase dengan pemilik/dependensi dan progres berbasis jumlah task. |
-| 21 Des 2026 | v4 | Sinkronisasi status implementasi beta `0.1.0-beta.1`: 45 task selesai, ADR-011–013, dan catatan verifikasi build lokal. |
-| 21 Des 2026 | v5 | Menutup celah arsitektur (hook kernel, disposal scoped container, fallback error SSR, advisory lock PG pada koneksi khusus), menambah E2E Playwright + axe, Dependabot/template issue, pemeriksaan paket (publint/attw/pack), benchmark terdokumentasi, serta sinkronisasi progres (`169` test, coverage `76.7%`). |
-
----
-
-## 12. Status Implementasi `0.1.0-beta.1` (Catatan Build Terakhir)
-
-Diverifikasi lokal (Windows, Node 22, pnpm 9):
-
-- `pnpm typecheck` dan `pnpm lint` bersih; `pnpm check:cycles` menyatakan graf dependensi antar paket asiklik (9 paket).
-- `169` unit/integration test lulus (`1` dilewati: integrasi PostgreSQL menunggu `DB_URL`); coverage baris `76.7%` (gerbang beta `75%` terpenuhi).
-- `pnpm build` membangun seluruh paket `@quoravel/*`, `create-quoravel`, dan starter; bundel klien `@quoravel/ui` `7.03 KB` gzip (anggaran `12 KB`).
-- Smoke test starter lulus: health endpoint, SSR beranda, token CSRF, penolakan `POST` tanpa token (`403`), pembuatan todo via form, login sesi (Argon2id), Bridge RPC, aset klien ber-hash, dan CSS.
-- `quora migrate`, `quora build`, `quora dev`, dan `quora new` diverifikasi berjalan.
-- `publint` "All good" untuk 9 paket; `attw --profile esm-only` hanya melaporkan peringatan ESM-only yang memang kebijakan `0.1.x`; `npm pack --dry-run` menghasilkan tarball berisi `dist`, `README`, `CHANGELOG`, dan `LICENSE`.
-- E2E Playwright + `axe-core`: 6 test Chromium lulus. Firefox tidak dapat dijalankan di mesin lokal ini (crash compositor SWGL) dan akan diverifikasi di CI Linux.
-- Laporan benchmark tersedia di `docs/BENCHMARKS.md` (cold start 4 µs, router 6 µs, ORM 4.2 µs, SSR 1000 item 1.14 ms).
-
-Belum diverifikasi / masih terbuka: registrasi scope npm (BLK-01), publikasi registry `--provenance`, uji instalasi bersih `npx create-quoravel@beta`, uji manual Safari/Edge, checklist keyboard manual, dan test integrasi PostgreSQL di mesin lokal (dijalankan di CI).
+| 23 Des 2026 | Audit 1 | Memperbaiki status workspace/CI/PostgreSQL/a11y otomatis yang sudah tersedia, menghapus klaim coverage 0% yang tidak berdasar, dan menambahkan pemisahan verifikasi source vs konfigurasi eksternal. |
