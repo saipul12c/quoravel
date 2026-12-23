@@ -32,7 +32,8 @@
     "format:check": "prettier --check .",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "release": "pnpm build && changeset publish",
+    "test:release-smoke": "node scripts/release-smoke.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.6",

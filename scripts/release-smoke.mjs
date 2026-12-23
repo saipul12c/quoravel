@@ -1,0 +1,137 @@
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const temp = await mkdtemp(join(tmpdir(), 'quoravel-release-smoke-'));
+const tarballDir = join(temp, 'tarballs');
+const toolsDir = join(temp, 'scaffolder-tools');
+const appDir = join(temp, 'consumer-app');
+const packageDirectories = [
+  'packages/contracts',
+  'packages/core',
+  'packages/ui',
+  'packages/http',
+  'packages/orm',
+  'packages/security',
+  'packages/bridge',
+  'packages/cli',
+  'packages/create-quoravel',
+];
+
+async function run(command, args, cwd, env = process.env) {
+  await new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, { cwd, env, stdio: 'inherit', shell: process.platform === 'win32' });
+    child.once('error', reject);
+    child.once('exit', (code, signal) => {
+      if (code === 0) resolvePromise();
+      else reject(new Error(`${command} ${args.join(' ')} gagal (code=${code}, signal=${signal}).`));
+    });
+  });
+}
+
+async function pack(directory) {
+  const before = new Set((await readdir(tarballDir)).filter((file) => file.endsWith('.tgz')));
+  await run('pnpm', ['pack', '--pack-destination', tarballDir], join(root, directory));
+  const created = (await readdir(tarballDir)).filter((file) => file.endsWith('.tgz') && !before.has(file));
+  if (created.length !== 1) {
+    throw new Error(`Paket ${directory} menghasilkan ${created.length} tarball, seharusnya tepat satu.`);
+  }
+  return join(tarballDir, created[0]);
+}
+
+let devServer;
+try {
+  await mkdir(tarballDir, { recursive: true });
+  await mkdir(toolsDir, { recursive: true });
+  const tarballs = new Map();
+
+  // Pack real publishable artifacts in dependency order. create-quoravel's
+  // prepack hook synchronizes the starter into the package archive.
+  for (const directory of packageDirectories) {
+    const tarball = await pack(directory);
+    const packageJson = JSON.parse(await readFile(join(root, directory, 'package.json'), 'utf8'));
+    tarballs.set(packageJson.name, tarball);
+  }
+
+  await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
+  await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', tarballs.get('create-quoravel')], toolsDir);
+
+  const creator = join(toolsDir, 'node_modules', 'create-quoravel', 'bin', 'index.js');
+  await run(process.execPath, [creator, 'consumer-app'], temp);
+
+  const appPackagePath = join(appDir, 'package.json');
+  const appPackage = JSON.parse(await readFile(appPackagePath, 'utf8'));
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const dependency of Object.keys(appPackage[section] ?? {})) {
+      if (tarballs.has(dependency)) {
+        appPackage[section][dependency] = `file:${tarballs.get(dependency)}`;
+      }
+    }
+  }
+  await writeFile(appPackagePath, `${JSON.stringify(appPackage, null, 2)}\n`);
+
+  await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock'], appDir);
+  const cli = join(appDir, 'node_modules', '@quoravel', 'cli', 'dist', 'bin.js');
+  const env = {
+    ...process.env,
+    APP_ENV: 'test',
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(appDir, 'database', 'database.sqlite'),
+    PORT: '3187',
+  };
+
+  await run(process.execPath, [cli, 'build'], appDir, env);
+  await run(process.execPath, [cli, 'migrate'], appDir, env);
+
+  const database = await readFile(join(appDir, 'database', 'database.sqlite'));
+  if (database.length < 100) throw new Error('Database SQLite hasil migrasi kosong atau tidak valid.');
+
+  devServer = spawn(process.execPath, [cli, 'dev', '--port', '3187'], {
+    cwd: appDir,
+    env,
+    stdio: 'inherit',
+  });
+
+  let healthy = false;
+  let lastError;
+  const deadline = Date.now() + 60_000;
+  while (Date.now() < deadline) {
+    if (devServer.exitCode !== null) {
+      throw new Error(`Dev server berhenti lebih awal (exit ${devServer.exitCode}).`);
+    }
+    try {
+      const response = await fetch('http://127.0.0.1:3187/_quoravel/health', {
+        signal: AbortSignal.timeout(2_000),
+      });
+      if (response.ok) {
+        const home = await fetch('http://127.0.0.1:3187/');
+        const html = await home.text();
+        if (!home.ok || !html.includes('Ekosistem Quoravel')) {
+          throw new Error('Halaman beranda hasil scaffold tidak merespons sesuai harapan.');
+        }
+        healthy = true;
+        break;
+      }
+      lastError = new Error(`Health endpoint mengembalikan HTTP ${response.status}.`);
+    } catch (error) {
+      lastError = error;
+    }
+    await new Promise((resolvePromise) => setTimeout(resolvePromise, 500));
+  }
+  if (!healthy) throw new Error(`Aplikasi hasil scaffold tidak siap dalam 60 detik: ${lastError?.message ?? 'timeout'}`);
+
+  console.log('\n✔ Release smoke test berhasil: npm pack → create project → npm install → build → migrate → HTTP health + SSR.');
+} finally {
+  if (devServer && devServer.exitCode === null) {
+    devServer.kill('SIGTERM');
+    await Promise.race([
+      new Promise((resolvePromise) => devServer.once('exit', resolvePromise)),
+      new Promise((resolvePromise) => setTimeout(resolvePromise, 10_000)),
+    ]);
+    if (devServer.exitCode === null) devServer.kill('SIGKILL');
+  }
+  await rm(temp, { recursive: true, force: true });
+}
