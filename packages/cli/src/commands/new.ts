@@ -34,7 +34,7 @@ async function isWorkspaceTarget(target: string): Promise<boolean> {
   const patterns = workspaceConfig
     .split(/\r?\n/)
     .map((line) => line.match(/^\s*-\s*['"]?([^'"\s#]+)['"]?\s*(?:#.*)?$/)?.[1])
-    .filter((pattern): pattern is string => Boolean(pattern) && !pattern.startsWith('!'));
+    .filter((pattern): pattern is string => typeof pattern === 'string' && !pattern.startsWith('!'));
 
   return patterns.some((pattern) => {
     const patternSegments = pattern.split('/').filter(Boolean);
