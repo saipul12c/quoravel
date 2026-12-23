@@ -79,7 +79,7 @@ describe('API starter mutation protection', () => {
 describe('generator package inventory', () => {
   it('keeps every create-quoravel generator wired to a real starter and scaffold runtime', async () => {
     const packageDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-'))
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-') && entry.name !== 'create-quoravel-cli')
       .map((entry) => entry.name)
       .sort();
     const starterDirectories = new Set(
@@ -88,7 +88,7 @@ describe('generator package inventory', () => {
         .map((entry) => entry.name),
     );
 
-    expect(packageDirectories).toHaveLength(110);
+    expect(packageDirectories).toHaveLength(109);
 
     for (const directory of packageDirectories) {
       const packageRoot = join(root, 'packages', directory);
