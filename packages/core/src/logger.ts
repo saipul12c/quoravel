@@ -1,4 +1,5 @@
 import type { LoggerContract, LogLevel } from '@quoravel/contracts';
+import { getApplicationEnvironment } from './env.js';
 
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
@@ -105,7 +106,7 @@ class Logger implements LoggerContract {
 export function createLogger(options: LoggerOptions = {}): LoggerContract {
   return new Logger({
     level: options.level ?? 'info',
-    env: options.env ?? 'development',
+    env: options.env ?? getApplicationEnvironment(),
     bindings: options.bindings ?? {},
   });
 }
