@@ -1,5 +1,5 @@
 import type { ContainerContract, HttpContextContract, LoggerContract, Middleware } from '@quoravel/contracts';
-import { HttpException, NotFoundError } from '@quoravel/core';
+import { getApplicationEnvironment, HttpException, NotFoundError } from '@quoravel/core';
 import { HttpContext } from './context.js';
 import { errorToResponse } from './errors.js';
 import { compose } from './middleware.js';
@@ -48,7 +48,7 @@ export class HttpKernel {
     this.router = options.router;
     this.container = options.container;
     this.globalMiddleware = options.globalMiddleware ?? [];
-    this.env = options.env ?? 'development';
+    this.env = options.env ?? getApplicationEnvironment();
     this.health = options.health ?? { enabled: true };
     this.hooks = options.hooks;
     if (options.logger) this.logger = options.logger;
