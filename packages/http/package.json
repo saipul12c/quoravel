@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/http",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "Radix router, request/response abstraction, middleware pipeline and HTTP kernel for Quoravel",
   "type": "module",
   "exports": {
@@ -35,7 +35,8 @@
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
-    "clean": "node ../../scripts/clean.mjs"
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
   },
   "license": "MIT",
   "sideEffects": false
