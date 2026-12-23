@@ -34,6 +34,23 @@ describe('MemoryFilesystem', () => {
     });
   });
 
+  it('treats implicit directories consistently and rejects file-directory conflicts', async () => {
+    const filesystem = new MemoryFilesystem();
+    await filesystem.write('docs/guide.md', 'guide');
+
+    await expect(filesystem.exists('docs')).resolves.toBe(true);
+    await expect(filesystem.stat('docs')).resolves.toMatchObject({
+      path: 'docs',
+      isDirectory: true,
+      size: 0,
+    });
+    await expect(filesystem.write('docs', 'not a directory')).rejects.toThrow(/bertabrakan/);
+
+    await filesystem.write('single-file', 'file');
+    await expect(filesystem.write('single-file/child.txt', 'child')).rejects.toThrow(/bertabrakan/);
+    await expect(filesystem.append('single-file/child.txt', 'child')).rejects.toThrow(/bertabrakan/);
+  });
+
   it('returns an empty list for an unknown directory', async () => {
     const filesystem = new MemoryFilesystem();
     await filesystem.write('src/index.ts', 'entry');
