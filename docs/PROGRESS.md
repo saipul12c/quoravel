@@ -7,7 +7,7 @@
 **Repositori:** [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel)  
 **Lisensi:** MIT  
 **Dokumen Terkait:** [`PRD.md`](PRD.md), [`ARCHITECTURE.md`](ARCHITECTURE.md)  
-**Status Keseluruhan:** Implementasi inti beta tersedia; CI otomatis mencakup kualitas, build, PostgreSQL, E2E, dan axe. Gate tersisa: verifikasi npm/publikasi, coverage threshold, pemeriksaan bundle starter di CI, serta QA keyboard/Safari/Edge.  
+**Status Keseluruhan:** CI PR dan workflow publikasi beta kini menjalankan lint/typecheck/test, coverage minimum 75%, build starter, PostgreSQL, dan E2E + axe. Gate tersisa: verifikasi npm/instalasi registry, QA keyboard/Safari/Edge, serta audit FR rinci.  
 
 ---
 
@@ -58,7 +58,7 @@
 - [x] Implementasi hierarki error (`QuoravelError`, `HttpException`, dll.) dan handler global.
 - [x] Implementasi logger terstruktur dengan `requestId` dan endpoint `/_quoravel/health`.
 - [x] Siapkan harness `benchmarks/` untuk cold start core.
-- [x] Penulisan *unit test* inti; [ ] enforce dan arsipkan ambang coverage `75%` (konfigurasi Vitest menghasilkan laporan, tetapi CI belum menjalankan `test:coverage` atau menetapkan threshold).
+- [x] Penulisan *unit test* inti dan enforcement coverage minimum 75% melalui `pnpm test:coverage` di CI.
 
 ### Fase 2: Reactive UI & SSR (`@quoravel/ui` v0.1.0-beta)
 - [x] Implementasi primitif reaktivitas: `signal`, `computed`, `effect`, dan `batch`.
@@ -68,8 +68,8 @@
 - [x] Tangani hydration mismatch dan uji escaping state SSR (`__QUORAVEL_STATE__`).
 - [x] Siapkan Playwright untuk E2E SSR/hydration.
 - [x] Tambahkan pengujian aksesibilitas otomatis `axe-core` pada E2E CI (beranda dan login); [ ] checklist keyboard manual masih perlu QA lintas browser.
-- [ ] Ukur dan arsipkan ukuran bundel starter aktual (target `12 KB` gzip); pemeriksaan anggaran tersedia di `quora build`, tetapi belum dipanggil oleh workflow CI saat ini.
-- [ ] Hubungkan pemeriksaan anggaran bundel `quora build` ke CI setelah jalur build starter ditetapkan.
+- [x] Build starter di CI menjalankan `quora build` dan pemeriksaan anggaran UI 12 KB gzip; [ ] catat angka aktual bundle dari artefak build.
+- [x] Hubungkan pemeriksaan anggaran bundel ke CI melalui build starter.
 
 ### Fase 3: Full-Stack Bridge (`@quoravel/bridge` v0.1.0-beta)
 - [x] Desain dan implementasi API `defineAction` untuk *Server Action* dengan skema validasi.
@@ -134,7 +134,7 @@
 ---
 
 ## 4. Langkah Berikutnya (Immediate Next Actions)
-1. **Selesaikan gate CI baru:** pastikan job coverage minimum 75% dan build starter + pemeriksaan bundle lulus pada PR.
+1. **Tuntaskan audit FR:** lihat `FR-AUDIT.md`; selesaikan temuan keamanan dan uji penerimaan yang belum lengkap.
 2. **Verifikasi kesiapan npm:** periksa scope/organisasi `@quoravel`, 2FA, Environment `npm-publish`, token/trusted publishing, lalu uji instalasi dari registry.
 3. **Tuntaskan QA manual:** checklist keyboard dan pengujian Safari/Edge, lalu catat versi browser, OS, dan hasilnya.
 4. **Siapkan rilis beta:** setelah semua gate di atas terpenuhi, perbarui changelog, buat tag versi beta, dan publikasikan melalui workflow.
@@ -202,7 +202,7 @@
 ## 9. Checklist Rilis `v0.1.0-beta.1` (QA Gate)
 
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test`, dan `pnpm build` bersih pada run rilis terbaru.
-- [ ] Unit + integration test hijau dan laporan coverage ≥ 75% (CI saat ini belum enforce coverage threshold).
+- [x] Unit + integration test hijau dan coverage minimum 75% diwajibkan CI.
 - [ ] E2E SSR/hydration hijau di Chromium dan Firefox; uji manual Safari dan Edge tercatat.
 - [ ] `npm pack --dry-run` setiap paket memuat `dist`, `README.md`, `CHANGELOG.md`, dan `LICENSE`; hasil per-paket disimpan sebagai bukti.
 - [ ] `publint` dan `@arethetypeswrong/cli` lulus untuk setiap paket.
@@ -246,14 +246,14 @@ Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang me
 
 ### Belum dapat diverifikasi hanya dari repository
 - Kepemilikan/aktivasi scope npm `@quoravel`, status 2FA, hasil publikasi paket, dan apakah `npx create-quoravel@beta` saat ini dapat diinstal dari registry.
-- Coverage aktual: Vitest hanya mengonfigurasi reporter, sementara workflow CI tidak menjalankan `pnpm test:coverage` dan tidak menetapkan threshold coverage.
-- Ukuran bundle aktual: pemeriksaan 12 KB ada di perintah `quora build`, tetapi workflow CI saat ini hanya menjalankan build workspace; starter build dan pemeriksaan anggaran belum menjadi job CI.
+- Coverage: CI sekarang menjalankan `pnpm test:coverage` dengan threshold lines/statements 75%; persentase aktual detail perlu diarsipkan sebagai artefak.
+- Ukuran bundle: workflow CI dan publikasi beta menjalankan build starter; angka hasil gzip aktual belum dicatat di dokumen ini.
 - Proteksi branch, konfigurasi Environment `npm-publish`, serta keberadaan dan validitas secret/token npm. Workflow merujuk Environment dan secret tersebut, tetapi tidak membuktikan pengaturan akun.
 - QA keyboard manual, Safari, dan Edge.
 
 ### Prioritas berikutnya
-1. Verifikasi publikasi dan instalasi dari npm registry sebelum menyatakan beta tersedia untuk publik.
-2. Tambahkan job CI untuk coverage dengan threshold 75% dan build starter yang menjalankan pemeriksaan anggaran bundle, lalu arsipkan laporannya.
+1. Verifikasi scope/publikasi dan instalasi bersih dari npm registry sebelum menyatakan beta tersedia untuk publik.
+2. Arsipkan angka coverage dan ukuran bundle aktual dari run CI; review ambang 12 KB.
 3. Lakukan checklist keyboard dan browser Safari/Edge; catat versi browser, OS, dan hasil.
 4. Perbarui checklist rilis hanya setelah bukti di atas tersedia.
 
@@ -263,4 +263,6 @@ Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang me
 
 | Tanggal | Versi | Perubahan |
 | :--- | :--- | :--- |
-| 23 Des 2026 | Audit 1 | Memperbaiki status workspace/CI/PostgreSQL/a11y otomatis yang sudah tersedia, menghapus klaim coverage 0% yang tidak berdasar, dan menambahkan pemisahan verifikasi source vs konfigurasi eksternal. |
+| 23 Des 2026 | Audit 1 | Memperbaiki status workspace/CI/PostgreSQL/a11y otomatis dan memisahkan verifikasi source dari konfigurasi eksternal. |
+| 23 Des 2026 | Audit 2 | Menambahkan coverage threshold 75%, build starter, dan quality gate pada workflow publikasi beta. |
+| 23 Des 2026 | Audit 3 | Menambahkan audit FR-01–FR-09 dan hardening event attributes, redaksi log, serta validasi request ID. |
