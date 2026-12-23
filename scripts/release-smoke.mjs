@@ -161,6 +161,8 @@ try {
   }
   if (!healthy) throw new Error(`Aplikasi hasil scaffold tidak siap dalam 60 detik: ${lastError?.message ?? 'timeout'}`);
 
+  await run(process.execPath, [join(root, 'scripts', 'registry-smoke.mjs')], appDir, { ...env, PORT: '3188' });
+
   console.log('\n✔ Release smoke test berhasil: npm pack → create project → npm install → build → migrate → HTTP health + SSR.');
 } finally {
   if (devServer && devServer.exitCode === null) {
