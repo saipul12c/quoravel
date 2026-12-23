@@ -1,3 +1,11 @@
+export function isSafeAttributeName(name: string): boolean {
+  return /^[A-Za-z_:][A-Za-z0-9:._-]*$/.test(name);
+}
+
+export function isSafeTagName(name: string): boolean {
+  return /^[A-Za-z][A-Za-z0-9:._-]*$/.test(name);
+}
+
 const URL_ATTRIBUTES = new Set([
   'href',
   'src',
