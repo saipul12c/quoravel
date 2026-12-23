@@ -53,7 +53,7 @@ function validateTimeout(timeout: number | undefined): void {
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  return btoa(binary).split('+').join('-').split('/').join('_').replace(/=+$/, '');
 }
 
 /** Generates a random, base64url-encoded WebAuthn challenge. */
