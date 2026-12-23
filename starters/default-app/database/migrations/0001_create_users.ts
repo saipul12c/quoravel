@@ -35,11 +35,11 @@ export async function up({ connection }: MigrationContext): Promise<void> {
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
   const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
   if (email || password) {
-    if (!email || !password || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || email.length > 254 || !password || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
       throw new Error('BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD harus diisi dengan benar.');
     }
-    if (password.length < 12) {
-      throw new Error('BOOTSTRAP_ADMIN_PASSWORD minimal 12 karakter.');
+    if (password.length < 12 || password.length > 1024) {
+      throw new Error('BOOTSTRAP_ADMIN_PASSWORD harus 12-1024 karakter.');
     }
 
     const hasher = new PasswordHasher({ warnOnFallback: false });
