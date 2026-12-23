@@ -20,6 +20,17 @@ describe('IdentityStore defensive snapshots', () => {
     expect(listed.externalIds).toEqual([]);
   });
 
+  it('rejects duplicate identity ids and external identity ownership conflicts', () => {
+    const store = new IdentityStore();
+    const first = createIdentity({ email: 'first@example.test', now: 1 });
+    const second = createIdentity({ email: 'second@example.test', now: 1 });
+    store.add({ ...first, id: 'shared-id' });
+    expect(() => store.add({ ...second, id: 'shared-id' })).toThrow(/sudah terdaftar/);
+    store.add(second);
+    store.link(first.id === 'shared-id' ? 'shared-id' : first.id, { provider: 'oidc', subject: 'same-subject' });
+    expect(() => store.link(second.id, { provider: 'oidc', subject: 'same-subject' })).toThrow(/pengguna lain/);
+  });
+
   it('returns isolated snapshots from link and external identity lookup', () => {
     const store = new IdentityStore();
     const identity = createIdentity({ email: 'link@example.test', now: 1 });
