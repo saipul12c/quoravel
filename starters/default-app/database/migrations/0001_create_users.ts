@@ -35,7 +35,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
   const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
   if (email || password) {
-    if (!email || email.length > 254 || !password || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || email.length > 254 || !password || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new Error('BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD harus diisi dengan benar.');
     }
     if (password.length < 12 || password.length > 1024) {
