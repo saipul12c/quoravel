@@ -64,6 +64,19 @@ export async function createPkcePair(verifierLength = 64): Promise<PkcePair> {
   return { verifier, challenge: base64UrlEncode(new Uint8Array(digest)), method: 'S256' };
 }
 
+const RESERVED_AUTHORIZATION_PARAMS = new Set([
+  'response_type',
+  'client_id',
+  'redirect_uri',
+  'scope',
+  'state',
+  'code_challenge',
+  'code_challenge_method',
+  'nonce',
+  'request',
+  'request_uri',
+]);
+
 export function buildAuthorizationUrl(
   config: OAuthClientConfig,
   options: AuthorizationUrlOptions = {},
@@ -79,6 +92,9 @@ export function buildAuthorizationUrl(
     url.searchParams.set('code_challenge_method', options.codeChallengeMethod ?? 'S256');
   }
   for (const [name, value] of Object.entries(options.extraParams ?? {})) {
+    if (RESERVED_AUTHORIZATION_PARAMS.has(name.toLowerCase())) {
+      throw new Error(`Parameter OAuth "${name}" tidak boleh ditimpa melalui extraParams.`);
+    }
     url.searchParams.set(name, value);
   }
   return url.toString();
