@@ -149,7 +149,7 @@ try {
         // CSRF-protected login flow before asserting the authenticated SSR page.
         const loginPage = await fetch('http://127.0.0.1:3187/login');
         const loginHtml = await loginPage.text();
-        const csrfToken = loginHtml.match(/name="\\_token" value="([^"]+)"/)?.[1];
+        const csrfToken = loginHtml.match(/name="_token" value="([^"]+)"/)?.[1];
         const initialCookie = loginPage.headers.get('set-cookie')?.split(';', 1)[0];
         if (!loginPage.ok || !csrfToken || !initialCookie) {
           throw new Error('Halaman login/CSRF hasil scaffold tidak merespons sesuai harapan.');
