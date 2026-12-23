@@ -82,6 +82,6 @@ describe('SqliteDriver transaction isolation', () => {
 
     await transaction;
     expect(database.events.filter((event) => event.startsWith('SAVEPOINT'))).toHaveLength(1);
-    expect(database.events.filter((event) => event.startsWith('RELEASE SAVEPOINT'))).toHaveLength(1);
+    expect(database.events.filter((event) => event.startsWith('RELEASE q_sp_'))).toHaveLength(1);
   });
 });
