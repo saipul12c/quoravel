@@ -28,6 +28,17 @@ describe('HttpKernel', () => {
     expect(response.headers.get('x-request-id')).toMatch(/^req_/);
   });
 
+  it('rejects malformed request ids instead of reflecting log-injection input', async () => {
+    const { router, kernel } = makeKernel();
+    router.get('/id', (ctx) => ctx.json({ requestId: ctx.requestId }));
+    const response = await kernel.handle(new Request('http://localhost/id', {
+      headers: { 'x-request-id': 'attacker\\nforged-log-entry' },
+    }));
+    const payload = await response.json() as { requestId: string };
+    expect(payload.requestId).toMatch(/^req_/);
+    expect(payload.requestId).not.toContain('\\n');
+  });
+
   it('returns 404 for unknown routes', async () => {
     const { kernel } = makeKernel();
     const response = await kernel.handle(new Request('http://localhost/nope'));
