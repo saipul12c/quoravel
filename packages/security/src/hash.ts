@@ -111,6 +111,28 @@ export class PasswordHasher {
     return false;
   }
 
+  /**
+   * Verifies a password and returns a replacement hash when the stored hash
+   * no longer matches the configured hashing policy. The caller must persist
+   * `replacement` atomically with the successful authentication flow.
+   */
+  async verifyAndRehash(
+    password: string,
+    stored: string,
+  ): Promise<{ valid: boolean; replacement?: string }> {
+    const valid = await this.verify(password, stored);
+    if (!valid) return { valid: false };
+
+    let rehash = this.needsRehash(stored);
+    if (stored.startsWith('$argon2')) {
+      const argon2 = await this.argon2Module();
+      rehash = argon2?.needsRehash?.(stored) ?? false;
+    }
+
+    if (!rehash) return { valid: true };
+    return { valid: true, replacement: await this.hash(password) };
+  }
+
   needsRehash(stored: string): boolean {
     if (stored.startsWith('$argon2')) {
       return this.argon2?.needsRehash?.(stored) ?? false;
