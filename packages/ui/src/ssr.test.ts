@@ -39,7 +39,7 @@ describe('renderToString', () => {
   });
 
   it('blocks executable URL schemes and iframe srcdoc attributes', () => {
-    expect(renderToString(h('a', { href: 'java\\nscript:alert(1)' }, 'tautan'))).toBe('<a>tautan</a>');
+    expect(renderToString(h('a', { href: 'java\nscript:alert(1)' }, 'tautan'))).toBe('<a>tautan</a>');
     expect(renderToString(h('iframe', { srcdoc: '<script>alert(1)</script>' }))).toBe('<iframe></iframe>');
     expect(renderToString(h('img', { src: 'data:image/png;base64,AAAA' }))).toBe('<img src="data:image/png;base64,AAAA">');
     expect(renderToString(h('a', { href: 'https://example.test' }, 'aman'))).toBe('<a href="https://example.test">aman</a>');
@@ -115,8 +115,8 @@ describe('serializeState', () => {
     const serialized = serializeState(state);
 
     expect(serialized).not.toContain('</script><script>');
-    expect(serialized).toContain('\\u003c/script\\u003e');
-    expect(serialized).toContain('\\u2028');
+    expect(serialized).toContain('\u003c/script\u003e');
+    expect(serialized).toContain('\u2028');
 
     const json = serialized.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
     expect(JSON.parse(json)).toEqual(state);
