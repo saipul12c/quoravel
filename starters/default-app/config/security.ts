@@ -1,4 +1,7 @@
+import { getApplicationEnvironment } from '@quoravel/core';
 import { Encrypter } from '@quoravel/security';
+
+const environment = getApplicationEnvironment();
 
 type SessionDriver = 'memory' | 'database';
 
@@ -14,7 +17,7 @@ function getSessionDriver(): SessionDriver {
     }
 
     if (
-      process.env.APP_ENV === 'production' &&
+      environment === 'production' &&
       configured === 'memory'
     ) {
       throw new Error(
@@ -26,7 +29,7 @@ function getSessionDriver(): SessionDriver {
     return configured;
   }
 
-  return process.env.APP_ENV === 'production'
+  return environment === 'production'
     ? 'database'
     : 'memory';
 }
@@ -48,7 +51,7 @@ export const securityConfig = {
 
   sessionLifetimeSeconds: getSessionLifetime(),
 
-  secureCookies: process.env.APP_ENV === 'production',
+  secureCookies: environment === 'production',
 
   trustedProxies: (process.env.TRUSTED_PROXIES ?? '')
     .split(',')
