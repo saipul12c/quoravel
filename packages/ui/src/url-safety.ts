@@ -27,12 +27,12 @@ export function isUnsafeUrlAttribute(key: string, value: unknown): boolean {
   if (!URL_ATTRIBUTES.has(name)) return false;
 
   // Browsers ignore ASCII whitespace/control characters around URL schemes.
-  const normalized = String(value).trim().replace(/[\\u0000-\\u0020\\u007f]+/g, '');
+  const normalized = String(value).trim().replace(/[\u0000-\u0020\u007f]+/g, '');
   if (/^(?:javascript|vbscript):/i.test(normalized)) return true;
   if (/^data:/i.test(normalized)) {
     return !(
       name === 'src' &&
-      /^data:image\\/(?:png|jpeg|gif|webp|avif);base64,/i.test(normalized)
+      /^data:image\/(?:png|jpeg|gif|webp|avif);base64,/i.test(normalized)
     );
   }
   return false;
