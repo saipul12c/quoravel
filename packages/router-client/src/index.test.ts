@@ -7,6 +7,6 @@ describe('client router',()=>{
  });
  it('navigates using in-memory history and resolves route names',async()=>{
   const router=new ClientRouter([{path:'/',name:'home'},{path:'/posts/:id',name:'post'}],{initial:'/'});
-  await router.push('/posts/7'); expect(router.path).toBe('/posts/7'); expect(router.location.value?.params.id).toBe('7');
+  await router.navigate('/posts/7'); expect(router.path).toBe('/posts/7'); expect(router.location.value?.params.id).toBe('7');
  });
 });
