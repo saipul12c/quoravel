@@ -1,6 +1,6 @@
 {
   "name": "quoravel",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "private": true,
   "description": "Quoravel ecosystem: a full-stack TypeScript framework with Laravel-style DX and fine-grained reactive UI.",
   "type": "module",
