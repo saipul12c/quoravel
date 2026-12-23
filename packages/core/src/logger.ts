@@ -2,7 +2,7 @@ import type { LoggerContract, LogLevel } from '@quoravel/contracts';
 
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key/i;
+const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key|connection.?string|database.?url|db_?url|dsn/i;
 const INLINE_SECRET = /\b(password|passwd|token|authorization|cookie|app[_-]?key|api[_-]?key|private[_-]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
 
 function redactText(value: string): string {
@@ -15,6 +15,7 @@ function redactText(value: string): string {
 export function redact(value: unknown, depth = 0): unknown {
   if (depth > 6) return '[DEPTH_LIMIT]';
   if (value === null || value === undefined) return value;
+  if (typeof value === 'string') return redactText(value);
   if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
 
   if (typeof value === 'object') {
