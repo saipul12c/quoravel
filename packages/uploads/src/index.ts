@@ -31,6 +31,14 @@ export function extensionOf(name: string): string {
   return index === -1 ? '' : name.slice(index + 1).toLowerCase();
 }
 
+function hasControlCharacters(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 0x20 || code === 0x7f) return true;
+  }
+  return false;
+}
+
 function validateRule(rule: UploadRule): void {
   if (!rule || typeof rule !== 'object') throw new TypeError('Aturan upload harus berupa objek.');
   if (rule.maxSize !== undefined && (!Number.isSafeInteger(rule.maxSize) || rule.maxSize < 0)) {
