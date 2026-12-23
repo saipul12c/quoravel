@@ -10,13 +10,13 @@ export function HomePage(): Child {
       'section',
       { class: telwinClass('hero', 'stack') },
       h('p', { class: 'eyebrow' }, 'create-quoravel-telwincss'),
-      h('h1', { class: 'title' }, 'Quoravel × Telwin CSS 4.3.0'),
+      h('h1', { class: 'title' }, 'Quoravel × Tailwind CSS 4.3.0'),
       h(
         'p',
         { class: 'lead' },
-        'Starter frontend yang memuat stylesheet Telwin resmi langsung dari paket yang terpasang, tanpa menyalin build.',
+        'Starter frontend yang memuat stylesheet Tailwind CSS resmi langsung dari paket yang terpasang, tanpa menyalin build.',
       ),
-      h('a', { class: telwinClass('btn', 'btn-primary'), href: '#' }, 'Tombol Telwin'),
+      h('a', { class: telwinClass('btn', 'btn-primary'), href: '#' }, 'Tombol Tailwind'),
     ),
     h(
       'section',
