@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/cli",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "The `quora` command line tool: scaffolding, dev server, build and migrations for Quoravel",
   "type": "module",
   "bin": {
@@ -41,7 +41,7 @@
     "esbuild": "^0.24.2"
   },
   "scripts": {
-    "prepack": "node ../../scripts/sync-template.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs",
     "build": "tsup src/bin.ts src/index.ts --format esm --dts --sourcemap --clean",
     "clean": "node ../../scripts/clean.mjs"
   },
