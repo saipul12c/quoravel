@@ -44,9 +44,13 @@ Kebijakan:
 - Setiap perubahan API publik dicatat di `CHANGELOG.md` paket terkait.
 - Jalankan ulang `npm run build` setelah upgrade; konfigurasi dibekukan saat build.
 
-## 3. Dari Quoravel `0.1.0-beta.N` ke beta berikutnya
+## 3. Upgrade versi beta
+
+Baseline terbaru repository adalah `0.2.0-beta.1`; `0.1.0-beta.1` adalah versi beta awal. Keduanya bukan versi stabil. Seluruh paket Quoravel harus di-upgrade bersama karena menggunakan versi lockstep.
+
+
 
 1. Baca `CHANGELOG.md` root dan setiap paket.
 2. Jalankan `npx quora migrate` untuk migrasi baru.
 3. Jalankan `pnpm test`/`npm test` pada aplikasi Anda.
-4. Sapu API yang ditandai deprecated; biasanya ada pengganti langsung.
+4. Sapu API yang ditandai deprecated; biasanya ada pengganti langsung. Jangan mengasumsikan kompatibilitas antar-beta; periksa changelog dan uji aplikasi sebelum deploy.

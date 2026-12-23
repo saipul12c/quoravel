@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/bridge",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "End-to-end type-safe server actions (RPC) with shared validation for Quoravel",
   "type": "module",
   "exports": {

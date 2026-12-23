@@ -1,6 +1,6 @@
 {
   "name": "create-quoravel",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "Scaffold a new Quoravel application: npx create-quoravel@beta my-app",
   "type": "module",
   "bin": {

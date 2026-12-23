@@ -1,15 +1,14 @@
-# Ecosystem validation guide
+# Panduan Validasi Ekosistem
 
-This guide describes automated checks used before a Quoravel beta release. A
-green CI run proves only the checks that actually ran; it does not replace
-registry, credential, browser, or production-environment QA.
+Panduan ini menjelaskan pemeriksaan otomatis dan manual sebelum rilis Quoravel beta. Baseline repository saat ini adalah `0.2.0-beta.1`; beta pertama `0.1.0-beta.1` disimpan sebagai riwayat. Semua paket masih beta.
 
-## Automated package checks
+## Pemeriksaan otomatis
 
-Run from the repository root:
+Jalankan dari root repository:
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm check:versions
 pnpm lint
 pnpm typecheck
 pnpm check:cycles
@@ -21,22 +20,32 @@ pnpm check:types
 pnpm check:pack
 pnpm --filter default-app build
 pnpm test:e2e
+pnpm test:release-smoke
 ```
 
-- `publint` checks package metadata and published entry points.
-- `attw` checks TypeScript declaration compatibility for ESM consumers.
-- `npm pack --dry-run` verifies files included in each package archive.
-- The starter build verifies the workspace template, not a fresh npm registry install.
+- `check:versions` memastikan root, seluruh paket publik, dan starter memakai versi lockstep yang sama.
+- `publint` memeriksa metadata paket dan entry point.
+- `attw` memeriksa kompatibilitas deklarasi TypeScript untuk konsumen ESM.
+- `npm pack --dry-run` memeriksa file yang masuk ke arsip paket.
+- Build starter dan release smoke lokal memvalidasi workspace/tarball lokal, bukan unduhan dari npm registry.
 
-## Manual release gates
+## Pemeriksaan pasca-publikasi registry
 
-Before publishing, verify:
+Setelah workflow tag beta selesai, periksa seluruh paket menggunakan `npm view <package> dist-tags version`. Pastikan versi cocok dengan tag, dist-tag `beta` menunjuk ke versi rilis, dan `latest` tidak menunjuk ke beta.
 
-1. The npm scope and package names are owned by the intended publisher.
-2. The `npm-publish` GitHub Environment and trusted publishing configuration are correct.
-3. A clean environment can install `create-quoravel@beta` from npm.
-4. The generated app can install, build, start, serve a request, and stop cleanly.
-5. Keyboard navigation and supported browsers are tested and recorded.
-6. Production deployments use unique secrets, secure cookies, and a supported database.
+Kemudian instal semua paket dan `create-quoravel@beta` pada direktori sementara yang bersih. Buat aplikasi baru dari registry, pasang dependensi, jalankan build dan migrasi, boot server, serta verifikasi health endpoint dan halaman SSR.
 
-Never record secret values in CI logs or this repository.
+Jangan tandai registry gate selesai sebelum ada bukti aktual dari npm CLI/registry dan run workflow yang sesuai.
+
+## Gerbang manual
+
+Sebelum publikasi, verifikasi:
+
+1. Scope npm dan nama paket dimiliki publisher yang tepat.
+2. GitHub Environment `npm-publish`, token/trusted publishing, dan provenance benar.
+3. Instalasi bersih dapat mengunduh `create-quoravel@beta` dari npm.
+4. Aplikasi hasil scaffold dapat install, build, migrate, start, merespons request, dan shutdown.
+5. Navigasi keyboard dan browser yang didukung telah diuji dan dicatat.
+6. Deployment produksi menggunakan secret unik, cookie aman, dan database yang didukung.
+
+Jangan pernah merekam nilai secret dalam log CI atau repository.

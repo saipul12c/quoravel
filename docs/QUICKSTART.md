@@ -1,6 +1,8 @@
 # Quickstart
 
-Panduan memulai Quoravel `0.1.0-beta`.
+> Quickstart ini ditulis untuk baseline **0.2.0-beta.1**. Quoravel masih beta dan API dapat berubah. Untuk riwayat versi awal `0.1.0-beta.1` serta status rilis npm, lihat [Panduan Rilis](RELEASE.md).
+
+Panduan memulai Quoravel `0.2.0-beta.1`.
 
 ## Prasyarat
 

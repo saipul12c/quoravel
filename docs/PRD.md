@@ -1,14 +1,16 @@
 # Product Requirements Document (PRD) — Quoravel Ecosystem
 
 **Versi Dokumen:** 0.1.1 (Beta)  
-**Status:** Public Beta Preparation (`v0.1.0-beta.1`)  
-**Tanggal Pembaruan:** 21 Desember 2026  
+**Status:** Beta ecosystem — repository baseline `v0.2.0-beta.1` (initial beta: `v0.2.0-beta.1`)  
+**Tanggal Pembaruan:** 23 Desember 2026  
 **Nama Proyek:** Quoravel  
 **Repositori:** [github.com/saipul12c/quoravel](https://github.com/saipul12c/quoravel)  
 **Lisensi:** MIT  
 **Dokumen Terkait:** [`ARCHITECTURE.md`](ARCHITECTURE.md), [`PROGRESS.md`](PROGRESS.md)  
 
 ---
+
+> Catatan versi: kebutuhan awal ditulis untuk beta pertama `0.1.0-beta.1`. Repository kini menyiapkan baseline `0.2.0-beta.1` secara lockstep. Seluruh versi masih beta; status publikasi npm harus dibuktikan melalui [panduan rilis](RELEASE.md), bukan diasumsikan dari manifest.
 
 ## 1. Visi & Latar Belakang
 **Quoravel** adalah ekosistem *full-stack web framework* terpadu yang menggabungkan pengalaman pengembangan (*Developer Experience* / DX) ekspresif ala **Laravel** di sisi *backend* dengan arsitektur *reactive UI* berkinerja tinggi berbasis *fine-grained reactivity* ala **React/Signals** di sisi *frontend*.
@@ -24,7 +26,7 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 ### Tujuan Rilis Beta (Goals)
 1. Membuktikan alur *end-to-end* Quoravel: *scaffold* proyek → dev server → rute, aksi, dan komponen → *build* produksi.
 2. Memvalidasi DX inti (container, router, signals, bridge, ORM, CLI) bersama komunitas beta sebelum kontrak API dibekukan di `v1.0.0`.
-3. Menerbitkan seluruh paket inti `@quoravel/*` versi `0.1.0-beta.1` ke npm dengan deklarasi tipe (`.d.ts`) yang valid.
+3. Menerbitkan seluruh paket inti `@quoravel/*` versi `0.2.0-beta.1` ke npm dengan deklarasi tipe (`.d.ts`) yang valid.
 
 ### Non-Tujuan Rilis Beta (Non-Goals)
 1. Stabilitas API permanen: *breaking changes* masih diizinkan sepanjang siklus `0.1.x`.
@@ -37,7 +39,7 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 ---
 
 ## 2. Target Pengguna (Personas)
-1. **Early Adopter & Beta Tester:** Pengembang yang menguji API inti Quoravel versi `0.1.0-beta`, memberikan umpan balik DX, dan melaporkan *edge case*.
+1. **Early Adopter & Beta Tester:** Pengembang yang menguji API inti Quoravel versi `0.2.0-beta`, memberikan umpan balik DX, dan melaporkan *edge case*.
 2. **Solo Full-Stack Developer / Indie Hacker:** Membutuhkan kecepatan tinggi dari ide hingga rilis prototipe tanpa menghabiskan waktu untuk *boilerplate* dan konfigurasi alat.
 3. **Kontributor Ekosistem / Pembuat Plugin:** Membutuhkan kontrak *interface* (`Contracts`) dan siklus hidup (*lifecycle hooks*) yang jelas untuk membangun paket ekstensi.
 
@@ -53,21 +55,21 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 
 ## 3. Ruang Lingkup Produk (Scope — Beta v0.1.0)
 
-### 3.1. Komponen Ekosistem Utama (In-Scope v0.1.0-beta)
+### 3.1. Komponen Ekosistem Utama (In-Scope v0.2.0-beta)
 | Paket / Modul | Versi Target | Peran Utama |
 | :--- | :--- | :--- |
-| `@quoravel/contracts` | `0.1.0-beta.1` | Definisi kontrak antarmuka (*interfaces*) dan tipe data dasar lintas paket. |
-| `@quoravel/core` | `0.1.0-beta.1` | *Service Container* (Dependency Injection), *Service Provider*, dan konfigurasi dasar. |
-| `@quoravel/http` | `0.1.0-beta.1` | *Router* berkinerja tinggi, *Request/Response abstraction*, dan *Middleware pipeline*. |
-| `@quoravel/ui` | `0.1.0-beta.1` | *Reactive UI engine* berbasis *Signals*, *component renderer* dasar, dan *SSR* eksperimental. |
-| `@quoravel/bridge` | `0.1.0-beta.1` | Protokol komunikasi awal antara *backend* dan *frontend* (*type-safe RPC/action*). |
-| `@quoravel/orm` | `0.1.0-beta.1` | *Query Builder* dasar, adapter SQLite/PostgreSQL, dan *Schema Migration* sederhana. |
-| `@quoravel/security` | `0.1.0-beta.1` | Perlindungan CSRF, sesi & cookie, *password hashing*, enkripsi inti, dan *auth guard* dasar. |
-| `@quoravel/cli` (`quora`) | `0.1.0-beta.1` | Perkakas baris perintah untuk *scaffolding* (`quora new`), *dev server*, *build*, dan migrasi. |
-| `create-quoravel` | `0.1.0-beta.1` | Pembungkus `npx create-quoravel@beta` yang mendistribusikan templat `starters/default-app` (nama paket masih OQ-05). |
-| `starters/default-app` | Mengikuti `0.1.0-beta.1` | Templat proyek awal; tidak dipublikasikan terpisah, dibundel oleh `create-quoravel` dan `quora new`. |
+| `@quoravel/contracts` | `0.2.0-beta.1` | Definisi kontrak antarmuka (*interfaces*) dan tipe data dasar lintas paket. |
+| `@quoravel/core` | `0.2.0-beta.1` | *Service Container* (Dependency Injection), *Service Provider*, dan konfigurasi dasar. |
+| `@quoravel/http` | `0.2.0-beta.1` | *Router* berkinerja tinggi, *Request/Response abstraction*, dan *Middleware pipeline*. |
+| `@quoravel/ui` | `0.2.0-beta.1` | *Reactive UI engine* berbasis *Signals*, *component renderer* dasar, dan *SSR* eksperimental. |
+| `@quoravel/bridge` | `0.2.0-beta.1` | Protokol komunikasi awal antara *backend* dan *frontend* (*type-safe RPC/action*). |
+| `@quoravel/orm` | `0.2.0-beta.1` | *Query Builder* dasar, adapter SQLite/PostgreSQL, dan *Schema Migration* sederhana. |
+| `@quoravel/security` | `0.2.0-beta.1` | Perlindungan CSRF, sesi & cookie, *password hashing*, enkripsi inti, dan *auth guard* dasar. |
+| `@quoravel/cli` (`quora`) | `0.2.0-beta.1` | Perkakas baris perintah untuk *scaffolding* (`quora new`), *dev server*, *build*, dan migrasi. |
+| `create-quoravel` | `0.2.0-beta.1` | Pembungkus `npx create-quoravel@beta` yang mendistribusikan templat `starters/default-app` (nama paket masih OQ-05). |
+| `starters/default-app` | Mengikuti `0.2.0-beta.1` | Templat proyek awal; tidak dipublikasikan terpisah, dibundel oleh `create-quoravel` dan `quora new`. |
 
-### 3.2. Di Luar Ruang Lingkup (Out-of-Scope v0.1.0-beta)
+### 3.2. Di Luar Ruang Lingkup (Out-of-Scope v0.2.0-beta)
 * Jaminan stabilitas API permanen (*breaking changes* masih diizinkan selama siklus `0.1.x` menuju `1.0.0`).
 * Dukungan multi-bahasa pemrograman di luar runtime utama (adapter PHP/Composer bersifat opsional/eksperimental setelah paket inti JS/TS rilis).
 * *Visual drag-and-drop page builder* dan *managed cloud hosting*.
@@ -134,8 +136,8 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
    * Perlindungan CSRF aktif secara bawaan pada seluruh rute mutasi (`POST`, `PUT`, `PATCH`, `DELETE`).
    * *Escaping* otomatis pada ekspresi teks di dalam komponen UI.
 3. **Reliabilitas & Pengujian:**
-   * Cakupan *unit test* minimal `75%` untuk rilis `0.1.0-beta` (meningkat menjadi `85%+` pada `v1.0.0`).
-   * Mematuhi *Semantic Versioning Pre-release* (`0.1.0-beta.1`, `0.1.0-beta.2`, dst.).
+   * Cakupan *unit test* minimal `75%` untuk rilis `0.2.0-beta` (meningkat menjadi `85%+` pada `v1.0.0`).
+   * Mematuhi *Semantic Versioning Pre-release* (`0.2.0-beta.1`, `0.2.0-beta.2`, dst.).
 4. **Aksesibilitas:**
    * Komponen bawaan menghasilkan HTML semantik, dapat dioperasikan dengan keyboard, dan memiliki *focus state* yang terlihat.
    * Target kepatuhan `WCAG 2.2 AA` untuk komponen inti dan templat `default-app`, diverifikasi dengan `axe-core` dan checklist keyboard manual pada QA gate.
@@ -205,7 +207,7 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 
 ## 9. Dukungan Platform & Kompatibilitas
 
-| Komponen | Didukung di `0.1.0-beta` | Catatan |
+| Komponen | Didukung di `0.2.0-beta` | Catatan |
 | :--- | :--- | :--- |
 | Runtime server | `Node.js >= 20 LTS` | Windows, macOS, dan Linux untuk pengembangan; Linux untuk CI/produksi. |
 | Package manager | `pnpm 9` | Satu-satunya workspace manager yang diuji resmi. |
@@ -233,7 +235,7 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 | ID | Pertanyaan | Dampak | Pemilik | Target Keputusan / Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **OQ-01** | Apakah Bun/Deno didukung setelah beta? | Tooling & test matrix. | Maintainer | Terbuka — evaluasi pasca-beta. |
-| **OQ-02** | Apakah SSR *streaming* masuk `0.1.0-beta` atau `0.2.0`? | Arsitektur renderer & bundle. | Maintainer | Terbuka — sebelum Fase 2 selesai. |
+| **OQ-02** | Apakah SSR *streaming* masuk `0.2.0-beta` atau `0.2.0`? | Arsitektur renderer & bundle. | Maintainer | Terbuka — sebelum Fase 2 selesai. |
 | **OQ-03** | Penyimpanan sesi default untuk produksi: SQLite, database ORM, atau Redis adapter? | Keamanan & skalabilitas. | Maintainer | **Diputuskan:** memory untuk dev, adapter database via ORM untuk produksi; Redis pasca-beta. |
 | **OQ-04** | Kapan adapter PHP/Packagist dikerjakan? | Ruang lingkup rilis. | Maintainer | Ditunda pasca-beta. |
 | **OQ-05** | Nama paket scaffold: `create-quoravel` atau `@quoravel/create`? | Penamaan publik & `npx`. | Maintainer | Terbuka — sebelum Fase 5. |
@@ -270,7 +272,7 @@ Menyediakan **satu ekosistem terpadu** (*monorepo* modular) dengan *zero-config 
 | **Argon2id** | Algoritma hashing password yang tahan terhadap serangan GPU (*memory-hard*). |
 | **AES-256-GCM** | Enkripsi simetris terautentikasi dengan kunci 256-bit. |
 | **dist-tag** | Label versi di npm (mis. `beta`, `latest`) yang menentukan paket mana yang dipasang pengguna. |
-| **Pre-release** | Versi sebelum stabil (`0.1.0-beta.1`) yang belum menjamin kompatibilitas API. |
+| **Pre-release** | Versi sebelum stabil (`0.2.0-beta.1`) yang belum menjamin kompatibilitas API. |
 | **Provenance** | Bukti asal artefak npm yang diterbitkan dari CI sehingga dapat diverifikasi. |
 | **Scoped Container** | Container yang hidup selama satu request dan dibersihkan setelahnya. |
 | **CSP** | *Content Security Policy*: header yang membatasi sumber skrip, gaya, dan koneksi browser. |

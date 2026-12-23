@@ -1,5 +1,7 @@
 # Quoravel
 
+> **Versi repository: 0.2.0-beta.1 — Public Beta.** Seluruh paket tetap berstatus beta; versi ini belum merupakan rilis stabil. Riwayat beta pertama: `0.1.0-beta.1`. Lihat [panduan rilis](docs/RELEASE.md) untuk status versi dan verifikasi npm registry.
+
 Ekosistem **full-stack web framework** terpadu untuk TypeScript yang menggabungkan DX ekspresif ala Laravel di backend dengan UI reaktif *fine-grained* (signals, tanpa Virtual DOM) di frontend.
 
 ```bash
@@ -35,9 +37,14 @@ pnpm typecheck
 
 ## Dokumentasi
 
+- [`docs/QUICKSTART.md`](docs/QUICKSTART.md) — panduan memulai aplikasi.
+- [`docs/API.md`](docs/API.md) — ringkasan API publik.
 - [`docs/PRD.md`](docs/PRD.md) — kebutuhan produk.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — arsitektur sistem.
+- [`docs/MIGRATION.md`](docs/MIGRATION.md) — migrasi database dan upgrade versi.
 - [`docs/PROGRESS.md`](docs/PROGRESS.md) — status & roadmap.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — versi, prosedur beta release, dan verifikasi npm registry.
+- [`docs/ECOSYSTEM-VALIDATION.md`](docs/ECOSYSTEM-VALIDATION.md) — checklist validasi rilis.
 
 ## Lisensi
 
