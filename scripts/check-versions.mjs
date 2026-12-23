@@ -10,7 +10,7 @@ const manifests = [
   'starters/default-app/package.json',
 ];
 
-if (!/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(expected)) {
+if (!/^0\.\d+\.\d+-beta\.\d+$/.test(expected)) {
   throw new Error(`Expected a beta pre-release version, received "${expected}".`);
 }
 
