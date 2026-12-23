@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Frontend-only Quoravel starter: SSR shell + hydrated signal islands",
   "scripts": {
-    "dev": "quora dev",
-    "build": "quora build",
+    "dev": "node ../../packages/cli/dist/bin.js dev",
+    "build": "node ../../packages/cli/dist/bin.js build",
     "start": "node dist/server/server.js"
   },
   "dependencies": {
