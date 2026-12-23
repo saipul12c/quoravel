@@ -185,6 +185,9 @@ describe('DatabaseSessionStore', () => {
 
     await store.write('abc', data, Date.now() + 5000);
     expect(await store.read('abc')).toEqual(data);
+    // The database must not contain the bearer value used in the browser cookie.
+    expect([...db.rows.keys()][0]).not.toBe('abc');
+    expect([...db.rows.keys()][0]).toMatch(/^[a-f0-9]{64}$/);
 
     await store.write('abc', { ...data, values: { user: 2 } }, Date.now() + 5000);
     expect((await store.read('abc'))?.values).toEqual({ user: 2 });
