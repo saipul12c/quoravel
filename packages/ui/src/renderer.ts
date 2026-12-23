@@ -684,7 +684,7 @@ function hydrateVNode(vnode: VNode, parent: Node, cursor: HydrationCursor, bag: 
   }
 
   if (type === ForType) {
-    hydrateForRegion(vnode.props as unknown as ForProps<unknown>, parent, cursor, bag);
+    mountForRegion(vnode.props as unknown as ForProps<unknown>, parent, null, bag, 'hydrate', cursor);
     return;
   }
 
