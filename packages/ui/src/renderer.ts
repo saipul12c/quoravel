@@ -245,7 +245,7 @@ function mountVNode(vnode: VNode, parent: Node, before: Node | null, bag: Mounte
   }
 
   if (type === ForType) {
-    mountRegion(forAccessor(vnode.props as unknown as ForProps<unknown>), parent, before, bag, 'mount');
+    mountForRegion(vnode.props as unknown as ForProps<unknown>, parent, before, bag, 'mount');
     return;
   }
 
@@ -300,9 +300,6 @@ function showAccessor(props: ShowProps): () => Child {
   };
 }
 
-function forAccessor<T>(props: ForProps<T>): () => Child {
-  return () => readAccessor(props.each).map((item, index) => props.children(item, index)) as Child;
-}
 
 /** Mounts a dynamic region delimited by comment markers and re-renders it when its dependencies change. */
 function mountRegion(
@@ -377,6 +374,176 @@ function findMatchingEnd(start: Comment): Comment {
     node = node.nextSibling;
   }
   throw new HydrationMismatchError('Penanda akhir region <!--/q--> tidak ditemukan.');
+}
+
+
+interface ForItemMount {
+  key: string | number;
+  start: Comment;
+  end: Comment;
+  bag: Mounted[];
+}
+
+function forItemKey<T>(props: ForProps<T>, item: T, index: number): string | number {
+  return props.key ? props.key(item, index) : index;
+}
+
+function assertUniqueKeys<T>(props: ForProps<T>, items: readonly T[]): Array<string | number> {
+  const keys = items.map((item, index) => forItemKey(props, item, index));
+  if (new Set(keys).size !== keys.length) {
+    throw new Error('For() menerima key duplikat. Setiap item harus memiliki key yang unik.');
+  }
+  return keys;
+}
+
+function mountForItem<T>(
+  props: ForProps<T>,
+  item: T,
+  index: number,
+  key: string | number,
+  parent: Node,
+  before: Node | null,
+): ForItemMount {
+  const start = document.createComment('q-item');
+  const end = document.createComment('/q-item');
+  const itemBag: Mounted[] = [];
+  parent.insertBefore(start, before);
+  parent.insertBefore(end, before);
+  mountChild(props.children(item, index), parent, end, itemBag);
+  return { key, start, end, bag: itemBag };
+}
+
+function removeForItem(item: ForItemMount): void {
+  disposeAll(item.bag);
+  let node: Node | null = item.start;
+  while (node) {
+    const next: Node | null = node.nextSibling;
+    node.parentNode?.removeChild(node);
+    if (node === item.end) break;
+    node = next;
+  }
+}
+
+function moveForItem(item: ForItemMount, parent: Node, before: Node | null): void {
+  if (item.end.nextSibling === before) return;
+  const fragment = document.createDocumentFragment();
+  let node: Node | null = item.start;
+  while (node) {
+    const next: Node | null = node.nextSibling;
+    fragment.appendChild(node);
+    if (node === item.end) break;
+    node = next;
+  }
+  parent.insertBefore(fragment, before);
+}
+
+function reconcileFor<T>(
+  props: ForProps<T>,
+  items: readonly T[],
+  parent: Node,
+  end: Comment,
+  current: ForItemMount[],
+): ForItemMount[] {
+  const keys = assertUniqueKeys(props, items);
+  const previous = new Map(current.map((item) => [item.key, item]));
+  const next = items.map((item, index) => {
+    const key = keys[index]!;
+    const existing = previous.get(key);
+    if (existing) {
+      previous.delete(key);
+      return existing;
+    }
+    return mountForItem(props, item, index, key, parent, end);
+  });
+
+  for (const removed of previous.values()) removeForItem(removed);
+
+  let before: Node | null = end;
+  for (let index = next.length - 1; index >= 0; index--) {
+    const item = next[index]!;
+    moveForItem(item, parent, before);
+    before = item.start;
+  }
+  return next;
+}
+
+function mountForRegion<T>(
+  props: ForProps<T>,
+  parent: Node,
+  before: Node | null,
+  bag: Mounted[],
+  mode: 'mount' | 'hydrate',
+  cursor?: HydrationCursor,
+): void {
+  let start: Comment;
+  let end: Comment;
+  let items: ForItemMount[] = [];
+
+  if (mode === 'hydrate' && cursor) {
+    start = cursor.claimComment('q');
+    end = findMatchingEnd(start);
+    const itemCursor = new HydrationCursor(parent).seek(start.nextSibling);
+    const values = readAccessor(props.each);
+    const keys = assertUniqueKeys(props, values);
+    values.forEach((item, index) => {
+      const itemStart = itemCursor.claimComment('q-item');
+      const itemEnd = findMatchingItemEnd(itemStart);
+      const childCursor = new HydrationCursor(parent).seek(itemStart.nextSibling);
+      const itemBag: Mounted[] = [];
+      hydrateChild(props.children(item, index), parent, childCursor, itemBag);
+      if (childCursor.peek() !== itemEnd) {
+        throw new HydrationMismatchError('Isi item For() tidak cocok dengan markup SSR.');
+      }
+      itemCursor.seek(itemEnd.nextSibling);
+      items.push({ key: keys[index]!, start: itemStart, end: itemEnd, bag: itemBag });
+    });
+    if (itemCursor.peek() !== end) {
+      throw new HydrationMismatchError('Jumlah item For() tidak cocok dengan markup SSR.');
+    }
+    cursor.seek(end.nextSibling);
+  } else {
+    start = document.createComment('q');
+    end = document.createComment('/q');
+    parent.insertBefore(start, before);
+    parent.insertBefore(end, before);
+    items = reconcileFor(props, readAccessor(props.each), parent, end, items);
+  }
+
+  let first = mode === 'hydrate';
+  const dispose = effect(() => {
+    const values = readAccessor(props.each);
+    if (first) {
+      first = false;
+      return;
+    }
+    items = reconcileFor(props, values, parent, end, items);
+  });
+
+  bag.push({
+    dispose: () => {
+      dispose();
+      for (const item of items) removeForItem(item);
+      start.remove();
+      end.remove();
+    },
+  });
+}
+
+function findMatchingItemEnd(start: Comment): Comment {
+  let depth = 0;
+  let node: Node | null = start.nextSibling;
+  while (node) {
+    if (node.nodeType === 8) {
+      const data = (node as Comment).data.trim();
+      if (data === 'q-item') depth++;
+      else if (data === '/q-item') {
+        if (depth === 0) return node as Comment;
+        depth--;
+      }
+    }
+    node = node.nextSibling;
+  }
+  throw new HydrationMismatchError('Penanda akhir item For() tidak ditemukan.');
 }
 
 // ---------------------------------------------------------------------------
@@ -517,14 +684,7 @@ function hydrateVNode(vnode: VNode, parent: Node, cursor: HydrationCursor, bag: 
   }
 
   if (type === ForType) {
-    mountRegion(
-      forAccessor(vnode.props as unknown as ForProps<unknown>),
-      parent,
-      null,
-      bag,
-      'hydrate',
-      cursor,
-    );
+    hydrateForRegion(vnode.props as unknown as ForProps<unknown>, parent, cursor, bag);
     return;
   }
 
