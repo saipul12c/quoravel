@@ -34,8 +34,6 @@ function getDummyPasswordHash(): Promise<string> {
   return dummyPasswordHash;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function readString(input: Record<string, unknown>, key: string): string {
   const value = input[key];
   return typeof value === 'string' ? value.trim() : '';
