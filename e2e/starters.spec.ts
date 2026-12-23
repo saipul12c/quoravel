@@ -96,7 +96,8 @@ for (const [index, starter] of uiStarters.entries()) {
     test.setTimeout(90_000);
     await withStarterServer(starter, 3310 + index, async () => {
       const response = await page.goto(`http://127.0.0.1:${3310 + index}/`);
-      expect(response?.status(), starter).toBeLessThan(500);
+      expect(response, starter).not.toBeNull();
+      expect(response!.status(), starter).toBeLessThan(500);
       await expect(page.locator('body')).not.toBeEmpty();
 
       await page.setViewportSize({ width: 390, height: 844 });
