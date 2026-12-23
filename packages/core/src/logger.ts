@@ -3,12 +3,12 @@ import type { LoggerContract, LogLevel } from '@quoravel/contracts';
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
 const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key/i;
-const INLINE_SECRET = /\\b(password|passwd|token|authorization|cookie|app[_-]?key|api[_-]?key|private[_-]?key)\\b(\\s*[:=]\\s*)(?:\"[^\"]*\"|'[^']*'|[^\\s,;]+)/gi;
+const INLINE_SECRET = /\b(password|passwd|token|authorization|cookie|app[_-]?key|api[_-]?key|private[_-]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
 
 function redactText(value: string): string {
   return value
     .replace(INLINE_SECRET, '$1$2[REDACTED]')
-    .replace(/\\bBearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi, 'Bearer [REDACTED]');
+    .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, 'Bearer [REDACTED]');
 }
 
 /** Recursively replaces secret-looking values before they reach the output. */
