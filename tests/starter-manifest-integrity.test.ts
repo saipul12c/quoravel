@@ -1,0 +1,61 @@
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+async function readManifest(path: string): Promise<Record<string, unknown>> {
+  return JSON.parse(await readFile(path, 'utf8')) as Record<string, unknown>;
+}
+
+describe('starter package integrity', () => {
+  it('keeps all starter workspace dependencies resolvable and versions aligned', async () => {
+    const rootManifest = await readManifest(join(root, 'package.json'));
+    const version = rootManifest.version;
+    const packageDirectories = await readdir(join(root, 'packages'), { withFileTypes: true });
+    const packageNames = new Set<string>();
+
+    for (const directory of packageDirectories) {
+      if (!directory.isDirectory()) continue;
+      try {
+        const manifest = await readManifest(join(root, 'packages', directory.name, 'package.json'));
+        if (typeof manifest.name === 'string') packageNames.add(manifest.name);
+      } catch {
+        // Non-package folders are not workspace packages.
+      }
+    }
+
+    const starterDirectories = (await readdir(join(root, 'starters'), { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+
+    expect(starterDirectories).toHaveLength(10);
+
+    for (const starter of starterDirectories) {
+      const directory = join(root, 'starters', starter);
+      const manifest = await readManifest(join(directory, 'package.json'));
+      expect(manifest.version, starter).toBe(version);
+
+      const dependencies = {
+        ...(manifest.dependencies as Record<string, string> | undefined),
+        ...(manifest.devDependencies as Record<string, string> | undefined),
+        ...(manifest.optionalDependencies as Record<string, string> | undefined),
+      };
+
+      for (const [name, range] of Object.entries(dependencies)) {
+        if (!name.startsWith('@quoravel/')) continue;
+        expect(packageNames.has(name), `${starter} depends on missing workspace package ${name}`).toBe(true);
+        if (range.startsWith('workspace:')) {
+          expect(range, `${starter}: ${name}`).toBe('workspace:*');
+        }
+      }
+
+      for (const script of ['dev', 'build', 'start']) {
+        expect(typeof (manifest.scripts as Record<string, string> | undefined)?.[script],
+          `${starter} is missing the ${script} script`).toBe('string');
+      }
+    }
+  });
+});
