@@ -30,9 +30,10 @@ export class TenantNotFoundError extends Error {
 }
 
 function normalizeDomain(domain: string): string {
-  const normalized = domain.trim().replace(/\\.$/, '').toLowerCase();
-  if (!normalized || /[\\s/\\?#@]/.test(normalized)) {
-    throw new Error(`Domain tenant tidak valid: "${domain}".`);
+  const trimmed = domain.trim();
+  const normalized = (trimmed.endsWith('.') ? trimmed.slice(0, -1) : trimmed).toLowerCase();
+  if (!normalized || /\s/.test(normalized) || /[\/?#@\\]/.test(normalized)) {
+    throw new Error(\`Domain tenant tidak valid: "\${domain}".\`);
   }
   return normalized;
 }
