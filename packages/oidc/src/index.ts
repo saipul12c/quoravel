@@ -86,13 +86,14 @@ export function decodeIdToken(idToken: string): IdTokenClaims {
   if (segments.length !== 3 || !payload) throw new Error('ID token harus memiliki tiga segmen.');
   const claims = decodeJsonSegment(payload);
   const aud = claims['aud'];
-  if (typeof claims['iss'] !== 'string' || typeof claims['sub'] !== 'string') {
-    throw new Error('Klaim iss dan sub wajib berupa string.');
+  if (typeof claims['iss'] !== 'string' || !claims['iss'] || typeof claims['sub'] !== 'string' || !claims['sub']) {
+    throw new Error('Klaim iss dan sub wajib berupa string non-kosong.');
   }
-  if (typeof claims['exp'] !== 'number' || typeof claims['iat'] !== 'number') {
-    throw new Error('Klaim exp dan iat wajib berupa angka.');
+  if (typeof claims['exp'] !== 'number' || !Number.isFinite(claims['exp']) ||
+      typeof claims['iat'] !== 'number' || !Number.isFinite(claims['iat'])) {
+    throw new Error('Klaim exp dan iat wajib berupa angka finite.');
   }
-  if (typeof aud !== 'string' && !(Array.isArray(aud) && aud.every((entry) => typeof entry === 'string'))) {
+  if (typeof aud !== 'string' && !(Array.isArray(aud) && aud.length > 0 && aud.every((entry) => typeof entry === 'string' && entry.length > 0))) {
     throw new Error('Klaim aud tidak valid.');
   }
   return claims as unknown as IdTokenClaims;
@@ -106,8 +107,14 @@ export function validateClaims(
   const errors: string[] = [];
   const now = options.now ?? Math.floor(Date.now() / 1000);
   const skew = options.clockSkewSeconds ?? 60;
-  if (claims.exp + skew < now) errors.push('ID token sudah kedaluwarsa.');
-  if (claims.iat - skew > now) errors.push('ID token diterbitkan di masa depan.');
+  if (!Number.isFinite(now)) errors.push('Waktu validasi tidak valid.');
+  if (!Number.isFinite(skew) || skew < 0) errors.push('Clock skew harus berupa angka non-negatif.');
+  if (!Number.isFinite(claims.exp) || !Number.isFinite(claims.iat)) {
+    errors.push('Klaim exp dan iat harus berupa angka finite.');
+  } else if (Number.isFinite(now) && Number.isFinite(skew) && skew >= 0) {
+    if (claims.exp + skew < now) errors.push('ID token sudah kedaluwarsa.');
+    if (claims.iat - skew > now) errors.push('ID token diterbitkan di masa depan.');
+  }
   if (options.issuer !== undefined && claims.iss !== options.issuer) {
     errors.push(`Issuer tidak cocok: ${claims.iss}.`);
   }
