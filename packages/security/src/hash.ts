@@ -5,7 +5,7 @@ const scrypt = promisify(scryptCallback) as (
   password: string,
   salt: Buffer,
   keylen: number,
-  options?: { N?: number; r?: number; p?: number },
+  options?: { N?: number; r?: number; p?: number; maxmem?: number },
 ) => Promise<Buffer>;
 
 export interface Argon2Like {
@@ -24,6 +24,31 @@ export interface PasswordHasherOptions {
 }
 
 const DEFAULT_SCRYPT = { N: 16384, r: 8, p: 1 };
+const MAX_SCRYPT_MEMORY = 128 * 1024 * 1024;
+
+function scryptOptions(N: number, r: number, p: number) {
+  if (
+    !Number.isSafeInteger(N) ||
+    N < 2 ||
+    (N & (N - 1)) !== 0 ||
+    N > 131072 ||
+    !Number.isSafeInteger(r) ||
+    r < 1 ||
+    r > 8 ||
+    !Number.isSafeInteger(p) ||
+    p < 1 ||
+    p > 4
+  ) {
+    throw new Error('Invalid scrypt parameters');
+  }
+
+  const requiredMemory = 128 * N * r + 1024 * 1024;
+  if (requiredMemory > MAX_SCRYPT_MEMORY) {
+    throw new Error('scrypt parameters exceed the configured memory limit');
+  }
+
+  return { N, r, p, maxmem: Math.max(32 * 1024 * 1024, requiredMemory) };
+}
 let warnedFallback = false;
 
 /**
@@ -81,7 +106,7 @@ export class PasswordHasher {
 
     const salt = randomBytes(16);
     const { N, r, p } = this.cost;
-    const derived = await scrypt(password, salt, 64, { N, r, p });
+    const derived = await scrypt(password, salt, 64, scryptOptions(N, r, p));
     return `scrypt$${N}$${r}$${p}$${salt.toString('base64url')}$${derived.toString('base64url')}`;
   }
 
@@ -100,12 +125,17 @@ export class PasswordHasher {
       const [, n, r, p, saltPart, hashPart] = stored.split('$');
       if (!n || !r || !p || !saltPart || !hashPart) return false;
       const expected = Buffer.from(hashPart, 'base64url');
-      const derived = await scrypt(password, Buffer.from(saltPart, 'base64url'), expected.length, {
-        N: Number(n),
-        r: Number(r),
-        p: Number(p),
-      });
-      return expected.length === derived.length && timingSafeEqual(expected, derived);
+      try {
+        const derived = await scrypt(
+          password,
+          Buffer.from(saltPart, 'base64url'),
+          expected.length,
+          scryptOptions(Number(n), Number(r), Number(p)),
+        );
+        return expected.length === derived.length && timingSafeEqual(expected, derived);
+      } catch {
+        return false;
+      }
     }
 
     return false;
