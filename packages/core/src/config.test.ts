@@ -23,6 +23,14 @@ describe('ConfigRepository', () => {
     config.merge({ b: 2 });
     expect(config.all()).toEqual({ a: 1, b: 2 });
   });
+
+  it('blocks prototype-polluting paths and ignores inherited properties', () => {
+    const config = new ConfigRepository();
+    expect(() => config.set('__proto__.polluted', true)).toThrow(/prototype/);
+    expect(() => config.set('constructor.prototype.polluted', true)).toThrow(/prototype/);
+    expect(config.get('constructor')).toBeUndefined();
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
 });
 
 describe('env parsing', () => {
