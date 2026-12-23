@@ -59,3 +59,15 @@ describe('starter package integrity', () => {
     }
   });
 });
+
+
+describe('API starter mutation protection', () => {
+  it('requires authentication and rate limiting on every mutating route', async () => {
+    const routes = await readFile(join(root, 'starters', 'api-app', 'routes', 'api.ts'), 'utf8');
+    for (const method of ['post', 'put', 'patch', 'delete']) {
+      expect(routes, `${method.toUpperCase()} route must be registered`).toMatch(
+        new RegExp(`router\\.${method}\\([^\\n]+middleware: \\[rateLimit\\(\\{ limit: 30 \\}\\), requireToken\\]\\)`),
+      );
+    }
+  });
+});
