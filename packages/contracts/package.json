@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/contracts",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "Shared interfaces, tokens and base types for the Quoravel ecosystem",
   "type": "module",
   "exports": {
