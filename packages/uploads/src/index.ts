@@ -62,7 +62,7 @@ function validateRule(rule: UploadRule): void {
 function assertFile(file: File): void {
   if (!file || typeof file !== 'object'
     || typeof file.name !== 'string' || !file.name.trim()
-    || /[\/\\\u0000-\u001f\u007f]/.test(file.name)
+    || file.name.includes('/') || file.name.includes('\\') || hasControlCharacters(file.name)
     || !Number.isSafeInteger(file.size) || file.size < 0
     || typeof file.type !== 'string'
     || !Number.isFinite(file.lastModified)
@@ -102,7 +102,7 @@ export class UploadedFile {
     readonly field: string = 'file',
   ) {
     assertFile(file);
-    if (typeof field !== 'string' || !field.trim() || /[\r\n\u0000]/.test(field)) {
+    if (typeof field !== 'string' || !field.trim() || hasControlCharacters(field)) {
       throw new TypeError('Nama field upload tidak valid.');
     }
   }
