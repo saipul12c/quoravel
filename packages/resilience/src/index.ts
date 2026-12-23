@@ -56,6 +56,8 @@ export interface CircuitOptions {
   failureThreshold?: number;
   /** Successes in half-open that close it again. Default `1`. */
   successThreshold?: number;
+  /** Maximum concurrent half-open probes. Default `1`. */
+  halfOpenMaxProbes?: number;
   /** Time before an open circuit allows a trial call. Default `30_000`. */
   resetTimeoutMs?: number;
   now?: () => number;
@@ -63,7 +65,7 @@ export interface CircuitOptions {
 
 export class CircuitOpenError extends Error {
   constructor() {
-    super('Circuit breaker is open.');
+    super('Circuit breaker is open or its half-open probe limit is reached.');
     this.name = 'CircuitOpenError';
   }
 }
@@ -73,15 +75,22 @@ export class CircuitBreaker {
   private failures = 0;
   private successes = 0;
   private openedAt = 0;
+  private halfOpenInFlight = 0;
   private readonly failureThreshold: number;
   private readonly successThreshold: number;
+  private readonly halfOpenMaxProbes: number;
   private readonly resetTimeoutMs: number;
   private readonly now: () => number;
 
   constructor(options: CircuitOptions = {}) {
-    this.failureThreshold = Math.max(1, options.failureThreshold ?? 5);
-    this.successThreshold = Math.max(1, options.successThreshold ?? 1);
-    this.resetTimeoutMs = Math.max(0, options.resetTimeoutMs ?? 30_000);
+    this.failureThreshold = options.failureThreshold ?? 5;
+    this.successThreshold = options.successThreshold ?? 1;
+    this.halfOpenMaxProbes = options.halfOpenMaxProbes ?? 1;
+    this.resetTimeoutMs = options.resetTimeoutMs ?? 30_000;
+    if (!Number.isInteger(this.failureThreshold) || this.failureThreshold < 1) throw new RangeError('failureThreshold must be a positive integer.');
+    if (!Number.isInteger(this.successThreshold) || this.successThreshold < 1) throw new RangeError('successThreshold must be a positive integer.');
+    if (!Number.isInteger(this.halfOpenMaxProbes) || this.halfOpenMaxProbes < 1) throw new RangeError('halfOpenMaxProbes must be a positive integer.');
+    if (!Number.isFinite(this.resetTimeoutMs) || this.resetTimeoutMs < 0) throw new RangeError('resetTimeoutMs must be a non-negative finite number.');
     this.now = options.now ?? (() => Date.now());
   }
 
@@ -94,11 +103,20 @@ export class CircuitBreaker {
     return this.stateValue;
   }
 
-  /** Runs `operation` through the breaker, falling back when it fails. */
+  /** Runs `operation` through the breaker, falling back when it fails or is blocked. */
   async execute<T>(operation: () => Promise<T> | T, fallback?: () => Promise<T> | T): Promise<T> {
-    if (this.state() === 'open') {
+    const state = this.state();
+    if (state === 'open') {
       if (fallback !== undefined) return fallback();
       throw new CircuitOpenError();
+    }
+    const isProbe = state === 'half-open';
+    if (isProbe) {
+      if (this.halfOpenInFlight >= this.halfOpenMaxProbes) {
+        if (fallback !== undefined) return fallback();
+        throw new CircuitOpenError();
+      }
+      this.halfOpenInFlight += 1;
     }
     try {
       const result = await operation();
@@ -108,6 +126,8 @@ export class CircuitBreaker {
       this.onFailure();
       if (fallback !== undefined) return fallback();
       throw error;
+    } finally {
+      if (isProbe) this.halfOpenInFlight -= 1;
     }
   }
 
@@ -116,6 +136,7 @@ export class CircuitBreaker {
     this.failures = 0;
     this.successes = 0;
     this.openedAt = 0;
+    this.halfOpenInFlight = 0;
   }
 
   private onSuccess(): void {
@@ -124,12 +145,11 @@ export class CircuitBreaker {
       if (this.successes >= this.successThreshold) this.reset();
       return;
     }
-    this.failures = 0;
+    if (this.stateValue === 'closed') this.failures = 0;
   }
 
   private onFailure(): void {
-    this.failures += 1;
-    if (this.stateValue === 'half-open' || this.failures >= this.failureThreshold) {
+    if (this.stateValue === 'half-open' || (this.stateValue === 'closed' && ++this.failures >= this.failureThreshold)) {
       this.stateValue = 'open';
       this.openedAt = this.now();
       this.successes = 0;
