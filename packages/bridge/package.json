@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/bridge",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "End-to-end type-safe server actions (RPC) with shared validation for Quoravel",
   "type": "module",
   "exports": {
@@ -41,7 +41,8 @@
   },
   "scripts": {
     "build": "tsup src/index.ts src/server-entry.ts --format esm --dts --sourcemap --clean",
-    "clean": "node ../../scripts/clean.mjs"
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
   },
   "license": "MIT",
   "sideEffects": false
