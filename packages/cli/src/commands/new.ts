@@ -1,6 +1,7 @@
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { realpath, readFile, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { flagBool } from '../args.js';
 import type { ParsedArgs } from '../args.js';
 import { copyDir, findUp, pathExists, readJson, writeJson } from '../fs-utils.js';
@@ -17,6 +18,19 @@ interface PackageJson {
 function isWithin(parent: string, candidate: string): boolean {
   const rel = relative(parent, candidate);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+async function readCliManifest(): Promise<PackageJson> {
+  const moduleDirectory = dirname(fileURLToPath(import.meta.url));
+  for (const path of [join(moduleDirectory, '..', 'package.json'), join(moduleDirectory, '..', '..', 'package.json')]) {
+    try {
+      const manifest = await readJson<PackageJson>(path);
+      if (manifest.name === '@quoravel/cli') return manifest;
+    } catch {
+      // Try the next location: source files and bundled dist files have different depths.
+    }
+  }
+  throw new Error('Manifest paket @quoravel/cli tidak ditemukan.');
 }
 
 /**
@@ -76,7 +90,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   const inMonorepo = (await findUp(target, 'pnpm-workspace.yaml')) !== null;
   const installCommand = inMonorepo ? 'pnpm' : 'npm';
   if (!inMonorepo) {
-    const ownManifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as PackageJson;
+    const ownManifest = await readCliManifest();
     const releaseVersion = ownManifest.version;
     if (!releaseVersion || !/^0\.\d+\.\d+-beta\.\d+$/.test(releaseVersion)) {
       throw new Error(`Versi CLI tidak valid untuk scaffold beta: ${releaseVersion ?? 'tidak tersedia'}`);
