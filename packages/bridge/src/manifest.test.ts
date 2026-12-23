@@ -32,6 +32,13 @@ describe('action manifest', () => {
     expect(() => createActionManifest([first, second])).toThrow(/bentrok/);
   });
 
+  it('keeps special action names as own manifest properties', () => {
+    const action = defineAction({ name: '__proto__', file: 'special.ts', handler: () => true });
+    const client = toClientManifest(createActionManifest([action]));
+    expect(Object.getPrototypeOf(client)).toBeNull();
+    expect(client['__proto__']?.hash).toBe(actionHash('__proto__', 'special.ts'));
+  });
+
   it('builds a client manifest with input schemas', () => {
     const action = defineAction({
       name: 'rename',
