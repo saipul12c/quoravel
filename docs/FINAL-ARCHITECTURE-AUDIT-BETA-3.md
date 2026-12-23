@@ -45,7 +45,7 @@ Dengan demikian, nama dan deskripsi sebagian preset memberi kesan fitur domain s
 
 ### P2 — Cakupan test per paket belum seimbang
 
-23/129 paket utama memiliki test lokal di source. Paket sederhana memang tidak selalu membutuhkan banyak test, tetapi paket keamanan, stateful, concurrency, database, dan integrasi seharusnya memiliki tes kontrak, boundary, dan failure-path masing-masing. Coverage agregat tidak cukup sebagai satu-satunya gerbang kualitas.
+23/128 paket utama memiliki test lokal di source. Paket sederhana memang tidak selalu membutuhkan banyak test, tetapi paket keamanan, stateful, concurrency, database, dan integrasi seharusnya memiliki tes kontrak, boundary, dan failure-path masing-masing. Coverage agregat tidak cukup sebagai satu-satunya gerbang kualitas.
 
 ### P2 — Sejumlah paket adalah primitives/adapters, bukan layanan lengkap
 
@@ -108,3 +108,15 @@ Starter ini **tidak dimaksudkan mengintegrasikan semua 129 paket secara otomatis
 6. Tetapkan status kapabilitas yang eksplisit pada dokumentasi: `primitive`, `adapter contract`, `in-memory`, `integrated`, atau `production-ready`.
 
 **Kesimpulan:** Quoravel sudah memiliki framework core dan starter default yang nyata serta berhasil melewati pipeline CI pada commit sebelumnya. Namun, seluruh ekosistem 129 paket belum dapat dinyatakan matang/teruji merata, dan keluarga 110 generator preset belum sesuai ekspektasi bila dipahami sebagai 110 aplikasi domain yang sudah terimplementasi. Semua paket masih beta; status produksi harus diberikan per kapabilitas, bukan berdasarkan jumlah paket atau keberhasilan build.
+
+
+## Audit lanjutan setelah pemeriksaan awal
+
+Pemeriksaan lanjutan pada keluarga queue, realtime, AI tools, dan events menemukan beberapa celah implementasi tambahan. Perbaikan berikut ditambahkan ke PR #25 beserta regression tests:
+
+- **Queue:** opsi `retryDelayMs`, `delayMs`, `maxAttempts`, dan `process(limit)` sekarang divalidasi. Nilai negatif, bukan finite, atau bukan bilangan bulat sesuai kontrak ditolak sebelum job masuk antrean. Clock juga harus berupa fungsi dan menghasilkan waktu finite.
+- **Realtime:** pesan WebSocket yang diterima dari socket tidak lagi di-echo kembali ke socket pengirim, tetapi tetap diteruskan ke subscriber lain. Decoder bawaan memeriksa bahwa event berupa string non-kosong dan payload tersedia.
+- **AI Tools:** definisi tool divalidasi ketika registrasi, termasuk nama, deskripsi, handler, tipe parameter, dan required flag. Eksekusi memeriksa tipe nilai argumen (termasuk menolak angka non-finite), serta snapshot definisi disimpan agar mutasi objek dari luar tidak mengubah kontrak tool terdaftar.
+- **Events:** pencocokan wildcard rekursif `**` diperbaiki agar tidak mengabaikan segmen pola yang berada setelahnya. Nama event/pola, listener, priority, dan opsi `once` juga divalidasi.
+
+Catatan: perbaikan ini memperkuat primitive yang tersedia, tetapi tidak mengubah batas arsitektur paket. Queue tetap in-memory tanpa durability lintas proses; realtime tetap hub in-process tanpa broadcast lintas node; AI Tools tetap memerlukan aplikasi untuk memasok tool handler dan provider AI.
