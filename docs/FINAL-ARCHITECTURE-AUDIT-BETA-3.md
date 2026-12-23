@@ -9,8 +9,8 @@ Pull request: #25
 Quoravel sudah memiliki fondasi framework full-stack yang nyata: application/container lifecycle, HTTP kernel/router, ORM dengan SQLite/PostgreSQL, session/security middleware, SSR/reactive UI, typed RPC bridge, CLI, dan starter default yang dapat dibangun serta dijalankan melalui release smoke test.
 
 Namun, **jumlah direktori paket bukan ukuran jumlah fitur produksi yang selesai**. Inventaris branch ini menunjukkan 239 direktori di `packages/`:
-- 129 paket implementasi utama (non-`create-quoravel-*`).
-- 110 paket pembuat/preset `create-quoravel-*`.
+- 128 paket implementasi/library utama.
+- 111 paket pembuat/preset: `create-quoravel` dan 110 paket `create-quoravel-*` selain generator utama `create-quoravel`.
 - 10 starter app yang benar-benar tersedia di `starters/`.
 
 Audit ini adalah inventaris dan pemeriksaan arsitektur lintas area dengan penelusuran kode pada paket inti, keamanan, database, AI, integrasi, distribusi, serta starter. Ini **bukan** klaim bahwa setiap baris dari 129 paket telah ditinjau manual satu per satu.
@@ -19,7 +19,7 @@ Audit ini adalah inventaris dan pemeriksaan arsitektur lintas area dengan penelu
 
 - Tree repository memuat 237 file source JS/TS di bawah paket, termasuk 128 entry `src/index.ts`.
 - Ada 52 file test di dalam direktori source paket.
-- Tes paket lokal ditemukan pada 23 dari 129 paket implementasi utama. Artinya, 106 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
+- Tes paket lokal ditemukan pada 23 dari 128 paket implementasi/library utama. Artinya, 106 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
 - CI menetapkan coverage agregat minimum 75%. Angka agregat ini tidak membuktikan setiap paket memiliki coverage memadai.
 - Workspace memiliki 10 starter: `default-app`, `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, dan `telwincss-app`.
 - Build workspace menjalankan skrip build semua workspace package/starter. Namun, release smoke test dan E2E browser saat ini berpusat pada `default-app`; starter lain belum memperoleh validasi runtime end-to-end yang setara.
