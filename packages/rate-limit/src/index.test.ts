@@ -49,4 +49,24 @@ describe('TokenBucketLimiter', () => {
     expect(rateLimitHeaders(allowed)['retry-after']).toBeUndefined();
     expect(rateLimitHeaders(rejected)['retry-after']).toBe('1');
   });
+  it('bounds bucket cardinality and reclaims fully replenished buckets', () => {
+    let now = 0;
+    const limiter = new TokenBucketLimiter({ limit: 2, window: 1000, maxBuckets: 1, now: () => now });
+    expect(limiter.consume('client-a').allowed).toBe(true);
+    expect(limiter.size).toBe(1);
+    const blocked = limiter.consume('client-b');
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+    expect(limiter.size).toBe(1);
+
+    now = 1000;
+    expect(limiter.consume('client-b').allowed).toBe(true);
+    expect(limiter.size).toBe(1);
+  });
+  it('validates bucket capacity and key values', () => {
+    expect(() => new TokenBucketLimiter({ limit: 1, window: 1000, maxBuckets: 0 })).toThrow(/maxBuckets/);
+    const limiter = new TokenBucketLimiter({ limit: 1, window: 1000 });
+    expect(() => limiter.consume('')).toThrow(/Key rate limiter/);
+  });
+
 });
