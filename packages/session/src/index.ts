@@ -32,9 +32,13 @@ export interface SessionOptions {
 }
 
 function defaultId(): string {
-  const webCrypto = (globalThis as unknown as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (webCrypto && webCrypto.randomUUID) return webCrypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  const webCrypto = globalThis.crypto;
+  if (webCrypto?.randomUUID) return webCrypto.randomUUID();
+  if (!webCrypto?.getRandomValues) {
+    throw new Error('Session ID membutuhkan sumber acak kriptografis yang aman.');
+  }
+  const bytes = webCrypto.getRandomValues(new Uint8Array(24));
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 function cloneSession(session: Session): Session {
