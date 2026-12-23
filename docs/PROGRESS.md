@@ -12,7 +12,9 @@
 | Versi | Status | Catatan |
 |---|---|---|
 | `0.1.0-beta.1` | Riwayat | Beta pertama ekosistem. |
-| `0.2.0-beta.1` | Riwayat | Beta sebelumnya, sudah terbit di npm. |\n| `0.2.0-beta.2` | Sudah diterbitkan | Seluruh sembilan paket terbit via OIDC; scaffold memiliki known issue instalasi. |\n| **`0.2.0-beta.3`** | **Baseline source terbaru** | Perbaikan scaffold, manifest npm, dan hardening keamanan; belum dipublikasikan. |
+| `0.2.0-beta.1` | Riwayat | Beta sebelumnya, sudah terbit di npm. |
+| `0.2.0-beta.2` | Sudah diterbitkan | Seluruh sembilan paket terbit via OIDC; scaffold memiliki known issue instalasi. |
+| **`0.2.0-beta.3`** | **Baseline source terbaru** | Perbaikan scaffold, manifest npm, dan hardening keamanan; belum dipublikasikan. |
 | `1.0.0` | Target masa depan | Belum dirilis; memerlukan pembekuan API dan penyelesaian acceptance criteria. |
 
 Versi root workspace, seluruh paket `@quoravel/*`, `create-quoravel`, dan `starters/default-app` harus sama. Periksa dengan `pnpm check:versions`.
