@@ -39,6 +39,8 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 
 Suite Playwright saat ini terutama menguji `default-app` (SSR, hydration, login/logout, form dan axe). Tes starter lain di root mencakup autentikasi default starter, konfigurasi database, keamanan, dan static files. Starter khusus seperti admin, blog, ecommerce, SaaS, API, backend, frontend, dan Telwin CSS masih membutuhkan smoke/integration/E2E yang lebih spesifik.
 
+Audit statis pada delapan stylesheet UI menemukan hanya `admin-app` yang memiliki breakpoint `@media` eksplisit, hanya `default-app` yang memiliki aturan `:focus-visible` eksplisit, dan belum ada stylesheet yang menangani `prefers-reduced-motion`. Ini belum membuktikan tampilan pasti rusak di mobile atau gagal aksesibilitas (browser masih memiliki perilaku default), tetapi menunjukkan standar responsive/focus/motion belum konsisten. Perlu pengujian viewport mobile dan keyboard pada semua starter UI, bukan hanya axe di default-app.
+
 ### Generator
 
 Paket generator menggunakan runner scaffold bersama. Paket preset memilih starter dan menyimpan metadata preset; keberadaan nama generator domain tertentu tidak otomatis berarti setiap generator mempunyai implementasi domain unik atau integrasi semua paket Quoravel. Audit lanjutan perlu membuktikan hasil scaffold setiap preset dengan clean install dan build, bukan hanya menguji entrypoint wrapper.
