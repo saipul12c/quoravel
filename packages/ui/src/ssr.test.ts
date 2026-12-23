@@ -115,8 +115,8 @@ describe('serializeState', () => {
     const serialized = serializeState(state);
 
     expect(serialized).not.toContain('</script><script>');
-    expect(serialized).toContain('\u003c/script\u003e');
-    expect(serialized).toContain('\u2028');
+    expect(serialized).toContain('\\u003c/script\\u003e');
+    expect(serialized).toContain('\\u2028');
 
     const json = serialized.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
     expect(JSON.parse(json)).toEqual(state);
