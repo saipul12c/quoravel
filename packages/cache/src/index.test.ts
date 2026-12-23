@@ -24,3 +24,31 @@ describe('CacheManager', () => {
     expect(called).toBe(false);
   });
 });
+
+
+describe('Cache TTL validation', () => {
+  it('rejects negative and non-finite TTL values', () => {
+    const store = new MemoryStore();
+    expect(() => store.set('bad', 'value', -1)).toThrow('ttlSeconds');
+    expect(() => store.set('bad', 'value', Number.NaN)).toThrow('ttlSeconds');
+    expect(() => new CacheManager(store, { ttlSeconds: Number.POSITIVE_INFINITY }))
+      .toThrow('ttlSeconds default');
+    expect(() => new CacheManager(store).set('bad', 'value', -0.5)).toThrow('ttlSeconds');
+  });
+
+  it('expires entries exactly at the TTL boundary', () => {
+    let now = 1000;
+    const store = new MemoryStore(() => now);
+    store.set('short', 'value', 1);
+    expect(store.get('short')).toBe('value');
+    now = 2000;
+    expect(store.has('short')).toBe(false);
+    expect(store.get('short')).toBeUndefined();
+  });
+
+  it('rejects empty cache keys', () => {
+    const store = new MemoryStore();
+    expect(() => store.set('', 'value')).toThrow('Key cache');
+    expect(() => new CacheManager(store).set('', 'value')).toThrow('Key cache');
+  });
+});
