@@ -43,7 +43,10 @@ export interface CorsOptions {
 export function cors(options: CorsOptions): Middleware {
   const apply = (headers: Headers, origin: string): void => {
     headers.set('access-control-allow-origin', origin);
-    headers.set('vary', 'Origin');
+    const vary = headers.get('vary');
+    if (!vary || vary.split(',').every((item) => item.trim().toLowerCase() !== 'origin')) {
+      headers.set('vary', vary ? `${vary}, Origin` : 'Origin');
+    }
     headers.set('access-control-allow-methods', (options.methods ?? ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']).join(', '));
     headers.set('access-control-allow-headers', (options.headers ?? ['content-type', 'x-csrf-token', 'x-request-id']).join(', '));
     if (options.credentials) headers.set('access-control-allow-credentials', 'true');
@@ -71,24 +74,62 @@ export interface RateLimitOptions {
   windowMs?: number;
   key?: (ctx: HttpContextContract) => string;
   trustedProxies?: string[];
+  /** Maximum number of distinct keys retained by this limiter (default 10,000). */
+  maxKeys?: number;
+}
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
 }
 
 /**
- * In-memory fixed-window rate limiter (per instance on the beta).
- * Defaults to 60 requests/minute per IP.
+ * In-memory fixed-window rate limiter. State is bounded per limiter instance;
+ * use a shared store at the edge when multiple application processes are used.
  */
 export function rateLimit(options: RateLimitOptions = {}): Middleware {
   const limit = options.limit ?? 60;
   const windowMs = options.windowMs ?? 60_000;
-  const hits = new Map<string, number[]>();
+  const maxKeys = options.maxKeys ?? 10_000;
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new RangeError('rateLimit limit harus bilangan bulat positif.');
+  if (!Number.isFinite(windowMs) || windowMs <= 0) throw new RangeError('rateLimit windowMs harus positif.');
+  if (!Number.isSafeInteger(maxKeys) || maxKeys < 1) throw new RangeError('rateLimit maxKeys harus bilangan bulat positif.');
+
+  const buckets = new Map<string, RateLimitBucket>();
+  let requests = 0;
 
   return async (ctx, next) => {
     const key = options.key?.(ctx) ?? clientIp(ctx.request, options.trustedProxies ?? []);
     const now = Date.now();
-    const recent = (hits.get(key) ?? []).filter((time) => now - time < windowMs);
+    let bucket = buckets.get(key);
 
-    if (recent.length >= limit) {
-      const retryAfter = Math.max(1, Math.ceil((windowMs - (now - recent[0]!)) / 1000));
+    if (!bucket || bucket.resetAt <= now) {
+      if (buckets.size >= maxKeys || requests % 256 === 0) {
+        for (const [entry, value] of buckets) {
+          if (value.resetAt <= now) buckets.delete(entry);
+        }
+      }
+
+      if (!bucket && buckets.size >= maxKeys) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 'RATE_LIMIT_CAPACITY',
+              message: 'Kapasitas limiter sementara penuh. Coba lagi nanti.',
+              requestId: ctx.requestId,
+            },
+          }),
+          { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'retry-after': '1' } },
+        );
+      }
+
+      bucket = { count: 0, resetAt: now + windowMs };
+      buckets.set(key, bucket);
+    }
+
+    requests++;
+    if (bucket.count >= limit) {
+      const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
       return new Response(
         JSON.stringify({
           error: {
@@ -104,23 +145,26 @@ export function rateLimit(options: RateLimitOptions = {}): Middleware {
       );
     }
 
-    recent.push(now);
-    hits.set(key, recent);
-    if (hits.size > 10_000) {
-      for (const [entry, times] of hits) {
-        if (times.every((time) => now - time >= windowMs)) hits.delete(entry);
-      }
-    }
-
+    bucket.count++;
     return next();
   };
 }
 
 /** Rejects oversized bodies early based on Content-Length (default 1 MB). */
 export function bodyLimit(maxBytes = 1024 * 1024): Middleware {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new RangeError('bodyLimit maxBytes harus bilangan bulat non-negatif.');
+  }
   return async (ctx, next) => {
-    const length = Number(ctx.request.headers.get('content-length') ?? '0');
-    if (Number.isFinite(length) && length > maxBytes) {
+    const lengthHeader = ctx.request.headers.get('content-length');
+    const length = lengthHeader === null ? 0 : Number(lengthHeader);
+    if (lengthHeader !== null && (!Number.isSafeInteger(length) || length < 0)) {
+      return new Response(
+        JSON.stringify({ error: { code: 'INVALID_CONTENT_LENGTH', message: 'Content-Length tidak valid.', requestId: ctx.requestId } }),
+        { status: 400, headers: { 'content-type': 'application/json; charset=utf-8' } },
+      );
+    }
+    if (length > maxBytes) {
       return new Response(
         JSON.stringify({
           error: {
