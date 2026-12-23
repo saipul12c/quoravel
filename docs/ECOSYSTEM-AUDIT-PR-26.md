@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 36 |
-| Paket implementasi tanpa tes lokal | 92 |
-| File tes di dalam folder paket (termasuk generator) | 68 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 44 |
+| Paket implementasi tanpa tes lokal | 84 |
+| File tes di dalam folder paket (termasuk generator) | 76 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
@@ -135,12 +135,12 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 92 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 84 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
 
-Run `51460939292` pada head `90978eb` menemukan kegagalan di assertion tes route API (pola regex tes tidak cocok dengan source meskipun middleware ada); test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Selanjutnya ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas 9 website starter + API. CI untuk perubahan tersebut sedang berjalan pada run `51461591866` (head `678d849` saat run dimulai). Hasil run tersebut dan run yang dipicu commit lanjutan wajib diperiksa; keberhasilan head sebelumnya tidak dianggap sebagai validasi head terbaru. PR tetap Draft sampai semua quality gates terbaru lulus.
+Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas sembilan website starter + API. Audit lanjutan juga menemukan dan memperbaiki isolasi snapshot `SecretStore`, validasi amount pada `QuotaManager`, validasi header/claims token HS256, dan cloning body pada `HttpRequest.with()`. Regression tests baru ditambahkan untuk delapan paket prioritas (auth, cookies, middleware, quotas, request, response, secrets, token). Run final harus memvalidasi head terbaru `69868e8`; run `51462021015` adalah CI pada commit itu, namun pembaruan dokumentasi berikutnya akan memicu run baru. PR tetap Draft sampai semua quality gates terbaru lulus.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
@@ -176,3 +176,27 @@ Sebelumnya clean-install smoke hanya mem-pack umbrella creator dan CLI, sehingga
 Sebelumnya Playwright hanya menjalankan aplikasi default. CSS baseline lintas starter belum membuktikan server setiap starter bisa boot atau halaman awalnya bisa digunakan dengan keyboard dan bebas pelanggaran aksesibilitas serius.
 
 **Perbaikan pengujian:** `e2e/starters.spec.ts` menjalankan server hasil build pada sembilan starter UI, melakukan migrasi SQLite terisolasi bila diperlukan, menguji health, membuka halaman utama pada browser, menguji fokus keyboard pada viewport 390px, dan menjalankan axe WCAG 2.2 A/AA. `api-app` mendapat smoke test health dan daftar post. Temuan runtime dari job E2E terbaru harus ditindaklanjuti; tes ini belum menggantikan audit manual seluruh halaman dan seluruh state bisnis.
+
+### 18. SecretStore membocorkan referensi ke data secret internal
+
+`SecretStore.set()` sebelumnya mengembalikan object versi yang sama dengan object yang disimpan, sedangkan `list()` mengembalikan record dan array versi internal. Pemanggil dapat mengganti value, menyisipkan versi palsu, atau mengubah metadata tanpa memanggil API store.
+
+**Perbaikan:** hasil `set()` kini berupa salinan dan `list()` mengembalikan snapshot record/versi yang terpisah. Tes regresi memastikan perubahan hasil baca tidak mengubah nilai internal.
+
+### 19. QuotaManager menerima nilai release yang dapat menaikkan pemakaian
+
+`release()` sebelumnya tidak memvalidasi `amount`; nilai negatif justru menambah `used`, sehingga pemanggil dapat melewati batas kuota. `canConsume()` juga menerima amount invalid, sementara konfigurasi limit/window tidak menolak NaN atau window tak finite.
+
+**Perbaikan:** validasi jumlah konsumsi, pelepasan, dan pemeriksaan kuota memakai bilangan bulat positif yang aman; resource wajib bernama; limit menolak NaN/negatif dan window harus finite positif. Nilai `Infinity` tetap diizinkan untuk kuota tanpa batas yang memang disengaja.
+
+### 20. Token verifier tidak memvalidasi algoritma header dan tipe claims dari input tak tepercaya
+
+`verifyToken()` sebelumnya memverifikasi signature terhadap segmen header tetapi tidak memastikan header menyatakan `HS256`/`JWT`, dan payload JSON dicast ke tipe TypeScript tanpa validasi runtime atas `exp`, `iat`, `iss`, dan `aud`. `createToken()` juga menerima TTL non-finite atau negatif.
+
+**Perbaikan:** verifier kini menolak header yang bukan HS256 JWT, claims dengan tipe invalid, serta waktu/clock-skew invalid; pembuatan token menolak TTL negatif/non-finite dan waktu non-finite. Regression test mencakup signature, expiry, issuer, audience, dan opsi pembuatan token.
+
+### 21. HttpRequest.with() menggunakan ulang stream body request asli
+
+`HttpRequest.with()` sebelumnya meneruskan `request.body` langsung ke `new Request()`. Ini berisiko memakai stream asli yang sudah terkunci/terganggu dan tidak menyediakan opsi `duplex` yang diwajibkan Node Fetch saat stream body diteruskan.
+
+**Perbaikan:** body sekarang diambil dari `request.clone()` dan `duplex: 'half'` dipasang saat body berupa `ReadableStream`. Tes memverifikasi override method/URL tanpa mengubah request asli dan tetap dapat membaca body.
