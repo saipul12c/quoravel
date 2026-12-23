@@ -1,4 +1,6 @@
-# API Reference (ringkas) — Quoravel `0.1.0-beta`
+# API Reference (ringkas) — Quoravel `0.2.0-beta.1`
+
+> Referensi ini menjelaskan API baseline beta di repository. Versi awal `0.1.0-beta.1` adalah riwayat, bukan versi terbaru. Seluruh API masih beta dan dapat berubah.
 
 Reference lengkap dihasilkan dari deklarasi TypeScript (`.d.ts`) setiap paket. Dokumen ini merangkum permukaan API publik utama.
 

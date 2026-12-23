@@ -1,4 +1,6 @@
-# Laporan Benchmark `0.1.0-beta.1`
+# Laporan Benchmark — Baseline historis `0.1.0-beta.1`
+
+> Angka di bawah adalah hasil pengukuran baseline awal, bukan klaim benchmark baru untuk `0.2.0-beta.1`. Jalankan ulang benchmark pada perangkat dan commit target sebelum membandingkan atau membuat klaim performa versi terbaru.
 
 Dijalankan dengan `node benchmarks/run.mjs` setelah `pnpm build`.
 

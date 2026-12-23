@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/ui",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "Fine-grained reactive UI engine (signals), DOM renderer, SSR and hydration for Quoravel",
   "type": "module",
   "exports": {

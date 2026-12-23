@@ -1,64 +1,175 @@
-# Panduan Rilis Beta
+# Panduan Rilis Quoravel
 
-Dokumen ini menjelaskan cara merilis `0.1.0-beta.N` ke npm (ARCHITECTURE §5).
+Dokumen ini adalah sumber utama prosedur rilis untuk seluruh paket Quoravel. Semua paket publik dirilis bersama dengan versi **lockstep** dan status **beta** sampai proyek secara eksplisit mengumumkan rilis stabil.
 
-## Prasyarat sekali saja
+## Status versi
 
-1. Akun npmjs.com dengan **2FA aktif** dan akses ke organisasi `quoravel`.
-2. Token granular npm (publish ke scope `@quoravel` + `create-quoravel`) disimpan sebagai secret `NPM_TOKEN`.
-3. GitHub Environment `npm-publish` dengan protection rule.
-4. Scope `@quoravel` dan nama `create-quoravel` sudah diverifikasi di registry.
+| Versi | Status | Keterangan |
+|---|---|---|
+| `0.1.0-beta.1` | Beta pertama / riwayat | Rilis beta awal ekosistem Quoravel. |
+| **`0.2.0-beta.1`** | **Beta terbaru yang ditetapkan di repository** | Versi lockstep terbaru untuk seluruh paket dan starter. Tetap pre-release, bukan stable. |
+| `1.0.0` | Belum dirilis | Target rilis stabil setelah API dan acceptance criteria dibekukan. |
 
-## Langkah rilis
+Versi `0.2.0-beta.1` berarti baseline minor `0.2.0`, dengan nomor beta pertama. Versi ini **tidak** boleh dipromosikan ke npm dist-tag `latest`.
+
+> Versi pada manifest repository menunjukkan versi yang disiapkan oleh source code. Itu bukan bukti bahwa versi tersebut sudah dipublikasikan ke npm. Status registry harus diperiksa secara terpisah.
+
+## 1. Paket dan aturan sinkronisasi
+
+Paket berikut harus memiliki nilai `version` yang identik:
+
+- `@quoravel/contracts`
+- `@quoravel/core`
+- `@quoravel/http`
+- `@quoravel/ui`
+- `@quoravel/bridge`
+- `@quoravel/orm`
+- `@quoravel/security`
+- `@quoravel/cli`
+- `create-quoravel`
+
+Root workspace `quoravel` dan `starters/default-app` juga mengikuti versi ekosistem. Starter bukan paket npm yang diterbitkan secara terpisah. Sinkronisasi diperiksa oleh `pnpm check:versions` dan menjadi quality gate CI.
+
+Jangan menaikkan satu paket secara terpisah. Semua paket publik menggunakan npm dist-tag `beta`; jangan memindahkan beta ke `latest`.
+
+## 2. Prasyarat publikasi
+
+Sebelum menjalankan rilis, maintainer harus memastikan:
+
+1. Akun/organisasi npm memiliki hak publish untuk scope `@quoravel` dan paket `create-quoravel`.
+2. Two-factor authentication dan kebijakan akses npm sesuai persyaratan npm saat publikasi.
+3. GitHub Environment `npm-publish` telah dibuat dan memiliki protection/approval rule yang diinginkan.
+4. Workflow memiliki konfigurasi autentikasi yang valid. Workflow saat ini menggunakan `NPM_TOKEN` sebagai `NODE_AUTH_TOKEN` dan meminta OIDC permission untuk provenance. Jangan menganggap secret atau trusted publisher telah tersedia hanya karena workflow ada di repository.
+5. Nama paket, scope, versi, dan dist-tag telah diverifikasi terhadap npm registry.
+6. Tidak ada token, OTP, atau kredensial yang ditulis ke commit, log, dokumentasi, atau output build.
+
+Secret `NPM_TOKEN` harus disimpan di GitHub Actions Environment/Secrets, bukan di file proyek. Jangan pernah mencetak nilainya.
+
+## 3. Pemeriksaan sebelum rilis
+
+Gunakan Node.js 20 atau 22 dan pnpm sesuai versi workspace.
 
 ```bash
-# 1. Pastikan bersih
-pnpm install
-pnpm lint && pnpm typecheck && pnpm test && pnpm test:coverage && pnpm build
+pnpm install --frozen-lockfile
+pnpm check:versions
+pnpm lint
+pnpm typecheck
+pnpm check:cycles
+pnpm test
+pnpm test:coverage
+pnpm build
+pnpm check:publint
+pnpm check:types
+pnpm check:pack
 pnpm --filter default-app build
-pnpm exec playwright install --with-deps chromium firefox
 pnpm test:e2e
-pnpm test:release-smoke # pack, install, build, migrate, boot fresh scaffold
-
-# 2. Catat perubahan (Changesets, lockstep)
-pnpm changeset          # pilih paket, tipe bump, tulis ringkasan
-pnpm version-packages   # naikkan versi + CHANGELOG
-
-# 3. Verifikasi isi paket
-pnpm -r exec npm pack --dry-run
-
-# 4. Commit + tag
-git add -A
-git commit -m "chore(release): v0.1.0-beta.N"
-git tag v0.1.0-beta.N
-git push origin main --tags
+pnpm test:release-smoke
 ```
 
-CI juga menjalankan `pnpm test:release-smoke`: semua paket dipaketkan sebagai tarball, `create-quoravel` dipasang dari tarball lokal, lalu proyek hasil scaffold memasang tarball paket lokal, membangun server, menjalankan migrasi SQLite, dan diverifikasi melalui HTTP health check serta SSR. Tes ini tidak memakai kredensial npm dan tidak melakukan publikasi.
+Gerbang tersebut memeriksa kualitas kode, coverage minimum yang dikonfigurasi CI, hasil build, metadata/deklarasi paket, isi tarball, starter, E2E, dan instalasi scaffold menggunakan tarball lokal.
 
-Workflow `publish-beta.yml` berjalan pada tag `v0.1.0-beta.*` dan mengulang seluruh gerbang rilis: lint → typecheck → unit test → coverage minimum 75% → build workspace → build starter + anggaran UI → E2E/axe → `npm publish --access public --tag beta --provenance` dengan urutan dependensi:
+**Penting:** `test:release-smoke` menggunakan paket lokal hasil `npm pack`. Tes itu tidak mengakses npm registry, tidak membuktikan hak publikasi, dan tidak membuktikan bahwa `create-quoravel@beta` tersedia untuk publik.
+
+## 4. Menyiapkan versi dan tag
+
+1. Pastikan semua manifest menggunakan versi beta lockstep yang sama.
+2. Periksa output `pnpm check:versions`.
+3. Perbarui root dan package changelog serta catatan perubahan.
+4. Pastikan branch `main` bersih dan seluruh CI lulus.
+5. Buat tag yang sesuai dengan versi manifest. Untuk lini saat ini, pola tag adalah `v0.2.0-beta.N`, misalnya:
+
+```bash
+git tag v0.2.0-beta.1
+git push origin v0.2.0-beta.1
+```
+
+Jangan membuat atau mendorong tag sebelum versi, isi paket, izin publikasi, dan hasil CI diperiksa. Workflow `.github/workflows/publish-beta.yml` dipicu oleh tag `v0.2.0-beta.*`.
+
+## 5. Urutan publikasi
+
+Workflow menerbitkan paket sesuai urutan dependensi:
 
 1. `@quoravel/contracts`
-2. `@quoravel/core`, `@quoravel/ui`
+2. `@quoravel/core` dan `@quoravel/ui`
 3. `@quoravel/http`
-4. `@quoravel/orm`, `@quoravel/security`
+4. `@quoravel/orm` dan `@quoravel/security`
 5. `@quoravel/bridge`
 6. `@quoravel/cli`
 7. `create-quoravel`
 
-## Verifikasi pasca-rilis
+Publikasi memakai `npm publish --access public --tag beta --provenance`. Jika publikasi berhenti di tengah urutan, periksa paket yang sudah terbit sebelum mengulang workflow. Jangan menganggap seluruh ekosistem terbit hanya karena sebagian paket berhasil.
+
+## 6. Verifikasi npm registry setelah publikasi
+
+Workflow harus memverifikasi registry setelah proses publish, bukan hanya mengandalkan keberhasilan perintah `npm publish`.
+
+Pemeriksaan manual:
 
 ```bash
-npm view @quoravel/core dist-tags     # beta -> 0.1.0-beta.N
-npx create-quoravel@beta uji-bersih
-cd uji-bersih && npm install && npx quora migrate && npx quora dev
+npm view @quoravel/contracts dist-tags version
+npm view @quoravel/core dist-tags version
+npm view @quoravel/http dist-tags version
+npm view @quoravel/ui dist-tags version
+npm view @quoravel/bridge dist-tags version
+npm view @quoravel/orm dist-tags version
+npm view @quoravel/security dist-tags version
+npm view @quoravel/cli dist-tags version
+npm view create-quoravel dist-tags version
 ```
 
-Instalasi bersih harus menyala dev server dalam < 3 menit.
+Untuk setiap paket, pastikan:
 
-## Dist-tag
+- versi yang ditampilkan sama dengan versi manifest dan tag yang sedang dirilis;
+- dist-tag `beta` menunjuk ke versi beta yang baru;
+- dist-tag `latest` tidak berubah menjadi versi beta;
+- metadata registry dan provenance tersedia sesuai konfigurasi rilis.
 
-- `beta` → rilis pra-stabil `0.1.0-beta.N`.
-- `latest` → hanya untuk rilis stabil (`1.0.0`).
+Kemudian lakukan instalasi di direktori sementara yang bersih:
 
-Jangan pernah menandai rilis beta sebagai `latest`.
+```bash
+mkdir quoravel-registry-check
+cd quoravel-registry-check
+npm init -y
+npm install @quoravel/contracts@beta @quoravel/core@beta \
+  @quoravel/http@beta @quoravel/ui@beta @quoravel/bridge@beta \
+  @quoravel/orm@beta @quoravel/security@beta @quoravel/cli@beta \
+  create-quoravel@beta
+```
+
+Uji scaffold dari registry secara terpisah:
+
+```bash
+npx create-quoravel@beta registry-smoke-app
+cd registry-smoke-app
+npm install
+npx quora build
+npx quora migrate
+```
+
+Jalankan aplikasi hasil scaffold dan verifikasi health endpoint serta halaman SSR sesuai prosedur E2E/release smoke. Catat commit, tag, run Actions, versi npm, OS, Node.js, dan hasil pengujian. Jangan menandai checklist sebagai selesai tanpa bukti run yang aktual.
+
+## 7. Dist-tag dan kebijakan stabilitas
+
+- `beta`: seluruh versi pra-stabil, termasuk `0.1.0-beta.1` dan `0.2.0-beta.1`.
+- `latest`: hanya untuk versi stabil yang memang telah diumumkan sebagai stable.
+- Jangan menggunakan `latest` untuk versi beta.
+- API masih dapat berubah selama fase `0.x`; pengguna beta sebaiknya mengunci versi aplikasi dan membaca changelog sebelum upgrade.
+
+## 8. Penanganan kegagalan rilis
+
+- Jika verifikasi registry gagal, periksa status tiap paket; npm tidak menyediakan overwrite versi yang sudah diterbitkan.
+- Perbaiki masalah dengan versi beta berikutnya, bukan menerbitkan ulang nomor versi yang sama.
+- Jika versi yang terbit bermasalah, pertimbangkan `npm deprecate` dengan pesan yang jelas dan arahkan pengguna ke versi beta yang benar.
+- Jangan menghapus atau mengubah dist-tag tanpa memahami dampaknya pada instalasi pengguna.
+- Jangan mengklaim rilis berhasil sebelum semua paket dan instalasi scaffold diverifikasi.
+
+## 9. Bukti rilis dan batas klaim
+
+Setiap rilis harus memiliki tautan tag, commit, workflow run, daftar versi registry, hasil instalasi bersih, dan catatan known issues. CI hijau hanya membuktikan job yang benar-benar dijalankan pada commit tersebut. CI lokal/tarball tidak menggantikan verifikasi npm registry, QA manual browser, atau uji produksi.
+
+## Referensi
+
+- [Workflow publikasi beta](../.github/workflows/publish-beta.yml)
+- [Panduan validasi ekosistem](ECOSYSTEM-VALIDATION.md)
+- [Quickstart](QUICKSTART.md)
+- [Changelog](../CHANGELOG.md)

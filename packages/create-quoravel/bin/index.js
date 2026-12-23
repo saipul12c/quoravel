@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const IGNORED = new Set(['node_modules', 'dist', '.quoravel', '.env', 'database.sqlite']);
-const BETA_VERSION = '^0.1.0-beta.1';
+const BETA_VERSION = '^0.2.0-beta.1';
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const targetName = args.find((arg) => !arg.startsWith('-'));

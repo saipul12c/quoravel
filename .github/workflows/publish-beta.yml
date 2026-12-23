@@ -3,7 +3,7 @@ name: Publish Beta
 on:
   push:
     tags:
-      - 'v0.1.0-beta.*'
+      - 'v0.2.0-beta.*'
 
 jobs:
   publish:
@@ -22,6 +22,17 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
+      - name: Verify version lockstep and release tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm check:versions
+          expected_version="${GITHUB_REF_NAME#v}"
+          actual_version="$(node -p "require('./package.json').version")"
+          if [[ "$actual_version" != "$expected_version" ]]; then
+            echo "Tag version $expected_version does not match workspace version $actual_version" >&2
+            exit 1
+          fi
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm check:cycles
@@ -52,3 +63,58 @@ jobs:
           done
           echo "Publishing create-quoravel"
           (cd packages/create-quoravel && npm publish --access public --tag beta --provenance)
+
+      - name: Verify npm registry metadata, beta tags and clean installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_version="${GITHUB_REF_NAME#v}"
+          packages=(
+            @quoravel/contracts
+            @quoravel/core
+            @quoravel/http
+            @quoravel/ui
+            @quoravel/bridge
+            @quoravel/orm
+            @quoravel/security
+            @quoravel/cli
+            create-quoravel
+          )
+
+          for package in "${packages[@]}"; do
+            echo "Checking registry metadata for $package@$expected_version"
+            published_version=""
+            for attempt in {1..12}; do
+              published_version="$(npm view "$package@beta" version 2>/dev/null || true)"
+              if [[ "$published_version" == "$expected_version" ]]; then
+                break
+              fi
+              if [[ "$attempt" -eq 12 ]]; then
+                echo "$package beta tag resolved to '$published_version', expected '$expected_version'." >&2
+                exit 1
+              fi
+              sleep 10
+            done
+
+            beta_tag="$(npm view "$package" dist-tags.beta)"
+            if [[ "$beta_tag" != "$expected_version" ]]; then
+              echo "$package beta dist-tag points to '$beta_tag', expected '$expected_version'." >&2
+              exit 1
+            fi
+            latest_tag="$(npm view "$package" dist-tags.latest 2>/dev/null || true)"
+            if [[ "$latest_tag" == "$expected_version" ]]; then
+              echo "$package beta release must not be promoted to latest." >&2
+              exit 1
+            fi
+          done
+
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          mkdir -p "$temp_dir/tools"
+          npm install --prefix "$temp_dir/tools" --no-audit --no-fund "create-quoravel@$expected_version"
+          cd "$temp_dir"
+          "$temp_dir/tools/node_modules/.bin/create-quoravel" registry-smoke-app
+          cd "$temp_dir/registry-smoke-app"
+          npm install --no-audit --no-fund
+          npx --no-install quora build
+          npx --no-install quora migrate

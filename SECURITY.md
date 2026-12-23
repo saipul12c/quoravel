@@ -2,7 +2,7 @@
 
 ## Versi yang Didukung
 
-Rilis `0.1.x-beta` menerima perbaikan keamanan selama siklus beta.
+Seluruh rilis Quoravel saat ini masih beta pada lini `0.x`, termasuk baseline `0.2.0-beta.1`. Perbaikan keamanan diterapkan pada lini beta yang didukung; belum ada rilis stable. Lihat [panduan rilis](docs/RELEASE.md) untuk kebijakan versi.
 
 ## Melaporkan Kerentanan
 

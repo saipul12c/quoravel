@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/core",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "IoC service container, application lifecycle, configuration and logging for Quoravel",
   "type": "module",
   "exports": {

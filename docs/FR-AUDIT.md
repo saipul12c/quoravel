@@ -2,7 +2,7 @@
 
 **Tanggal audit:** 23 Desember 2026  
 **Repositori:** `saipul12c/quoravel`  
-**Baseline:** `main` setelah PR #7 sampai PR #11 digabung.  
+**Baseline:** `main` setelah PR #16 digabung (23 Desember 2026).  
 **Metode:** pemeriksaan source code, unit/integration test, starter, dan workflow GitHub Actions. Audit ini bukan penetration test dan bukan QA manual browser.
 
 ## Ringkasan
@@ -19,9 +19,13 @@
 | FR-08 Security & Session | 🟡 Sebagian | CSRF, session memory/database, cookie HttpOnly/SameSite, Secure di starter production, rotasi ID, encryption, auth guard, dan helper `verifyAndRehash`. | Integrasikan helper rehash ke penyimpanan password aplikasi; tegaskan kebijakan Argon2id produksi dan uji alur login end-to-end. |
 | FR-09 Observability & Operasional | 🟡 Sebagian besar ada | Logger terstruktur, requestId, redaction key, health endpoint, SIGTERM/SIGINT graceful shutdown dengan timeout dan cleanup DB pada starter. | Tambah test timeout/in-flight request; sanitasi request ID masuk dan redaksi secret di teks log perlu diuji (hardening sudah disiapkan di branch audit ini). |
 
+## Temuan historis dan tindak lanjut
+
+Catatan di bawah berasal dari audit terdahulu. Sebagian telah ditangani melalui PR lanjutan (termasuk PR #9–#16); status terkini harus dibaca bersama source dan CI pada `main`. Jangan menganggap seluruh catatan historis masih menjadi bug aktif.
+
 ## Temuan yang diperbaiki pada branch audit ini
 
-Perubahan berikut belum masuk `main`; semuanya diajukan lewat PR terpisah agar dapat diperiksa:
+Perubahan berikut adalah temuan historis pada saat audit ditulis; beberapa kemudian masuk melalui PR terpisah. Periksa riwayat PR dan source `main` sebelum menganggapnya belum diperbaiki:
 
 1. **UI/SSR – atribut event case-insensitive.** Sebelumnya hanya properti `onClick` dengan huruf kapital yang dikenali sebagai event. Atribut seperti `onclick` atau `onerror` huruf kecil dapat lolos sebagai atribut HTML. Renderer sekarang memperlakukan seluruh nama atribut `on...` sebagai event handler dan tidak menserialisasikannya ke HTML SSR. Test DOM dan SSR ditambahkan.
 2. **Logger – redaksi teks.** Redaksi sebelumnya fokus pada nama properti context; pesan log dan pesan/stack `Error` dapat memuat pola seperti `APP_KEY=...` atau `token: ...`. Branch audit menambahkan redaksi pola tersebut dan test regresi.

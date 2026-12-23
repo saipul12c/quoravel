@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/http",
-  "version": "0.1.0-beta.1",
+  "version": "0.2.0-beta.1",
   "description": "Radix router, request/response abstraction, middleware pipeline and HTTP kernel for Quoravel",
   "type": "module",
   "exports": {
