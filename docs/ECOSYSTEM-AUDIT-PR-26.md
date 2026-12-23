@@ -141,3 +141,27 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 ## Status validasi
 
 Perbaikan pada dokumen ini sudah dikomit ke branch PR #26. Status tes final menunggu hasil GitHub Actions untuk head terbaru; jangan anggap PR siap merge sebelum semua quality gates selesai dan lulus.
+
+### 6. Urutan pemuatan environment belum seragam pada entrypoint starter
+
+Sebagian server starter mengimpor konfigurasi yang membaca `process.env` pada level modul sebelum `app.loadEnvironment()` dipanggil. Pada proses Node ESM, dependency statis dievaluasi sebelum body modul, sehingga pemanggilan `loadEnvironment()` di tengah `server.ts` dapat terlambat untuk konfigurasi yang sudah ter-import.
+
+**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut.
+
+### 7. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
+
+`api-app` sebelumnya tidak memasang `securityHeaders` atau `bodyLimit` pada HTTP kernel dan mencetak teks token demo saat server mulai, termasuk pada environment production. Endpoint mutasi sudah memerlukan token, tetapi belum memiliki rate limit.
+
+**Perbaikan:** memasang security headers dan body limit global, rate limit pada endpoint mutasi, dan hanya menampilkan petunjuk token demo di development/test. Token demo tetap hanya dibuat oleh migrasi non-production.
+
+### 8. Template CLI melaporkan versi health endpoint yang usang
+
+Template yang disalin oleh `quora new` masih menetapkan versi health endpoint `0.1.0-beta.1`, sementara workspace sekarang `0.2.0-beta.3` dan template sudah membaca manifest proyek.
+
+**Perbaikan:** health endpoint template sekarang menggunakan versi dari `package.json` hasil scaffold.
+
+### 9. Baseline aksesibilitas stylesheet starter belum konsisten
+
+Sebagian besar stylesheet starter belum memiliki indikator `:focus-visible`, dukungan `prefers-reduced-motion`, atau aturan layout pada viewport sempit. Ini bukan bukti otomatis bahwa seluruh halaman gagal WCAG, tetapi membuat pengalaman keyboard dan pengurangan animasi tidak konsisten.
+
+**Perbaikan:** menambahkan indikator fokus keyboard, aturan reduced-motion, dan baseline responsive pada delapan stylesheet yang memang disediakan starter UI. Tes regresi memeriksa ketiga kontrak CSS tersebut. Pemeriksaan visual/browser lintas semua starter tetap menjadi pekerjaan lanjutan; baseline CSS ini bukan pengganti audit axe dan uji keyboard per halaman.
