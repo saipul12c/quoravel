@@ -109,6 +109,10 @@ export async function down({ connection }) {
 `,
       );
 
+      // Helpers and test files must never be imported as executable migrations.
+      await writeFile(join(directory, 'security-regression.test.ts'), 'throw new Error("must not run");');
+      await writeFile(join(directory, 'migration-helper.ts'), 'throw new Error("must not run");');
+
       const migrator = new Migrator(connection, { directory });
 
       const pendingNames = (await migrator.pending()).map((path) => path.split(/[\\/]/).pop());
