@@ -88,8 +88,10 @@ describe('installGracefulShutdown', () => {
     expect(listeners.get('SIGTERM')).toHaveLength(1);
     expect(listeners.get('SIGINT')).toHaveLength(1);
 
-    await controller.shutdown();
-    await controller.shutdown();
+    const first = controller.shutdown();
+    const second = controller.shutdown();
+    expect(second).toBe(first);
+    await Promise.all([first, second]);
 
     expect(server.listening).toBe(false);
     expect(cleanupRan).toBe(true);
@@ -98,5 +100,24 @@ describe('installGracefulShutdown', () => {
     controller.dispose();
     expect(listeners.get('SIGTERM')).toHaveLength(0);
     expect(listeners.get('SIGINT')).toHaveLength(0);
+  });
+
+  it('exits with code 1 when shutdown cleanup fails', async () => {
+    const server = createHttpServer();
+    await new Promise<void>((resolvePromise) => server.listen(0, '127.0.0.1', () => resolvePromise()));
+
+    const exits: number[] = [];
+    const controller = installGracefulShutdown(server, {
+      exit: (code) => exits.push(code),
+      onShutdown: () => {
+        throw new Error('database cleanup failed');
+      },
+    });
+
+    await controller.shutdown();
+
+    expect(server.listening).toBe(false);
+    expect(exits).toEqual([1]);
+    controller.dispose();
   });
 });
