@@ -50,7 +50,7 @@ describe('PasswordHasher', () => {
     });
     const result = await current.verifyAndRehash('correct horse', stored);
     expect(result.valid).toBe(true);
-    expect(result.replacement).toMatch(/^scrypt\\$32768\\$/);
+    expect(result.replacement).toMatch(/^scrypt\$32768\$/);
     expect(await current.verify('correct horse', result.replacement!)).toBe(true);
   });
 
