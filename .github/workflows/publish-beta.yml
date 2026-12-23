@@ -21,6 +21,11 @@ jobs:
           node-version: 22
           cache: pnpm
           registry-url: https://registry.npmjs.org
+      - name: Prepare npm CLI for trusted publishing
+        run: |
+          npm install --global npm@11.21.0
+          node --version
+          npm --version
       - run: pnpm install --frozen-lockfile
       - name: Verify version lockstep and release tag
         shell: bash
@@ -51,18 +56,16 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium firefox
       - name: Run end-to-end and accessibility tests
         run: pnpm test:e2e
-      - name: Publish in dependency order
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish in dependency order with npm Trusted Publishing
         shell: bash
         run: |
           set -euo pipefail
           for pkg in contracts core ui http orm security bridge cli; do
             echo "Publishing @quoravel/$pkg"
-            (cd "packages/$pkg" && npm publish --access public --tag beta --provenance)
+            (cd "packages/$pkg" && npm publish --access public --tag beta)
           done
           echo "Publishing create-quoravel"
-          (cd packages/create-quoravel && npm publish --access public --tag beta --provenance)
+          (cd packages/create-quoravel && npm publish --access public --tag beta)
 
       - name: Verify npm registry metadata, beta tags and clean installation
         shell: bash
@@ -82,25 +85,35 @@ jobs:
           )
 
           for package in "${packages[@]}"; do
-            echo "Checking registry metadata for $package@$expected_version"
+            echo "Checking registry version for $package@$expected_version"
             published_version=""
-            for attempt in {1..12}; do
-              published_version="$(npm view "$package@beta" version 2>/dev/null || true)"
+            for attempt in {1..30}; do
+              published_version="$(npm view "$package@$expected_version" version 2>/dev/null || true)"
               if [[ "$published_version" == "$expected_version" ]]; then
                 break
               fi
-              if [[ "$attempt" -eq 12 ]]; then
-                echo "$package beta tag resolved to '$published_version', expected '$expected_version'." >&2
+              if [[ "$attempt" -eq 30 ]]; then
+                echo "$package@$expected_version was not visible in the npm registry (last result: '$published_version')." >&2
                 exit 1
               fi
               sleep 10
             done
 
-            beta_tag="$(npm view "$package" dist-tags.beta)"
-            if [[ "$beta_tag" != "$expected_version" ]]; then
-              echo "$package beta dist-tag points to '$beta_tag', expected '$expected_version'." >&2
-              exit 1
-            fi
+            echo "Checking beta dist-tag for $package"
+            beta_tag=""
+            for attempt in {1..30}; do
+              beta_tag="$(npm view "$package" dist-tags.beta 2>/dev/null || true)"
+              if [[ "$beta_tag" == "$expected_version" ]]; then
+                break
+              fi
+              if [[ "$attempt" -eq 30 ]]; then
+                echo "$package beta dist-tag resolved to '$beta_tag', expected '$expected_version'." >&2
+                npm view "$package" dist-tags || true
+                exit 1
+              fi
+              sleep 10
+            done
+
             latest_tag="$(npm view "$package" dist-tags.latest 2>/dev/null || true)"
             if [[ "$latest_tag" == "$expected_version" ]]; then
               echo "$package beta release must not be promoted to latest." >&2
