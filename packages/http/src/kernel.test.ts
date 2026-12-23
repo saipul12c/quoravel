@@ -62,11 +62,17 @@ describe('HttpKernel', () => {
     expect(options.headers.get('allow')).toBe('POST');
   });
 
-  it('serves the health endpoint', async () => {
+  it('serves the health endpoint with the configured version', async () => {
     const { kernel } = makeKernel();
     const response = await kernel.handle(new Request('http://localhost/_quoravel/health'));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: 'ok', name: 'test-app', version: '9.9.9' });
+  });
+
+  it('does not report an obsolete framework version when no health version is configured', async () => {
+    const kernel = new HttpKernel({ router: new Router(), container: new Application() });
+    const response = await kernel.handle(new Request('http://localhost/_quoravel/health'));
+    expect(await response.json()).toEqual({ status: 'ok', name: 'quoravel-app', version: 'unknown' });
   });
 
   it('normalizes HttpException errors with request id', async () => {
@@ -97,7 +103,8 @@ describe('HttpKernel', () => {
     expect(payload.error.message).toBe('Terjadi kesalahan internal.');
   });
 
-  it('runs global middleware even when no route matches', async () => {    const seen: string[] = [];
+  it('runs global middleware even when no route matches', async () => {
+    const seen: string[] = [];
     const middleware: Middleware = async (_ctx, next) => {
       seen.push('global');
       return next();
@@ -183,7 +190,8 @@ describe('HttpKernel', () => {
     expect((errors[0] as Error).message).toBe('kaboom');
   });
 
-  it('passes through global and route middleware in order', async () => {    const app = new Application();
+  it('passes through global and route middleware in order', async () => {
+    const app = new Application();
     const order: string[] = [];
     const wrap = (name: string) => async (_ctx: unknown, next: () => Promise<Response>) => {
       order.push(name);

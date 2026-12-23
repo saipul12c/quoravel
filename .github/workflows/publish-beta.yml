@@ -133,3 +133,4 @@ jobs:
           npm install --no-audit --no-fund
           npx --no-install quora build
           npx --no-install quora migrate
+          APP_ENV=test PORT=3188 node "$GITHUB_WORKSPACE/scripts/registry-smoke.mjs"

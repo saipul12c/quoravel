@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, mkdir, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,44 @@ describe('quora new', () => {
     const env = await readFile(join(project, '.env'), 'utf8');
     expect(env).not.toMatch(/^APP_KEY=.+$/m);
     await expect(readFile(join(project, 'database.sqlite'), 'utf8')).rejects.toThrow();
+  });
+
+  it('rewrites workspace ranges when the destination is not matched by the pnpm workspace globs', async () => {
+    temporaryDirectory = await mkdtemp(join(tmpdir(), 'quoravel-cli-workspace-'));
+    originalCwd = process.cwd();
+    process.chdir(temporaryDirectory);
+    await writeFile(join(temporaryDirectory, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n  - 'starters/*'\n");
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    const result = await newCommand(parseArgs(['new', 'demo-app']));
+
+    expect(result).toBe(0);
+    const pkg = JSON.parse(await readFile(join(temporaryDirectory, 'demo-app', 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const cliPackage = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
+    expect(JSON.stringify(pkg)).not.toContain('workspace:');
+    expect(Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
+      .filter(([name]) => name.startsWith('@quoravel/'))
+      .every(([, version]) => version === cliPackage.version)).toBe(true);
+  });
+
+  it('preserves workspace ranges only when the target matches a configured workspace glob', async () => {
+    temporaryDirectory = await mkdtemp(join(tmpdir(), 'quoravel-cli-workspace-match-'));
+    originalCwd = process.cwd();
+    process.chdir(temporaryDirectory);
+    await mkdir(join(temporaryDirectory, 'packages'));
+    await writeFile(join(temporaryDirectory, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n  - 'starters/*'\n");
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    const result = await newCommand(parseArgs(['new', 'packages/demo-app']));
+
+    expect(result).toBe(0);
+    const pkg = JSON.parse(await readFile(join(temporaryDirectory, 'packages', 'demo-app', 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    expect(Object.values(pkg.dependencies).some((version) => version.startsWith('workspace:'))).toBe(true);
   });
 
   it('does not overwrite an existing destination', async () => {

@@ -76,7 +76,7 @@ export class HttpKernel {
         response = json({
           status: 'ok',
           name: this.health.name ?? 'quoravel-app',
-          version: this.health.version ?? '0.1.0-beta.1',
+          version: this.health.version ?? 'unknown',
         });
       } else {
         // Global middleware (static files, session, CSRF, ...) runs before routing.
@@ -96,8 +96,8 @@ export class HttpKernel {
       response.headers.set('x-request-id', ctx.requestId);
       return response;
     } finally {
-      // terminate(): release request-scoped resources, run hooks, then log.
       try {
+        // terminate(): release request-scoped resources, run hooks, then log.
         await scope.dispose?.();
       } catch (error) {
         this.logger?.error('Gagal membersihkan scoped container', {

@@ -64,6 +64,10 @@ const app = new Application(process.cwd());
 
 app.loadEnvironment();
 
+const packageManifest = JSON.parse(
+  await readFile(join(process.cwd(), 'package.json'), 'utf8'),
+) as { version?: string };
+
 app.config.merge({
   app: appConfig,
   database: databaseConfig(),
@@ -187,7 +191,7 @@ const kernel = new HttpKernel({
   health: {
     enabled: true,
     name: appConfig.name,
-    version: '0.1.0-beta.1',
+    version: packageManifest.version ?? 'unknown',
   },
 
   globalMiddleware: [

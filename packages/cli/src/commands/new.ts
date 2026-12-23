@@ -12,12 +12,35 @@ interface PackageJson {
   version?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
   [key: string]: unknown;
 }
 
 function isWithin(parent: string, candidate: string): boolean {
   const rel = relative(parent, candidate);
   return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+async function isWorkspaceTarget(target: string): Promise<boolean> {
+  const workspaceRoot = await findUp(target, 'pnpm-workspace.yaml');
+  if (!workspaceRoot) return false;
+
+  const workspaceConfig = await readFile(join(workspaceRoot, 'pnpm-workspace.yaml'), 'utf8');
+  const targetSegments = relative(workspaceRoot, target).split(sep).filter(Boolean);
+
+  // pnpm-workspace.yaml uses simple one-segment globs such as packages/*
+  // and starters/*. Only preserve workspace: ranges when the generated
+  // directory actually matches one of the configured package patterns.
+  const patterns = workspaceConfig
+    .split(/\r?\n/)
+    .map((line) => line.match(/^\s*-\s*['"]?([^'"\s#]+)['"]?\s*(?:#.*)?$/)?.[1])
+    .filter((pattern): pattern is string => typeof pattern === 'string' && !pattern.startsWith('!'));
+
+  return patterns.some((pattern) => {
+    const patternSegments = pattern.split('/').filter(Boolean);
+    return patternSegments.length === targetSegments.length &&
+      patternSegments.every((segment, index) => segment === '*' || segment === targetSegments[index]);
+  });
 }
 
 async function readCliManifest(): Promise<PackageJson> {
@@ -34,9 +57,10 @@ async function readCliManifest(): Promise<PackageJson> {
 }
 
 /**
- * `quora new <app>`: copies the starter template, renames the package and,
- * outside the monorepo, rewrites workspace dependencies to this CLI's exact
- * published version. Dependencies are only installed with `--install`.
+ * `quora new <app>`: copies the starter template, renames the package and
+ * rewrites workspace dependencies unless the target matches an actual
+ * pnpm-workspace.yaml package pattern. Dependencies are only installed with
+ * `--install`.
  */
 export async function newCommand(args: ParsedArgs): Promise<number> {
   const name = args.positionals[0];
@@ -87,22 +111,22 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     .toLowerCase()
     .replace(/[^a-z0-9-_]/g, '-');
 
-  const inMonorepo = (await findUp(target, 'pnpm-workspace.yaml')) !== null;
-  const installCommand = inMonorepo ? 'pnpm' : 'npm';
-  if (!inMonorepo) {
+  const inWorkspace = await isWorkspaceTarget(target);
+  const installCommand = inWorkspace ? 'pnpm' : 'npm';
+  if (!inWorkspace) {
     const ownManifest = await readCliManifest();
     const releaseVersion = ownManifest.version;
     if (!releaseVersion || !/^0\.\d+\.\d+-beta\.\d+$/.test(releaseVersion)) {
       throw new Error(`Versi CLI tidak valid untuk scaffold beta: ${releaseVersion ?? 'tidak tersedia'}`);
     }
-    for (const section of ['dependencies', 'devDependencies'] as const) {
+    for (const section of ['dependencies', 'devDependencies', 'optionalDependencies'] as const) {
       const deps = pkg[section];
       if (!deps) continue;
       for (const [dep, version] of Object.entries(deps)) {
         if (version.startsWith('workspace:')) deps[dep] = releaseVersion;
       }
     }
-    const unresolved = (['dependencies', 'devDependencies'] as const).flatMap((section) =>
+    const unresolved = (['dependencies', 'devDependencies', 'optionalDependencies'] as const).flatMap((section) =>
       Object.entries(pkg[section] ?? {}).filter(([, version]) => version.startsWith('workspace:')),
     );
     if (unresolved.length > 0) {

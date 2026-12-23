@@ -35,7 +35,7 @@ Setelah workflow tag beta selesai, periksa seluruh paket menggunakan `npm view <
 
 Kemudian instal semua paket dan `create-quoravel@beta` pada direktori sementara yang bersih. Buat aplikasi baru dari registry, pasang dependensi, jalankan build dan migrasi, boot server, serta verifikasi health endpoint dan halaman SSR.
 
-Jangan tandai registry gate selesai sebelum ada bukti aktual dari npm CLI/registry dan run workflow yang sesuai.
+Jangan tandai registry gate selesai sebelum ada bukti aktual dari npm CLI/registry dan run workflow yang sesuai. Workflow publikasi juga menjalankan `scripts/registry-smoke.mjs` pada scaffold yang benar-benar dipasang dari npm untuk memeriksa health endpoint, kecocokan versi, dan SSR.
 
 ## Gerbang manual
 
