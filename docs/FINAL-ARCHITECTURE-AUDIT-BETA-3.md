@@ -120,3 +120,17 @@ Pemeriksaan lanjutan pada keluarga queue, realtime, AI tools, dan events menemuk
 - **Events:** pencocokan wildcard rekursif `**` diperbaiki agar tidak mengabaikan segmen pola yang berada setelahnya. Nama event/pola, listener, priority, dan opsi `once` juga divalidasi.
 
 Catatan: perbaikan ini memperkuat primitive yang tersedia, tetapi tidak mengubah batas arsitektur paket. Queue tetap in-memory tanpa durability lintas proses; realtime tetap hub in-process tanpa broadcast lintas node; AI Tools tetap memerlukan aplikasi untuk memasok tool handler dan provider AI.
+
+
+## Audit lanjutan: database, ORM, cache, dan session
+
+Pemeriksaan implementasi lebih dalam menemukan dan memperbaiki beberapa masalah tambahan:
+
+- **ORM PostgreSQL — nested transaction:** transaksi luar sudah membuka `BEGIN`, tetapi driver transaksi yang diberikan ke callback memulai depth dari nol. Nested `Connection.transaction()` kemudian dapat mengirim `BEGIN` kedua pada client PostgreSQL yang sama, padahal seharusnya memakai savepoint. Driver transaksi sekarang dimulai pada depth satu; nested transaction memakai `SAVEPOINT`. Regression tests memeriksa urutan SQL dan rollback nested.
+- **Cache — TTL/configuration:** store sebelumnya menerima TTL negatif atau non-finite, sehingga konfigurasi keliru dapat membuat cache langsung kedaluwarsa tanpa pesan yang jelas. TTL, clock, prefix, dan key sekarang divalidasi. Tes mencakup batas expiry dan konfigurasi tidak valid.
+- **Session — isolasi data bersarang:** salinan store sebelumnya hanya dangkal, sehingga array/objek di dalam data session dapat tetap berbagi referensi antara pemanggil dan store. Clone sekarang rekursif untuk array/objek biasa dan Date, termasuk referensi siklik. TTL, clock, serta ID generator juga divalidasi. Regression tests memeriksa isolasi di kedua arah.
+
+Batasan yang tetap berlaku:
+- Cache dan MemorySessionStore tetap in-memory; tidak menyediakan persistence/distribusi antar proses.
+- Clone session ditujukan untuk struktur data biasa (plain objects, arrays, Date); aplikasi sebaiknya menyimpan data sesi yang serializable.
+- PostgreSQL transaction tetap bergantung pada satu dedicated pooled client selama transaksi.
