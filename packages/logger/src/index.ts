@@ -71,11 +71,11 @@ export function formatPretty(record: LogRecord): string {
 /** One JSON object per line for production. */
 export function formatJson(record: LogRecord): string {
   return JSON.stringify({
+    ...record.context,
     level: record.level,
     time: record.time.toISOString(),
     channel: record.channel,
     msg: record.message,
-    ...record.context,
   });
 }
 
