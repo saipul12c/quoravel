@@ -33,7 +33,6 @@ export function registerWebRoutes(router: Router, app: Application): void {
     const session = ctx.session!;
     const user = await auth(ctx).user();
     const todos = await ctx.container.resolve(TodoRepository).all();
-
     return renderPage(
       ctx,
       HomePage({
@@ -49,9 +48,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
   router.get('/login', async (ctx) => {
     if (auth(ctx).check()) return ctx.redirect('/');
-    return renderPage(ctx, LoginPage({ csrfToken: csrf.token(ctx.session!), error: null }), {
-      title: 'Masuk',
-    });
+    return renderPage(ctx, LoginPage({ csrfToken: csrf.token(ctx.session!), error: null }), { title: 'Masuk' });
   });
 
   router.post(
@@ -70,7 +67,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
       const user = await db.table<UserRow>('users').where('email', parsed.value.email).first();
       const verification = user
         ? await hasher.verifyAndRehash(parsed.value.password, user.password)
-        : { valid: false };
+        : { valid: false, replacement: undefined };
 
       if (!user || !verification.valid) {
         return renderPage(
@@ -82,9 +79,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
       // Persist an upgraded hash only after the password has been verified.
       if (verification.replacement) {
-        await db.table<UserRow>('users').where('id', user.id).update({
-          password: verification.replacement,
-        });
+        await db.table<UserRow>('users').where('id', user.id).update({ password: verification.replacement });
       }
 
       await auth(ctx).login(user);
@@ -101,15 +96,11 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
   router.post('/todos', async (ctx) => {
     const session = ctx.session!;
-    const parsed = v
-      .object({ title: v.string({ min: 1, max: 200, trim: true }) })
-      .parse(await ctx.input());
-
+    const parsed = v.object({ title: v.string({ min: 1, max: 200, trim: true }) }).parse(await ctx.input());
     if (!parsed.ok) {
       session.flash('error', 'Judul todo tidak valid (1-200 karakter).');
       return ctx.redirect('/');
     }
-
     await ctx.container.resolve(TodoRepository).create(parsed.value.title);
     session.flash('status', 'Todo ditambahkan.');
     return ctx.redirect('/');

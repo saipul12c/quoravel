@@ -21,8 +21,8 @@ class FakeDriver implements DatabaseDriver {
   async close(): Promise<void> {}
 }
 
-class User extends Model { static table = 'users'; }
-class AuditLog extends Model { static table = 'audit_logs'; }
+class User extends Model { static override table = 'users'; }
+class AuditLog extends Model { static override table = 'audit_logs'; }
 
 afterEach(() => {
   User.setConnection(null);
@@ -36,10 +36,8 @@ describe('Model connection isolation', () => {
     const auditDriver = new FakeDriver();
     User.setConnection(new Connection(usersDriver));
     AuditLog.setConnection(new Connection(auditDriver));
-
     await User.all();
     await AuditLog.all();
-
     expect(usersDriver.calls[0]).toContain('"users"');
     expect(auditDriver.calls[0]).toContain('"audit_logs"');
   });
@@ -49,7 +47,6 @@ describe('Model connection isolation', () => {
     const second = new FakeDriver();
     User.setConnection(new Connection(first));
     AuditLog.setConnection(new Connection(second));
-
     await User.all();
     expect(first.calls).toHaveLength(1);
     expect(second.calls).toHaveLength(0);
@@ -63,7 +60,7 @@ describe('Model connection isolation', () => {
   });
 
   it('throws a useful error when a model has no connection', () => {
-    class Unconfigured extends Model { static table = 'unconfigured'; }
+    class Unconfigured extends Model { static override table = 'unconfigured'; }
     expect(() => Unconfigured.getConnection()).toThrow(/Unconfigured\.setConnection/);
   });
 });
