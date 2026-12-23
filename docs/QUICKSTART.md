@@ -2,6 +2,8 @@
 
 > Quickstart ini diperbarui untuk source repository **0.2.0-beta.3**. Versi ini masih disiapkan dan belum dipublikasikan ke npm; beta.2 adalah versi terbaru yang sudah terbit. Setelah beta.3 dipublikasikan, perintah `@beta` akan mengarah ke versi tersebut. Quoravel masih beta dan API dapat berubah. Lihat [Panduan Rilis](RELEASE.md).
 
+> **Catatan registry:** `0.2.0-beta.3` belum dipublikasikan. Sampai rilis tersebut selesai, npm dist-tag `beta` masih menunjuk ke `0.2.0-beta.2` yang memiliki known issue pada instalasi scaffold. Jangan menganggap perintah `@beta` sudah mengambil beta.3 sebelum verifikasi registry.
+
 Panduan memulai Quoravel `0.2.0-beta.3` (source repository).
 
 ## Prasyarat
