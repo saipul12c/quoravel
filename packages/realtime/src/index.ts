@@ -26,11 +26,7 @@ export class Channel {
 
   subscribe(handler: RealtimeHandler): Subscription {
     this.handlers.add(handler);
-    return {
-      unsubscribe: () => {
-        this.handlers.delete(handler);
-      },
-    };
+    return { unsubscribe: () => { this.handlers.delete(handler); } };
   }
 
   /** Delivers a message to every subscriber. Returns the delivery count. */
@@ -96,7 +92,6 @@ export class RealtimeHub {
   channel(name: string): Channel {
     const existing = this.channelMap.get(name);
     if (existing) return existing;
-
     const channel = this.factory(name);
     this.channelMap.set(name, channel);
     return channel;
@@ -114,7 +109,6 @@ export class RealtimeHub {
       channel: channelName,
       timestamp: Date.now(),
     };
-
     const delivered = this.channel(channelName).publish(message);
     for (const handler of [...this.anyHandlers]) handler(message);
     return delivered;
@@ -123,7 +117,6 @@ export class RealtimeHub {
   /** Publishes to every known channel. */
   broadcast(event: string, data: unknown): number {
     const message: RealtimeMessage = { event, data, timestamp: Date.now() };
-
     let delivered = 0;
     for (const channel of this.channelMap.values()) delivered += channel.publish(message);
     for (const handler of [...this.anyHandlers]) handler(message);
@@ -132,11 +125,7 @@ export class RealtimeHub {
 
   onAny(handler: RealtimeHandler): Subscription {
     this.anyHandlers.add(handler);
-    return {
-      unsubscribe: () => {
-        this.anyHandlers.delete(handler);
-      },
-    };
+    return { unsubscribe: () => { this.anyHandlers.delete(handler); } };
   }
 
   get channelNames(): string[] {
@@ -164,7 +153,14 @@ export interface AttachSocketOptions {
 function defaultDecode(raw: string): RealtimeMessage | null {
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed !== null && typeof parsed === 'object' && 'event' in parsed) {
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      'event' in parsed &&
+      typeof parsed.event === 'string' &&
+      parsed.event.length > 0 &&
+      'data' in parsed
+    ) {
       return parsed as RealtimeMessage;
     }
     return null;
@@ -174,8 +170,8 @@ function defaultDecode(raw: string): RealtimeMessage | null {
 }
 
 /**
- * Bridges a socket to a hub channel: hub messages are sent as JSON and
- * incoming JSON is published back into the hub.
+ * Bridges a socket to a hub channel. Messages received from this socket are
+ * published to other subscribers but are not echoed back to their sender.
  */
 export function attachSocket(
   hub: RealtimeHub,
@@ -184,16 +180,24 @@ export function attachSocket(
 ): Subscription {
   const channelName = options.channel ?? 'default';
   const decode = options.decode ?? defaultDecode;
+  let handlingInboundMessage = false;
 
   const subscription = hub.subscribe(channelName, (message) => {
-    socket.send(JSON.stringify(message));
+    if (!handlingInboundMessage) socket.send(JSON.stringify(message));
   });
 
   const previous = socket.onmessage;
   const handler = (event: { data: unknown }): void => {
     if (typeof event.data === 'string') {
       const message = decode(event.data);
-      if (message) hub.publish(channelName, message.event, message.data);
+      if (message && typeof message.event === 'string' && message.event.length > 0) {
+        handlingInboundMessage = true;
+        try {
+          hub.publish(channelName, message.event, message.data);
+        } finally {
+          handlingInboundMessage = false;
+        }
+      }
     }
     previous?.(event);
   };
@@ -202,7 +206,6 @@ export function attachSocket(
   return {
     unsubscribe: () => {
       subscription.unsubscribe();
-      // Pulihkan handler sebelumnya bila belum diganti pihak lain.
       if (socket.onmessage === handler) socket.onmessage = previous ?? null;
     },
   };
