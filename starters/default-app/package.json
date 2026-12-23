@@ -5,11 +5,11 @@
   "type": "module",
   "description": "Starter application for the Quoravel framework",
   "scripts": {
-    "dev": "quora dev",
-    "build": "node ../../packages/cli/dist/bin.js build",
+    "dev": "node scripts/quora.mjs dev",
+    "build": "node scripts/quora.mjs build",
     "start": "node dist/server/server.js",
-    "migrate": "quora migrate",
-    "migrate:rollback": "quora migrate:rollback"
+    "migrate": "node scripts/quora.mjs migrate",
+    "migrate:rollback": "node scripts/quora.mjs migrate:rollback"
   },
   "dependencies": {
     "@quoravel/bridge": "workspace:*",
