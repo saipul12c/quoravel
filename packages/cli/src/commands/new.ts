@@ -1,4 +1,5 @@
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { realpath } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { flagBool } from '../args.js';
@@ -6,19 +7,23 @@ import type { ParsedArgs } from '../args.js';
 import { copyDir, findUp, pathExists, readJson, writeJson } from '../fs-utils.js';
 import { locateStarter } from '../templates.js';
 
-const BETA_VERSION = '^0.1.0-beta.1';
-
 interface PackageJson {
   name?: string;
+  version?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   [key: string]: unknown;
 }
 
+function isWithin(parent: string, candidate: string): boolean {
+  const rel = relative(parent, candidate);
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
 /**
  * `quora new <app>`: copies the starter template, renames the package and,
- * outside the monorepo, rewrites `workspace:*` deps to the published beta
- * version. Dependencies are only installed with `--install`.
+ * outside the monorepo, rewrites workspace dependencies to this CLI's exact
+ * published version. Dependencies are only installed with `--install`.
  */
 export async function newCommand(args: ParsedArgs): Promise<number> {
   const name = args.positionals[0];
@@ -27,7 +32,28 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     return 1;
   }
 
-  const target = resolve(process.cwd(), name);
+  const cwd = await realpath(process.cwd());
+  if (isAbsolute(name) || name.split(/[\\\\/]/).includes('..')) {
+    console.error('Nama/path proyek tidak boleh berupa path absolut atau keluar dari direktori kerja.');
+    return 1;
+  }
+
+  const target = resolve(cwd, name);
+  if (!isWithin(cwd, target)) {
+    console.error('Lokasi proyek harus berada di dalam direktori kerja saat ini.');
+    return 1;
+  }
+  try {
+    const realParent = await realpath(dirname(target));
+    if (!isWithin(cwd, realParent) && realParent !== cwd) {
+      console.error('Direktori induk proyek mengarah ke luar direktori kerja.');
+      return 1;
+    }
+  } catch (error) {
+    console.error(`Direktori induk proyek harus sudah tersedia: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+
   if (await pathExists(target)) {
     console.error(`Direktori "${target}" sudah ada.`);
     return 1;
@@ -51,12 +77,23 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   const inMonorepo = (await findUp(target, 'pnpm-workspace.yaml')) !== null;
   const installCommand = inMonorepo ? 'pnpm' : 'npm';
   if (!inMonorepo) {
+    const ownManifest = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as PackageJson;
+    const releaseVersion = ownManifest.version;
+    if (!releaseVersion || !/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(releaseVersion)) {
+      throw new Error(`Versi CLI tidak valid untuk scaffold beta: ${releaseVersion ?? 'tidak tersedia'}`);
+    }
     for (const section of ['dependencies', 'devDependencies'] as const) {
       const deps = pkg[section];
       if (!deps) continue;
       for (const [dep, version] of Object.entries(deps)) {
-        if (version.startsWith('workspace:')) deps[dep] = BETA_VERSION;
+        if (version.startsWith('workspace:')) deps[dep] = releaseVersion;
       }
+    }
+    const unresolved = ['dependencies', 'devDependencies'].flatMap((section) =>
+      Object.entries(pkg[section] ?? {}).filter(([, version]) => version.startsWith('workspace:')),
+    );
+    if (unresolved.length > 0) {
+      throw new Error(`Templat masih memiliki workspace protocol: ${unresolved.map(([dep]) => dep).join(', ')}`);
     }
   }
   await writeJson(pkgPath, pkg);
@@ -65,20 +102,21 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
   const envExample = join(target, '.env.example');
   if (await pathExists(envExample)) {
     const env = await readFile(envExample, 'utf8');
-    await writeFile(join(target, '.env'), env.replace(/APP_KEY=.*/g, ''), 'utf8');
+    await writeFile(join(target, '.env'), env.replace(/^APP_KEY=.*$/gm, 'APP_KEY='), 'utf8');
   }
 
-  console.log(`\n✔ Proyek dibuat di ${target}\n`);
+  console.log(`\\n✔ Proyek dibuat di ${target}\\n`);
   console.log('Langkah berikutnya:');
   console.log(`  cd ${name}`);
   console.log(`  ${installCommand} install`);
   console.log('  npx quora migrate');
-  console.log('  npx quora dev\n');
+  console.log('  npx quora dev\\n');
 
   if (flagBool(args, 'install')) {
     console.log('Memasang dependensi ...');
+    const command = process.platform === 'win32' ? 'pnpm.cmd' : installCommand;
     const code = await new Promise<number>((resolvePromise) => {
-      const child = spawn(installCommand, ['install'], { cwd: target, stdio: 'inherit', shell: true });
+      const child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: false });
       child.once('error', (error) => {
         console.error(`Gagal menjalankan ${installCommand}: ${error.message}`);
         resolvePromise(1);
