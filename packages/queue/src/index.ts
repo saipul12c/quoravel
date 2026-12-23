@@ -154,7 +154,10 @@ export class Queue {
   private async requeueFailures(): Promise<number> {
     const failures = this.failures.splice(0);
     for (const failure of failures) {
-      await this.driver.push({ ...failure.job, availableAt: this.clock() });
+      // A failed job has already consumed maxAttempts. Explicit retry starts a
+      // fresh attempt cycle; otherwise it would fail again without invoking a
+      // useful retry attempt.
+      await this.driver.push({ ...failure.job, attempts: 0, availableAt: this.clock() });
     }
     return failures.length;
   }
