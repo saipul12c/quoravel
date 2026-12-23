@@ -17,7 +17,7 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 36 |
 | Paket implementasi tanpa tes lokal | 92 |
 | File tes di dalam folder paket (termasuk generator) | 68 |
-| File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 6 |
+| File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 2 |
 
 **Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 92 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
@@ -140,13 +140,13 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 
 ## Status validasi
 
-Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada, tetapi tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
+Pada head `08ad70d2e7961d163d0a1740113dc15ca984df9b`, seluruh sembilan job GitHub Actions selesai dengan status **success**: ORM PostgreSQL 14, lint/typecheck/test Node 20, coverage baseline, clean install/scaffold smoke, package integrity, Node 22 Linux, Node 22 Windows, Playwright + axe, dan build. Ini memvalidasi quality gates yang ada sebelum penambahan tes integritas manifest lintas 10 starter. Commit tes manifest terbaru memicu CI baru; hasil run pada head terbaru harus diperiksa. Kelulusan sebelumnya tidak dianggap sebagai validasi commit terbaru. Ini juga tidak berarti seluruh 10 starter sudah diuji E2E atau seluruh preset generator sudah clean-install. PR tetap Draft sampai cakupan lanjutan pada checklist ditangani.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
 Sebagian server starter mengimpor konfigurasi yang membaca `process.env` pada level modul sebelum `app.loadEnvironment()` dipanggil. Pada proses Node ESM, dependency statis dievaluasi sebelum body modul, sehingga pemanggilan `loadEnvironment()` di tengah `server.ts` dapat terlambat untuk konfigurasi yang sudah ter-import.
 
-**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut.
+**Perbaikan:** menambahkan `bootstrap.ts` dan menjadikannya import pertama pada entrypoint admin, auth, blog, ecommerce, SaaS, API, frontend, dan backend. Starter default sudah memiliki pola tersebut; Telwin CSS memuat environment secara eksplisit sebelum membaca environment saat runtime. Tes arsitektur memeriksa urutan bootstrap untuk delapan starter tersebut. Tes integritas manifest tambahan memeriksa seluruh 10 starter: keselarasan versi, keberadaan paket workspace internal, dan script `dev`/`build`/`start`.
 
 ### 13. API starter belum memiliki perlindungan HTTP global dan mencetak token demo di production
 
