@@ -24,8 +24,9 @@ export interface FilesystemAdapter {
 
 /** Collapses separators, `.` segments and resolves `..` segments. */
 export function normalizePath(path: string): string {
+  if (typeof path !== 'string') throw new TypeError('Path harus berupa string.');
   const stack: string[] = [];
-  for (const part of path.replace(/\\/g, '/').split('/')) {
+  for (const part of path.replace(/\\\\/g, '/').split('/')) {
     if (part === '' || part === '.') continue;
     if (part === '..') {
       stack.pop();
@@ -50,8 +51,24 @@ export class MemoryFilesystem implements FilesystemAdapter {
   private readonly files = new Map<string, MemoryEntry>();
   private clock = 0;
 
+  private assertFilePathAvailable(key: string): void {
+    const segments = key.split('/');
+    for (let index = 1; index < segments.length; index += 1) {
+      const ancestor = segments.slice(0, index).join('/');
+      if (this.files.has(ancestor)) {
+        throw new Error(`Path bertabrakan dengan berkas yang sudah ada: ${ancestor}`);
+      }
+    }
+    for (const existing of this.files.keys()) {
+      if (existing.startsWith(key + '/')) {
+        throw new Error(`Path bertabrakan dengan direktori yang sudah ada: ${key}`);
+      }
+    }
+  }
+
   async exists(path: string): Promise<boolean> {
-    return this.files.has(normalizePath(path));
+    const key = normalizePath(path);
+    return this.files.has(key) || [...this.files.keys()].some((entry) => entry.startsWith(key ? key + '/' : ''));
   }
 
   async read(path: string): Promise<string> {
@@ -61,11 +78,18 @@ export class MemoryFilesystem implements FilesystemAdapter {
   }
 
   async write(path: string, contents: string): Promise<void> {
-    this.files.set(normalizePath(path), { contents, updatedAt: ++this.clock });
+    const key = normalizePath(path);
+    if (!key) throw new Error('Path berkas tidak boleh kosong atau root.');
+    if (typeof contents !== 'string') throw new TypeError('Isi berkas harus berupa string.');
+    this.assertFilePathAvailable(key);
+    this.files.set(key, { contents, updatedAt: ++this.clock });
   }
 
   async append(path: string, contents: string): Promise<void> {
     const key = normalizePath(path);
+    if (!key) throw new Error('Path berkas tidak boleh kosong atau root.');
+    if (typeof contents !== 'string') throw new TypeError('Isi berkas harus berupa string.');
+    this.assertFilePathAvailable(key);
     const current = this.files.get(key)?.contents ?? '';
     this.files.set(key, { contents: current + contents, updatedAt: ++this.clock });
   }
@@ -77,8 +101,20 @@ export class MemoryFilesystem implements FilesystemAdapter {
   async stat(path: string): Promise<FileStat | null> {
     const key = normalizePath(path);
     const entry = this.files.get(key);
-    if (!entry) return null;
-    return { path: key, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt };
+    if (entry) {
+      return { path: key, size: byteLength(entry.contents), isDirectory: false, updatedAt: entry.updatedAt };
+    }
+
+    const prefix = key ? key + '/' : '';
+    let updatedAt = 0;
+    let found = false;
+    for (const [filePath, file] of this.files) {
+      if (filePath.startsWith(prefix)) {
+        found = true;
+        updatedAt = Math.max(updatedAt, file.updatedAt);
+      }
+    }
+    return found ? { path: key, size: 0, isDirectory: true, updatedAt } : null;
   }
 
   async list(directory: string): Promise<FileStat[]> {
