@@ -18,7 +18,7 @@ describe('cookie helpers', () => {
   it('parses prototype-sensitive cookie names into a null-prototype map', () => {
     const cookies = parseCookies('__proto__=value; session=abc');
     expect(Object.getPrototypeOf(cookies)).toBeNull();
-    expect(cookies.__proto__).toBe('value');
+    expect(cookies['__proto__']).toBe('value');
     expect(cookies.session).toBe('abc');
   });
 });
