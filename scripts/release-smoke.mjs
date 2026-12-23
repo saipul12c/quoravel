@@ -64,6 +64,25 @@ try {
 
   const appPackagePath = join(appDir, 'package.json');
   const appPackage = JSON.parse(await readFile(appPackagePath, 'utf8'));
+  const unresolvedWorkspaceDependencies = ['dependencies', 'devDependencies', 'optionalDependencies']
+    .flatMap((section) => Object.entries(appPackage[section] ?? {}))
+    .filter(([, version]) => typeof version === 'string' && version.startsWith('workspace:'));
+  if (unresolvedWorkspaceDependencies.length > 0) {
+    throw new Error(
+      `Scaffold hasil create-quoravel masih mengandung workspace protocol: ${unresolvedWorkspaceDependencies.map(([name]) => name).join(', ')}`,
+    );
+  }
+
+  const expectedVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
+  const internalDependencies = ['dependencies', 'devDependencies']
+    .flatMap((section) => Object.entries(appPackage[section] ?? {}))
+    .filter(([name]) => name.startsWith('@quoravel/'));
+  if (internalDependencies.some(([, version]) => version !== expectedVersion)) {
+    throw new Error(
+      `Versi dependensi internal scaffold tidak sinkron; seharusnya seluruhnya ${expectedVersion}.`,
+    );
+  }
+
   for (const section of ['dependencies', 'devDependencies']) {
     for (const dependency of Object.keys(appPackage[section] ?? {})) {
       if (tarballs.has(dependency)) {
