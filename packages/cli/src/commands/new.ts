@@ -1,7 +1,6 @@
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { realpath } from 'node:fs/promises';
+import { realpath, readFile, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
 import { flagBool } from '../args.js';
 import type { ParsedArgs } from '../args.js';
 import { copyDir, findUp, pathExists, readJson, writeJson } from '../fs-utils.js';
@@ -116,7 +115,7 @@ export async function newCommand(args: ParsedArgs): Promise<number> {
     console.log('Memasang dependensi ...');
     const command = process.platform === 'win32' ? (installCommand === 'pnpm' ? 'pnpm.cmd' : 'npm.cmd') : installCommand;
     const code = await new Promise<number>((resolvePromise) => {
-      const child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: false });
+      const child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
       child.once('error', (error) => {
         console.error(`Gagal menjalankan ${installCommand}: ${error.message}`);
         resolvePromise(1);
