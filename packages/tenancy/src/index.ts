@@ -2,7 +2,8 @@
  * @quoravel/tenancy
  *
  * Registri tenant, konteks permintaan, dan penyimpanan yang terisolasi
- * per tenant.
+ * per tenant. IsolationMode adalah metadata/konfigurasi; isolasi database
+ * atau schema fisik tetap harus disediakan adapter aplikasi.
  */
 
 export type IsolationMode = 'shared' | 'schema' | 'database';
@@ -32,10 +33,17 @@ export class TenantNotFoundError extends Error {
 function normalizeDomain(domain: string): string {
   const trimmed = domain.trim();
   const normalized = (trimmed.endsWith('.') ? trimmed.slice(0, -1) : trimmed).toLowerCase();
-  if (!normalized || /\s/.test(normalized) || /[/?#@\\]/.test(normalized)) {
+  if (!normalized || /\\s/.test(normalized) || /[/?#@\\\\]/.test(normalized)) {
     throw new Error('Domain tenant tidak valid: "' + domain + '".');
   }
   return normalized;
+}
+
+function cloneTenant(tenant: Tenant): Tenant {
+  return {
+    ...tenant,
+    ...(tenant.metadata === undefined ? {} : { metadata: { ...tenant.metadata } }),
+  };
 }
 
 export class TenantRegistry {
@@ -43,6 +51,7 @@ export class TenantRegistry {
   private readonly byDomain = new Map<string, string>();
 
   register(input: Omit<Tenant, 'active'> & { readonly active?: boolean }): Tenant {
+    if (!input.id.trim() || !input.name.trim()) throw new Error('ID dan nama tenant wajib diisi.');
     if (this.tenants.has(input.id)) throw new Error(`Tenant "${input.id}" sudah terdaftar.`);
     const domain = input.domain === undefined ? undefined : normalizeDomain(input.domain);
     if (domain !== undefined && this.byDomain.has(domain)) {
@@ -54,21 +63,21 @@ export class TenantRegistry {
       isolation: input.isolation,
       active: input.active ?? true,
       ...(domain === undefined ? {} : { domain }),
-      ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
+      ...(input.metadata === undefined ? {} : { metadata: { ...input.metadata } }),
     };
     this.tenants.set(tenant.id, tenant);
     if (tenant.domain !== undefined) this.byDomain.set(tenant.domain, tenant.id);
-    return tenant;
+    return cloneTenant(tenant);
   }
 
   /** Mencari tenant berdasarkan id atau domain. */
   resolve(identifier: string): Tenant {
     const direct = this.tenants.get(identifier);
-    if (direct !== undefined) return direct;
+    if (direct !== undefined) return cloneTenant(direct);
     const id = this.byDomain.get(normalizeDomain(identifier));
     const tenant = id === undefined ? undefined : this.tenants.get(id);
     if (tenant === undefined) throw new TenantNotFoundError(identifier);
-    return tenant;
+    return cloneTenant(tenant);
   }
 
   contextFor(identifier: string, requestId?: string): TenantContext {
@@ -82,8 +91,10 @@ export class TenantRegistry {
   }
 
   list(activeOnly = false): Tenant[] {
-    const all = [...this.tenants.values()];
-    return activeOnly ? all.filter((tenant) => tenant.active) : all;
+    const all = [...this.tenants.values()]
+      .filter((tenant) => !activeOnly || tenant.active)
+      .map(cloneTenant);
+    return all;
   }
 }
 
@@ -91,7 +102,9 @@ export class TenantRegistry {
 export class TenantScopedStore<T> {
   private readonly values = new Map<string, T>();
 
-  constructor(private readonly tenantId: string) {}
+  constructor(private readonly tenantId: string) {
+    if (!tenantId.trim()) throw new Error('Tenant ID wajib diisi.');
+  }
 
   set(key: string, value: T): this {
     this.values.set(this.scoped(key), value);
