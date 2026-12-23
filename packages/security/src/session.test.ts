@@ -100,6 +100,14 @@ describe('SessionManager', () => {
     expect(store.read(oldId)).toBeNull();
   });
 
+  it('rejects invalid session lifetime values', async () => {
+    for (const lifetimeSeconds of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 31_536_001]) {
+      const manager = new SessionManager(new MemorySessionStore(), { lifetimeSeconds });
+      const session = await manager.start(new Request('http://localhost/'));
+      await expect(manager.commit(session)).rejects.toThrow(/Masa hidup session/);
+    }
+  });
+
   it('uses the __Host- cookie prefix only when secure', () => {
     expect(new SessionManager(new MemorySessionStore()).cookieName()).toBe('quoravel_session');
     expect(new SessionManager(new MemorySessionStore(), { secure: true }).cookieName()).toBe(
