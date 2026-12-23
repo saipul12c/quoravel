@@ -136,7 +136,6 @@ export class CircuitBreaker {
     this.failures = 0;
     this.successes = 0;
     this.openedAt = 0;
-    this.halfOpenInFlight = 0;
   }
 
   private onSuccess(): void {
