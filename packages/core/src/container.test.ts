@@ -112,8 +112,8 @@ describe('Container', () => {
     const firstScope = container.createScope();
     const secondScope = container.createScope();
 
-    expect(firstScope.resolve('request').config).toBe(container.resolve('config'));
-    expect(secondScope.resolve('request').config).toBe(container.resolve('config'));
+    expect(firstScope.resolve<{ config: { appName: string } }>('request').config).toBe(container.resolve('config'));
+    expect(secondScope.resolve<{ config: { appName: string } }>('request').config).toBe(container.resolve('config'));
   });
 
   it('forgets cached instances while keeping the binding', () => {
