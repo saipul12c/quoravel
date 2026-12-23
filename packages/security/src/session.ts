@@ -59,7 +59,7 @@ export class Session implements SessionContract {
 
   destroy(): void {
     this.destroyed = true;
-    this.values = {};
+    this.values = Object.create(null) as Record<string, unknown>;
   }
 
   flashed<T = unknown>(key: string): T | undefined {
