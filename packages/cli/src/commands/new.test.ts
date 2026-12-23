@@ -73,6 +73,23 @@ describe('quora new', () => {
       .every(([, version]) => version === cliPackage.version)).toBe(true);
   });
 
+  it('preserves workspace ranges only when the target matches a configured workspace glob', async () => {
+    temporaryDirectory = await mkdtemp(join(tmpdir(), 'quoravel-cli-workspace-match-'));
+    originalCwd = process.cwd();
+    process.chdir(temporaryDirectory);
+    await mkdir(join(temporaryDirectory, 'packages'));
+    await writeFile(join(temporaryDirectory, 'pnpm-workspace.yaml'), "packages:\\n  - 'packages/*'\\n  - 'starters/*'\\n");
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+
+    const result = await newCommand(parseArgs(['new', 'packages/demo-app']));
+
+    expect(result).toBe(0);
+    const pkg = JSON.parse(await readFile(join(temporaryDirectory, 'packages', 'demo-app', 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+    };
+    expect(Object.values(pkg.dependencies).some((version) => version.startsWith('workspace:'))).toBe(true);
+  });
+
   it('does not overwrite an existing destination', async () => {
     temporaryDirectory = await mkdtemp(join(tmpdir(), 'quoravel-cli-'));
     originalCwd = process.cwd();
