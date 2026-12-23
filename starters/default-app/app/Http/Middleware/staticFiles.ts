@@ -1,5 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { extname, isAbsolute, join, normalize, relative, sep } from 'node:path';
 import type { Middleware } from '@quoravel/contracts';
 
 const MIME: Record<string, string> = {
@@ -42,12 +42,16 @@ export function staticFiles(roots: StaticRoot[]): Middleware {
     for (const root of roots) {
       if (!pathname.startsWith(`${root.prefix}/`)) continue;
       const relative = pathname.slice(root.prefix.length + 1);
-      const base = normalize(root.directory);
-      const filePath = normalize(join(base, relative));
-
-      if (filePath !== base && !filePath.startsWith(base + sep)) continue;
-
       try {
+        // Resolve symlinks before checking containment: lexical normalization
+        // alone would allow a link inside the public directory to expose files
+        // elsewhere on the host.
+        const base = await realpath(root.directory);
+        const candidate = normalize(join(base, relative));
+        const filePath = await realpath(candidate);
+        const rel = relativePath(base, filePath);
+        if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
+
         const info = await stat(filePath);
         if (!info.isFile()) continue;
         const body = await readFile(filePath);
