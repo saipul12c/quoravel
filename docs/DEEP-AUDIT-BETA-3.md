@@ -12,16 +12,16 @@ The following findings are based on direct source inspection. They should be add
 
 ## Confirmed correctness and security findings
 
-### [P1] API-key records can be mutated by callers
+### [RESOLVED IN PR #25] API-key records could be mutated by callers
 
 **File:** `packages/api-keys/src/index.ts`
 
 `issue()` returns the same mutable record object held in the manager's internal maps. `verify()` and `list()` also expose internal record objects. A caller can mutate `record.scopes` after issuance/listing and silently expand the key's permissions, or alter fields such as `revokedAt` without going through `revoke()`.
 
 **Impact:** authorization state can be changed outside the manager's intended API.  
-**Recommended fix:** keep private canonical records; deep-copy/freeze nested scope data on ingress and return detached snapshots from `issue`, `verify`, and `list`. Validate names, TTLs, and scope structures. Add regression tests proving returned objects cannot change stored authorization state.
+**Fix applied:** private canonical records are now detached from all returned snapshots, nested scopes are copied on input/output, and names, TTLs, and scope structures are validated. Regression tests cover caller mutation and invalid input (`packages/api-keys/src/index.test.ts`).
 
-### [P1] Connection-pool creation can exceed the configured maximum
+### [RESOLVED IN PR #25] Connection-pool creation could exceed the configured maximum
 
 **File:** `packages/database-pool/src/index.ts`
 
@@ -30,25 +30,25 @@ The following findings are based on direct source inspection. They should be add
 A second lifecycle edge case exists when `drain()` runs while a resource is being created: the in-flight acquisition is not tracked/cancelled and can resolve with a resource after the pool has been closed.
 
 **Impact:** connection limits are not reliable under concurrency; resources can leak or be handed out after shutdown.  
-**Recommended fix:** reserve capacity before awaiting creation, track in-flight creations, define drain-vs-acquire semantics, and test concurrent acquisition plus shutdown during creation.
+**Fix applied:** capacity is reserved before awaiting resource creation; failed creates wake queued acquisitions; resources completing after `drain()` are destroyed instead of being handed out; pool bounds are validated. Regression tests cover concurrent acquisition, async creation failure, and shutdown (`packages/database-pool/src/index.test.ts`).
 
-### [P1] OAuth extra parameters can overwrite protocol-critical parameters
+### [RESOLVED IN PR #25] OAuth extra parameters could overwrite protocol-critical parameters
 
 **File:** `packages/oauth/src/index.ts`
 
 `buildAuthorizationUrl()` writes `response_type`, `client_id`, and `redirect_uri`, then applies arbitrary `extraParams` with `searchParams.set()`. An `extraParams` entry can therefore replace protocol-critical values, including `redirect_uri`, `state`, or PKCE parameters.
 
 **Impact:** unsafe caller-supplied parameters can override the configured OAuth flow and weaken CSRF/redirect protections.  
-**Recommended fix:** reserve OAuth/OIDC protocol parameter names and reject attempts to override them; add tests for reserved names and ordinary provider-specific parameters.
+**Fix applied:** reserved OAuth/OIDC parameter names are rejected in `extraParams`; provider-specific parameters remain supported. Regression tests cover reserved overrides and normal custom parameters (`packages/oauth/src/index.test.ts`).
 
-### [P2] Cache clear ignores the manager's key prefix
+### [RESOLVED IN PR #25] Cache clear ignored the manager's key prefix
 
 **File:** `packages/cache/src/index.ts`
 
 `CacheManager.clear()` calls `store.clear()`, which clears the entire backing store. If multiple managers share one store but use different prefixes, clearing one manager also removes the other managers' entries.
 
 **Impact:** unrelated cache namespaces can be invalidated unexpectedly.  
-**Recommended fix:** add prefix-aware deletion to the store contract (or track keys owned by each manager) and test two managers sharing one store.
+**Fix applied:** each manager tracks the fully qualified keys it owns and clears only those keys. `MemoryStore.has()` now correctly recognizes a stored `undefined` value, and `remember()` distinguishes that from a cache miss. Regression tests cover shared stores and `undefined` values (`packages/cache/src/index.test.ts`).
 
 ### [P2] Circuit breakers allow an unbounded half-open probe burst
 
@@ -59,14 +59,14 @@ After the reset timeout, the breaker transitions to half-open, but concurrent ca
 **Impact:** a recovering dependency can receive a burst of requests precisely when it is least able to handle them.  
 **Recommended fix:** add a configurable half-open concurrency/probe limit (default one) and deterministic concurrency tests.
 
-### [P2] Tenant domain resolution is case-sensitive
+### [RESOLVED IN PR #25] Tenant domain resolution was case-sensitive
 
 **File:** `packages/tenancy/src/index.ts`
 
 Domains are stored and resolved using the input string without normalizing case or trailing dots. DNS hostnames are case-insensitive, so the same tenant domain can fail to resolve when request host casing differs.
 
 **Impact:** tenant routing can behave inconsistently depending on Host header casing.  
-**Recommended fix:** normalize domains on registration and lookup (lowercase, strip a terminal dot, and validate host syntax); test mixed-case and trailing-dot forms.
+**Fix applied:** domains are normalized to lowercase and stripped of a trailing dot during registration and lookup; malformed whitespace/path/query forms are rejected. Regression tests cover casing, trailing dots, and normalized duplicates (`packages/tenancy/src/index.test.ts`).
 
 ### [P2] TOTP APIs accept invalid parameters
 
@@ -86,14 +86,14 @@ The in-memory provider accepts arbitrary amount/currency values, allows capture 
 **Impact:** it is unsuitable as a correctness model for payment lifecycle behaviour unless callers add all invariants themselves.  
 **Recommended fix:** validate positive safe-integer amounts and currency format; enforce legal state transitions and cumulative refund limits. Clearly label this provider as a development/test fake, never as a real payment integration.
 
-### [P2] Session ID fallback is not cryptographically secure
+### [RESOLVED IN PR #25] Session ID fallback was not cryptographically secure
 
 **File:** `packages/session/src/index.ts`
 
 The fallback path in `defaultId()` uses `Math.random()` when `crypto.randomUUID` is unavailable. Session identifiers are bearer credentials and must not fall back to a predictable PRNG.
 
 **Impact:** in runtimes without `crypto.randomUUID`, session IDs may be guessable.  
-**Recommended fix:** require a cryptographically secure random source and fail closed if unavailable; do not silently use `Math.random()`.
+**Fix applied:** the insecure `Math.random()` fallback was removed. Session IDs now use `crypto.randomUUID()` or cryptographic random bytes, and fail closed when no secure source is available.
 
 ## Important implementation limitations (not necessarily bugs)
 
@@ -112,7 +112,7 @@ These limitations should be stated prominently in package documentation and exam
 
 ## Test coverage observations
 
-- The current tree contains 239 package directories and 43 test files under `packages/`.
+- The current tree contains 239 package directories. The initial snapshot contained 43 test files under `packages/`; this PR adds regression tests for API keys, database pool, OAuth, cache, and tenancy (48 package test files expected after these additions).
 - Several security- and infrastructure-sensitive packages reviewed above have no package-local test file (including API keys, database pool, OAuth/OIDC, payments, passkeys, tenancy, session, uploads, and queue).
 - CI coverage thresholds are useful but aggregate coverage can hide untested packages. Add package-level regression tests for the findings above rather than relying only on the global percentage.
 
