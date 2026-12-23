@@ -51,7 +51,7 @@ export type ClientManifest = Record<string, ClientActionMeta>;
  * same validation runs in the browser for UX (the server stays authoritative).
  */
 export function toClientManifest(manifest: ActionManifest): ClientManifest {
-  const client: ClientManifest = {};
+  const client = Object.create(null) as ClientManifest;
   for (const action of manifest.list) {
     client[action.name] = {
       hash: actionHash(action.name, action.file),
