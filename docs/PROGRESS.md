@@ -159,7 +159,7 @@
 
 | Metrik | Target | Aktual | Cara Ukur |
 | :--- | :--- | :--- | :--- |
-| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | Belum diverifikasi; coverage tidak dijalankan oleh job CI saat ini | Jalankan `pnpm test:coverage`, tetapkan threshold, dan arsipkan laporan CI |
+| Cakupan unit test inti | ≥ 75% (beta), ≥ 85% (v1) | Gerbang CI mewajibkan lines/statements ≥ 75%; angka laporan aktual perlu diarsipkan | `pnpm test:coverage` pada CI |
 | Ukuran bundel klien `@quoravel/ui` | ≤ 12 KB gzip | `quora build` memiliki pemeriksaan anggaran, tetapi CI belum menjalankan build starter dan angka aktual belum dicatat | Jalankan build starter di CI dan simpan ukuran aktual |
 | Cold start `@quoravel/core` | < 50 ms | Belum diukur | Skrip benchmark `benchmarks/` |
 | Waktu instalasi bersih | < 3 menit | Belum diukur | Checklist manual `npx create-quoravel@beta` |
@@ -235,7 +235,7 @@
 
 ## 12. Audit Implementasi Repository (23 Desember 2026)
 
-Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang membutuhkan akses akun eksternal. Baseline pemeriksaan source: branch `main`, commit `e4759681dbbdc9856c530c84b7bfba4b768b3c0b`; perubahan audit ini berada pada branch `chore/roadmap-and-qa-gaps`.
+Audit ini memisahkan hal yang dapat dibuktikan dari source/CI dengan hal yang membutuhkan akses akun eksternal. Baseline audit FR: branch `main` setelah PR #7 dan #8; hardening audit terbaru berada di branch `audit/fr-requirements-and-security`.
 
 ### Terverifikasi dari source dan workflow
 - CI memiliki job lint/typecheck/test pada Ubuntu Node 20, Ubuntu Node 22, dan Windows Node 22; job build; PostgreSQL 14; serta E2E Playwright dengan axe-core.
