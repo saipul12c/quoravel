@@ -73,6 +73,8 @@ export function Show(props: ShowProps): VNode {
 export interface ForProps<T> {
   each: Accessor<readonly T[]>;
   children: (item: T, index: number) => Child;
+  /** Stable identity for each item. Defaults to the current index for backwards compatibility. */
+  key?: (item: T, index: number) => string | number;
 }
 
 export function For<T>(props: ForProps<T>): VNode {
