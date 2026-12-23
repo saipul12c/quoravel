@@ -67,6 +67,7 @@ try {
   const cliCreator = join(toolsDir, 'node_modules', '@quoravel', 'cli', 'dist', 'bin.js');
   await run(process.execPath, [cliCreator, 'new', 'cli-consumer-app'], temp);
   const cliAppDir = join(temp, 'cli-consumer-app');
+  const expectedVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
   const cliAppPackage = JSON.parse(await readFile(join(cliAppDir, 'package.json'), 'utf8'));
   const cliWorkspaceDependencies = ['dependencies', 'devDependencies', 'optionalDependencies']
     .flatMap((section) => Object.entries(cliAppPackage[section] ?? {}))
@@ -94,7 +95,6 @@ try {
     );
   }
 
-  const expectedVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
   const internalDependencies = ['dependencies', 'devDependencies']
     .flatMap((section) => Object.entries(appPackage[section] ?? {}))
     .filter(([name]) => name.startsWith('@quoravel/'));
