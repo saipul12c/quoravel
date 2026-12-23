@@ -1,27 +1,97 @@
-# Quoravel Ecosystem Audit — PR #26
+# Audit Ekosistem Quoravel — PR #26
 
-## Tujuan
+## Tujuan dan batas audit
 
-Audit menyeluruh seluruh ekosistem Quoravel setelah PR #25, dengan fokus pada kualitas implementasi paket, starter/generator, website/UI, dan integrasi antarpaket.
+Dokumen ini mencatat audit lanjutan setelah PR #25. Cakupan mencakup 128 paket implementasi, keluarga generator, 10 starter aplikasi, website/UI, serta integrasi dan pengujian. Audit ini menggabungkan inventaris repository, pembacaan source entrypoint dan alur starter, serta pemeriksaan statis. Temuan yang belum diuji secara runtime tetap ditandai sebagai temuan audit, bukan klaim bahwa seluruh skenario sudah tervalidasi.
 
-## Cakupan audit
+Versi workspace dipertahankan pada `0.2.0-beta.3`.
 
-- [ ] Inventaris seluruh paket dan klasifikasi tingkat kematangan implementasi.
-- [ ] Periksa API publik, validasi input, error handling, state/lifecycle, keamanan, dan edge cases.
-- [ ] Petakan dependensi serta integrasi antarpaket; cari dependency yang hilang, siklus, kontrak yang tidak konsisten, dan adapter yang belum benar-benar terhubung.
-- [ ] Audit seluruh starter dan generator: hasil scaffold, scripts, dependencies, konfigurasi, build, dev server, dan clean-install.
-- [ ] Audit website/UI starter: routing, navigasi, halaman, interaksi, responsive layout, aksesibilitas, dan konsistensi visual.
-- [ ] Tambahkan tes regresi dan integration/E2E untuk temuan yang dapat direproduksi.
-- [ ] Perbarui dokumentasi agar klaim fitur sesuai kemampuan implementasi.
-- [ ] Jalankan quality gates, build, package integrity, starter smoke tests, dan E2E.
+## Inventaris dan cakupan tes
 
-## Prinsip
+| Area | Hasil inventaris |
+| --- | ---: |
+| Paket implementasi di `packages/` | 128 |
+| Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
+| Starter aplikasi | 10 |
+| File source entrypoint `packages/*/src/index.ts` | 128 |
+| Paket implementasi dengan tes di dalam folder paket | 32 |
+| Paket implementasi tanpa tes lokal | 96 |
+| File tes paket | 63 |
+| File tes starter lintas-repository | 4 |
+| File E2E Playwright | 2 |
 
-- Pertahankan versi workspace `0.2.0-beta.3` selama audit ini.
-- Jangan mengklaim fitur production-ready bila implementasinya masih berupa primitive, in-memory driver, atau adapter.
-- Prioritaskan perbaikan bug dan integrasi nyata; hindari perubahan kosmetik tanpa nilai fungsional.
-- Catat area yang belum dapat diverifikasi secara eksplisit.
+**Catatan cakupan:** tidak adanya tes lokal tidak membuktikan paket tidak diuji sama sekali; beberapa perilaku dapat diuji dari suite integrasi atau suite root. Namun, 96 paket belum memiliki regression test yang tinggal bersama implementasinya, sehingga perubahan internal lebih sulit divalidasi secara terisolasi.
 
-## Hasil
+### Starter dan UI
 
-Temuan, perubahan, batasan, dan bukti pengujian akan dirangkum di PR ini.
+| Starter | Halaman UI yang terdaftar | Route file |
+| --- | ---: | ---: |
+| admin-app | 3 | 1 |
+| api-app | 0 | 1 |
+| auth-app | 3 | 1 |
+| backend-app | 0 | 1 |
+| blog-app | 5 | 1 |
+| default-app | 2 | 1 |
+| ecommerce-app | 6 | 1 |
+| frontend-app | 1 | 1 |
+| saas-app | 5 | 1 |
+| telwincss-app | 1 | 1 |
+
+Suite Playwright saat ini terutama menguji `default-app` (SSR, hydration, login/logout, form dan axe). Tes starter lain di root mencakup autentikasi default starter, konfigurasi database, keamanan, dan static files. Starter khusus seperti admin, blog, ecommerce, SaaS, API, backend, frontend, dan Telwin CSS masih membutuhkan smoke/integration/E2E yang lebih spesifik.
+
+### Generator
+
+Paket generator menggunakan runner scaffold bersama. Paket preset memilih starter dan menyimpan metadata preset; keberadaan nama generator domain tertentu tidak otomatis berarti setiap generator mempunyai implementasi domain unik atau integrasi semua paket Quoravel. Audit lanjutan perlu membuktikan hasil scaffold setiap preset dengan clean install dan build, bukan hanya menguji entrypoint wrapper.
+
+## Temuan yang sudah diperbaiki di PR #26
+
+### 1. PostgreSQL placeholder query-builder salah indeks
+
+Pada `@quoravel/query-builder`, nilai binding ditambahkan ke array sebelum placeholder dibuat, tetapi placeholder PostgreSQL dihitung sebagai `bindings.length + 1`. Akibatnya query PostgreSQL menghasilkan indeks satu langkah lebih besar daripada posisi binding. Contoh: binding pertama menghasilkan `$2`, bukan `$1`.
+
+**Perbaikan:** indeks placeholder sekarang menggunakan panjang binding setelah nilai ditambahkan. Tes baru mencakup kombinasi `where`, `whereIn`, `limit`, dan `offset` untuk PostgreSQL, serta memastikan placeholder SQLite tetap `?`.
+
+### 2. Redaksi audit-log melewatkan object di dalam array
+
+Fungsi redaksi `@quoravel/audit-log` sebelumnya hanya menelusuri object biasa dan melewati array. Metadata seperti `{ events: [{ accessToken: "..." }] }` dapat menyimpan token mentah ke audit log meskipun dokumentasi menyatakan redaksi rekursif.
+
+Selain itu, hasil `record()`, sink, dan `query()` sebelumnya berbagi referensi object bertingkat dengan penyimpanan internal. Pemanggil dapat mengubah metadata atau actor dari entry yang sudah dicatat.
+
+**Perbaikan:** redaksi sekarang berjalan rekursif pada array dan object. Entry yang dikembalikan, dikirim ke sink, dan dikembalikan oleh query menjadi snapshot terpisah. Tes regresi mencakup secret di dalam array bertingkat serta isolasi mutasi dari pemanggil dan sink.
+
+### 3. Backend starter membuka endpoint mutasi tanpa autentikasi
+
+`backend-app` sebelumnya mengizinkan `POST /api/posts` dan `DELETE /api/posts/:id` tanpa autentikasi, dan bootstrap server belum memasang body limit maupun security headers.
+
+**Perbaikan:** endpoint mutasi sekarang menggunakan bearer token ketika dikonfigurasi; di production `API_WRITE_TOKEN` wajib tersedia dan server menolak startup bila kosong. Perbandingan token menggunakan digest SHA-256 dan `timingSafeEqual`. Endpoint mutasi juga mendapat rate limit, validasi ID, batas panjang judul/isi, sementara bootstrap memasang security headers dan body limit. README dan `.env.example` menjelaskan konfigurasi token. Development/test tetap mengizinkan mutasi tanpa token agar starter mudah dicoba.
+
+### 4. Ecommerce starter menganggap checkout sebagai pembayaran berhasil
+
+`ecommerce-app` sebelumnya membuat order dengan status `paid` langsung saat checkout, padahal alur tersebut hanya membuat order, menyimpan item, dan mengurangi stok; tidak ada payment intent, gateway, atau konfirmasi pembayaran.
+
+**Perbaikan:** order baru sekarang berstatus `pending`. Halaman admin menyebut nilai total order, bukan pendapatan yang sudah diterima. README menjelaskan bahwa gateway pembayaran belum diintegrasikan.
+
+## Batas kemampuan yang harus tetap dinyatakan dengan jujur
+
+- `queue` menyediakan driver in-memory dan kontrak driver; bukan worker durable lintas proses dengan recovery/locking.
+- `audit-log`, `ai-memory`, `secrets`, `sso`, dan beberapa registry lain memiliki penyimpanan in-memory bawaan; aplikasi perlu adapter persisten untuk penggunaan lintas proses.
+- `passkeys` menyediakan pembangun opsi, challenge, registry credential, dan pemeriksaan counter; tidak memverifikasi signature/attestation WebAuthn.
+- `database-replication` memilih koneksi primary/replica dan strategi baca; bukan transport replikasi database, consensus, atau failover otomatis.
+- `payments` memiliki memory provider untuk development/test; bukan integrasi payment gateway.
+- `ai-core` menyediakan kontrak provider dan routing model; tidak membundel vendor SDK/provider AI.
+- `sso`, OAuth, dan OIDC menyediakan primitives/registry/normalisasi; bukan otomatis stack protokol lengkap tanpa adapter dan verifikasi kriptografis yang sesuai.
+
+Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya secara jelas.
+
+## Pekerjaan audit lanjutan
+
+- [ ] Menambah smoke test clean-install untuk setiap starter dan generator preset.
+- [ ] Menambah E2E untuk alur auth/admin/blog/ecommerce/SaaS dan pengujian API/backend.
+- [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
+- [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
+- [ ] Memprioritaskan tes lokal untuk 96 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
+
+## Status validasi
+
+Perbaikan pada dokumen ini sudah dikomit ke branch PR #26. Status tes final menunggu hasil GitHub Actions untuk head terbaru; jangan anggap PR siap merge sebelum semua quality gates selesai dan lulus.
