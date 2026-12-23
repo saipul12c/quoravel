@@ -37,4 +37,14 @@ describe('starter environment loading', () => {
       await rm(directory, { recursive: true, force: true });
     }
   });
+  it.each(['admin-app', 'auth-app', 'blog-app', 'ecommerce-app', 'saas-app', 'api-app', 'frontend-app', 'backend-app'])(
+    '%s loads its bootstrap before importing server configuration',
+    async (starter) => {
+      const { readFile } = await import('node:fs/promises');
+      const server = await readFile(new URL(`../starters/${starter}/server.ts`, import.meta.url), 'utf8');
+      expect(server.startsWith("import './bootstrap';")).toBe(true);
+      const bootstrap = await readFile(new URL(`../starters/${starter}/bootstrap.ts`, import.meta.url), 'utf8');
+      expect(bootstrap).toContain('loadEnvironment(process.cwd())');
+    },
+  );
 });
