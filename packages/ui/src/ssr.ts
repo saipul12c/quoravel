@@ -149,13 +149,16 @@ function ssrVNode(vnode: VNode): string {
   if (type === ForType) {
     const props = vnode.props as unknown as ForProps<unknown>;
     const items = readAccessor(props.each);
-    const keys = items.map((item, index) => props.key ? props.key(item, index) : index);
+    if (!props.key) {
+      return region(() => items.map((item, index) => props.children(item, index)) as Child);
+    }
+    const keys = items.map((item, index) => props.key!(item, index));
     if (new Set(keys).size !== keys.length) {
       throw new Error('For() menerima key duplikat. Setiap item harus memiliki key yang unik.');
     }
-    return region(() =>
-      items.map((item, index) => `<!--q-item-->${ssrChild(props.children(item, index))}<!--/q-item-->`).join(''),
-    );
+    return '<!--q-->' + items
+      .map((item, index) => '<!--q-item-->' + ssrChild(props.children(item, index)) + '<!--/q-item-->')
+      .join('') + '<!--/q-->';
   }
 
   if (isComponentFn(type)) {
