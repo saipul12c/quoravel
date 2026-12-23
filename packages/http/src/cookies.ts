@@ -9,6 +9,28 @@ export interface CookieOptions {
 }
 
 export function serializeCookie(name: string, value: string, options: CookieOptions = {}): string {
+  if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) {
+    throw new TypeError('Nama cookie tidak valid.');
+  }
+  if (options.path && /[\\u0000-\\u001f\\u007f;]/.test(options.path)) {
+    throw new TypeError('Path cookie tidak valid.');
+  }
+  if (options.domain && !/^\\.?[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(options.domain)) {
+    throw new TypeError('Domain cookie tidak valid.');
+  }
+  if (options.maxAge !== undefined && !Number.isFinite(options.maxAge)) {
+    throw new TypeError('Max-Age cookie harus berupa angka finite.');
+  }
+  if (options.expires && !Number.isFinite(options.expires.getTime())) {
+    throw new TypeError('Tanggal kedaluwarsa cookie tidak valid.');
+  }
+  if (options.sameSite !== undefined && !['Strict', 'Lax', 'None'].includes(options.sameSite)) {
+    throw new TypeError('SameSite cookie tidak valid.');
+  }
+  if (options.sameSite === 'None' && !options.secure) {
+    throw new TypeError('SameSite=None membutuhkan atribut Secure.');
+  }
+
   const parts = [`${name}=${encodeURIComponent(value)}`];
   if (options.maxAge !== undefined) parts.push(`Max-Age=${Math.floor(options.maxAge)}`);
   if (options.expires) parts.push(`Expires=${options.expires.toUTCString()}`);
@@ -43,7 +65,7 @@ export class CookieJar {
 
 /** Parses the `Cookie` header into a plain object. */
 export function parseCookies(header: string | null): Record<string, string> {
-  const result: Record<string, string> = {};
+  const result = Object.create(null) as Record<string, string>;
   if (!header) return result;
   for (const part of header.split(';')) {
     const eq = part.indexOf('=');
