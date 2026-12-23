@@ -37,7 +37,7 @@ export function AdminOrdersPage(props: AdminOrdersProps): Child {
                 {},
                 h('td', {}, String(order.id)),
                 h('td', {}, props.buyers[order.user_id] ?? `user #${order.user_id}`),
-                h('td', {}, h('span', { class: 'badge badge-paid' }, order.status)),
+                h('td', {}, h('span', { class: 'badge badge-status' }, order.status)),
                 h('td', {}, formatPrice(order.total)),
                 h('td', {}, order.created_at.slice(0, 10)),
               ),
