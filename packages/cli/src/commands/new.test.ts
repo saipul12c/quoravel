@@ -1,18 +1,23 @@
 import { mkdtemp, readFile, rm, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseArgs } from '../args.js';
 import { newCommand } from './new.js';
 
 let originalCwd = process.cwd();
 let temporaryDirectory: string | undefined;
+let outsideDirectory: string | undefined;
 
 afterEach(async () => {
   process.chdir(originalCwd);
   if (temporaryDirectory) {
     await rm(temporaryDirectory, { recursive: true, force: true });
     temporaryDirectory = undefined;
+  }
+  if (outsideDirectory) {
+    await rm(outsideDirectory, { recursive: true, force: true });
+    outsideDirectory = undefined;
   }
   vi.restoreAllMocks();
 });
@@ -66,20 +71,23 @@ describe('quora new', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     expect(await newCommand(parseArgs(['new', '../outside-app']))).toBe(1);
-    await expect(readFile(join(tmpdir(), 'outside-app', 'package.json'), 'utf8')).rejects.toThrow();
+    const outside = join(tmpdir(), `${basename(temporaryDirectory)}-outside-app`);
+    await expect(readFile(join(outside, 'package.json'), 'utf8')).rejects.toThrow();
   });
 
-  it('rejects symlinked parents that escape the working directory', async () => {
+  it.skipIf(process.platform === 'win32')('rejects symlinked parents that escape the working directory', async () => {
     temporaryDirectory = await mkdtemp(join(tmpdir(), 'quoravel-cli-'));
     originalCwd = process.cwd();
     process.chdir(temporaryDirectory);
     const outside = await mkdtemp(join(tmpdir(), 'quoravel-outside-'));
+    outsideDirectory = outside;
     await symlink(outside, join(temporaryDirectory, 'linked'), 'dir');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     expect(await newCommand(parseArgs(['new', 'linked/escape-app']))).toBe(1);
     await expect(readFile(join(outside, 'escape-app', 'package.json'), 'utf8')).rejects.toThrow();
     await rm(outside, { recursive: true, force: true });
+    outsideDirectory = undefined;
   });
 
   it('requires a project name', async () => {
