@@ -56,6 +56,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium firefox
       - name: Run end-to-end and accessibility tests
         run: pnpm test:e2e
+      - name: Verify packed packages and generated app before publication
+        run: pnpm test:release-smoke
       - name: Publish in dependency order with npm Trusted Publishing
         shell: bash
         run: |

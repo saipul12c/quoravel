@@ -168,7 +168,9 @@ function toMappedIPv6(bytes: number[]): number[] {
 export function ipMatches(ip: string, entry: string): boolean {
   if (!entry) return false;
 
-  const [networkPart, bitsRaw] = entry.split('/');
+  const parts = entry.split('/');
+  if (parts.length > 2) return false;
+  const [networkPart, bitsRaw] = parts;
   if (!networkPart) return false;
 
   const target = parseIp(ip);
@@ -179,14 +181,10 @@ export function ipMatches(ip: string, entry: string): boolean {
   let networkBytes = network.bytes;
   let bitsOffset = 0;
   if (target.family !== network.family) {
-    // Bandingkan IPv4 dan IPv6 lewat bentuk IPv4-mapped agar proxy yang
-    // terhubung via ::ffff:x.x.x.x tetap cocok dengan konfigurasi IPv4.
     if (target.family === 4) {
       targetBytes = toMappedIPv6(targetBytes);
     } else {
       networkBytes = toMappedIPv6(networkBytes);
-      // Prefix IPv4 dihitung dari awal alamatnya, sedangkan bentuk mapped
-      // menambahkan 96 bit di depan.
       bitsOffset = 96;
     }
   }
@@ -196,6 +194,7 @@ export function ipMatches(ip: string, entry: string): boolean {
   if (bitsRaw === undefined) {
     bits = maxBits;
   } else {
+    if (!/^\d+$/.test(bitsRaw)) return false;
     const networkMaxBits = network.family === 4 ? 32 : 128;
     const rawBits = Number.parseInt(bitsRaw, 10);
     if (!Number.isInteger(rawBits) || rawBits < 0 || rawBits > networkMaxBits) return false;
@@ -215,16 +214,25 @@ export function ipMatches(ip: string, entry: string): boolean {
 }
 
 /**
- * Resolves the client IP, honoring `X-Forwarded-For` only when the direct
- * peer is a trusted proxy.
+ * Resolves the client IP using the socket peer by default. X-Forwarded-For is
+ * trusted only when the direct peer is trusted; the chain is then walked from
+ * right to left so untrusted clients cannot spoof the left-most address.
  */
 export function clientIp(request: Request, trustedProxies: string[] = []): string {
   const remote = (request as { [REMOTE_ADDRESS]?: string })[REMOTE_ADDRESS] ?? '';
-  const forwarded = request.headers.get('x-forwarded-for');
-  const trusted = remote.length > 0 && trustedProxies.some((proxy) => ipMatches(remote, proxy));
+  if (!remote || !parseIp(remote)) return 'unknown';
 
-  if (forwarded && trusted) {
-    return forwarded.split(',')[0]?.trim() ?? remote;
+  const forwarded = request.headers.get('x-forwarded-for');
+  const remoteIsTrusted = trustedProxies.some((proxy) => ipMatches(remote, proxy));
+  if (!forwarded || !remoteIsTrusted) return remote;
+
+  const chain = forwarded.split(',').map((value) => value.trim());
+  let current = remote;
+  for (let index = chain.length - 1; index >= 0; index--) {
+    if (!trustedProxies.some((proxy) => ipMatches(current, proxy))) return current;
+    const candidate = chain[index];
+    if (!candidate || !parseIp(candidate)) return remote;
+    current = candidate;
   }
-  return remote || forwarded?.split(',')[0]?.trim() || 'unknown';
+  return current;
 }

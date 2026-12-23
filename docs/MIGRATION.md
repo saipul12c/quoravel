@@ -46,7 +46,7 @@ Kebijakan:
 
 ## 3. Upgrade versi beta
 
-Baseline terbaru repository adalah `0.2.0-beta.1`; `0.1.0-beta.1` adalah versi beta awal. Keduanya bukan versi stabil. Seluruh paket Quoravel harus di-upgrade bersama karena menggunakan versi lockstep.
+Baseline source repository adalah `0.2.0-beta.3` (disiapkan, belum dipublikasikan); versi npm yang sudah terbit adalah `0.2.0-beta.2`. `0.1.0-beta.1` adalah beta awal. Seluruh versi tetap pre-release, bukan stable. Seluruh paket Quoravel harus di-upgrade bersama karena menggunakan versi lockstep.
 
 
 

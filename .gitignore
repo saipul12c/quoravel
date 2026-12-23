@@ -14,3 +14,4 @@ blob-report/
 .DS_Store
 Thumbs.db
 packages/create-quoravel/template/
+packages/cli/template/

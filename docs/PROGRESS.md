@@ -1,7 +1,8 @@
 # Status Pengembangan & Roadmap Quoravel
 
 **Tanggal pembaruan:** 23 Desember 2026  
-**Versi repository:** `0.2.0-beta.1`  
+**Versi repository:** `0.2.0-beta.3` (disiapkan, belum dipublikasikan)  
+**Versi npm terakhir yang terbit:** `0.2.0-beta.2`  
 **Versi beta pertama:** `0.1.0-beta.1`  
 **Status:** Public beta development — seluruh paket masih beta, belum stable.  
 **Repository:** [saipul12c/quoravel](https://github.com/saipul12c/quoravel)
@@ -11,12 +12,18 @@
 | Versi | Status | Catatan |
 |---|---|---|
 | `0.1.0-beta.1` | Riwayat | Beta pertama ekosistem. |
-| **`0.2.0-beta.1`** | **Baseline repository terbaru** | Versi lockstep yang disiapkan di seluruh manifest. Status npm registry tetap harus diverifikasi. |
+| `0.2.0-beta.1` | Riwayat | Beta sebelumnya, sudah terbit di npm. |
+| `0.2.0-beta.2` | Sudah diterbitkan | Seluruh sembilan paket terbit via OIDC; scaffold memiliki known issue instalasi. |
+| **`0.2.0-beta.3`** | **Baseline source terbaru** | Perbaikan scaffold, manifest npm, dan hardening keamanan; belum dipublikasikan. |
 | `1.0.0` | Target masa depan | Belum dirilis; memerlukan pembekuan API dan penyelesaian acceptance criteria. |
 
 Versi root workspace, seluruh paket `@quoravel/*`, `create-quoravel`, dan `starters/default-app` harus sama. Periksa dengan `pnpm check:versions`.
 
 ## 2. Pekerjaan yang telah diperkuat di repository
+
+Untuk target source `0.2.0-beta.3`, PR #21 memperbaiki publikasi manifest npm dan scaffold dari kedua generator, menambahkan release smoke test end-to-end, serta memperketat validasi jalur scaffold dan rantai proxy. Beta.3 belum dipublikasikan; beta.2 tetap versi registry terbaru sampai publikasi beta.3 diverifikasi.
+
+
 
 Daftar ini merangkum pekerjaan yang memiliki perubahan source/test/workflow pada PR sebelumnya; ini bukan klaim bahwa semua acceptance criteria produk telah selesai.
 

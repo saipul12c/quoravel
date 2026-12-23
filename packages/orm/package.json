@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/orm",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "Parameterized query builder, SQLite/PostgreSQL drivers, migrations and models for Quoravel",
   "type": "module",
   "exports": {
@@ -47,7 +47,8 @@
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
-    "clean": "node ../../scripts/clean.mjs"
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
   },
   "license": "MIT",
   "sideEffects": false,

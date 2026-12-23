@@ -1,6 +1,6 @@
 # Panduan Validasi Ekosistem
 
-Panduan ini menjelaskan pemeriksaan otomatis dan manual sebelum rilis Quoravel beta. Baseline repository saat ini adalah `0.2.0-beta.1`; beta pertama `0.1.0-beta.1` disimpan sebagai riwayat. Semua paket masih beta.
+Panduan ini menjelaskan pemeriksaan otomatis dan manual sebelum rilis Quoravel beta. Baseline source repository adalah `0.2.0-beta.3` (disiapkan, belum dipublikasikan); versi npm terakhir yang sudah terbit adalah `0.2.0-beta.2`. Beta pertama `0.1.0-beta.1` disimpan sebagai riwayat. Semua paket masih beta.
 
 ## Pemeriksaan otomatis
 

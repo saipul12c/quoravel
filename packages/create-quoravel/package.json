@@ -1,6 +1,6 @@
 {
   "name": "create-quoravel",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "Scaffold a new Quoravel application: npx create-quoravel@beta my-app",
   "type": "module",
   "bin": {
@@ -26,7 +26,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "prepack": "node ../../scripts/sync-template.mjs"
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs"
   },
   "license": "MIT",
   "sideEffects": false

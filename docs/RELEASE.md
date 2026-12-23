@@ -1,24 +1,22 @@
 # Panduan Rilis Quoravel
 
-Dokumen ini adalah sumber utama prosedur rilis untuk seluruh paket Quoravel. Semua paket publik dirilis bersama dengan versi **lockstep** dan status **beta** sampai proyek secara eksplisit mengumumkan rilis stabil.
+Dokumen ini adalah sumber utama prosedur rilis seluruh paket Quoravel. Semua paket publik menggunakan versi lockstep dan seluruh versi saat ini berstatus beta, bukan stable.
 
 ## Status versi
 
 | Versi | Status | Keterangan |
 |---|---|---|
-| `0.1.0-beta.1` | Beta pertama / riwayat | Rilis beta awal ekosistem Quoravel. |
-| `0.2.0-beta.1` | Beta sebelumnya | Sudah diterbitkan ke npm. Tetap pre-release, bukan stable. |
-| **`0.2.0-beta.2`** | **Versi berikutnya yang sedang disiapkan** | Disiapkan untuk validasi publikasi Trusted Publishing OIDC; belum dipublikasikan. Tidak ada perubahan API/runtime yang diklaim. |
-| `1.0.0` | Belum dirilis | Target rilis stabil setelah API dan acceptance criteria dibekukan. |
+| `0.1.0-beta.1` | Riwayat | Beta pertama ekosistem Quoravel. |
+| `0.2.0-beta.1` | Riwayat | Sudah diterbitkan ke npm. |
+| `0.2.0-beta.2` | Sudah diterbitkan | Seluruh sembilan paket terbit melalui Trusted Publishing OIDC; terdapat known issue instalasi scaffold. |
+| **`0.2.0-beta.3`** | **Disiapkan di repository** | Perbaikan manifest npm, scaffold, smoke test, dan hardening keamanan. Belum dipublikasikan ke npm. |
+| `1.0.0` | Belum dirilis | Target stable setelah API dan acceptance criteria dibekukan. |
 
-Versi `0.2.0-beta.1` berarti baseline minor `0.2.0`, dengan nomor beta pertama. Versi ini **tidak** boleh dipromosikan ke npm dist-tag `latest`.
+> Versi pada manifest repository bukan bukti bahwa versi sudah tersedia di npm. Beta.3 belum boleh disebut terbit sampai workflow tag berhasil dan seluruh versi diverifikasi di registry.
 
-> Versi pada manifest repository menunjukkan versi yang disiapkan oleh source code. Itu bukan bukti bahwa versi tersebut sudah dipublikasikan ke npm. Status registry harus diperiksa secara terpisah.
+## 1. Paket dan sinkronisasi
 
-## 1. Paket dan aturan sinkronisasi
-
-Paket berikut harus memiliki nilai `version` yang identik:
-
+Versi harus sama pada root workspace `quoravel`, seluruh paket di bawah, dan `starters/default-app`:
 - `@quoravel/contracts`
 - `@quoravel/core`
 - `@quoravel/http`
@@ -29,27 +27,17 @@ Paket berikut harus memiliki nilai `version` yang identik:
 - `@quoravel/cli`
 - `create-quoravel`
 
-Root workspace `quoravel` dan `starters/default-app` juga mengikuti versi ekosistem. Starter bukan paket npm yang diterbitkan secara terpisah. Sinkronisasi diperiksa oleh `pnpm check:versions` dan menjadi quality gate CI.
+Starter bukan paket npm terpisah. Sinkronisasi diperiksa oleh `pnpm check:versions`.
 
-Jangan menaikkan satu paket secara terpisah. Semua paket publik menggunakan npm dist-tag `beta`; jangan memindahkan beta ke `latest`.
+## 2. Trusted Publishing OIDC
 
-## 2. Prasyarat publikasi
-
-Sebelum menjalankan rilis, maintainer harus memastikan:
-
-1. Akun/organisasi npm memiliki hak publish untuk scope `@quoravel` dan paket `create-quoravel`.
-2. Two-factor authentication dan kebijakan akses npm sesuai persyaratan npm saat publikasi.
-3. GitHub Environment `npm-publish` telah dibuat dan memiliki protection/approval rule yang diinginkan.
-4. Setiap paket telah dikonfigurasi dengan Trusted Publisher GitHub Actions yang cocok dengan owner `saipul12c`, repository `quoravel`, workflow `publish-beta.yml`, dan environment `npm-publish`.
-5. Workflow memakai GitHub OIDC (`id-token: write`), Node.js `22.14.0` atau lebih baru, dan npm CLI `11.5.1` atau lebih baru. Workflow rilis saat ini memasang npm `11.21.0` secara eksplisit.
-6. Nama paket, scope, versi, dan dist-tag telah diverifikasi terhadap npm registry.
-7. Tidak ada token, OTP, atau kredensial yang ditulis ke commit, log, dokumentasi, atau output build.
-
-Publikasi menggunakan Trusted Publishing OIDC sehingga tidak memerlukan secret publish `NPM_TOKEN`. Jangan menghapus token bootstrap lama sebelum publikasi OIDC pertama berhasil diverifikasi; setelah OIDC terbukti berhasil, cabut token bootstrap yang sudah tidak diperlukan.
+Setiap paket harus memiliki Trusted Publisher GitHub Actions yang cocok dengan owner `saipul12c`, repository `quoravel`, workflow `publish-beta.yml`, dan environment `npm-publish`. Workflow memerlukan `id-token: write`, Node.js 22.14.0 atau lebih baru, serta npm CLI 11.5.1 atau lebih baru (saat ini dipasang 11.21.0).
+- `Allow npm publish` harus aktif pada setiap paket.
+- `Allow npm dist-tag` tidak diperlukan selama workflow hanya menjalankan `npm publish --tag beta`, bukan perintah `npm dist-tag` terpisah.
+- Jangan menaruh token, OTP, atau kredensial di commit/log.
+- Simpan token bootstrap sampai publikasi OIDC end-to-end benar-benar diverifikasi; setelah itu cabut token dan hapus secret lama yang tidak digunakan.
 
 ## 3. Pemeriksaan sebelum rilis
-
-Gunakan Node.js 20 atau 22 dan pnpm sesuai versi workspace.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -68,30 +56,24 @@ pnpm test:e2e
 pnpm test:release-smoke
 ```
 
-Gerbang tersebut memeriksa kualitas kode, coverage minimum yang dikonfigurasi CI, hasil build, metadata/deklarasi paket, isi tarball, starter, E2E, dan instalasi scaffold menggunakan tarball lokal.
+Release smoke test mem-pack paket, memasang CLI dan generator dari tarball lokal, membuat aplikasi melalui kedua jalur, memasang dependency, membangun aplikasi, menjalankan migrasi, lalu memeriksa health endpoint dan SSR. Tes lokal bukan bukti publikasi atau ketersediaan registry.
 
-**Penting:** `test:release-smoke` menggunakan paket lokal hasil `npm pack`. Tes itu tidak mengakses npm registry, tidak membuktikan hak publikasi, dan tidak membuktikan bahwa `create-quoravel@beta` tersedia untuk publik.
+Setiap paket internal menjalankan `prepack` melalui `scripts/prepare-package.mjs`. Script mengubah dependency `workspace:` menjadi rentang versi npm yang valid berdasarkan versi root workspace. CLI dan generator juga menyinkronkan template sebelum arsip dibuat. Jangan menghapus hook ini tanpa menguji tarball final.
 
-## 4. Menyiapkan versi dan tag
+## 4. Tag dan publikasi beta.3
 
-1. Pastikan semua manifest menggunakan versi beta lockstep yang sama.
-2. Periksa output `pnpm check:versions`.
-3. Perbarui root dan package changelog serta catatan perubahan.
-4. Pastikan branch `main` bersih dan seluruh CI lulus.
-5. Buat tag yang sesuai dengan versi manifest. Untuk lini saat ini, pola tag adalah `v0.2.0-beta.N`, misalnya:
+Sebelum tag: semua manifest dan dokumentasi harus sinkron; `pnpm check:versions`, lint, typecheck, unit/integration tests, E2E, package checks, dan release smoke test wajib lulus; PR harus digabung ke `main`; tag belum boleh ada; dan maintainer harus memberi persetujuan eksplisit untuk publikasi npm.
+
+Setelah semua syarat dipenuhi:
 
 ```bash
-git tag v0.2.0-beta.2
-git push origin v0.2.0-beta.2
+git tag v0.2.0-beta.3
+git push origin v0.2.0-beta.3
 ```
 
-Untuk `0.2.0-beta.2`, jangan jalankan perintah di atas sampai PR persiapan versi digabung dan maintainer memberikan persetujuan eksplisit untuk publikasi OIDC.
-
-Jangan membuat atau mendorong tag sebelum versi, isi paket, izin publikasi, dan hasil CI diperiksa. Workflow `.github/workflows/publish-beta.yml` dipicu oleh tag `v0.2.0-beta.*`.
+Tag memicu `.github/workflows/publish-beta.yml`. Jangan mendorong tag saat PR belum digabung atau pemeriksaan belum hijau. Jangan mengulang publikasi dengan nomor versi yang sama jika sebagian paket sudah terbit; npm tidak mengizinkan overwrite versi.
 
 ## 5. Urutan publikasi
-
-Workflow menerbitkan paket sesuai urutan dependensi:
 
 1. `@quoravel/contracts`
 2. `@quoravel/core` dan `@quoravel/ui`
@@ -101,13 +83,9 @@ Workflow menerbitkan paket sesuai urutan dependensi:
 6. `@quoravel/cli`
 7. `create-quoravel`
 
-Publikasi memakai `npm publish --access public --tag beta` melalui Trusted Publishing OIDC. npm secara otomatis membuat provenance untuk publikasi GitHub Actions yang memenuhi syarat; flag `--provenance` tidak diperlukan. Izin `Allow npm publish` harus aktif pada setiap Trusted Publisher. Izin `Allow npm dist-tag` hanya diperlukan bila workflow menjalankan perintah terpisah seperti `npm dist-tag add` atau `npm dist-tag rm`; keduanya merupakan izin independen. Jika publikasi berhenti di tengah urutan, periksa paket yang sudah terbit sebelum mengulang workflow. Jangan menganggap seluruh ekosistem terbit hanya karena sebagian paket berhasil.
+Semua paket dipublikasikan dengan `npm publish --access public --tag beta`. Jika workflow gagal di tengah urutan, periksa paket yang sudah terbit sebelum mengambil tindakan.
 
-## 6. Verifikasi npm registry setelah publikasi
-
-Workflow harus memverifikasi registry setelah proses publish, bukan hanya mengandalkan keberhasilan perintah `npm publish`.
-
-Pemeriksaan manual:
+## 6. Verifikasi registry
 
 ```bash
 npm view @quoravel/contracts dist-tags version
@@ -121,60 +99,37 @@ npm view @quoravel/cli dist-tags version
 npm view create-quoravel dist-tags version
 ```
 
-Untuk setiap paket, pastikan:
+Pastikan versi tepat, dist-tag `beta` menunjuk ke beta.3, dan `latest` tidak menunjuk ke beta. Periksa metadata provenance.
 
-- versi yang ditampilkan sama dengan versi manifest dan tag yang sedang dirilis;
-- dist-tag `beta` menunjuk ke versi beta yang baru;
-- dist-tag `latest` tidak berubah menjadi versi beta;
-- metadata registry dan provenance tersedia sesuai konfigurasi rilis.
-
-Kemudian lakukan instalasi di direktori sementara yang bersih:
+Uji registry dari direktori kosong:
 
 ```bash
-mkdir quoravel-registry-check
-cd quoravel-registry-check
+mkdir quoravel-registry-check && cd quoravel-registry-check
 npm init -y
-npm install @quoravel/contracts@beta @quoravel/core@beta \
-  @quoravel/http@beta @quoravel/ui@beta @quoravel/bridge@beta \
-  @quoravel/orm@beta @quoravel/security@beta @quoravel/cli@beta \
-  create-quoravel@beta
-```
-
-Uji scaffold dari registry secara terpisah:
-
-```bash
-npx create-quoravel@beta registry-smoke-app
+npx create-quoravel@0.2.0-beta.3 registry-smoke-app
 cd registry-smoke-app
 npm install
 npx quora build
 npx quora migrate
 ```
 
-Jalankan aplikasi hasil scaffold dan verifikasi health endpoint serta halaman SSR sesuai prosedur E2E/release smoke. Catat commit, tag, run Actions, versi npm, OS, Node.js, dan hasil pengujian. Jangan menandai checklist sebagai selesai tanpa bukti run yang aktual.
+Jalankan aplikasi dan verifikasi health endpoint serta halaman SSR. Catat commit, tag, workflow run, versi Node/npm, OS, dan hasil aktual.
 
-## 7. Dist-tag dan kebijakan stabilitas
+## 7. Dist-tag dan stabilitas
 
-- `beta`: seluruh versi pra-stabil, termasuk `0.1.0-beta.1` dan `0.2.0-beta.1`.
-- `latest`: hanya untuk versi stabil yang memang telah diumumkan sebagai stable.
-- Jangan menggunakan `latest` untuk versi beta.
-- API masih dapat berubah selama fase `0.x`; pengguna beta sebaiknya mengunci versi aplikasi dan membaca changelog sebelum upgrade.
+- `beta`: seluruh versi pra-stabil.
+- `latest`: hanya versi stable yang diumumkan secara eksplisit.
+- Jangan mempromosikan beta ke `latest`.
+- API masih dapat berubah selama fase `0.x`; konsumen beta sebaiknya mengunci versi dan membaca changelog sebelum upgrade.
 
-## 8. Penanganan kegagalan rilis
+## 8. Kegagalan dan batas klaim
 
-- Jika verifikasi registry gagal, periksa status tiap paket; npm tidak menyediakan overwrite versi yang sudah diterbitkan.
-- Perbaiki masalah dengan versi beta berikutnya, bukan menerbitkan ulang nomor versi yang sama.
-- Jika versi yang terbit bermasalah, pertimbangkan `npm deprecate` dengan pesan yang jelas dan arahkan pengguna ke versi beta yang benar.
-- Jangan menghapus atau mengubah dist-tag tanpa memahami dampaknya pada instalasi pengguna.
-- Jangan mengklaim rilis berhasil sebelum semua paket dan instalasi scaffold diverifikasi.
-
-## 9. Bukti rilis dan batas klaim
-
-Setiap rilis harus memiliki tautan tag, commit, workflow run, daftar versi registry, hasil instalasi bersih, dan catatan known issues. CI hijau hanya membuktikan job yang benar-benar dijalankan pada commit tersebut. CI lokal/tarball tidak menggantikan verifikasi npm registry, QA manual browser, atau uji produksi.
+Jika registry verification gagal, periksa status setiap paket. Perbaiki dengan nomor beta berikutnya, bukan overwrite. Pertimbangkan `npm deprecate` untuk versi bermasalah. CI hijau hanya membuktikan job yang benar-benar berjalan; itu tidak menggantikan verifikasi registry, QA browser manual, atau penetration test independen.
 
 ## Referensi
 
 - [Workflow publikasi beta](../.github/workflows/publish-beta.yml)
-- [Dokumentasi npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
-- [Panduan validasi ekosistem](ECOSYSTEM-VALIDATION.md)
+- [npm Trusted Publishers](https://docs.npmjs.com/trusted-publishers/)
+- [Validasi ekosistem](ECOSYSTEM-VALIDATION.md)
 - [Quickstart](QUICKSTART.md)
 - [Changelog](../CHANGELOG.md)

@@ -1,6 +1,6 @@
 {
   "name": "@quoravel/core",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "description": "IoC service container, application lifecycle, configuration and logging for Quoravel",
   "type": "module",
   "exports": {
@@ -34,7 +34,8 @@
   },
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
-    "clean": "node ../../scripts/clean.mjs"
+    "clean": "node ../../scripts/clean.mjs",
+    "prepack": "node ../../scripts/prepare-package.mjs"
   },
   "license": "MIT",
   "sideEffects": false
