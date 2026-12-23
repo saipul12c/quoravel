@@ -46,10 +46,40 @@ try {
       throw new Error(`Health version ${health.version} tidak cocok dengan versi scaffold ${manifest.version}.`);
     }
 
-    const home = await fetch(`http://127.0.0.1:${port}/`);
+    // Dashboard access requires a real session; exercise CSRF and login
+    // before verifying the authenticated server-rendered page.
+    const loginPage = await fetch(`http://127.0.0.1:${port}/login`);
+    const loginHtml = await loginPage.text();
+    const csrfToken = loginHtml.match(/name="_token" value="([^"]+)"/)?.[1];
+    const initialCookie = loginPage.headers.get('set-cookie')?.split(';', 1)[0];
+    if (!loginPage.ok || !csrfToken || !initialCookie) {
+      throw new Error('Halaman login/CSRF hasil instalasi registry tidak merespons sesuai harapan.');
+    }
+
+    const login = await fetch(`http://127.0.0.1:${port}/login`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        cookie: initialCookie,
+        'content-type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        _token: csrfToken,
+        email: 'demo@quoravel.dev',
+        password: 'password',
+      }),
+    });
+    const authenticatedCookie = login.headers.get('set-cookie')?.split(';', 1)[0];
+    if (login.status !== 302 || !authenticatedCookie) {
+      throw new Error(`Login hasil instalasi registry gagal (HTTP ${login.status}).`);
+    }
+
+    const home = await fetch(`http://127.0.0.1:${port}/`, {
+      headers: { cookie: authenticatedCookie },
+    });
     const html = await home.text();
     if (!home.ok || !html.includes('Ekosistem Quoravel')) {
-      throw new Error('Halaman SSR hasil instalasi registry tidak merespons sesuai harapan.');
+      throw new Error('Halaman SSR terautentikasi hasil instalasi registry tidak merespons sesuai harapan.');
     }
 
     ready = true;
