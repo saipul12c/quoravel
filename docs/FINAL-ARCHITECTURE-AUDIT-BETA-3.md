@@ -17,14 +17,14 @@ Audit ini adalah inventaris dan pemeriksaan arsitektur lintas area dengan penelu
 
 ## Inventaris dan bukti pengujian
 
-- Tree repository memuat 238 file source JS/TS di bawah paket, termasuk 128 entry `src/index.ts`.
-- Ada 53 file test di dalam direktori source paket.
-- Tes paket lokal ditemukan pada 24 dari 128 paket implementasi/library utama. Artinya, 104 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
+- Tree repository memuat 325 file source JS/TS non-test di bawah `packages/`, termasuk 128 entry `src/index.ts`.
+- Ada 63 file test di dalam direktori source paket.
+- Tes paket lokal ditemukan pada 32 dari 128 paket implementasi/library utama. Artinya, 96 paket utama belum memiliki file test lokal pada struktur `src/` yang diperiksa.
 - CI menetapkan coverage agregat minimum 75%. Angka agregat ini tidak membuktikan setiap paket memiliki coverage memadai.
 - Workspace memiliki 10 starter: `default-app`, `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, dan `telwincss-app`.
 - Build workspace menjalankan skrip build semua workspace package/starter. Namun, release smoke test dan E2E browser saat ini berpusat pada `default-app`; starter lain belum memperoleh validasi runtime end-to-end yang setara.
 
-Paket yang memiliki tes source saat audit: `api-keys`, `authorization`, `backup`, `bridge`, `cache`, `circuit-breaker`, `cli`, `contracts`, `core`, `database-pool`, `events`, `filesystem`, `hooks`, `http`, `mfa`, `oauth`, `orm`, `payments`, `rate-limit`, `resilience`, `security`, `tenancy`, `ui`, dan `validation`.
+Paket yang memiliki tes source saat audit: `ai-tools`, `api-keys`, `authorization`, `backup`, `bridge`, `cache`, `circuit-breaker`, `cli`, `contracts`, `core`, `database-pool`, `downloads`, `events`, `filesystem`, `hooks`, `http`, `mfa`, `oauth`, `oidc`, `orm`, `passkeys`, `payments`, `queue`, `rate-limit`, `realtime`, `resilience`, `security`, `session`, `tenancy`, `ui`, `uploads`, dan `validation`.
 
 ## Temuan utama
 
@@ -45,7 +45,7 @@ Dengan demikian, nama dan deskripsi sebagian preset memberi kesan fitur domain s
 
 ### P2 — Cakupan test per paket belum seimbang
 
-23/128 paket utama memiliki test lokal di source. Paket sederhana memang tidak selalu membutuhkan banyak test, tetapi paket keamanan, stateful, concurrency, database, dan integrasi seharusnya memiliki tes kontrak, boundary, dan failure-path masing-masing. Coverage agregat tidak cukup sebagai satu-satunya gerbang kualitas.
+32/128 paket utama memiliki test lokal di source. Paket sederhana memang tidak selalu membutuhkan banyak test, tetapi paket keamanan, stateful, concurrency, database, dan integrasi seharusnya memiliki tes kontrak, boundary, dan failure-path masing-masing. Coverage agregat tidak cukup sebagai satu-satunya gerbang kualitas.
 
 ### P2 — Sejumlah paket adalah primitives/adapters, bukan layanan lengkap
 
@@ -142,3 +142,27 @@ Pemeriksaan `MemoryFilesystem.list()` menemukan bahwa implementasi sebelumnya ha
 Perbaikan di PR #25 membuat `list()` mengembalikan file langsung dan direktori anak langsung, termasuk untuk root dan direktori bertingkat. Entri direktori disintesis dari jalur file yang tersimpan, diberi `isDirectory: true`, dan timestamp-nya mengikuti perubahan terbaru di bawah direktori tersebut. Regression tests ditambahkan untuk normalisasi path, traversal yang dibatasi ke root virtual, listing direktori bertingkat, direktori yang tidak ada, serta operasi copy/stat/delete.
 
 Batasan: paket ini tetap merupakan adapter in-memory; ia bukan adapter filesystem OS dan tidak menyediakan persistence ke disk.
+
+## Audit lanjutan: uploads dan downloads
+
+Paket `uploads` dan `downloads` sebelumnya menyediakan utilitas dasar yang berguna, tetapi validasi input belum cukup defensif untuk dipakai sebagai lapisan keamanan aplikasi.
+
+Perbaikan `uploads`:
+- Memvalidasi objek file, ukuran, tipe metadata, dan nama file sebelum diproses.
+- Menolak nama file yang mengandung separator path atau karakter kontrol, serta nama field FormData yang kosong atau mengandung karakter kontrol.
+- Memvalidasi bentuk array aturan MIME/ekstensi dan membandingkan MIME type serta ekstensi secara case-insensitive.
+- Regression tests mencakup input malformed, ukuran, MIME, ekstensi, field FormData, dan koleksi file.
+
+Perbaikan `downloads`:
+- Menolak filename berupa path, nama kosong, dan karakter kontrol agar tidak dapat menyuntikkan header.
+- Membuat fallback ASCII dan parameter UTF-8 pada `Content-Disposition` secara konsisten.
+- Memvalidasi MIME type, disposition, key registry, dan tipe payload.
+- Menyamakan MIME type Blob dengan MIME type descriptor, serta menguji salinan byte input dan header hasil deskripsi.
+
+Batasan: `uploads` tetap melakukan validasi metadata, bukan pemeriksaan magic bytes/signature, malware scanning, sanitasi isi, atau penyimpanan. `downloads` menghasilkan Blob dan header deskriptif; ia bukan adapter HTTP yang otomatis mengirim response atau mengelola streaming.
+
+## Audit lanjutan: konsistensi filesystem in-memory
+
+Selain perbaikan listing direktori, `MemoryFilesystem` kini menolak konflik antara file dan direktori (misalnya file `a` bersamaan dengan path `a/b.txt`). `exists()` dan `stat()` juga mengenali direktori implisit yang terbentuk dari file di bawahnya. Regression tests ditambahkan untuk konflik write/append dan metadata direktori.
+
+Batasan tetap: adapter ini menyimpan data hanya di memori. Ia bukan implementasi disk filesystem dan tidak mempertahankan data setelah proses berakhir.
