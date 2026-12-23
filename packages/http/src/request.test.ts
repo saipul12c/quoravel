@@ -76,6 +76,7 @@ describe('request helpers', () => {
     expect(ipMatches('::1', '::/0')).toBe(true);
     expect(ipMatches('bukan-ip', '10.0.0.0/24')).toBe(false);
     expect(ipMatches('10.0.0.5', '10.0.0.0/99')).toBe(false);
+    expect(ipMatches('10.0.0.5', '10.0.0.0/24abc')).toBe(false);
     expect(ipMatches('10.0.0.5', '')).toBe(false);
   });
 
@@ -88,14 +89,30 @@ describe('request helpers', () => {
     expect(ipMatches('::ffff:10.0.1.5', '10.0.0.0/24')).toBe(false);
   });
 
-  it('honors X-Forwarded-For only from trusted proxies', () => {
+  it('uses the socket peer when the direct peer is not trusted', () => {
     const request = new Request('http://localhost/', {
       headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' },
     });
+    Object.defineProperty(request, REMOTE_ADDRESS, { value: '198.51.100.5', enumerable: false });
+
+    expect(clientIp(request, ['10.0.0.0/24'])).toBe('198.51.100.5');
+    expect(clientIp(request, [])).toBe('198.51.100.5');
+  });
+
+  it('walks trusted proxy chains from right to left', () => {
+    const request = new Request('http://localhost/', {
+      headers: { 'x-forwarded-for': '192.0.2.123, 203.0.113.9, 10.0.0.1' },
+    });
     Object.defineProperty(request, REMOTE_ADDRESS, { value: '10.0.0.5', enumerable: false });
 
+    expect(clientIp(request, ['10.0.0.0/24', '203.0.113.0/24'])).toBe('192.0.2.123');
     expect(clientIp(request, ['10.0.0.0/24'])).toBe('203.0.113.9');
-    expect(clientIp(request, [])).toBe('10.0.0.5');
-    expect(clientIp(new Request('http://localhost/'))).toBe('unknown');
+  });
+
+  it('does not trust forwarded headers when the socket peer is unavailable', () => {
+    const request = new Request('http://localhost/', {
+      headers: { 'x-forwarded-for': '203.0.113.9' },
+    });
+    expect(clientIp(request, ['10.0.0.0/24'])).toBe('unknown');
   });
 });
