@@ -23,6 +23,16 @@ export class CircularDependencyError extends Error {
   }
 }
 
+export class ScopeLeakError extends Error {
+  constructor(
+    readonly singletonToken: Token,
+    readonly scopedToken: Token,
+  ) {
+    super(`Singleton binding "${tokenName(singletonToken)}" cannot depend on scoped binding "${tokenName(scopedToken)}".`);
+    this.name = 'ScopeLeakError';
+  }
+}
+
 export class BindingNotFoundError extends Error {
   constructor(
     readonly token: Token,
@@ -44,6 +54,7 @@ export class Container implements ContainerContract {
   private readonly scopedInstances = new Map<Token, unknown>();
   private parent: Container | null = null;
   private readonly resolving: Token[] = [];
+  private readonly singletonResolutionStack: Token[] = [];
   private readonly disposers: Array<() => void | Promise<void>> = [];
 
   bind<T>(token: Token<T>, factory: Factory<T>): this {
@@ -137,13 +148,22 @@ export class Container implements ContainerContract {
       const store = this.singletonStore();
       if (store.has(token)) return store.get(token);
       return this.resolveWithStack(token, () => {
-        const value = binding.factory(this);
-        store.set(token, value);
-        return value;
+        this.singletonResolutionStack.push(token);
+        try {
+          const value = binding.factory(this);
+          store.set(token, value);
+          return value;
+        } finally {
+          this.singletonResolutionStack.pop();
+        }
       });
     }
 
     if (binding.scope === 'scoped') {
+      const singletonToken = this.singletonResolutionStack[this.singletonResolutionStack.length - 1];
+      if (singletonToken !== undefined) {
+        throw new ScopeLeakError(singletonToken, token);
+      }
       if (this.scopedInstances.has(token)) return this.scopedInstances.get(token);
       return this.resolveWithStack(token, () => {
         const value = binding.factory(this);

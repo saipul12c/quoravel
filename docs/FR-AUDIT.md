@@ -9,7 +9,7 @@
 
 | Requirement | Status audit | Bukti implementasi | Pekerjaan tersisa |
 |---|---|---|---|
-| FR-01 Container & DI | 🟡 Sebagian besar ada | `Container`: bind/singleton/scoped/instance, auto-resolve, circular dependency, child scope, dispose. | Tambah validasi lifecycle singleton-vs-scoped; utamakan `static inject` daripada parsing nama parameter constructor. |
+| FR-01 Container & DI | 🟡 Sebagian besar ada | `Container`: bind/singleton/scoped/instance, auto-resolve, circular dependency, child scope, dispose. Validasi singleton tidak menangkap dependency scoped sedang ditambahkan. | Utamakan `static inject` daripada parsing nama parameter constructor; perluas validasi lintas container dan async factory. |
 | FR-02 Routing & Middleware | ✅ Terimplementasi | GET/POST/PUT/PATCH/DELETE/OPTIONS, HEAD tambahan, parameter, nested group, named route, middleware onion async. | Perlu uji beban dan edge-case routing tambahan; bukan blocker dasar beta yang terlihat. |
 | FR-03 Reactive UI & Komponen | 🟡 Sebagian | signal/computed/effect/batch, component setup, lifecycle, Show/For, SSR escaping, hydration. | `For` mengganti seluruh region ketika list berubah (belum keyed reconciliation); QA keyboard/manual dan browser Safari/Edge belum selesai. |
 | FR-04 Full-Stack Bridge | 🟡 Sebagian besar ada | defineAction, manifest hash, schema client/server, error per-field, middleware action. | Skema input/output bersifat opsional; setiap action sensitif harus memasang auth/authorization middleware secara eksplisit. Tambah E2E otorisasi lintas app. |
