@@ -7,10 +7,11 @@ const manifests = [
   ...readdirSync('packages', { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => join('packages', entry.name, 'package.json')),
+  'packages/cli/template/package.json',
   'starters/default-app/package.json',
 ];
 
-if (!/^0\.\d+\.\d+-beta\.\d+$/.test(expected)) {
+if (!/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(expected)) {
   throw new Error(`Expected a beta pre-release version, received "${expected}".`);
 }
 
