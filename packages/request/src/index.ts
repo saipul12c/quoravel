@@ -78,14 +78,15 @@ export class HttpRequest {
 
   /** Returns a new request with overrides applied; the original is untouched. */
   with(overrides: RequestOverrides): HttpRequest {
-    const body = overrides.body !== undefined ? overrides.body : this.request.body;
-    return new HttpRequest(
-      new Request(overrides.url ?? this.request.url, {
-        method: overrides.method ?? this.request.method,
-        headers: overrides.headers ?? this.request.headers,
-        body,
-      }),
-    );
+    const body = overrides.body !== undefined ? overrides.body : this.request.clone().body;
+    const init: RequestInit & { duplex?: 'half' } = {
+      method: overrides.method ?? this.request.method,
+      headers: overrides.headers ?? this.request.headers,
+      body,
+    };
+    // Node's Fetch implementation requires duplex when a ReadableStream body is reused.
+    if (body instanceof ReadableStream) init.duplex = 'half';
+    return new HttpRequest(new Request(overrides.url ?? this.request.url, init));
   }
 
   toRequest(): Request {
