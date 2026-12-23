@@ -1,5 +1,5 @@
 import type { HttpContextContract, Middleware } from '@quoravel/contracts';
-import { clientIp } from '@quoravel/http';
+import { clientIp, readBody } from '@quoravel/http';
 
 const DEFAULT_CSP =
   "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
@@ -150,7 +150,11 @@ export function rateLimit(options: RateLimitOptions = {}): Middleware {
   };
 }
 
-/** Rejects oversized bodies early based on Content-Length (default 1 MB). */
+/**
+ * Enforces a streaming request-body limit, including chunked requests without
+ * Content-Length. Register this middleware before any middleware that calls
+ * ctx.input(); the parsed value is cached for downstream handlers.
+ */
 export function bodyLimit(maxBytes = 1024 * 1024): Middleware {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
     throw new RangeError('bodyLimit maxBytes harus bilangan bulat non-negatif.');
@@ -176,6 +180,22 @@ export function bodyLimit(maxBytes = 1024 * 1024): Middleware {
         { status: 413, headers: { 'content-type': 'application/json; charset=utf-8' } },
       );
     }
+
+    if (ctx.request.body && !ctx.state.has('__input')) {
+      try {
+        const parsed = await readBody(ctx.request, { limit: maxBytes });
+        ctx.state.set('__input', parsed.kind === 'empty' ? {} : parsed.value);
+      } catch (error) {
+        if (error instanceof Error && 'status' in error && error.status === 413) {
+          return new Response(
+            JSON.stringify({ error: { code: 'PAYLOAD_TOO_LARGE', message: `Body melebihi batas ${maxBytes} byte.`, requestId: ctx.requestId } }),
+            { status: 413, headers: { 'content-type': 'application/json; charset=utf-8' } },
+          );
+        }
+        throw error;
+      }
+    }
+
     return next();
   };
 }

@@ -21,7 +21,6 @@ describe('security middleware', () => {
     const dev = await compose([securityHeaders({ dev: true, hsts: true })], async () => new Response('ok'))(makeCtx());
     expect(dev.headers.get('content-security-policy')).toContain('ws:');
     expect(dev.headers.get('strict-transport-security')).toContain('max-age');
-
     const custom = await compose([securityHeaders({ csp: "default-src 'none'" })], async () => new Response('ok'))(makeCtx());
     expect(custom.headers.get('content-security-policy')).toBe("default-src 'none'");
   });
@@ -34,10 +33,7 @@ describe('security middleware', () => {
     expect(allowed.headers.get('access-control-allow-origin')).toBe('https://app.test');
     expect(allowed.headers.get('access-control-allow-credentials')).toBe('true');
     expect(allowed.headers.get('vary')).toBe('Accept-Encoding, Origin');
-
-    const denied = await compose([middleware], async () => new Response('ok'))(
-      makeCtx({ headers: { origin: 'https://evil.test' } }),
-    );
+    const denied = await compose([middleware], async () => new Response('ok'))(makeCtx({ headers: { origin: 'https://evil.test' } }));
     expect(denied.headers.get('access-control-allow-origin')).toBeNull();
   });
 
@@ -77,11 +73,22 @@ describe('security middleware', () => {
     expect(() => bodyLimit(-1)).toThrow(RangeError);
   });
 
-  it('rejects oversized bodies by content-length', async () => {
+  it('rejects oversized bodies by Content-Length', async () => {
     const run = compose([bodyLimit(10)], async () => new Response('ok'));
     const large = await run(makeCtx({ method: 'POST', headers: { 'content-length': '100' }, body: 'x'.repeat(100) }));
     expect(large.status).toBe(413);
-    const small = await run(makeCtx({ method: 'POST', body: 'x' }));
-    expect(small.status).toBe(200);
+  });
+
+  it('enforces the streaming limit when Content-Length is absent and caches parsed input', async () => {
+    const oversized = compose([bodyLimit(10)], async () => new Response('should not run'));
+    const rejected = await oversized(makeCtx({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: 'long-value' }) }));
+    expect(rejected.status).toBe(413);
+
+    const accepted = compose([bodyLimit(100)], async (ctx) => {
+      const input = await ctx.input<{ value: string }>();
+      return Response.json(input);
+    });
+    const response = await accepted(makeCtx({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ value: 'ok' }) }));
+    expect(await response.json()).toEqual({ value: 'ok' });
   });
 });
