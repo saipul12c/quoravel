@@ -19,6 +19,10 @@ sebelum pengumuman publik.
 - Starter memasang validasi CSRF pada seluruh rute mutasi.
 - Akun demo hanya dibuat pada development/test; production tidak menerima kredensial demo bawaan.
 - Dashboard dan aksi Todo pada starter memerlukan user yang terverifikasi dari database.
+- ID session pada database disimpan sebagai digest SHA-256; jalankan migrasi starter terbaru sebelum memakai versi security baru.
+- Renderer menolak skema URL executable, `srcdoc`, dan nama tag/atribut yang tidak valid.
+- Konfigurasi dan session melindungi key dinamis dari prototype pollution.
+- Runtime produksi harus memakai `APP_ENV=production`; konfigurasi yang bertentangan dengan `NODE_ENV=production` ditolak.
 - Escaping otomatis teks/atribut UI; HTML mentah hanya opt-in.
 - Seluruh nilai dinamis ORM melewati parameter binding.
 - Rahasia (`APP_KEY`, kredensial) hanya dari environment dan diredaksi di log.
