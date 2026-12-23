@@ -14,7 +14,7 @@ export function renderPage(view: Child, options: PageOptions): Response {
     body: renderToString(view),
     state: options.state ?? {},
     head: [
-      '<link rel="stylesheet" href="/assets/telwin.css">',
+      '<link rel="stylesheet" href="/assets/tailwind.css">',
       '<link rel="stylesheet" href="/assets/app.css">',
     ].join('\n'),
   });
