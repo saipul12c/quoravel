@@ -7,7 +7,7 @@ Dokumen ini adalah sumber utama prosedur rilis untuk seluruh paket Quoravel. Sem
 | Versi | Status | Keterangan |
 |---|---|---|
 | `0.1.0-beta.1` | Beta pertama / riwayat | Rilis beta awal ekosistem Quoravel. |
-| **`0.2.0-beta.1`** | **Beta terbaru yang ditetapkan di repository** | Versi lockstep terbaru untuk seluruh paket dan starter. Tetap pre-release, bukan stable. |
+| **`0.2.0-beta.1`** | **Beta terbaru yang ditetapkan di repository** | Versi lockstep yang sudah diterbitkan ke npm. Tetap pre-release, bukan stable. |
 | `1.0.0` | Belum dirilis | Target rilis stabil setelah API dan acceptance criteria dibekukan. |
 
 Versi `0.2.0-beta.1` berarti baseline minor `0.2.0`, dengan nomor beta pertama. Versi ini **tidak** boleh dipromosikan ke npm dist-tag `latest`.
@@ -39,11 +39,12 @@ Sebelum menjalankan rilis, maintainer harus memastikan:
 1. Akun/organisasi npm memiliki hak publish untuk scope `@quoravel` dan paket `create-quoravel`.
 2. Two-factor authentication dan kebijakan akses npm sesuai persyaratan npm saat publikasi.
 3. GitHub Environment `npm-publish` telah dibuat dan memiliki protection/approval rule yang diinginkan.
-4. Workflow memiliki konfigurasi autentikasi yang valid. Workflow saat ini menggunakan `NPM_TOKEN` sebagai `NODE_AUTH_TOKEN` dan meminta OIDC permission untuk provenance. Jangan menganggap secret atau trusted publisher telah tersedia hanya karena workflow ada di repository.
-5. Nama paket, scope, versi, dan dist-tag telah diverifikasi terhadap npm registry.
-6. Tidak ada token, OTP, atau kredensial yang ditulis ke commit, log, dokumentasi, atau output build.
+4. Setiap paket telah dikonfigurasi dengan Trusted Publisher GitHub Actions yang cocok dengan owner `saipul12c`, repository `quoravel`, workflow `publish-beta.yml`, dan environment `npm-publish`.
+5. Workflow memakai GitHub OIDC (`id-token: write`), Node.js `22.14.0` atau lebih baru, dan npm CLI `11.5.1` atau lebih baru. Workflow rilis saat ini memasang npm `11.21.0` secara eksplisit.
+6. Nama paket, scope, versi, dan dist-tag telah diverifikasi terhadap npm registry.
+7. Tidak ada token, OTP, atau kredensial yang ditulis ke commit, log, dokumentasi, atau output build.
 
-Secret `NPM_TOKEN` harus disimpan di GitHub Actions Environment/Secrets, bukan di file proyek. Jangan pernah mencetak nilainya.
+Publikasi menggunakan Trusted Publishing OIDC sehingga tidak memerlukan secret publish `NPM_TOKEN`. Jangan menghapus token bootstrap lama sebelum publikasi OIDC pertama berhasil diverifikasi; setelah OIDC terbukti berhasil, cabut token bootstrap yang sudah tidak diperlukan.
 
 ## 3. Pemeriksaan sebelum rilis
 
@@ -97,7 +98,7 @@ Workflow menerbitkan paket sesuai urutan dependensi:
 6. `@quoravel/cli`
 7. `create-quoravel`
 
-Publikasi memakai `npm publish --access public --tag beta --provenance`. Jika publikasi berhenti di tengah urutan, periksa paket yang sudah terbit sebelum mengulang workflow. Jangan menganggap seluruh ekosistem terbit hanya karena sebagian paket berhasil.
+Publikasi memakai `npm publish --access public --tag beta` melalui Trusted Publishing OIDC. npm secara otomatis membuat provenance untuk publikasi GitHub Actions yang memenuhi syarat; flag `--provenance` tidak diperlukan. Izin `Allow npm publish` harus aktif pada setiap Trusted Publisher. Izin `Allow npm dist-tag` hanya diperlukan bila workflow menjalankan perintah terpisah seperti `npm dist-tag add` atau `npm dist-tag rm`; keduanya merupakan izin independen. Jika publikasi berhenti di tengah urutan, periksa paket yang sudah terbit sebelum mengulang workflow. Jangan menganggap seluruh ekosistem terbit hanya karena sebagian paket berhasil.
 
 ## 6. Verifikasi npm registry setelah publikasi
 
@@ -170,6 +171,7 @@ Setiap rilis harus memiliki tautan tag, commit, workflow run, daftar versi regis
 ## Referensi
 
 - [Workflow publikasi beta](../.github/workflows/publish-beta.yml)
+- [Dokumentasi npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
 - [Panduan validasi ekosistem](ECOSYSTEM-VALIDATION.md)
 - [Quickstart](QUICKSTART.md)
 - [Changelog](../CHANGELOG.md)
