@@ -20,7 +20,7 @@ abstract class BaseSchema<T> implements Schema<T> {
   declare readonly _output?: T;
   abstract _parse(input: unknown, path: string, errors: FieldErrors): T | undefined;
   parse(input: unknown): ParseResult<T> {
-    const errors: FieldErrors = {};
+    const errors = Object.create(null) as FieldErrors;
     const value = this._parse(input, '', errors);
     if (Object.keys(errors).length > 0) return { ok: false, fields: errors };
     return { ok: true, value: value as T };
@@ -112,7 +112,7 @@ export class UnionSchema extends BaseSchema<unknown> {
   constructor(private readonly options: readonly Schema<unknown>[]) { super(); }
   _parse(input: unknown, path: string, errors: FieldErrors): unknown {
     for (const option of this.options) {
-      const local: FieldErrors = {};
+      const local = Object.create(null) as FieldErrors;
       const value = option._parse(input, path, local);
       if (Object.keys(local).length === 0) return value;
     }
