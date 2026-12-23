@@ -1,4 +1,6 @@
-import { getApplicationEnvironment } from '@quoravel/core';
+import { getApplicationEnvironment, loadEnvironment } from '@quoravel/core';
+
+loadEnvironment(process.cwd());
 
 export const appConfig = {
   name: process.env.APP_NAME ?? 'Quoravel Backend',
