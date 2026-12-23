@@ -160,8 +160,15 @@ async function writePreset(target, preset, releaseVersion) {
 
     if (typeof preset.title === 'string') lines.push(`**${preset.title}**`, '');
     if (typeof preset.description === 'string') lines.push(preset.description, '');
+    if (preset.implementationStatus === 'preset-metadata-only') {
+      lines.push('**Status implementasi:** blueprint metadata saja. Proyek ini memakai starter generik; fitur domain di bawah belum dibuat otomatis.', '');
+    } else if (preset.implementationStatus === 'stack-template-only') {
+      lines.push('**Status implementasi:** template frontend/backend generik dipilih melalui flag stack; fitur khusus preset tidak disertakan.', '');
+    } else {
+      lines.push('**Status implementasi:** menggunakan starter domain Quoravel yang tersedia. Integrasi produksi tetap perlu dikonfigurasi dan diuji.', '');
+    }
     if (Array.isArray(preset.features) && preset.features.length > 0) {
-      lines.push(...preset.features.map((feature) => `- ${String(feature)}`), '');
+      lines.push('**Target fitur:**', ...preset.features.map((feature) => `- ${String(feature)}`), '');
     }
     lines.push('Metadata preset tersimpan di `quoravel.preset.json`.', '');
 
@@ -286,7 +293,16 @@ export async function scaffold({
   }
 
   const { manifest, releaseVersion } = await rewriteManifest(target, packageRoot);
-  await writePreset(target, preset ? { ...preset, stack } : undefined, releaseVersion);
+  const implementationStatus = stack !== 'full'
+    ? 'stack-template-only'
+    : effectiveStarter === 'default-app'
+      ? 'preset-metadata-only'
+      : 'starter-backed';
+  await writePreset(
+    target,
+    preset ? { ...preset, stack, implementationStatus } : undefined,
+    releaseVersion,
+  );
   await createEnvironmentFile(target);
 
   console.log(`\n✔ Proyek "${manifest.name}" dibuat di ${target}\n`);
