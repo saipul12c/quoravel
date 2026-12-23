@@ -54,7 +54,7 @@ function typeMatches(type: PropType, value: unknown): boolean {
 /** Applies defaults, validates required props and types. */
 export function resolveProps(schema: PropsSchema | undefined, raw: Props): Props {
   if (!schema) return { ...raw };
-  const resolved: Props = {};
+  const resolved = Object.create(null) as Props;
 
   for (const [name, definition] of Object.entries(schema)) {
     let value = raw[name];
@@ -78,7 +78,7 @@ export function resolveProps(schema: PropsSchema | undefined, raw: Props): Props
   }
 
   for (const [name, value] of Object.entries(raw)) {
-    if (!(name in resolved)) resolved[name] = value;
+    if (!Object.hasOwn(resolved, name)) resolved[name] = value;
   }
   return resolved;
 }
