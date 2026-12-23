@@ -49,7 +49,7 @@ function validateFilename(filename: string): void {
   if (typeof filename !== 'string' || !filename.trim()) {
     throw new TypeError('Nama berkas unduhan tidak boleh kosong.');
   }
-  if (hasControlCharacters(filename)) {
+  if (filename === '.' || filename === '..' || filename.includes('/') || filename.includes('\\')) {
     throw new TypeError('Nama berkas unduhan harus berupa nama berkas, bukan path.');
   }
   if (hasControlCharacters(filename)) {
