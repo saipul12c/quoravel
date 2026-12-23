@@ -25,7 +25,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Enforce beta coverage threshold
+        run: pnpm test:coverage
       - run: pnpm build
+      - name: Build starter and enforce UI bundle budget
+        run: pnpm --filter default-app build
+      - name: Install E2E browsers
+        run: pnpm exec playwright install --with-deps chromium firefox
+      - name: Run end-to-end and accessibility tests
+        run: pnpm test:e2e
       - name: Publish in dependency order
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

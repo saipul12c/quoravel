@@ -14,7 +14,10 @@ Dokumen ini menjelaskan cara merilis `0.1.0-beta.N` ke npm (ARCHITECTURE §5).
 ```bash
 # 1. Pastikan bersih
 pnpm install
-pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm lint && pnpm typecheck && pnpm test && pnpm test:coverage && pnpm build
+pnpm --filter default-app build
+pnpm exec playwright install --with-deps chromium firefox
+pnpm test:e2e
 
 # 2. Catat perubahan (Changesets, lockstep)
 pnpm changeset          # pilih paket, tipe bump, tulis ringkasan
@@ -30,7 +33,7 @@ git tag v0.1.0-beta.N
 git push origin main --tags
 ```
 
-Workflow `publish-beta.yml` berjalan pada tag `v0.1.0-beta.*`: lint → typecheck → test → build → `npm publish --access public --tag beta --provenance` dengan urutan dependensi:
+Workflow `publish-beta.yml` berjalan pada tag `v0.1.0-beta.*` dan mengulang seluruh gerbang rilis: lint → typecheck → unit test → coverage minimum 75% → build workspace → build starter + anggaran UI → E2E/axe → `npm publish --access public --tag beta --provenance` dengan urutan dependensi:
 
 1. `@quoravel/contracts`
 2. `@quoravel/core`, `@quoravel/ui`
