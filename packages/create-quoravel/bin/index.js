@@ -119,7 +119,7 @@ if (shouldInstall) {
     };
     let child;
     try {
-      child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: false });
+      child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
     } catch (error) {
       console.error(`Gagal menjalankan ${command}: ${error.message}`);
       finish(1);
