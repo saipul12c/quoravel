@@ -59,13 +59,13 @@ try {
   await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
   await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', tarballs.get('create-quoravel'), tarballs.get('@quoravel/cli')], toolsDir);
 
-  const creator = join(toolsDir, 'node_modules', 'create-quoravel', 'bin', 'index.js');
-  await run(process.execPath, [creator, 'consumer-app'], temp);
+  const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
+  await run(creator, ['consumer-app'], temp);
 
   // The CLI is a separate published entry point and must carry its own
   // synchronized template in the packed archive as well.
-  const cliCreator = join(toolsDir, 'node_modules', '@quoravel', 'cli', 'dist', 'bin.js');
-  await run(process.execPath, [cliCreator, 'new', 'cli-consumer-app'], temp);
+  const cliCreator = join(toolsDir, 'node_modules', '.bin', 'quora');
+  await run(cliCreator, ['new', 'cli-consumer-app'], temp);
   const cliAppDir = join(temp, 'cli-consumer-app');
   const expectedVersion = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
   const cliAppPackage = JSON.parse(await readFile(join(cliAppDir, 'package.json'), 'utf8'));
