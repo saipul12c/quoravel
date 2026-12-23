@@ -50,14 +50,14 @@ A second lifecycle edge case exists when `drain()` runs while a resource is bein
 **Impact:** unrelated cache namespaces can be invalidated unexpectedly.  
 **Fix applied:** each manager tracks the fully qualified keys it owns and clears only those keys. `MemoryStore.has()` now correctly recognizes a stored `undefined` value, and `remember()` distinguishes that from a cache miss. Regression tests cover shared stores and `undefined` values (`packages/cache/src/index.test.ts`).
 
-### [P2] Circuit breakers allow an unbounded half-open probe burst
+### [RESOLVED IN PR #25] Circuit breakers allowed an unbounded half-open probe burst
 
 **Files:** `packages/circuit-breaker/src/index.ts`, `packages/resilience/src/index.ts`
 
 After the reset timeout, the breaker transitions to half-open, but concurrent calls can all enter `execute()` before a probe result is recorded. The implementation does not reserve a single trial slot or cap concurrent half-open probes.
 
 **Impact:** a recovering dependency can receive a burst of requests precisely when it is least able to handle them.  
-**Recommended fix:** add a configurable half-open concurrency/probe limit (default one) and deterministic concurrency tests.
+**Fix applied:** both `packages/circuit-breaker` and `packages/resilience` now reserve half-open probe capacity synchronously before invoking the operation. The default cap is one, configurable with `halfOpenMaxProbes`, with bounds validation and deterministic concurrency regression tests.
 
 ### [RESOLVED IN PR #25] Tenant domain resolution was case-sensitive
 
@@ -68,23 +68,23 @@ Domains are stored and resolved using the input string without normalizing case 
 **Impact:** tenant routing can behave inconsistently depending on Host header casing.  
 **Fix applied:** domains are normalized to lowercase and stripped of a trailing dot during registration and lookup; malformed whitespace/path/query forms are rejected. Regression tests cover casing, trailing dots, and normalized duplicates (`packages/tenancy/src/index.test.ts`).
 
-### [P2] TOTP APIs accept invalid parameters
+### [RESOLVED IN PR #25] TOTP APIs accepted invalid parameters
 
 **File:** `packages/mfa/src/index.ts`
 
 The public TOTP functions do not validate `period`, `digits`, or `window`. Invalid values can produce nonsensical codes or unexpected runtime errors. For example, a negative window skips all verification candidates; zero/negative periods or unusual digit counts are not rejected.
 
 **Impact:** configuration mistakes can silently weaken or break MFA verification.  
-**Recommended fix:** validate positive period, supported digit lengths (6 or 8 unless explicitly documented otherwise), non-negative integer window, and secret/code shape. Add boundary tests.
+**Fix applied:** period must be a positive integer; digits must be 6 or 8; timestamps must be non-negative safe integers; verification windows are limited to integers 0–10; TOTP secrets must contain at least 128 bits; malformed codes return `false`; and negative candidate counters are skipped. Recovery-code count/length and generated-secret length are bounded. Regression tests include an RFC-compatible vector and invalid boundaries.
 
-### [P2] Payment memory provider does not enforce payment state or amount invariants
+### [RESOLVED IN PR #25] Payment memory provider did not enforce payment state or amount invariants
 
 **File:** `packages/payments/src/index.ts`
 
 The in-memory provider accepts arbitrary amount/currency values, allows capture without checking the current state, and allows refunds regardless of whether an intent was captured. It also permits repeated refunds and refund amounts greater than the original amount.
 
 **Impact:** it is unsuitable as a correctness model for payment lifecycle behaviour unless callers add all invariants themselves.  
-**Recommended fix:** validate positive safe-integer amounts and currency format; enforce legal state transitions and cumulative refund limits. Clearly label this provider as a development/test fake, never as a real payment integration.
+**Fix applied:** intent and refund amounts must be positive safe integers in minor currency units; currency must be a three-letter ISO-style code and is normalized to uppercase; capture is allowed only from `pending`; refunds require `captured` state and cumulative refunds cannot exceed the original amount. The provider is explicitly labelled a development/test fake. Regression tests cover invalid inputs, capture transitions, partial/full refunds, and over-refunds.
 
 ### [RESOLVED IN PR #25] Session ID fallback was not cryptographically secure
 
