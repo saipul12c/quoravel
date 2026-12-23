@@ -57,7 +57,7 @@ try {
   }
 
   await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
-  await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', tarballs.get('create-quoravel'), tarballs.get('@quoravel/cli')], toolsDir);
+  await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs.values()], toolsDir);
 
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
