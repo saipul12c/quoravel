@@ -1,3 +1,4 @@
+import { getApplicationEnvironment } from '@quoravel/core';
 import type { MigrationContext } from '@quoravel/orm';
 import { PasswordHasher } from '@quoravel/security';
 
@@ -11,7 +12,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
     `create table if not exists "users" ("id" ${id}, "name" text not null, "email" text not null unique, "password" text not null, "created_at" text not null)`,
   );
 
-  const environment = process.env.APP_ENV ?? 'development';
+  const environment = getApplicationEnvironment();
 
   if (environment === 'development' || environment === 'test') {
     const hasher = new PasswordHasher({ warnOnFallback: false });
