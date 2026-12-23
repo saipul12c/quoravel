@@ -1,10 +1,88 @@
+import { Encrypter } from '@quoravel/security';
+
+type SessionDriver = 'memory' | 'database';
+
+function getSessionDriver(): SessionDriver {
+  const configured = process.env.SESSION_DRIVER?.trim();
+
+  if (configured) {
+    if (configured !== 'memory' && configured !== 'database') {
+      throw new Error(
+        `SESSION_DRIVER tidak valid: "${configured}". ` +
+        'Gunakan "memory" atau "database".',
+      );
+    }
+
+    if (
+      process.env.APP_ENV === 'production' &&
+      configured === 'memory'
+    ) {
+      throw new Error(
+        'SESSION_DRIVER=memory tidak diizinkan di production. ' +
+        'Gunakan SESSION_DRIVER=database.',
+      );
+    }
+
+    return configured;
+  }
+
+  return process.env.APP_ENV === 'production'
+    ? 'database'
+    : 'memory';
+}
+
+function getSessionLifetime(): number {
+  const value = Number(process.env.SESSION_LIFETIME ?? 7200);
+
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(
+      'SESSION_LIFETIME harus berupa bilangan bulat positif.',
+    );
+  }
+
+  return value;
+}
+
 export const securityConfig = {
-  sessionDriver: (process.env.SESSION_DRIVER ??
-    (process.env.APP_ENV === 'production' ? 'database' : 'memory')) as 'memory' | 'database',
-  sessionLifetimeSeconds: Number(process.env.SESSION_LIFETIME ?? 7200),
+  sessionDriver: getSessionDriver(),
+
+  sessionLifetimeSeconds: getSessionLifetime(),
+
   secureCookies: process.env.APP_ENV === 'production',
+
   trustedProxies: (process.env.TRUSTED_PROXIES ?? '')
     .split(',')
     .map((proxy) => proxy.trim())
     .filter((proxy) => proxy.length > 0),
 };
+
+
+export function validateSecurityConfig(): void {
+  const appKey = process.env.APP_KEY?.trim();
+
+  if (process.env.APP_ENV === 'production' && !appKey) {
+    throw new Error(
+      'APP_KEY wajib diisi ketika APP_ENV=production.',
+    );
+  }
+
+  if (appKey) {
+    const previousKeys = (
+      process.env.APP_PREVIOUS_KEYS ?? ''
+    )
+      .split(',')
+      .map((key) => key.trim())
+      .filter(Boolean);
+
+    new Encrypter(appKey, previousKeys);
+  }
+
+  if (
+    process.env.APP_ENV === 'production' &&
+    !securityConfig.secureCookies
+  ) {
+    throw new Error(
+      'Cookie Secure wajib aktif di production.',
+    );
+  }
+}

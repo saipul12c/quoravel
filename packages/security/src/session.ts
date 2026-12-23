@@ -1,13 +1,16 @@
 import { randomBytes } from 'node:crypto';
-import type { SessionContract, SessionData, SessionStoreContract } from '@quoravel/contracts';
-import type { Middleware } from '@quoravel/contracts';
+import type {
+  SessionContract,
+  SessionData,
+  SessionStoreContract,
+  Middleware,
+} from '@quoravel/contracts';
 import { parseCookies, serializeCookie } from '@quoravel/http';
 
 export function generateSessionId(): string {
   return randomBytes(32).toString('base64url');
 }
 
-/** In-memory session object; persistence is handled by a `SessionStore`. */
 export class Session implements SessionContract {
   private values: Record<string, unknown>;
   private previousIds: string[] = [];
@@ -47,7 +50,7 @@ export class Session implements SessionContract {
     return { ...this.values };
   }
 
-  /** Rotates the session id (login/logout) keeping current values. */
+  
   regenerate(): void {
     this.previousIds.push(this.currentId);
     this.currentId = generateSessionId();
@@ -60,16 +63,24 @@ export class Session implements SessionContract {
 
   flashed<T = unknown>(key: string): T | undefined {
     const flash = this.values._flash as Record<string, unknown> | undefined;
-    if (!flash || !(key in flash)) return undefined;
+
+    if (!flash || !(key in flash)) {
+      return undefined;
+    }
+
     const value = flash[key] as T;
+
     delete flash[key];
+
     this.values._flash = flash;
+
     return value;
   }
 
-  /** One-request value (available after the next redirect). */
   flash(key: string, value: unknown): void {
-    const flash = (this.values._flash as Record<string, unknown> | undefined) ?? {};
+    const flash =
+      (this.values._flash as Record<string, unknown> | undefined) ?? {};
+
     flash[key] = value;
     this.values._flash = flash;
   }
@@ -79,22 +90,39 @@ export class Session implements SessionContract {
   }
 }
 
-/** Development/default store; not suitable for multi-instance deployments. */
 export class MemorySessionStore implements SessionStoreContract {
-  private readonly entries = new Map<string, { data: SessionData; expiresAt: number }>();
+  private readonly entries = new Map<
+    string,
+    {
+      data: SessionData;
+      expiresAt: number;
+    }
+  >();
 
   read(id: string): SessionData | null {
     const entry = this.entries.get(id);
-    if (!entry) return null;
+
+    if (!entry) {
+      return null;
+    }
+
     if (entry.expiresAt < Date.now()) {
       this.entries.delete(id);
       return null;
     }
+
     return entry.data;
   }
 
-  write(id: string, data: SessionData, expiresAt: number): void {
-    this.entries.set(id, { data, expiresAt });
+  write(
+    id: string,
+    data: SessionData,
+    expiresAt: number,
+  ): void {
+    this.entries.set(id, {
+      data,
+      expiresAt,
+    });
   }
 
   destroy(id: string): void {
@@ -103,7 +131,9 @@ export class MemorySessionStore implements SessionStoreContract {
 
   prune(now = Date.now()): void {
     for (const [id, entry] of this.entries) {
-      if (entry.expiresAt < now) this.entries.delete(id);
+      if (entry.expiresAt < now) {
+        this.entries.delete(id);
+      }
     }
   }
 }
@@ -114,9 +144,13 @@ export class MemorySessionStore implements SessionStoreContract {
 
 export interface SessionQuery {
   where(column: string, value: unknown): SessionQuery;
+
   first<T = Record<string, unknown>>(): Promise<T | null>;
+
   insert(values: Record<string, unknown>): Promise<unknown>;
+
   update(values: Record<string, unknown>): Promise<unknown>;
+
   delete(): Promise<number>;
 }
 
@@ -130,10 +164,6 @@ interface SessionRow {
   expires_at: number | string;
 }
 
-/**
- * Session store in the database (ADR-010). Pass an `@quoravel/orm`
- * `Connection` as the table source.
- */
 export class DatabaseSessionStore implements SessionStoreContract {
   constructor(
     private readonly db: SessionTableSource,
@@ -141,12 +171,20 @@ export class DatabaseSessionStore implements SessionStoreContract {
   ) {}
 
   async read(id: string): Promise<SessionData | null> {
-    const row = await this.db.table(this.tableName).where('id', id).first<SessionRow>();
-    if (!row) return null;
+    const row = await this.db
+      .table(this.tableName)
+      .where('id', id)
+      .first<SessionRow>();
+
+    if (!row) {
+      return null;
+    }
+
     if (Number(row.expires_at) < Date.now()) {
       await this.destroy(id);
       return null;
     }
+
     try {
       return JSON.parse(row.payload) as SessionData;
     } catch {
@@ -154,28 +192,59 @@ export class DatabaseSessionStore implements SessionStoreContract {
     }
   }
 
-  async write(id: string, data: SessionData, expiresAt: number): Promise<void> {
+  async write(
+    id: string,
+    data: SessionData,
+    expiresAt: number,
+  ): Promise<void> {
     const payload = JSON.stringify(data);
+
     const table = (): SessionQuery => this.db.table(this.tableName);
-    const existing = await table().where('id', id).first<{ id: string }>();
+
+    const existing = await table()
+      .where('id', id)
+      .first<{ id: string }>();
+
     if (existing) {
-      await table().where('id', id).update({ payload, expires_at: expiresAt });
+      await table()
+        .where('id', id)
+        .update({
+          payload,
+          expires_at: expiresAt,
+        });
+
       return;
     }
 
     try {
-      await table().insert({ id, payload, expires_at: expiresAt });
+      await table().insert({
+        id,
+        payload,
+        expires_at: expiresAt,
+      });
     } catch (error) {
-      // Request lain bisa membuat baris yang sama di antara read dan insert;
-      // kalau barisnya memang sudah ada, tulis ulang sebagai update.
-      const raced = await table().where('id', id).first<{ id: string }>();
-      if (!raced) throw error;
-      await table().where('id', id).update({ payload, expires_at: expiresAt });
+      const raced = await table()
+        .where('id', id)
+        .first<{ id: string }>();
+
+      if (!raced) {
+        throw error;
+      }
+
+      await table()
+        .where('id', id)
+        .update({
+          payload,
+          expires_at: expiresAt,
+        });
     }
   }
 
   async destroy(id: string): Promise<void> {
-    await this.db.table(this.tableName).where('id', id).delete();
+    await this.db
+      .table(this.tableName)
+      .where('id', id)
+      .delete();
   }
 }
 
@@ -190,7 +259,6 @@ export interface SessionManagerOptions {
   sameSite?: 'Strict' | 'Lax' | 'None';
 }
 
-/** Starts a session from the cookie, persists it and refreshes the cookie. */
 export class SessionManager {
   constructor(
     private readonly store: SessionStoreContract,
@@ -202,18 +270,29 @@ export class SessionManager {
   }
 
   cookieName(): string {
-    if (this.options.cookieName) return this.options.cookieName;
-    // __Host- requires Secure, Path=/ and no Domain, so it is production only.
-    return this.options.secure ? '__Host-quoravel_session' : 'quoravel_session';
+    if (this.options.cookieName) {
+      return this.options.cookieName;
+    }
+
+
+    return this.options.secure
+      ? '__Host-quoravel_session'
+      : 'quoravel_session';
   }
 
   async start(request: Request): Promise<Session> {
-    const cookies = parseCookies(request.headers.get('cookie'));
-    const id = cookies[this.cookieName()] ?? cookies['quoravel_session'];
+    const cookies = parseCookies(
+      request.headers.get('cookie'),
+    );
+
+    const id = cookies[this.cookieName()];
 
     if (id) {
       const data = await this.store.read(id);
-      if (data) return new Session(id, data);
+
+      if (data) {
+        return new Session(id, data);
+      }
     }
 
     return new Session(generateSessionId(), {
@@ -223,15 +302,17 @@ export class SessionManager {
     });
   }
 
-  /** Persists the session and returns the `Set-Cookie` header value. */
   async commit(session: Session): Promise<string> {
-    for (const previous of session.takePreviousIds()) await this.store.destroy(previous);
+    for (const previous of session.takePreviousIds()) {
+      await this.store.destroy(previous);
+    }
 
     const secure = this.options.secure ?? false;
     const sameSite = this.options.sameSite ?? 'Lax';
 
     if (session.destroyed) {
       await this.store.destroy(session.id);
+
       return serializeCookie(this.cookieName(), '', {
         maxAge: 0,
         expires: new Date(0),
@@ -244,28 +325,42 @@ export class SessionManager {
 
     await this.store.write(
       session.id,
-      { values: session.all(), createdAt: session.createdAt, lastActivity: Date.now() },
+      {
+        values: session.all(),
+        createdAt: session.createdAt,
+        lastActivity: Date.now(),
+      },
       Date.now() + this.lifetimeMs,
     );
 
-    return serializeCookie(this.cookieName(), session.id, {
-      httpOnly: true,
-      path: '/',
-      secure,
-      sameSite,
-      maxAge: Math.floor(this.lifetimeMs / 1000),
-    });
+    return serializeCookie(
+      this.cookieName(),
+      session.id,
+      {
+        httpOnly: true,
+        path: '/',
+        secure,
+        sameSite,
+        maxAge: Math.floor(this.lifetimeMs / 1000),
+      },
+    );
   }
 }
 
-export function sessionMiddleware(manager: SessionManager): Middleware {
+export function sessionMiddleware(
+  manager: SessionManager,
+): Middleware {
   return async (ctx, next) => {
     const session = await manager.start(ctx.request);
+
     ctx.session = session;
 
     const response = await next();
+
     const cookie = await manager.commit(session);
+
     response.headers.append('set-cookie', cookie);
+
     return response;
   };
 }
