@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 34 |
-| Paket implementasi tanpa tes lokal | 94 |
-| File tes di dalam folder paket (termasuk generator) | 66 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 35 |
+| Paket implementasi tanpa tes lokal | 93 |
+| File tes di dalam folder paket (termasuk generator) | 67 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 6 |
 | File E2E Playwright | 2 |
 
@@ -50,6 +50,12 @@ Paket generator menggunakan runner scaffold bersama. Paket preset memilih starte
 Pada `@quoravel/query-builder`, nilai binding ditambahkan ke array sebelum placeholder dibuat, tetapi placeholder PostgreSQL dihitung sebagai `bindings.length + 1`. Akibatnya query PostgreSQL menghasilkan indeks satu langkah lebih besar daripada posisi binding. Contoh: binding pertama menghasilkan `$2`, bukan `$1`.
 
 **Perbaikan:** indeks placeholder sekarang menggunakan panjang binding setelah nilai ditambahkan. Tes baru mencakup kombinasi `where`, `whereIn`, `limit`, dan `offset` untuk PostgreSQL, serta memastikan placeholder SQLite tetap `?`.
+
+### 2. Data identity dapat dimutasi dari luar dan ID duplikat merusak indeks
+
+`@quoravel/identity` sebelumnya mengembalikan object internal langsung dari `get()`, `findByEmail()`, `findByExternalId()`, `list()`, dan operasi update. Pemanggil dapat memodifikasi roles/externalIds tanpa melalui store. Selain itu, `add()` tidak menolak ID duplikat; menimpa record berdasarkan ID dapat meninggalkan indeks email yang menunjuk ke record yang salah. External identity yang sama juga dapat ditautkan ke beberapa pengguna.
+
+**Perbaikan:** semua hasil baca/tulis sekarang berupa snapshot terpisah, input disalin saat disimpan, ID duplikat ditolak, dan external identity yang sudah dimiliki akun lain tidak dapat ditautkan ulang. Tes regresi mencakup mutasi snapshot, konflik ID, dan kepemilikan external identity.
 
 ### 2. Redaksi audit-log melewatkan object di dalam array
 
