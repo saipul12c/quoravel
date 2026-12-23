@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-import { access, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { access, cp, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { basename, dirname, isAbsolute, relative, resolve, sep, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const IGNORED = new Set(['node_modules', 'dist', '.quoravel', '.env', 'database.sqlite']);
-const BETA_VERSION = '^0.2.0-beta.1';
 const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
 const targetName = args.find((arg) => !arg.startsWith('-'));
@@ -16,7 +15,31 @@ if (!targetName) {
   process.exit(1);
 }
 
-const target = resolve(process.cwd(), targetName);
+const cwd = await realpath(process.cwd());
+if (isAbsolute(targetName) || targetName.split(/[\\\\/]/).includes('..')) {
+  console.error('Nama/path proyek tidak boleh berupa path absolut atau keluar dari direktori kerja.');
+  process.exit(1);
+}
+
+const target = resolve(cwd, targetName);
+const targetRelative = relative(cwd, target);
+if (!targetRelative || targetRelative === '..' || targetRelative.startsWith(`..${sep}`) || isAbsolute(targetRelative)) {
+  console.error('Lokasi proyek harus berada di dalam direktori kerja saat ini.');
+  process.exit(1);
+}
+
+try {
+  const realParent = await realpath(dirname(target));
+  const parentRelative = relative(cwd, realParent);
+  if (parentRelative === '..' || parentRelative.startsWith(`..${sep}`) || isAbsolute(parentRelative)) {
+    console.error('Direktori induk proyek mengarah ke luar direktori kerja.');
+    process.exit(1);
+  }
+} catch (error) {
+  console.error(`Direktori induk proyek harus sudah tersedia: ${error instanceof Error ? error.message : String(error)}`);
+  process.exit(1);
+}
+
 try {
   await access(target);
   console.error(`Direktori "${target}" sudah ada.`);
@@ -49,28 +72,41 @@ await cp(template, target, {
 
 const pkgPath = join(target, 'package.json');
 const pkg = JSON.parse(await readFile(pkgPath, 'utf8'));
+const ownManifest = JSON.parse(await readFile(join(packageRoot, 'package.json'), 'utf8'));
+const releaseVersion = ownManifest.version;
+if (typeof releaseVersion !== 'string' || !/^0\\.\\d+\\.\\d+-beta\\.\\d+$/.test(releaseVersion)) {
+  throw new Error(`Versi create-quoravel tidak valid untuk scaffold beta: ${String(releaseVersion)}`);
+}
 pkg.name = basename(target).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
 
-for (const section of ['dependencies', 'devDependencies']) {
+for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
   for (const [dependency, version] of Object.entries(pkg[section] ?? {})) {
-    if (String(version).startsWith('workspace:')) pkg[section][dependency] = BETA_VERSION;
+    if (typeof version === 'string' && version.startsWith('workspace:')) {
+      pkg[section][dependency] = releaseVersion;
+    }
   }
 }
-await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+const unresolved = ['dependencies', 'devDependencies', 'optionalDependencies']
+  .flatMap((section) => Object.entries(pkg[section] ?? {}))
+  .filter(([, version]) => typeof version === 'string' && version.startsWith('workspace:'));
+if (unresolved.length > 0) {
+  throw new Error(`Templat masih memiliki workspace protocol: ${unresolved.map(([name]) => name).join(', ')}`);
+}
+await writeFile(pkgPath, `${JSON.stringify(pkg, null, 2)}\\n`, 'utf8');
 
 try {
   const env = await readFile(join(target, '.env.example'), 'utf8');
-  await writeFile(join(target, '.env'), env.replace(/APP_KEY=.*/g, ''), 'utf8');
+  await writeFile(join(target, '.env'), env.replace(/^APP_KEY=.*$/gm, 'APP_KEY='), 'utf8');
 } catch (error) {
   if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') throw error;
 }
 
-console.log(`\n✔ Proyek "${pkg.name}" dibuat di ${target}\n`);
+console.log(`\\n✔ Proyek "${pkg.name}" dibuat di ${target}\\n`);
 console.log('Langkah berikutnya:');
 console.log(`  cd ${targetName}`);
 console.log('  npm install');
 console.log('  npx quora migrate');
-console.log('  npx quora dev\n');
+console.log('  npx quora dev\\n');
 
 if (shouldInstall) {
   const command = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -83,7 +119,7 @@ if (shouldInstall) {
     };
     let child;
     try {
-      child = spawn(command, ['install'], { cwd: target, stdio: 'inherit' });
+      child = spawn(command, ['install'], { cwd: target, stdio: 'inherit', shell: false });
     } catch (error) {
       console.error(`Gagal menjalankan ${command}: ${error.message}`);
       finish(1);
