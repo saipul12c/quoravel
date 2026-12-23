@@ -35,3 +35,21 @@ describe('Queue retryFailed', () => {
     expect(queue.failedJobs()[0]?.job.attempts).toBe(1);
   });
 });
+
+describe('Queue input validation', () => {
+  it('rejects invalid retry and delay configuration', async () => {
+    expect(() => createQueue(undefined, { retryDelayMs: -1 })).toThrow('retryDelayMs');
+    const queue = createQueue();
+    await expect(queue.push('job', {}, { delayMs: -1 })).rejects.toThrow('delayMs');
+    await expect(queue.push('job', {}, { maxAttempts: 0 })).rejects.toThrow('maxAttempts');
+    await expect(queue.push('job', {}, { maxAttempts: 1.5 })).rejects.toThrow('maxAttempts');
+  });
+
+  it('rejects invalid process limits and empty job names', async () => {
+    const queue = createQueue();
+    await expect(queue.push('  ', {})).rejects.toThrow('Nama job');
+    await expect(queue.process(-1)).rejects.toThrow('limit');
+    await expect(queue.process(Number.NaN)).rejects.toThrow('limit');
+    expect(await queue.process(0)).toBe(0);
+  });
+});
