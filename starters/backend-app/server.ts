@@ -25,8 +25,8 @@ app.instance(TOKEN.Database, db);
 try {
   await db.table('posts').limit(1).get();
 } catch (error) {
-  console.error('\\n✘ Tabel "posts" belum tersedia.');
-  console.error('Jalankan migrasi terlebih dahulu: npx quora migrate\\n');
+  console.error('\n✘ Tabel "posts" belum tersedia.');
+  console.error('Jalankan migrasi terlebih dahulu: npx quora migrate\n');
   await db.close();
   throw error;
 }
@@ -51,7 +51,7 @@ const kernel = new HttpKernel({
 const running = serve(kernel, {
   port: Number(process.env.PORT ?? 3000),
   onListening: (url) => {
-    console.log(`\\n  ${appConfig.name} berjalan di ${url}\\n`);
+    console.log(`\n  ${appConfig.name} berjalan di ${url}\n`);
   },
 });
 
