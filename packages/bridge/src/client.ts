@@ -40,7 +40,7 @@ export function createRpcClient<TActions extends object = Record<string, Action<
 ): RpcClient<TActions> {
   const fetchImpl = options.fetch ?? globalThis.fetch;
   const endpoint = (options.endpoint ?? '/_quoravel/rpc').replace(/\/$/, '');
-  const client: Record<string, (input: unknown) => Promise<unknown>> = {};
+  const client = Object.create(null) as Record<string, (input: unknown) => Promise<unknown>>;
 
   for (const [name, meta] of Object.entries(manifest)) {
     client[name] = async (input: unknown): Promise<unknown> => {
