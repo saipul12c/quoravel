@@ -20,7 +20,7 @@ describe('PolicyEngine', () => {
     actions[0] = 'users.delete';
     resources[0] = 'users:*';
     const exposed = engine.rulesFor('reports.read');
-    exposed[0]!.actions[0] = 'users.delete';
+    (exposed[0]!.actions as string[])[0] = 'users.delete';
     expect(engine.can({
       action: 'reports.read',
       resource: 'reports:monthly',
