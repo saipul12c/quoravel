@@ -1,13 +1,15 @@
 import type { LoggerContract, LogLevel } from '@quoravel/contracts';
+import { getApplicationEnvironment } from './env.js';
 
 const LEVEL_WEIGHT: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key/i;
-const INLINE_SECRET = /\b(password|passwd|token|authorization|cookie|app[_-]?key|api[_-]?key|private[_-]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
+const SECRET_KEY = /pass(word)?|secret|token|authorization|cookie|app_?key|api_?key|private_?key|connection.?string|database.?url|db_?url|session.?id|jwt|dsn/i;
+const INLINE_SECRET = /\b(password|passwd|secret|token|authorization|cookie|session[_-]?id|jwt|app[_-]?key|api[_-]?key|private[_-]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi;
 
 function redactText(value: string): string {
   return value
     .replace(INLINE_SECRET, '$1$2[REDACTED]')
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/[^:/\s@]+:)[^@\s/]+@/gi, '$1[REDACTED]@')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi, 'Bearer [REDACTED]');
 }
 
@@ -15,6 +17,7 @@ function redactText(value: string): string {
 export function redact(value: unknown, depth = 0): unknown {
   if (depth > 6) return '[DEPTH_LIMIT]';
   if (value === null || value === undefined) return value;
+  if (typeof value === 'string') return redactText(value);
   if (Array.isArray(value)) return value.map((item) => redact(item, depth + 1));
 
   if (typeof value === 'object') {
@@ -25,7 +28,7 @@ export function redact(value: unknown, depth = 0): unknown {
         ...(value.stack ? { stack: redactText(value.stack) } : {}),
       };
     }
-    const out: Record<string, unknown> = {};
+    const out = Object.create(null) as Record<string, unknown>;
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       out[key] = SECRET_KEY.test(key) ? '[REDACTED]' : redact(entry, depth + 1);
     }
@@ -103,7 +106,7 @@ class Logger implements LoggerContract {
 export function createLogger(options: LoggerOptions = {}): LoggerContract {
   return new Logger({
     level: options.level ?? 'info',
-    env: options.env ?? 'development',
+    env: options.env ?? getApplicationEnvironment(),
     bindings: options.bindings ?? {},
   });
 }

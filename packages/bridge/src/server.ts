@@ -1,5 +1,5 @@
 import type { HttpContextContract, LoggerContract } from '@quoravel/contracts';
-import { HttpException } from '@quoravel/core';
+import { getApplicationEnvironment, HttpException } from '@quoravel/core';
 import { compose, json } from '@quoravel/http';
 import type { ActionManifest } from './manifest.js';
 
@@ -20,6 +20,7 @@ const RPC_PATTERN = /^\/_quoravel\/rpc\/([0-9a-f]{6,64})\/?$/;
 export function createRpcHandler(
   options: RpcServerOptions,
 ): (ctx: HttpContextContract) => Promise<Response> {
+  const environment = options.env ?? getApplicationEnvironment();
   return async (ctx: HttpContextContract): Promise<Response> => {
     const requestId = ctx.requestId;
 
@@ -93,7 +94,7 @@ export function createRpcHandler(
       });
 
       const message =
-        options.env === 'production'
+        environment === 'production'
           ? 'Terjadi kesalahan internal.'
           : error instanceof Error
             ? error.message

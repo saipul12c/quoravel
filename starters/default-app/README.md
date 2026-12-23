@@ -11,7 +11,7 @@ pnpm --filter default-app migrate
 pnpm --filter default-app dev
 ```
 
-Buka http://localhost:3000. Akun demo: `demo@quoravel.dev` / `password`.
+Buka http://localhost:3000. Pada `APP_ENV=development` atau `test`, akun demo tersedia: `demo@quoravel.dev` / `password`. Akun ini **tidak dibuat pada production**.
 
 ## Menjalankan (proyek hasil scaffold)
 
@@ -51,3 +51,20 @@ quoravel.config.ts# Konfigurasi CLI (entry, database, migrasi)
 | `quora build` | Artefak produksi `dist/server` + `dist/client`. |
 | `quora migrate` | Jalankan migrasi. |
 | `quora migrate:rollback` | Batalkan batch migrasi terakhir. |
+
+## Menyiapkan akun administrator production
+
+Jangan memakai kredensial demo di production. Sebelum menjalankan migrasi pertama, atur rahasia berikut pada environment deployment (jangan commit nilainya):
+
+- `APP_ENV=production`
+- `BOOTSTRAP_ADMIN_EMAIL=alamat-admin-anda`
+- `BOOTSTRAP_ADMIN_PASSWORD=` kata sandi unik minimal 12 karakter
+- `BOOTSTRAP_ADMIN_NAME=` nama administrator (opsional)
+
+Kemudian jalankan `npx quora migrate`. Migrasi membuat akun administrator hanya jika kedua variabel email dan password tersedia. Setelah migrasi berhasil, hapus `BOOTSTRAP_ADMIN_PASSWORD` dari environment deployment. Jika variabel bootstrap tidak diberikan, migrasi production tidak membuat akun demo atau akun dengan password bawaan.
+
+Dashboard dan perubahan Todo memerlukan session dengan user yang benar-benar ada di database. Endpoint RPC Todo juga memeriksa user di server; validasi di browser bukan pengganti autentikasi.
+
+## Memperbarui aplikasi starter yang sudah ada
+
+Hentikan server, perbarui paket Quoravel, lalu jalankan `npx quora migrate` sebelum menyalakan server kembali. Migrasi `0004_hash_session_ids` mengubah kunci session database menjadi digest SHA-256 sambil mempertahankan nilai cookie yang sedang dipakai. Migrasi ini tidak dapat di-rollback; jangan downgrade paket security ke versi yang masih mencari ID session mentah.

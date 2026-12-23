@@ -1,5 +1,32 @@
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+export type ApplicationEnvironment = 'development' | 'test' | 'production';
+
+/**
+ * Resolves the runtime environment and fails closed when production Node.js
+ * is paired with an explicitly non-production APP_ENV.
+ */
+export function getApplicationEnvironment(
+  env: NodeJS.ProcessEnv = process.env,
+): ApplicationEnvironment {
+  const configured = env.APP_ENV?.trim();
+  if (env.NODE_ENV === 'production' && configured && configured !== 'production') {
+    throw new Error('NODE_ENV=production membutuhkan APP_ENV=production.');
+  }
+
+  const value = configured ?? (
+    env.NODE_ENV === 'production'
+      ? 'production'
+      : env.NODE_ENV === 'test'
+        ? 'test'
+        : 'development'
+  );
+  if (value !== 'development' && value !== 'test' && value !== 'production') {
+    throw new Error(`APP_ENV tidak didukung: "${value}".`);
+  }
+  return value;
+}
 
 /** Parses the contents of a `.env` file (dotenv-compatible subset). */
 export function parseEnv(content: string): Record<string, string> {

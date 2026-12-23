@@ -3,7 +3,7 @@ import './bootstrap';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { Application } from '@quoravel/core';
+import { Application, getApplicationEnvironment } from '@quoravel/core';
 
 import {
   HttpKernel,
@@ -42,11 +42,7 @@ import { setAssetManifest } from './app/Support/assets';
 // ENVIRONMENT
 // ==================================================
 
-const environment =
-  (process.env.APP_ENV ?? 'development') as
-    | 'development'
-    | 'test'
-    | 'production';
+const environment = getApplicationEnvironment();
 
 const isProduction = environment === 'production';
 

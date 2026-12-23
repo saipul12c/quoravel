@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { getApplicationEnvironment } from '@quoravel/core';
 import type { Application } from '@quoravel/core';
 import type { Router } from '@quoravel/http';
 import { TOKEN } from '@quoravel/contracts';
@@ -8,7 +10,7 @@ import type { Connection } from '@quoravel/orm';
 import { HomePage } from '../resources/ui/pages/home';
 import { LoginPage } from '../resources/ui/pages/login';
 import { renderPage } from '../app/Support/page';
-import { auth } from '../app/Support/auth';
+import { auth, requireUser } from '../app/Support/auth';
 import type { UserRow } from '../app/Support/auth';
 import { csrf } from '../app/Support/csrf';
 import { hasher } from '../app/Support/hash';
@@ -16,8 +18,15 @@ import { TodoRepository } from '../app/Models/Todo';
 import { todoActions } from '../app/Actions/todo';
 import { securityConfig } from '../config/security';
 
+let dummyPasswordHash: Promise<string> | undefined;
+
+function getDummyPasswordHash(): Promise<string> {
+  dummyPasswordHash ??= hasher.hash(randomBytes(32).toString('hex'));
+  return dummyPasswordHash;
+}
+
 export function registerWebRoutes(router: Router, app: Application): void {
-  const environment = (process.env.APP_ENV ?? 'development') as 'development' | 'test' | 'production';
+  const environment = getApplicationEnvironment();
   const rpc = createRpcHandler({
     manifest: createActionManifest(Object.values(todoActions)),
     env: environment,
@@ -25,8 +34,8 @@ export function registerWebRoutes(router: Router, app: Application): void {
   });
 
   const loginSchema = v.object({
-    email: v.string({ email: true, trim: true }),
-    password: v.string({ min: 1 }),
+    email: v.string({ email: true, trim: true, max: 254 }),
+    password: v.string({ min: 1, max: 1024 }),
   });
 
   router.get('/', async (ctx) => {
@@ -44,10 +53,10 @@ export function registerWebRoutes(router: Router, app: Application): void {
       }),
       { title: 'Beranda', state: { todos } },
     );
-  });
+  }, { middleware: [requireUser] });
 
   router.get('/login', async (ctx) => {
-    if (auth(ctx).check()) return ctx.redirect('/');
+    if (await auth(ctx).user()) return ctx.redirect('/');
     return renderPage(ctx, LoginPage({ csrfToken: csrf.token(ctx.session!), error: null }), { title: 'Masuk' });
   });
 
@@ -65,9 +74,10 @@ export function registerWebRoutes(router: Router, app: Application): void {
 
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
       const user = await db.table<UserRow>('users').where('email', parsed.value.email).first();
-      const verification = user
-        ? await hasher.verifyAndRehash(parsed.value.password, user.password)
-        : { valid: false, replacement: undefined };
+      // Verify against a same-policy dummy hash when the account does not exist,
+      // avoiding an obvious timing difference that enables email enumeration.
+      const storedHash = user?.password ?? await getDummyPasswordHash();
+      const verification = await hasher.verifyAndRehash(parsed.value.password, storedHash);
 
       if (!user || !verification.valid) {
         return renderPage(
@@ -92,7 +102,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
   router.post('/logout', async (ctx) => {
     await auth(ctx).logout();
     return ctx.redirect('/');
-  });
+  }, { middleware: [requireUser] });
 
   router.post('/todos', async (ctx) => {
     const session = ctx.session!;
@@ -104,7 +114,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
     await ctx.container.resolve(TodoRepository).create(parsed.value.title);
     session.flash('status', 'Todo ditambahkan.');
     return ctx.redirect('/');
-  });
+  }, { middleware: [requireUser] });
 
   // Bridge RPC endpoint: the hash identifies the action (not a secret).
   router.post('/_quoravel/rpc/:hash', rpc, {

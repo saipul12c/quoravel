@@ -2,7 +2,7 @@ import type { HttpContextContract, Middleware } from '@quoravel/contracts';
 import { clientIp, readBody } from '@quoravel/http';
 
 const DEFAULT_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+  "default-src 'self'; object-src 'none'; frame-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 
 export interface SecurityHeadersOptions {
   csp?: string;

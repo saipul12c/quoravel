@@ -1,6 +1,7 @@
-import type { HttpContextContract } from '@quoravel/contracts';
 import { TOKEN } from '@quoravel/contracts';
+import type { HttpContextContract, Middleware } from '@quoravel/contracts';
 import type { Connection } from '@quoravel/orm';
+import { UnauthorizedError } from '@quoravel/core';
 import { AuthManager } from '@quoravel/security';
 
 export interface UserRow {
@@ -19,3 +20,14 @@ export function auth(ctx: HttpContextContract): AuthManager<UserRow> {
     findById: async (id) => (await db.table<UserRow>('users').where('id', id).first()) ?? null,
   });
 }
+
+/** Requires a real user record, not merely an auth_id stored in the session. */
+export const requireUser: Middleware = async (ctx, next) => {
+  if (!ctx.session || !(await auth(ctx).user())) {
+    if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') {
+      return ctx.redirect('/login');
+    }
+    throw new UnauthorizedError();
+  }
+  return next();
+};

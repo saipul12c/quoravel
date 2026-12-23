@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { resolve } from 'node:path';
 import type { DatabaseDriver } from '../types.js';
 
@@ -23,6 +24,8 @@ let memoryDatabaseId = 0;
 export class SqliteDriver implements DatabaseDriver {
   readonly dialect = 'sqlite' as const;
   private depth = 0;
+  private readonly transactionContext = new AsyncLocalStorage<{ active: boolean; nestedBusy: boolean }>();
+  private transactionTail: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly db: SqliteDatabase,
@@ -52,30 +55,86 @@ export class SqliteDriver implements DatabaseDriver {
   }
 
   async query<T = Record<string, unknown>>(sql: string, params: readonly unknown[] = []): Promise<T[]> {
+    if (!this.transactionContext.getStore()?.active) await this.transactionTail;
     return this.db.prepare(sql).all(...params) as T[];
   }
 
   async execute(sql: string, params: readonly unknown[] = []): Promise<number> {
+    if (!this.transactionContext.getStore()?.active) await this.transactionTail;
     return this.db.prepare(sql).run(...params).changes;
   }
 
   async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
-    const savepoint = `q_sp_${this.depth}`;
-    if (this.depth === 0) this.db.exec('BEGIN');
-    else this.db.exec(`SAVEPOINT ${savepoint}`);
-    this.depth++;
+    const parentContext = this.transactionContext.getStore();
+    if (parentContext?.active) {
+      if (parentContext.nestedBusy) {
+        throw new Error('Transaksi nested SQLite harus dijalankan berurutan, bukan bersamaan.');
+      }
 
+      parentContext.nestedBusy = true;
+      const nestedContext = { active: true, nestedBusy: false };
+      const savepoint = `q_sp_${this.depth}`;
+      try {
+        this.db.exec(`SAVEPOINT ${savepoint}`);
+        this.depth++;
+        try {
+          const result = await this.transactionContext.run(nestedContext, () => fn(this));
+          this.db.exec(`RELEASE ${savepoint}`);
+          return result;
+        } catch (error) {
+          try {
+            this.db.exec(`ROLLBACK TO ${savepoint}`);
+            this.db.exec(`RELEASE ${savepoint}`);
+          } catch {
+            // Preserve the original transaction error.
+          }
+          throw error;
+        } finally {
+          this.depth--;
+        }
+      } finally {
+        nestedContext.active = false;
+        parentContext.nestedBusy = false;
+      }
+    }
+
+    return this.withTransactionLock(async () => {
+      this.db.exec('BEGIN');
+      this.depth = 1;
+      const context = { active: true, nestedBusy: false };
+      try {
+        const result = await this.transactionContext.run(context, () => fn(this));
+        this.db.exec('COMMIT');
+        return result;
+      } catch (error) {
+        try {
+          this.db.exec('ROLLBACK');
+        } catch {
+          // Preserve the original transaction error.
+        }
+        throw error;
+      } finally {
+        context.active = false;
+        this.depth = 0;
+      }
+    });
+  }
+
+  /** Serializes top-level transactions and pauses unrelated queries until commit/rollback. */
+  private async withTransactionLock<T>(fn: () => Promise<T>): Promise<T> {
+    const previous = this.transactionTail;
+    let release!: () => void;
+    const gate = new Promise<void>((resolveGate) => {
+      release = resolveGate;
+    });
+    const queued = previous.then(() => gate);
+    this.transactionTail = queued;
+
+    await previous;
     try {
-      const result = await fn(this);
-      this.depth--;
-      if (this.depth === 0) this.db.exec('COMMIT');
-      else this.db.exec(`RELEASE ${savepoint}`);
-      return result;
-    } catch (error) {
-      this.depth--;
-      if (this.depth === 0) this.db.exec('ROLLBACK');
-      else this.db.exec(`ROLLBACK TO ${savepoint}`);
-      throw error;
+      return await fn();
+    } finally {
+      release();
     }
   }
 
@@ -95,22 +154,26 @@ export class SqliteDriver implements DatabaseDriver {
 
     await previous;
     try {
-      this.db.exec('BEGIN IMMEDIATE');
-      this.depth++;
-      try {
-        const result = await fn();
-        this.db.exec('COMMIT');
-        return result;
-      } catch (error) {
+      return await this.withTransactionLock(async () => {
+        this.db.exec('BEGIN IMMEDIATE');
+        this.depth = 1;
+        const context = { active: true, nestedBusy: false };
         try {
-          this.db.exec('ROLLBACK');
-        } catch {
-          // Preserve the original migration error if rollback also fails.
+          const result = await this.transactionContext.run(context, fn);
+          this.db.exec('COMMIT');
+          return result;
+        } catch (error) {
+          try {
+            this.db.exec('ROLLBACK');
+          } catch {
+            // Preserve the original migration error if rollback also fails.
+          }
+          throw error;
+        } finally {
+          context.active = false;
+          this.depth = 0;
         }
-        throw error;
-      } finally {
-        this.depth--;
-      }
+      });
     } finally {
       release();
       if (migrationQueues.get(this.migrationLockKey) === queued) {
@@ -120,6 +183,7 @@ export class SqliteDriver implements DatabaseDriver {
   }
 
   async close(): Promise<void> {
+    await this.transactionTail;
     this.db.close();
   }
 }

@@ -134,6 +134,11 @@ describe('Grammar', () => {
     expect(remove.params).toEqual([1]);
   });
 
+  it('rejects inherited columns in multi-row inserts', () => {
+    const inherited = Object.assign(Object.create({ title: 'inherited' }) as Record<string, unknown>, { done: 0 });
+    expect(() => sqlite.compileInsert('todos', [{ title: 'first', done: 0 }, inherited])).toThrow(/kolom yang sama/);
+  });
+
   it('rejects empty inserts and mismatched rows', () => {
     expect(() => sqlite.compileInsert('t', {})).toThrow(/kolom/);
     expect(() => sqlite.compileInsert('t', [{ a: 1 }, { b: 2 }])).toThrow(/kolom yang sama/);

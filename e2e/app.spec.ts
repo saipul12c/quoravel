@@ -1,6 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function loginAsDemo(page: Page): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill('demo@quoravel.dev');
+  await page.getByLabel('Password').fill('password');
+  await page.getByRole('button', { name: 'Masuk' }).click();
+  await expect(page.locator('.user-pill')).toContainText('Halo, Demo User');
+}
 
 test('beranda SSR tampil dan island counter ter-hidrasi', async ({ page }) => {
+  await loginAsDemo(page);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Ekosistem Quoravel' })).toBeVisible();
 
@@ -16,6 +25,7 @@ test('beranda SSR tampil dan island counter ter-hidrasi', async ({ page }) => {
 });
 
 test('form todo dengan CSRF menyimpan data', async ({ page }) => {
+  await loginAsDemo(page);
   await page.goto('/');
   const title = `E2E todo ${Date.now()}`;
 
@@ -27,18 +37,14 @@ test('form todo dengan CSRF menyimpan data', async ({ page }) => {
 });
 
 test('login dan logout berbasis sesi', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill('demo@quoravel.dev');
-  await page.getByLabel('Password').fill('password');
-  await page.getByRole('button', { name: 'Masuk' }).click();
-
-  await expect(page.locator('.user-pill')).toContainText('Halo, Demo User');
+  await loginAsDemo(page);
 
   await page.getByRole('button', { name: 'Keluar' }).click();
   await expect(page.getByRole('link', { name: 'Masuk' })).toBeVisible();
 });
 
 test('island todo memanggil Server Action lewat bridge', async ({ page }) => {
+  await loginAsDemo(page);
   await page.goto('/');
   const item = page.locator('[data-island="todo-list"] li').first();
   await expect(item).toBeVisible();

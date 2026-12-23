@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import type {
   SessionContract,
   SessionData,
@@ -21,7 +21,10 @@ export class Session implements SessionContract {
     private currentId: string,
     data: SessionData,
   ) {
-    this.values = data.values;
+    const source = data.values && typeof data.values === 'object' && !Array.isArray(data.values)
+      ? data.values
+      : {};
+    this.values = Object.assign(Object.create(null) as Record<string, unknown>, source);
     this.createdAt = data.createdAt ?? Date.now();
   }
 
@@ -30,6 +33,7 @@ export class Session implements SessionContract {
   }
 
   get<T = unknown>(key: string, fallback?: T): T | undefined {
+    if (!Object.hasOwn(this.values, key)) return fallback;
     const value = this.values[key];
     return value === undefined ? fallback : (value as T);
   }
@@ -39,7 +43,7 @@ export class Session implements SessionContract {
   }
 
   has(key: string): boolean {
-    return this.values[key] !== undefined;
+    return Object.hasOwn(this.values, key) && this.values[key] !== undefined;
   }
 
   forget(key: string): void {
@@ -58,13 +62,17 @@ export class Session implements SessionContract {
 
   destroy(): void {
     this.destroyed = true;
-    this.values = {};
+    this.values = Object.create(null) as Record<string, unknown>;
   }
 
   flashed<T = unknown>(key: string): T | undefined {
-    const flash = this.values._flash as Record<string, unknown> | undefined;
+    const storedFlash = this.values._flash;
+    if (!storedFlash || typeof storedFlash !== 'object' || Array.isArray(storedFlash)) {
+      return undefined;
+    }
+    const flash = storedFlash as Record<string, unknown>;
 
-    if (!flash || !(key in flash)) {
+    if (!Object.hasOwn(flash, key)) {
       return undefined;
     }
 
@@ -78,8 +86,13 @@ export class Session implements SessionContract {
   }
 
   flash(key: string, value: unknown): void {
-    const flash =
-      (this.values._flash as Record<string, unknown> | undefined) ?? {};
+    const current = this.values._flash;
+    const flash = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      current && typeof current === 'object' && !Array.isArray(current)
+        ? current as Record<string, unknown>
+        : {},
+    );
 
     flash[key] = value;
     this.values._flash = flash;
@@ -170,10 +183,16 @@ export class DatabaseSessionStore implements SessionStoreContract {
     private readonly tableName = 'sessions',
   ) {}
 
+  /** Store a one-way digest so a database read cannot reveal bearer cookie IDs. */
+  private storageKey(id: string): string {
+    return createHash('sha256').update(id, 'utf8').digest('hex');
+  }
+
   async read(id: string): Promise<SessionData | null> {
+    const key = this.storageKey(id);
     const row = await this.db
       .table(this.tableName)
-      .where('id', id)
+      .where('id', key)
       .first<SessionRow>();
 
     if (!row) {
@@ -198,16 +217,17 @@ export class DatabaseSessionStore implements SessionStoreContract {
     expiresAt: number,
   ): Promise<void> {
     const payload = JSON.stringify(data);
+    const key = this.storageKey(id);
 
     const table = (): SessionQuery => this.db.table(this.tableName);
 
     const existing = await table()
-      .where('id', id)
+      .where('id', key)
       .first<{ id: string }>();
 
     if (existing) {
       await table()
-        .where('id', id)
+        .where('id', key)
         .update({
           payload,
           expires_at: expiresAt,
@@ -218,13 +238,13 @@ export class DatabaseSessionStore implements SessionStoreContract {
 
     try {
       await table().insert({
-        id,
+        id: key,
         payload,
         expires_at: expiresAt,
       });
     } catch (error) {
       const raced = await table()
-        .where('id', id)
+        .where('id', key)
         .first<{ id: string }>();
 
       if (!raced) {
@@ -232,7 +252,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
       }
 
       await table()
-        .where('id', id)
+        .where('id', key)
         .update({
           payload,
           expires_at: expiresAt,
@@ -243,7 +263,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
   async destroy(id: string): Promise<void> {
     await this.db
       .table(this.tableName)
-      .where('id', id)
+      .where('id', this.storageKey(id))
       .delete();
   }
 }
@@ -266,7 +286,11 @@ export class SessionManager {
   ) {}
 
   private get lifetimeMs(): number {
-    return (this.options.lifetimeSeconds ?? 7200) * 1000;
+    const seconds = this.options.lifetimeSeconds ?? 7200;
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 31_536_000) {
+      throw new RangeError('Masa hidup session harus 1-31536000 detik.');
+    }
+    return seconds * 1000;
   }
 
   cookieName(): string {

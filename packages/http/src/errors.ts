@@ -1,5 +1,5 @@
 import type { ErrorEnvelope, LoggerContract } from '@quoravel/contracts';
-import { HttpException } from '@quoravel/core';
+import { getApplicationEnvironment, HttpException } from '@quoravel/core';
 import { json } from './response.js';
 
 export interface ErrorResponseOptions {
@@ -14,7 +14,7 @@ export interface ErrorResponseOptions {
  */
 export function errorToResponse(error: unknown, options: ErrorResponseOptions = {}): Response {
   const requestId = options.requestId;
-  const production = options.env === 'production';
+  const production = (options.env ?? getApplicationEnvironment()) === 'production';
 
   if (error instanceof HttpException) {
     if (error.status >= 500) {

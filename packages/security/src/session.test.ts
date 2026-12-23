@@ -41,6 +41,19 @@ describe('Session', () => {
     expect(session.destroyed).toBe(true);
     expect(session.all()).toEqual({});
   });
+
+  it('treats prototype-sensitive names as ordinary own session keys', () => {
+    const session = newSession();
+    session.set('__proto__', { polluted: true, auth_id: 99 });
+
+    expect(session.get('auth_id')).toBeUndefined();
+    expect(session.has('auth_id')).toBe(false);
+    expect(session.get('__proto__')).toEqual({ polluted: true, auth_id: 99 });
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+
+    session.flash('__proto__', 'safe flash');
+    expect(session.flashed('__proto__')).toBe('safe flash');
+  });
 });
 
 describe('MemorySessionStore', () => {
@@ -85,6 +98,14 @@ describe('SessionManager', () => {
     session.regenerate();
     await manager.commit(session);
     expect(store.read(oldId)).toBeNull();
+  });
+
+  it('rejects invalid session lifetime values', async () => {
+    for (const lifetimeSeconds of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 31_536_001]) {
+      const manager = new SessionManager(new MemorySessionStore(), { lifetimeSeconds });
+      const session = await manager.start(new Request('http://localhost/'));
+      await expect(manager.commit(session)).rejects.toThrow(/Masa hidup session/);
+    }
   });
 
   it('uses the __Host- cookie prefix only when secure', () => {
@@ -185,6 +206,9 @@ describe('DatabaseSessionStore', () => {
 
     await store.write('abc', data, Date.now() + 5000);
     expect(await store.read('abc')).toEqual(data);
+    // The database must not contain the bearer value used in the browser cookie.
+    expect([...db.rows.keys()][0]).not.toBe('abc');
+    expect([...db.rows.keys()][0]).toMatch(/^[a-f0-9]{64}$/);
 
     await store.write('abc', { ...data, values: { user: 2 } }, Date.now() + 5000);
     expect((await store.read('abc'))?.values).toEqual({ user: 2 });

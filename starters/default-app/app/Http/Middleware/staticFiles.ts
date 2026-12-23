@@ -1,5 +1,6 @@
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join, normalize, sep } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { extname, isAbsolute, join, normalize, relative as relativePath, sep } from 'node:path';
+import { getApplicationEnvironment } from '@quoravel/core';
 import type { Middleware } from '@quoravel/contracts';
 
 const MIME: Record<string, string> = {
@@ -40,24 +41,29 @@ export function staticFiles(roots: StaticRoot[]): Middleware {
     }
 
     for (const root of roots) {
-      if (!pathname.startsWith(`${root.prefix}/`)) continue;
-      const relative = pathname.slice(root.prefix.length + 1);
-      const base = normalize(root.directory);
-      const filePath = normalize(join(base, relative));
-
-      if (filePath !== base && !filePath.startsWith(base + sep)) continue;
-
+      const prefix = root.prefix === '/' ? '' : root.prefix.replace(/\/+$/, '');
+      if (!pathname.startsWith(`${prefix}/`)) continue;
+      const relative = pathname.slice(prefix.length + 1);
       try {
+        // Resolve symlinks before checking containment: lexical normalization
+        // alone would allow a link inside the public directory to expose files
+        // elsewhere on the host.
+        const base = await realpath(root.directory);
+        const candidate = normalize(join(base, relative));
+        const filePath = await realpath(candidate);
+        const rel = relativePath(base, filePath);
+        if (rel === '' || rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
+
         const info = await stat(filePath);
         if (!info.isFile()) continue;
         const body = await readFile(filePath);
-        const production = process.env.APP_ENV === 'production';
+        const production = getApplicationEnvironment() === 'production';
         const cacheControl = !production
           ? 'no-cache'
           : HASHED_ASSET.test(filePath)
             ? 'public, max-age=31536000, immutable'
             : 'public, max-age=300';
-        return new Response(body, {
+        return new Response(ctx.request.method === 'HEAD' ? null : body, {
           headers: {
             'content-type': MIME[extname(filePath)] ?? 'application/octet-stream',
             'cache-control': cacheControl,

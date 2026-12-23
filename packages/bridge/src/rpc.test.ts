@@ -174,6 +174,16 @@ describe('RPC client', () => {
     }
   });
 
+  it('supports prototype-sensitive action names safely', () => {
+    const specialManifest = JSON.parse(
+      '{"__proto__":{"hash":"abc123abc123abc1"}}',
+    ) as Record<string, { hash: string }>;
+    const client = createRpcClient(specialManifest);
+    const methods = client as unknown as Record<string, unknown>;
+    expect(Object.getPrototypeOf(client)).toBeNull();
+    expect(typeof methods['__proto__']).toBe('function');
+  });
+
   it('handles non-JSON error responses', async () => {
     const fakeFetch = (async () => new Response('bad gateway', { status: 502 })) as typeof fetch;
     const client = createRpcClient<DemoActions>(manifest, { fetch: fakeFetch });

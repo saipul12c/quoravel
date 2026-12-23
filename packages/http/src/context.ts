@@ -98,7 +98,11 @@ export class HttpContext implements HttpContextContract {
       return;
     }
     // Fallback for custom session implementations: store under _flash.
-    const flash = (session.get<Record<string, unknown>>('_flash') ?? {}) as Record<string, unknown>;
+    const existing = session.get<Record<string, unknown>>('_flash');
+    const flash = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      existing && typeof existing === 'object' ? existing : {},
+    );
     flash[key] = value;
     session.set('_flash', flash);
   }
