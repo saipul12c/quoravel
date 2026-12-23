@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -103,9 +103,7 @@ try {
       throw new Error(`Dev server berhenti lebih awal (exit ${devServer.exitCode}).`);
     }
     try {
-      const response = await fetch('http://127.0.0.1:3187/_quoravel/health', {
-        signal: AbortSignal.timeout(2_000),
-      });
+      const response = await fetch('http://127.0.0.1:3187/_quoravel/health');
       if (response.ok) {
         const home = await fetch('http://127.0.0.1:3187/');
         const html = await home.text();
