@@ -26,8 +26,8 @@ export function registerWebRoutes(router: Router, app: Application): void {
   });
 
   const loginSchema = v.object({
-    email: v.string({ email: true, trim: true }),
-    password: v.string({ min: 1 }),
+    email: v.string({ email: true, trim: true, max: 254 }),
+    password: v.string({ min: 1, max: 1024 }),
   });
 
   router.get('/', async (ctx) => {
