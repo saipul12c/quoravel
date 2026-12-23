@@ -20,11 +20,18 @@ export interface CacheEntry<T> {
   expiresAt: number | null;
 }
 
+function validateTtl(ttlSeconds: number, label = 'ttlSeconds'): void {
+  if (!Number.isFinite(ttlSeconds) || ttlSeconds < 0) {
+    throw new RangeError(`${label} harus berupa angka finite non-negatif.`);
+  }
+}
+
 export class MemoryStore implements CacheStore {
   private readonly entries = new Map<string, CacheEntry<unknown>>();
   private readonly clock: () => number;
 
   constructor(clock: () => number = Date.now) {
+    if (typeof clock !== 'function') throw new TypeError('Clock cache harus berupa fungsi.');
     this.clock = clock;
   }
 
@@ -41,6 +48,8 @@ export class MemoryStore implements CacheStore {
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
+    if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
+    if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
     this.entries.set(key, {
       value,
       expiresAt: ttlSeconds === undefined ? null : this.clock() + ttlSeconds * 1000,
@@ -87,6 +96,8 @@ export class CacheManager {
     this.store = store;
     this.prefix = options.prefix ?? '';
     this.defaultTtl = options.ttlSeconds;
+    if (this.defaultTtl !== undefined) validateTtl(this.defaultTtl, 'ttlSeconds default');
+    if (typeof this.prefix !== 'string') throw new TypeError('Prefix cache harus berupa string.');
   }
 
   private key(key: string): string {
@@ -98,6 +109,8 @@ export class CacheManager {
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
+    if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
+    if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
     const scopedKey = this.key(key);
     this.store.set(scopedKey, value, ttlSeconds ?? this.defaultTtl);
     this.ownedKeys.add(scopedKey);
