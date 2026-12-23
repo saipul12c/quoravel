@@ -43,8 +43,11 @@ export class QuotaManager {
   constructor(private readonly now: () => number = () => Date.now()) {}
 
   define(limit: QuotaLimit): this {
-    if (limit.limit < 0) throw new Error('Batas kuota tidak boleh negatif.');
-    if (limit.windowMs !== undefined && limit.windowMs <= 0) throw new Error('Jendela kuota harus positif.');
+    if (!limit.resource.trim()) throw new Error('Nama resource kuota tidak boleh kosong.');
+    if (Number.isNaN(limit.limit) || limit.limit < 0) throw new Error('Batas kuota harus non-negatif atau Infinity.');
+    if (limit.windowMs !== undefined && (!Number.isFinite(limit.windowMs) || limit.windowMs <= 0)) {
+      throw new Error('Jendela kuota harus berupa angka finite yang positif.');
+    }
     this.limits.set(limit.resource, limit);
     return this;
   }
@@ -54,7 +57,7 @@ export class QuotaManager {
   }
 
   consume(resource: string, amount = 1): QuotaUsage {
-    if (!Number.isInteger(amount) || amount <= 0) throw new Error('Jumlah konsumsi harus bilangan bulat positif.');
+    this.validateAmount(amount);
     const limit = this.requireLimit(resource);
     const record = this.currentRecord(resource, limit);
     if (record.used + amount > limit.limit) throw new QuotaExceededError(resource, limit.limit, amount);
@@ -63,6 +66,7 @@ export class QuotaManager {
   }
 
   release(resource: string, amount = 1): QuotaUsage {
+    this.validateAmount(amount);
     const limit = this.requireLimit(resource);
     const record = this.currentRecord(resource, limit);
     record.used = Math.max(0, record.used - amount);
@@ -70,6 +74,7 @@ export class QuotaManager {
   }
 
   canConsume(resource: string, amount = 1): boolean {
+    this.validateAmount(amount);
     return this.usageOf(resource).remaining >= amount;
   }
 
@@ -90,6 +95,12 @@ export class QuotaManager {
   reset(resource?: string): void {
     if (resource === undefined) this.usage.clear();
     else this.usage.delete(resource);
+  }
+
+  private validateAmount(amount: number): void {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error('Jumlah kuota harus bilangan bulat positif yang aman.');
+    }
   }
 
   private requireLimit(resource: string): QuotaLimit {
