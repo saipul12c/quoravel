@@ -14,9 +14,9 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | Paket generator `create-quoravel*` (termasuk paket inti) | 111 |
 | Starter aplikasi | 10 |
 | File source entrypoint `packages/*/src/index.ts` | 128 |
-| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 44 |
-| Paket implementasi tanpa tes lokal | 84 |
-| File tes di dalam folder paket (termasuk generator) | 76 |
+| Paket implementasi dengan tes di dalam folder paket (setelah PR #26) | 49 |
+| Paket implementasi tanpa tes lokal | 79 |
+| File tes di dalam folder paket (termasuk generator) | 81 |
 | File tes di folder root `tests/` (kini dimasukkan ke Vitest) | 7 |
 | File E2E Playwright | 3 |
 
@@ -135,12 +135,12 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 84 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
+- [ ] Memprioritaskan tes lokal untuk 79 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
 - [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
 
 ## Status validasi
 
-Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas sembilan website starter + API. Audit lanjutan juga menemukan dan memperbaiki isolasi snapshot `SecretStore`, validasi amount pada `QuotaManager`, validasi header/claims token HS256, dan cloning body pada `HttpRequest.with()`. Regression tests baru ditambahkan untuk delapan paket prioritas (auth, cookies, middleware, quotas, request, response, secrets, token). Run final harus memvalidasi head terbaru `69868e8`; run `51462021015` adalah CI pada commit itu, namun pembaruan dokumentasi berikutnya akan memicu run baru. PR tetap Draft sampai semua quality gates terbaru lulus.
+Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; test, coverage, dan PostgreSQL job ikut gagal karena tes yang sama. Assertion diperbaiki dengan pemeriksaan per baris. Ditambahkan release smoke untuk seluruh 110 generator, optimasi sinkronisasi template per paket, tes inventaris generator, dan E2E lintas sembilan website starter + API. Audit lanjutan juga menemukan dan memperbaiki isolasi snapshot `SecretStore`, validasi amount pada `QuotaManager`, validasi header/claims token HS256, dan cloning body pada `HttpRequest.with()`. Regression tests baru ditambahkan untuk delapan paket prioritas (auth, cookies, middleware, quotas, request, response, secrets, token). Run `51462341304` adalah CI pada head `8dcbef6` yang mencakup tes tambahan. Hasil seluruh quality gates harus diperiksa pada head final setelah dokumentasi diselaraskan. PR tetap Draft sampai semua quality gates terbaru lulus.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
@@ -200,3 +200,27 @@ Sebelumnya Playwright hanya menjalankan aplikasi default. CSS baseline lintas st
 `HttpRequest.with()` sebelumnya meneruskan `request.body` langsung ke `new Request()`. Ini berisiko memakai stream asli yang sudah terkunci/terganggu dan tidak menyediakan opsi `duplex` yang diwajibkan Node Fetch saat stream body diteruskan.
 
 **Perbaikan:** body sekarang diambil dari `request.clone()` dan `duplex: 'half'` dipasang saat body berupa `ReadableStream`. Tes memverifikasi override method/URL tanpa mengubah request asli dan tetap dapat membaca body.
+
+### 22. FeatureFlags membagikan snapshot internal ke callback
+
+`FeatureFlags.define()` menyimpan snapshot lalu mengirim object yang sama ke `onChange`. Callback dapat memodifikasi `enabled`, `rollout`, atau `value` tanpa melalui API; nilai rollout `NaN` juga lolos clamp dan membuat flag selalu false.
+
+**Perbaikan:** callback menerima salinan snapshot, key wajib tidak kosong, dan rollout harus finite sebelum dibatasi ke rentang 0–100. Tes mencakup isolasi callback/hasil baca, bucket deterministik, dan input invalid.
+
+### 23. Retry menerima jumlah percobaan dan delay yang tidak valid
+
+`retry()` sebelumnya menormalkan attempts dengan `Math.max`, sehingga nilai pecahan/NaN dapat membuat loop tidak berjalan seperti yang diharapkan. `computeDelay()` dan override dari `shouldRetry` juga dapat menghasilkan delay negatif atau non-finite.
+
+**Perbaikan:** attempts harus bilangan bulat positif yang aman; baseDelay/maxDelay harus finite non-negatif; factor harus finite positif; attempt dan override delay divalidasi. Tes memakai sleep injection sehingga tidak menunggu waktu nyata.
+
+### 24. CSV menerima delimiter yang tidak dapat diparse secara konsisten
+
+Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya menerima string multi-karakter, quote, atau newline sehingga hasil parse/serialize tidak konsisten.
+
+**Perbaikan:** parser dan serializer kini memakai validator bersama yang mensyaratkan delimiter tepat satu karakter selain quote/newline. Tes mencakup BOM, CRLF, multiline, escaped quote, custom delimiter, dan input invalid.
+
+### 25. Compression melewatkan header Vary pada response 204/304
+
+`compressResponse()` mengembalikan response asli untuk status 204/304 sebelum mengaplikasikan header `Vary: accept-encoding`, sehingga cache dapat memperlakukan response bodyless berbeda dari response yang dinegosiasikan encoding-nya.
+
+**Perbaikan:** response 204/304 kini dibuat ulang tanpa body tetapi mempertahankan status/statusText dan header `Vary`. Tes mencakup negosiasi encoding, threshold, encoder pluggable, dan response bodyless.
