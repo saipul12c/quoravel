@@ -28,7 +28,7 @@ export function redact(value: unknown, depth = 0): unknown {
         ...(value.stack ? { stack: redactText(value.stack) } : {}),
       };
     }
-    const out: Record<string, unknown> = {};
+    const out = Object.create(null) as Record<string, unknown>;
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       out[key] = SECRET_KEY.test(key) ? '[REDACTED]' : redact(entry, depth + 1);
     }
