@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MiddlewareRegistry, compose, except, only, when } from './index.js';
 
 const context = (url = 'https://example.test/admin') =>
-  ({ request: new Request(url) }) as HttpContextContract;
+  ({ request: new Request(new URL(url, 'https://example.test')) }) as HttpContextContract;
 const response = () => new Response('ok');
 
 describe('middleware composition', () => {
@@ -28,7 +28,7 @@ describe('middleware composition', () => {
       await next();
       return next();
     };
-    await expect(broken(context(), async () => response())).rejects.toThrow('next() dipanggil lebih dari sekali');
+    await expect(compose(broken)(context(), async () => response())).rejects.toThrow('next() dipanggil lebih dari sekali');
   });
 
   it('applies conditional path wrappers only when their predicate matches', async () => {
