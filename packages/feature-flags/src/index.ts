@@ -60,14 +60,17 @@ export class FeatureFlags {
 
   /** Registers or replaces a flag definition. */
   define(definition: FlagDefinition): FlagSnapshot {
+    if (!definition.key.trim()) throw new Error('Key feature flag tidak boleh kosong.');
+    const rollout = definition.rollout ?? 100;
+    if (!Number.isFinite(rollout)) throw new Error('Rollout feature flag harus berupa angka finite.');
     const snapshot: FlagSnapshot = {
       key: definition.key,
       enabled: definition.enabled ?? false,
       value: definition.value,
-      rollout: Math.min(100, Math.max(0, definition.rollout ?? 100)),
+      rollout: Math.min(100, Math.max(0, rollout)),
     };
     this.flags.set(snapshot.key, snapshot);
-    this.onChange?.(snapshot);
+    this.onChange?.({ ...snapshot });
     return { ...snapshot };
   }
 
