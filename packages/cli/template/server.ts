@@ -77,7 +77,7 @@ const kernel = new HttpKernel({
   container: app,
   env: environment,
   logger: app.logger,
-  health: { enabled: true, name: appConfig.name, version: '0.1.0-beta.1' },
+  health: { enabled: true, name: appConfig.name, version: packageManifest.version ?? '0.2.0-beta.3' },
   globalMiddleware: [
     securityHeaders({ dev: !isProduction, hsts: isProduction }),
     staticFiles([
