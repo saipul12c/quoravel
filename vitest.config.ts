@@ -25,6 +25,10 @@ export default defineConfig({
       include: ['packages/*/src/**/*.ts'],
       exclude: ['**/*.test.ts', '**/index.ts', '**/types.ts'],
       reporter: ['text', 'html'],
+      thresholds: {
+        lines: 75,
+        statements: 75,
+      },
     },
   },
 });
