@@ -9,7 +9,7 @@ import {
 import { runWithOwner } from './signals.js';
 import type { Child, ForProps, Props, ShowProps, VNode } from './vnode.js';
 import { ForType, Fragment, ShowType, isRaw, isVNode, readAccessor } from './vnode.js';
-import { isUnsafeUrlAttribute } from './url-safety.js';
+import { isSafeAttributeName, isSafeTagName, isUnsafeUrlAttribute } from './url-safety.js';
 
 const VOID_ELEMENTS = new Set([
   'area',
@@ -64,6 +64,7 @@ function ssrProps(props: Props): string {
 
   for (const [key, rawValue] of Object.entries(props)) {
     if (key === 'children' || key === 'key' || key === 'ref') continue;
+    if (!isSafeAttributeName(key)) continue;
     if (/^on[a-z]/i.test(key)) continue;
     if (key === 'innerHTML') {
       throw new Error('Prop innerHTML tidak diizinkan. Gunakan raw() secara eksplisit.');
@@ -183,6 +184,7 @@ function ssrVNode(vnode: VNode): string {
   }
 
   const tag = type as string;
+  if (!isSafeTagName(tag)) throw new Error(`Nama tag HTML tidak valid: "${tag}".`);
   const attrs = ssrProps(vnode.props);
   if (VOID_ELEMENTS.has(tag)) return `<${tag}${attrs}>`;
   return `<${tag}${attrs}>${vnode.children.map(ssrChild).join('')}</${tag}>`;
