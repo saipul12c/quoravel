@@ -4,11 +4,11 @@ import { PolicyEngine } from './index.js';
 describe('PolicyEngine', () => {
   it('uses priority, wildcard matching, and default deny', () => {
     const engine = new PolicyEngine()
-      .add({ id: 'allow-read', effect: 'allow', actions: ['posts.*'], resources: ['posts:*'], priority: 1 })
+      .add({ id: 'allow-read', effect: 'allow', actions: ['posts.*'], resources: ['posts.*'], priority: 1 })
       .add({ id: 'deny-secret', effect: 'deny', actions: ['posts.read'], resources: ['posts:secret'], priority: 10 });
     const subject = { id: 'user-1', roles: ['reader'] };
-    expect(engine.evaluate({ action: 'posts.read', resource: 'posts:secret', subject }).ruleId).toBe('deny-secret');
-    expect(engine.can({ action: 'posts.update', resource: 'posts:123', subject })).toBe(true);
+    expect(engine.evaluate({ action: 'posts.read', resource: 'posts.secret', subject }).ruleId).toBe('deny-secret');
+    expect(engine.can({ action: 'posts.update', resource: 'posts.123', subject })).toBe(true);
     expect(engine.evaluate({ action: 'users.delete', resource: 'users:1', subject }).effect).toBe('abstain');
   });
 
