@@ -8,7 +8,7 @@ import type { Connection } from '@quoravel/orm';
 import { HomePage } from '../resources/ui/pages/home';
 import { LoginPage } from '../resources/ui/pages/login';
 import { renderPage } from '../app/Support/page';
-import { auth } from '../app/Support/auth';
+import { auth, requireUser } from '../app/Support/auth';
 import type { UserRow } from '../app/Support/auth';
 import { csrf } from '../app/Support/csrf';
 import { hasher } from '../app/Support/hash';
@@ -44,10 +44,10 @@ export function registerWebRoutes(router: Router, app: Application): void {
       }),
       { title: 'Beranda', state: { todos } },
     );
-  });
+  }, { middleware: [requireUser] });
 
   router.get('/login', async (ctx) => {
-    if (auth(ctx).check()) return ctx.redirect('/');
+    if (await auth(ctx).user()) return ctx.redirect('/');
     return renderPage(ctx, LoginPage({ csrfToken: csrf.token(ctx.session!), error: null }), { title: 'Masuk' });
   });
 
@@ -92,7 +92,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
   router.post('/logout', async (ctx) => {
     await auth(ctx).logout();
     return ctx.redirect('/');
-  });
+  }, { middleware: [requireUser] });
 
   router.post('/todos', async (ctx) => {
     const session = ctx.session!;
@@ -104,7 +104,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
     await ctx.container.resolve(TodoRepository).create(parsed.value.title);
     session.flash('status', 'Todo ditambahkan.');
     return ctx.redirect('/');
-  });
+  }, { middleware: [requireUser] });
 
   // Bridge RPC endpoint: the hash identifies the action (not a secret).
   router.post('/_quoravel/rpc/:hash', rpc, {
