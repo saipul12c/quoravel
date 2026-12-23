@@ -21,7 +21,7 @@ export class Session implements SessionContract {
     private currentId: string,
     data: SessionData,
   ) {
-    this.values = data.values;
+    this.values = Object.assign(Object.create(null) as Record<string, unknown>, data.values);
     this.createdAt = data.createdAt ?? Date.now();
   }
 
@@ -30,6 +30,7 @@ export class Session implements SessionContract {
   }
 
   get<T = unknown>(key: string, fallback?: T): T | undefined {
+    if (!Object.hasOwn(this.values, key)) return fallback;
     const value = this.values[key];
     return value === undefined ? fallback : (value as T);
   }
@@ -39,7 +40,7 @@ export class Session implements SessionContract {
   }
 
   has(key: string): boolean {
-    return this.values[key] !== undefined;
+    return Object.hasOwn(this.values, key) && this.values[key] !== undefined;
   }
 
   forget(key: string): void {
@@ -64,7 +65,7 @@ export class Session implements SessionContract {
   flashed<T = unknown>(key: string): T | undefined {
     const flash = this.values._flash as Record<string, unknown> | undefined;
 
-    if (!flash || !(key in flash)) {
+    if (!flash || !Object.hasOwn(flash, key)) {
       return undefined;
     }
 
@@ -78,8 +79,13 @@ export class Session implements SessionContract {
   }
 
   flash(key: string, value: unknown): void {
-    const flash =
-      (this.values._flash as Record<string, unknown> | undefined) ?? {};
+    const current = this.values._flash;
+    const flash = Object.assign(
+      Object.create(null) as Record<string, unknown>,
+      current && typeof current === 'object' && !Array.isArray(current)
+        ? current as Record<string, unknown>
+        : {},
+    );
 
     flash[key] = value;
     this.values._flash = flash;
