@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Connection } from './connection.js';
 import type { DatabaseDriver } from './types.js';
 import { Model } from './model.js';
@@ -7,7 +7,7 @@ class FakeDriver implements DatabaseDriver {
   readonly dialect = 'sqlite' as const;
   readonly calls: string[] = [];
   placeholder(): string { return '?'; }
-  async query<T> (sql: string): Promise<T[]> {
+  async query<T>(sql: string): Promise<T[]> {
     this.calls.push(sql);
     return [];
   }
@@ -23,6 +23,12 @@ class FakeDriver implements DatabaseDriver {
 
 class User extends Model { static table = 'users'; }
 class AuditLog extends Model { static table = 'audit_logs'; }
+
+afterEach(() => {
+  User.setConnection(null);
+  AuditLog.setConnection(null);
+  Model.setConnection(null);
+});
 
 describe('Model connection isolation', () => {
   it('keeps connections isolated per model class', async () => {
@@ -47,6 +53,13 @@ describe('Model connection isolation', () => {
     await User.all();
     expect(first.calls).toHaveLength(1);
     expect(second.calls).toHaveLength(0);
+  });
+
+  it('retains the legacy base Model connection as a fallback', async () => {
+    const driver = new FakeDriver();
+    Model.setConnection(new Connection(driver));
+    await User.all();
+    expect(driver.calls[0]).toContain('"users"');
   });
 
   it('throws a useful error when a model has no connection', () => {

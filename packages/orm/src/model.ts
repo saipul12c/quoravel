@@ -2,8 +2,8 @@ import type { Connection } from './connection.js';
 import type { QueryBuilder, Row } from './query-builder.js';
 
 /**
- * Minimal model layer. Each model class owns its connection so multiple
- * applications/tenants can safely use different database connections.
+ * Minimal model layer. Each model class can own a connection. A connection
+ * assigned to the base Model remains a backwards-compatible default.
  *
  * ```ts
  * class Todo extends Model {
@@ -15,15 +15,20 @@ import type { QueryBuilder, Row } from './query-builder.js';
  */
 export abstract class Model {
   static table = '';
-  private static readonly connections = new WeakMap<Function, Connection>();
+  private static readonly connections = new WeakMap<object, Connection>();
+  private static defaultConnection: Connection | null = null;
 
   static setConnection(this: typeof Model, connection: Connection | null): void {
+    if (this === Model) {
+      Model.defaultConnection = connection;
+      return;
+    }
     if (connection) Model.connections.set(this, connection);
     else Model.connections.delete(this);
   }
 
   static getConnection(this: typeof Model): Connection {
-    const connection = Model.connections.get(this);
+    const connection = Model.connections.get(this) ?? Model.defaultConnection;
     if (!connection) {
       throw new Error(
         `Model ${this.name} belum memiliki koneksi database. Panggil ${this.name}.setConnection().`,
