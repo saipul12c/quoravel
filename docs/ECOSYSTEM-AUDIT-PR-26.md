@@ -286,3 +286,7 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 Audit ulang tree repository menemukan 71 paket implementasi yang belum memiliki file tes lokal (lebih akurat daripada estimasi 79/69 pada inventaris terdahulu). PR ini menambahkan `src/index.test.ts` untuk seluruh 71 paket tersebut, sehingga seluruh 128 paket implementasi kini memiliki tes lokal. Tes baru mencakup perilaku inti, validasi input, lifecycle, routing, serialisasi, dan kasus gagal sesuai kontrak paket.
 
 **Batas klaim:** keberadaan tes lokal bukan bukti bahwa semua fitur paket telah tercakup. Seluruh tes baru harus tetap melewati lint, typecheck, test suite lintas OS/Node, coverage, package integrity, dan build. Tes yang membutuhkan DOM, database nyata, atau layanan eksternal tetap memerlukan integration/E2E khusus.
+
+### Catatan kompatibilitas modul
+
+Pemeriksaan `attw` saat ini memakai profil `esm-only`. Karena itu, hasil hijau membuktikan resolusi ESM dan bundler yang diuji, tetapi **bukan** dukungan CommonJS. Log menunjukkan jalur `node16 (from CJS)` sengaja diabaikan dan menghasilkan peringatan `CJSResolvesToESM` pada paket ESM-only; ini bukan kegagalan CI, tetapi batas kompatibilitas yang harus dinyatakan dengan jelas. Sebelum menjanjikan dukungan `require()` kepada konsumen, perlu keputusan arsitektur: tetap ESM-only dan dokumentasikan, atau sediakan build CJS dual-package beserta pengujian runtime `require()` nyata. Jangan sekadar menghapus pengecualian profil tanpa menyiapkan output CJS.
