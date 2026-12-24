@@ -5,6 +5,11 @@ on:
     branches: [main, master]
   pull_request:
 
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: main
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -26,6 +31,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -43,6 +50,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -59,6 +68,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -86,6 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -101,6 +114,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -116,6 +131,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -131,6 +148,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.4
       - uses: actions/setup-node@v7
         with:
           node-version: 22
