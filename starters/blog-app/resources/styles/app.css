@@ -2,7 +2,7 @@
   --bg: #f7f6f3;
   --surface: #ffffff;
   --text: #1f2937;
-  --muted: #6b7280;
+  --muted: #4b5563;
   --border: #e5e7eb;
   --primary: #7c3aed;
   --radius: 14px;
@@ -24,7 +24,7 @@ body {
 
 a {
   color: var(--primary);
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .shell {
