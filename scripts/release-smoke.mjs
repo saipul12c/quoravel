@@ -87,7 +87,7 @@ try {
     '  }',
     '})().catch((error) => { console.error(error); process.exitCode = 1; });',
     '',
-  ].join('\\n'));
+  ].join('\n'));
   await run(process.execPath, [consumerProbe], toolsDir);
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
