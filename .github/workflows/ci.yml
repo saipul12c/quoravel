@@ -38,6 +38,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
+      - name: Install node-gyp for Node 20 native peer fallback
+        if: matrix.node == 20
+        run: npm install --global node-gyp@11.5.0 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
