@@ -37,7 +37,7 @@ Versi workspace dipertahankan pada `0.2.0-beta.3`.
 | saas-app | 5 | 1 |
 | telwincss-app | 1 | 1 |
 
-Suite Playwright kini mencakup `default-app` (SSR, hydration, login/logout, form dan axe) serta matriks browser untuk sembilan starter UI dan health/API smoke untuk `api-app`. Setiap website diuji dengan viewport mobile 390px, fokus keyboard awal, dan axe WCAG 2.2 A/AA (menolak pelanggaran serious/critical). Tes ini memperluas coverage runtime, tetapi belum menggantikan review manual semua halaman, state error/success, dan alur bisnis spesifik setiap starter.
+Suite Playwright kini mencakup `default-app` (SSR, hydration, login/logout, form dan axe) serta matriks browser untuk delapan starter UI dan health/API smoke untuk `api-app`. Setiap website diuji dengan viewport mobile 390px, fokus keyboard awal, dan axe WCAG 2.2 A/AA (menolak pelanggaran serious/critical). Tes ini memperluas coverage runtime, tetapi belum menggantikan review manual semua halaman, state error/success, dan alur bisnis spesifik setiap starter.
 
 Audit statis pada delapan stylesheet UI menemukan hanya `admin-app` yang memiliki breakpoint `@media` eksplisit, hanya `default-app` yang memiliki aturan `:focus-visible` eksplisit, dan belum ada stylesheet yang menangani `prefers-reduced-motion`. Ini belum membuktikan tampilan pasti rusak di mobile atau gagal aksesibilitas (browser masih memiliki perilaku default), tetapi menunjukkan standar responsive/focus/motion belum konsisten. Perlu pengujian viewport mobile dan keyboard pada semua starter UI, bukan hanya axe di default-app.
 
@@ -132,7 +132,7 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 ## Pekerjaan audit lanjutan
 
 - [x] Menambah release smoke yang mem-pack, meng-install, dan menjalankan 109 project generator/preset serta menguji CLI installer secara terpisah; setiap hasil diperiksa untuk workspace protocol, versi dependensi internal, serta status implementasi preset.
-- [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
+- [x] Menambah E2E browser untuk delapan website UI dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
 - [x] Menyediakan setidaknya satu file tes lokal untuk seluruh 128 paket implementasi; pendalaman edge case dan tes integrasi spesifik tetap dilanjutkan berdasarkan risiko.
@@ -175,7 +175,7 @@ Sebelumnya clean-install smoke hanya mem-pack umbrella creator dan CLI, sehingga
 
 Sebelumnya Playwright hanya menjalankan aplikasi default. CSS baseline lintas starter belum membuktikan server setiap starter bisa boot atau halaman awalnya bisa digunakan dengan keyboard dan bebas pelanggaran aksesibilitas serius.
 
-**Perbaikan pengujian:** `e2e/starters.spec.ts` menjalankan server hasil build pada sembilan starter UI, melakukan migrasi SQLite terisolasi bila diperlukan, menguji health, membuka halaman utama pada browser, menguji fokus keyboard pada viewport 390px, dan menjalankan axe WCAG 2.2 A/AA. `api-app` mendapat smoke test health dan daftar post. Temuan runtime dari job E2E terbaru harus ditindaklanjuti; tes ini belum menggantikan audit manual seluruh halaman dan seluruh state bisnis.
+**Perbaikan pengujian:** `e2e/starters.spec.ts` menjalankan server hasil build pada delapan starter UI, melakukan migrasi SQLite terisolasi bila diperlukan, menguji health, membuka halaman utama pada browser, menguji fokus keyboard pada viewport 390px, dan menjalankan axe WCAG 2.2 A/AA. `api-app` mendapat smoke test health dan daftar post. Temuan runtime dari job E2E terbaru harus ditindaklanjuti; tes ini belum menggantikan audit manual seluruh halaman dan seluruh state bisnis.
 
 ### 18. SecretStore membocorkan referensi ke data secret internal
 
