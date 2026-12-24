@@ -54,7 +54,7 @@ jobs:
       - run: pnpm check:pack
 
   coverage:
-    name: Coverage (40% interim baseline; 75% target)
+    name: Coverage (80% minimum; 82.65% observed)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
