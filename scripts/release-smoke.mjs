@@ -64,6 +64,31 @@ try {
   await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
   await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs.values()], toolsDir);
 
+  // Verify the published package entrypoints from an independent consumer,
+  // including the documented CommonJS dynamic-import interoperability path.
+  const consumerSpecifiers = [
+    '@quoravel/contracts',
+    '@quoravel/core',
+    '@quoravel/http',
+    '@quoravel/ui',
+    '@quoravel/orm',
+    '@quoravel/security',
+    '@quoravel/bridge',
+    '@quoravel/bridge/server',
+    '@quoravel/cli',
+  ];
+  const consumerProbe = join(toolsDir, 'consumer-smoke.cjs');
+  await writeFile(consumerProbe, [
+    `const specifiers = ${JSON.stringify(consumerSpecifiers)};`,
+    '(async () => {',
+    '  for (const specifier of specifiers) {',
+    '    const namespace = await import(specifier);',
+    '    if (!namespace || typeof namespace !== "object") throw new Error(`Invalid module namespace: ${specifier}`);',
+    '  }',
+    '})().catch((error) => { console.error(error); process.exitCode = 1; });',
+    '',
+  ].join('\\n'));
+  await run(process.execPath, [consumerProbe], toolsDir);
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
 
