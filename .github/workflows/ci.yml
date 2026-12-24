@@ -30,14 +30,11 @@ jobs:
             node: 22
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - name: Install node-gyp for Node 20 native peer fallback
         if: matrix.node == 20
         run: npm install --global node-gyp@11.5.0 --no-audit --no-fund
@@ -54,14 +51,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm check:publint
@@ -73,14 +67,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:coverage
 
@@ -103,14 +94,11 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
         env:
@@ -121,14 +109,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Build starter application and enforce UI bundle budget
@@ -139,14 +124,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium firefox
@@ -157,14 +139,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.4
-          standalone: true
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Pack, install and boot a fresh scaffold using local release artifacts
