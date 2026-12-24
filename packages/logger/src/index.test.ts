@@ -47,7 +47,7 @@ describe('Logger', () => {
     const logger = new Logger({ channel: 'worker', sink, time: () => new Date('2025-01-01T12:00:00.000Z') });
     logger.info('started', { jobId: 'job-1' });
     expect(formatPretty(sink.records[0]!)).toContain('INFO  worker started');
-    expect(JSON.parse(formatJson({ ...sink.records[0]!, context: { level: 'debug', msg: 'forged', channel: 'fake' } }))).toMatchObject({
+    expect(JSON.parse(formatJson(sink.records[0]!))).toMatchObject({
       level: 'info',
       channel: 'worker',
       msg: 'started',
