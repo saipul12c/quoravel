@@ -290,3 +290,15 @@ Audit ulang tree repository menemukan 71 paket implementasi yang belum memiliki 
 ### Catatan kompatibilitas modul
 
 Pemeriksaan `attw` saat ini memakai profil `esm-only`. Karena itu, hasil hijau membuktikan resolusi ESM dan bundler yang diuji, tetapi **bukan** dukungan CommonJS. Log menunjukkan jalur `node16 (from CJS)` sengaja diabaikan dan menghasilkan peringatan `CJSResolvesToESM` pada paket ESM-only; ini bukan kegagalan CI, tetapi batas kompatibilitas yang harus dinyatakan dengan jelas. Sebelum menjanjikan dukungan `require()` kepada konsumen, perlu keputusan arsitektur: tetap ESM-only dan dokumentasikan, atau sediakan build CJS dual-package beserta pengujian runtime `require()` nyata. Jangan sekadar menghapus pengecualian profil tanpa menyiapkan output CJS.
+
+### 37. Instalasi workspace memunculkan peringatan executable CLI belum tersedia
+
+Log CI sebelumnya menunjukkan pnpm install mencoba membuat symlink executable quora ke packages/cli/dist/bin.js sebelum proses build menghasilkan file tersebut. Akibatnya, instalasi workspace tetap berhasil tetapi menghasilkan peringatan Failed to create bin ... ENOENT berulang pada seluruh starter. Setup pnpm juga sempat memasang versi terbaru lalu menurunkannya ke versi workspace, sehingga memunculkan peringatan layout PNPM_HOME.
+
+**Perbaikan:** executable publik quora sekarang menunjuk ke wrapper sumber stabil packages/cli/bin/quora.js, yang meneruskan eksekusi ke hasil build dist/bin.js. Wrapper ikut dimasukkan ke tarball npm, sehingga pnpm dapat membuat symlink sejak tahap install tanpa menunggu build. Workflow CI mem-pin pnpm 9.15.4 langsung pada action setup dan mengatur default branch Git runner agar tidak menampilkan hint inisialisasi branch.
+
+### 38. Batas kompatibilitas ESM/CommonJS dan resolusi subpath
+
+Seluruh paket runtime utama saat ini menggunakan type: module, output ESM, dan export condition import; tidak ada output CommonJS sinkron untuk require(). Ini adalah kontrak ESM-only, bukan dukungan dual ESM/CJS. Node.js 20+ dan bundler modern dapat menggunakan entrypoint ESM. Konsumen CommonJS harus menggunakan await import('@quoravel/core'); require('@quoravel/core') tidak dijanjikan kompatibel. Subpath seperti @quoravel/bridge/server bergantung pada exports map dan tidak ditujukan untuk resolver legacy Node 10.
+
+**Keputusan audit:** jangan mengklaim dukungan CommonJS sinkron sebelum semua paket terkait menyediakan artefak CJS, conditional require exports, deklarasi tipe yang sesuai, dan tes runtime dari proyek konsumen CommonJS. Pemeriksaan attw --profile esm-only sengaja memeriksa jalur ESM yang didukung; baris node16 (from CJS) dan node10 berstatus ignored bukan bukti bahwa CJS lulus. Keputusan ESM-only ini harus tetap terlihat pada dokumentasi paket dan menjadi pertimbangan sebelum rilis stabil.
