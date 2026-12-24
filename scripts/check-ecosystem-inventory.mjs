@@ -40,9 +40,8 @@ function assertCount(label, actual, expected) {
 const packages = await packageDirectories();
 const generators = packages.filter(({ manifest }) =>
   manifest.name === 'create-quoravel' || manifest.name.startsWith('create-quoravel-'));
-const implementations = packages.filter(({ manifest }) => !generators.includes(
-  packages.find((item) => item.directory === manifest.name),
-));
+const implementations = packages.filter(({ manifest }) =>
+  manifest.name !== 'create-quoravel' && !manifest.name.startsWith('create-quoravel-'));
 
 assertCount('paket implementasi', implementations.length, 128);
 assertCount('paket generator/installer', generators.length, 111);
