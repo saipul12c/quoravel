@@ -115,7 +115,7 @@ Pemeriksaan beberapa wrapper representatif (CRM, Clinic, AI Agent, Multi-tenant,
 
 Konfigurasi coverage Vitest sebelumnya mengecualikan semua file `**/index.ts`. Padahal inventaris menemukan 128 entrypoint `packages/*/src/index.ts`, dan banyak paket menempatkan implementasi utamanya langsung di file tersebut (bukan hanya barrel export). Akibatnya, threshold 75% tidak mengukur bagian penting dari source package.
 
-**Perbaikan:** pengecualian `**/index.ts` dihapus. Tes tetap mengecualikan file test dan deklarasi types. Setelah entrypoint dihitung, coverage terukur adalah **42,98% lines/statements**, dengan functions 81,37% dan branches 81,45%. Target 75% belum tercapai. CI sementara memakai baseline **40%** untuk mencegah regresi sambil menambah tes; angka 75% tetap menjadi target peningkatan, bukan klaim kualitas saat ini.
+**Perbaikan:** pengecualian `**/index.ts` dihapus. Tes tetap mengecualikan file test dan deklarasi types. Setelah tes lokal seluruh paket ditambahkan, run CI pada head `204485e` mengukur coverage **82,65% statements/lines, 81,37% branches, dan 79,92% functions**. Gate CI dinaikkan dari baseline sementara 40% menjadi **80% untuk lines dan statements**. Angka ini adalah hasil suite saat ini, bukan jaminan seluruh API dan edge case sudah tercakup.
 
 ## Batas kemampuan yang harus tetap dinyatakan dengan jujur
 
@@ -135,12 +135,12 @@ Batasan di atas bukan otomatis bug apabila kontrak dan dokumentasi menyatakannya
 - [x] Menambah E2E browser untuk sembilan website starter dan API health/list endpoint; cakupan mencakup mobile viewport, keyboard focus, dan axe WCAG 2.2 A/AA.
 - [ ] Meninjau setiap starter UI untuk link mati, form action, status error/success, responsive layout, dan aksesibilitas.
 - [ ] Memeriksa kompatibilitas dependensi dan integrasi antarpaket di luar entrypoint dasar.
-- [ ] Memprioritaskan tes lokal untuk 72 paket yang belum memilikinya, dimulai dari paket keamanan, data, auth, dan persistence.
-- [ ] Menjalankan seluruh CI pada head PR #26 dan memperbaiki setiap kegagalan sebelum siap merge.
+- [x] Menyediakan setidaknya satu file tes lokal untuk seluruh 128 paket implementasi; pendalaman edge case dan tes integrasi spesifik tetap dilanjutkan berdasarkan risiko.
+- [x] Menjalankan seluruh quality gates pada head `204485e`; seluruh 9 job CI berhasil. Run berikutnya tetap wajib setelah ada perubahan kode.
 
 ## Status validasi
 
-Run `51460939292` pada head `90978eb` menemukan assertion tes route API yang terlalu ketat; assertion diperbaiki. Run `51463402748` kemudian menjalankan 466 tes: 464 lulus dan dua pemeriksaan inventory generator gagal karena CLI installer salah diklasifikasikan sebagai project generator dan manifest installer tidak memiliki dependency umbrella. Keduanya diperbaiki: inventaris sekarang membedakan 109 project generator dan 1 CLI installer, serta release smoke menguji keduanya dengan alur yang sesuai. Audit lanjutan menambahkan regression tests untuk paket auth, cookies, middleware, quotas, request, response, secrets, token, encryption, feature flags, retry, CSV, compression, compliance, policy, subscriptions, transactions, billing, alerts, health, queue, cache, dan logger. Hasil CI final untuk head terbaru harus diperiksa; PR tetap Draft sampai semua quality gates lulus.
+Run CI `51607408267` pada head `204485eaf4269d69934bff0ed1fed5bdaa4f485f` selesai dengan **9/9 job success**. Linux Node 22 melaporkan **168 test files: 167 passed, 1 skipped; 613 tests: 612 passed, 1 skipped**. Job coverage melaporkan **82,65% statements/lines, 81,37% branches, dan 79,92% functions**. E2E Playwright + axe melaporkan **30 passed**, termasuk starter UI pada Chromium dan Firefox. Build, package integrity (publint/types/npm pack), clean-install release smoke, ORM integration PostgreSQL 14, serta matriks Linux Node 20/22 dan Windows Node 22 semuanya berhasil. Peringatan kompatibilitas CJS/ESM dari AreTheTypesWrong tercatat sebagai ignored per resolution, bukan kegagalan job. Karena coverage aktual telah melewati 80%, gate dinaikkan menjadi 80% untuk lines/statements agar baseline tidak terlalu longgar. Validasi ini berlaku untuk SHA tersebut; setiap commit lanjutan memicu pemeriksaan ulang.
 
 ### 12. Urutan pemuatan environment belum seragam pada entrypoint starter
 
@@ -281,7 +281,7 @@ Parser membandingkan satu karakter per iterasi, tetapi opsi delimiter sebelumnya
 `Logger` sebelumnya menyimpan object `options.context` langsung. Mutasi context oleh pemanggil setelah logger dibuat dapat mengubah data log berikutnya tanpa melalui API logger.
 
 **Perbaikan:** binding context plain object/array/Date kini disalin rekursif saat logger dibuat. Tes mencakup redaction, level filtering, child context, JSON/pretty formatting, dan named channel cache.
-### 31. Menutup gap tes lokal pada paket implementasi
+### 36. Menutup gap tes lokal pada paket implementasi
 
 Audit ulang tree repository menemukan 71 paket implementasi yang belum memiliki file tes lokal (lebih akurat daripada estimasi 79/69 pada inventaris terdahulu). PR ini menambahkan `src/index.test.ts` untuk seluruh 71 paket tersebut, sehingga seluruh 128 paket implementasi kini memiliki tes lokal. Tes baru mencakup perilaku inti, validasi input, lifecycle, routing, serialisasi, dan kasus gagal sesuai kontrak paket.
 
