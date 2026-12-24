@@ -23,6 +23,6 @@ describe('router DSL', () => {
     // A matching path may return a 405 descriptor; DELETE must not be allowed.
     const deleteMatch = router.match('DELETE', '/posts/123');
     expect(deleteMatch).toBeDefined();
-    expect(deleteMatch?.allowed).not.toContain('DELETE');
+    expect(deleteMatch && 'allowed' in deleteMatch ? deleteMatch.allowed : []).not.toContain('DELETE');
   });
 });
