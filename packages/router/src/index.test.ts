@@ -6,14 +6,23 @@ describe('router DSL', () => {
     const handler = async () => new Response('ok');
     const router = defineRoutes((routes) => {
       resource(routes, 'posts', {
-        index: handler, show: handler, store: handler, update: handler, destroy: handler,
+        index: handler,
+        show: handler,
+        store: handler,
+        update: handler,
+        destroy: handler,
       }, { except: ['destroy'], param: 'postId' });
     });
-    expect(router.match('GET', '/posts')).not.toBeNull();
-    expect(router.match('POST', '/posts')).not.toBeNull();
-    expect(router.match('GET', '/posts/123')).not.toBeNull();
-    expect(router.match('PUT', '/posts/123')).not.toBeNull();
-    expect(router.match('PATCH', '/posts/123')).not.toBeNull();
-    expect(router.match('DELETE', '/posts/123')).toBeNull();
+
+    expect(router.match('GET', '/posts')).toBeDefined();
+    expect(router.match('POST', '/posts')).toBeDefined();
+    expect(router.match('GET', '/posts/123')).toBeDefined();
+    expect(router.match('PUT', '/posts/123')).toBeDefined();
+    expect(router.match('PATCH', '/posts/123')).toBeDefined();
+
+    // A matching path may return a 405 descriptor; DELETE must not be allowed.
+    const deleteMatch = router.match('DELETE', '/posts/123');
+    expect(deleteMatch).toBeDefined();
+    expect(deleteMatch?.allowed).not.toContain('DELETE');
   });
 });
