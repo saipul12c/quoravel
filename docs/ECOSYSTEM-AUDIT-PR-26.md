@@ -314,3 +314,8 @@ Job quality menjalankan lint, typecheck, dependency-cycle/version checks, dan Vi
 Log job package-integrity membuktikan bahwa pin version: 9.15.4 saja belum cukup: pnpm/action-setup@v6 sempat menginstal pnpm 11, lalu menjalankan self-update ke pnpm 9 dan mengeluarkan warning layout PNPM_HOME. Penyebabnya adalah mode installer non-standalone yang memakai mekanisme self-installer.
 
 **Perbaikan lanjutan:** seluruh tujuh pemanggilan pnpm/action-setup di workflow CI kini menggunakan standalone: true bersama versi 9.15.4. Mode ini memasang executable pnpm yang dipatok secara langsung, bukan memasang versi lain lalu melakukan downgrade. Hasil akhirnya tetap harus diverifikasi melalui log run terbaru; perubahan konfigurasi saja belum dianggap bukti bahwa warning telah hilang.
+### 41. Node 20 membutuhkan node-gyp untuk fallback native argon2
+
+Pada run validasi terbaru, instalasi Node 20.20.2 gagal ketika argon2 0.45.3 tidak menemukan binary prebuild yang cocok dan beralih ke kompilasi native. Proses fallback memanggil executable node-gyp, tetapi executable tersebut tidak tersedia di PATH runner. Ini berbeda dari kegagalan kode Quoravel.
+
+**Perbaikan CI:** quality matrix memasang node-gyp 11.5.0 secara global hanya pada varian Node 20 sebelum pnpm install. Runner Ubuntu menyediakan toolchain native yang diperlukan. Perubahan ini harus dibuktikan dengan install Node 20 berikutnya; kegagalan sebelumnya tetap dicatat sebagai kegagalan nyata, bukan diabaikan.
