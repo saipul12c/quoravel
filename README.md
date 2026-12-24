@@ -109,3 +109,7 @@ pnpm typecheck
 ## Lisensi
 
 [MIT](LICENSE)
+
+## Kompatibilitas modul
+
+Paket runtime Quoravel saat ini dipublikasikan sebagai **ESM-only** dan menargetkan Node.js 20+. Gunakan `import` pada proyek ESM. Jika aplikasi CommonJS perlu memakai Quoravel, gunakan dynamic import (`await import('@quoravel/core')`); pemanggilan sinkron `require('@quoravel/core')` belum didukung dan tidak boleh dianggap kompatibel. Kami belum mengklaim dual ESM/CommonJS sampai artefak CJS, conditional exports, deklarasi tipe, dan pengujian consumer CommonJS tersedia.
