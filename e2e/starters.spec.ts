@@ -11,7 +11,6 @@ const cli = join(root, 'packages', 'cli', 'dist', 'bin.js');
 const uiStarters = [
   'admin-app',
   'auth-app',
-  'backend-app',
   'blog-app',
   'default-app',
   'ecommerce-app',
@@ -115,14 +114,16 @@ for (const [index, starter] of uiStarters.entries()) {
   });
 }
 
-test('api-app: health dan endpoint daftar post tersedia setelah migrasi', async () => {
+test('api-app dan backend-app: health serta endpoint data tersedia setelah migrasi', async () => {
   test.setTimeout(90_000);
-  const starter = 'api-app';
-  const port = 3320;
-  await withStarterServer(starter, port, async () => {
-    const health = await fetch(`http://127.0.0.1:${port}/_quoravel/health`);
-    const posts = await fetch(`http://127.0.0.1:${port}/api/posts`);
-    expect(health.status).toBe(200);
-    expect(posts.status).toBe(200);
-  });
+  for (const [index, starter] of ['api-app', 'backend-app'].entries()) {
+    const port = 3320 + index;
+    await withStarterServer(starter, port, async () => {
+      const healthPath = starter === 'backend-app' ? '/api/health' : '/_quoravel/health';
+      const health = await fetch(`http://127.0.0.1:${port}${healthPath}`);
+      const posts = await fetch(`http://127.0.0.1:${port}/api/posts`);
+      expect(health.status, starter).toBe(200);
+      expect(posts.status, starter).toBe(200);
+    });
+  }
 });
