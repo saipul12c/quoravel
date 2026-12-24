@@ -290,7 +290,7 @@ try {
 
   await run(process.execPath, [join(root, 'scripts', 'registry-smoke.mjs')], appDir, { ...env, PORT: '3188' });
 
-  console.log(`\n✔ Release smoke test berhasil: ${generatorCount} project generator + CLI installer + umbrella/CLI scaffold, npm install, build, migrate, HTTP health + SSR.`);
+  console.log(`\n✔ Release smoke test berhasil: ${generatorCount} preset generator + create-quoravel umbrella + create-quoravel-cli installer, npm install, build, migrate, HTTP health + SSR.`);
 } finally {
   if (devServer && devServer.exitCode === null) {
     devServer.kill('SIGTERM');
