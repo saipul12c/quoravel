@@ -42,6 +42,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:cycles
       - run: pnpm check:versions
+      - run: pnpm check:ecosystem
       - run: pnpm test
 
   package-integrity:
