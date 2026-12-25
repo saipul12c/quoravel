@@ -71,8 +71,8 @@ def test_scalar_arithmetic_and_reverse_operators() -> None:
     x = Value(6)
     result = 10 - x + 2 * x - x / 2 + 8 / x
     result.backward()
-    assert result.data == pytest.approx(13.3333333333)
-    assert x.grad == pytest.approx(1.5 - 8 / 36)
+    assert result.data == pytest.approx(43 / 3)
+    assert x.grad == pytest.approx(0.5 - 8 / 36)
 
 
 def test_division_by_zero_is_rejected() -> None:
@@ -101,3 +101,28 @@ def test_power_and_negation_gradients() -> None:
     result = -(x**3)
     result.backward()
     assert x.grad == -27
+
+
+
+def test_gradients_match_central_finite_differences() -> None:
+    def objective(x_value: float, y_value: float) -> float:
+        x = Value(x_value)
+        y = Value(y_value)
+        return ((x * y + x**2) / 2).data
+
+    x_value, y_value, epsilon = 1.7, -0.4, 1e-6
+    x = Value(x_value)
+    y = Value(y_value)
+    ((x * y + x**2) / 2).backward()
+
+    numeric_x = (
+        objective(x_value + epsilon, y_value)
+        - objective(x_value - epsilon, y_value)
+    ) / (2 * epsilon)
+    numeric_y = (
+        objective(x_value, y_value + epsilon)
+        - objective(x_value, y_value - epsilon)
+    ) / (2 * epsilon)
+
+    assert x.grad == pytest.approx(numeric_x, rel=1e-6, abs=1e-7)
+    assert y.grad == pytest.approx(numeric_y, rel=1e-6, abs=1e-7)
