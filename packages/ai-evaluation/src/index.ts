@@ -221,7 +221,7 @@ export class Evaluator {
       const values = Object.values(scores);
       const averageScore = values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length;
       return {
-        caseId: testCase.id, actual: error && scores.length === 0 ? actual : actual,
+        caseId: testCase.id, actual,
         scores, averageScore, error, attempts, durationMs: Date.now() - caseStartedAt, cancelled,
       };
     };
