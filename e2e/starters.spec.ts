@@ -107,8 +107,14 @@ for (const [index, starter] of uiStarters.entries()) {
     await withStarterServer(starter, 3310 + index, async () => {
       let authenticated = false;
       for (const route of visualRoutes[starter] ?? ['/']) {
-        const requiresAdmin = route.startsWith('/admin') || route === '/orders';
-        if (requiresAdmin && !authenticated) {
+        const requiresLogin =
+          route.startsWith('/admin') ||
+          route === '/orders' ||
+          (starter === 'admin-app' && route === '/') ||
+          (starter === 'auth-app' && route === '/account') ||
+          (starter === 'saas-app' &&
+            (route === '/dashboard' || route === '/billing' || route.startsWith('/teams/')));
+        if (requiresLogin && !authenticated) {
           await page.goto('http://127.0.0.1:' + (3310 + index) + '/login');
           await page.locator('input[name="email"]').fill('admin@quoravel.dev');
           await page.locator('input[name="password"]').fill('password');
@@ -119,6 +125,10 @@ for (const [index, starter] of uiStarters.entries()) {
         const response = await page.goto('http://127.0.0.1:' + (3310 + index) + route);
         expect(response, starter + ' ' + route + ': response tersedia').not.toBeNull();
         expect(response!.status(), starter + ' ' + route + ': tidak boleh server error').toBeLessThan(500);
+        if (requiresLogin) {
+          await expect(page, starter + ' ' + route + ': route terlindungi tidak boleh kembali ke login')
+            .not.toHaveURL(/\\/login(?:[?#]|$)/);
+        }
         await expect(page.locator('body'), starter + ' ' + route + ': body tersedia').not.toBeEmpty();
 
         const routeSlug = route.replace(/[^a-z0-9]+/gi, '-') || 'home';

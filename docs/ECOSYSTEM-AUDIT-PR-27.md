@@ -26,12 +26,12 @@ Perintah lokal: `pnpm build && pnpm check:module-compat`.
 ## 3. Review visual, responsive, dan aksesibilitas starter
 
 - [x] Delapan starter UI diuji pada seluruh route yang tercantum dalam E2E; dua starter API/backend diuji melalui health dan endpoint data.
-- [x] E2E mengambil screenshot full-page pada viewport 390px, 768px, dan 1440px untuk Chromium dan Firefox.
+- [x] E2E mengambil screenshot full-page pada viewport 390px, 768px, dan 1440px untuk Chromium dan Firefox; review screenshot menemukan bahwa route admin-app root, auth-app account, dan SaaS dashboard/teams/billing sempat diuji tanpa login sehingga menampilkan halaman login alih-alih halaman tujuan.
 - [x] Keyboard focus dan axe WCAG serious/critical tetap diperiksa.
 - [x] Artifact screenshot `starter-visual-review` disimpan di CI untuk review visual dan audit ulang.
 - [x] Temuan aktual: tabel `admin-app /admin/users` melebar pada tablet dan kolomnya terlalu rapat di mobile.
-- [x] Perbaikan: tabel dibungkus region horizontal-scroll yang berlabel dan dapat difokuskan keyboard; CSS membatasi lebar kontainer dan menjaga lebar minimum tabel.
-- [ ] Konfirmasi ulang E2E seluruh route dan viewport setelah perbaikan tabel.
+- [x] Perbaikan: tabel dibungkus region horizontal-scroll yang berlabel dan dapat difokuskan keyboard; CSS membatasi lebar kontainer dan menjaga lebar minimum tabel. E2E juga kini login sebelum menguji seluruh route terlindungi dan memastikan route tidak kembali ke halaman login.
+- [ ] Konfirmasi ulang E2E seluruh route dan viewport setelah perbaikan tabel dan autentikasi route.
 
 ## 4. Pendalaman kualitas paket dan integrasi
 

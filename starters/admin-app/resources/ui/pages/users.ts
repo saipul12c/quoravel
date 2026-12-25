@@ -64,48 +64,49 @@ export function UsersPage(props: UsersPageProps): Child {
           h(
             'table',
             { class: 'table' },
-          h(
-            'thead',
-            {},
             h(
-              'tr',
+              'thead',
               {},
-              h('th', {}, 'ID'),
-              h('th', {}, 'Nama'),
-              h('th', {}, 'Email'),
-              h('th', {}, 'Role'),
-              h('th', {}, 'Aksi'),
-            ),
-          ),
-          h(
-            'tbody',
-            {},
-            props.users.map((user) =>
               h(
                 'tr',
                 {},
-                h('td', {}, String(user.id)),
-                h('td', {}, user.name),
-                h('td', {}, user.email),
-                h('td', {}, h('span', { class: `badge badge-${user.role}` }, user.role)),
+                h('th', {}, 'ID'),
+                h('th', {}, 'Nama'),
+                h('th', {}, 'Email'),
+                h('th', {}, 'Role'),
+                h('th', {}, 'Aksi'),
+              ),
+            ),
+            h(
+              'tbody',
+              {},
+              props.users.map((user) =>
                 h(
-                  'td',
+                  'tr',
                   {},
-                  user.id === props.userId
-                    ? h('span', { class: 'muted' }, 'akun Anda')
-                    : h(
-                        'form',
-                        { method: 'post', action: `/admin/users/${user.id}/delete`, class: 'inline-form' },
-                        h('input', { type: 'hidden', name: '_token', value: props.csrfToken }),
-                        h('button', { class: 'btn btn-danger btn-sm', type: 'submit' }, 'Hapus'),
-                      ),
+                  h('td', {}, String(user.id)),
+                  h('td', {}, user.name),
+                  h('td', {}, user.email),
+                  h('td', {}, h('span', { class: `badge badge-${user.role}` }, user.role)),
+                  h(
+                    'td',
+                    {},
+                    user.id === props.userId
+                      ? h('span', { class: 'muted' }, 'akun Anda')
+                      : h(
+                          'form',
+                          { method: 'post', action: `/admin/users/${user.id}/delete`, class: 'inline-form' },
+                          h('input', { type: 'hidden', name: '_token', value: props.csrfToken }),
+                          h('button', { class: 'btn btn-danger btn-sm', type: 'submit' }, 'Hapus'),
+                        ),
+                  ),
                 ),
               ),
             ),
           ),
-          ),
         ),
       ),
+
     ],
   });
 }
