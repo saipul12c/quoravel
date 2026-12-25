@@ -169,7 +169,19 @@ export function decodeTokenPayload(token: string): TokenPayload | null {
   try {
     const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
     const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
-    return JSON.parse(atob(padded)) as TokenPayload;
+    const decoded: unknown = JSON.parse(atob(padded));
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) return null;
+
+    const payload = decoded as Record<string, unknown>;
+    if (typeof payload.sub !== 'string' || payload.sub.length === 0) return null;
+    if (payload.exp !== undefined && (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp))) {
+      return null;
+    }
+    if (payload.iat !== undefined && (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat))) {
+      return null;
+    }
+
+    return payload as unknown as TokenPayload;
   } catch {
     return null;
   }

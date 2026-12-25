@@ -33,7 +33,7 @@ Perintah lokal: `pnpm build && pnpm check:module-compat`.
 - [x] Perbaikan: ketiga tabel dibungkus region horizontal-scroll berlabel dan dapat difokuskan keyboard; CSS membatasi lebar kontainer, memberi lebar minimum tabel, dan memecah teks panjang. E2E juga login sebelum menguji seluruh route terlindungi dan memastikan route tidak kembali ke halaman login.
 - [ ] Konfirmasi ulang E2E seluruh route dan viewport setelah perbaikan tabel dan autentikasi route.
 
-## 4. Pendalaman kualitas paket dan integrasi
+### Temuan tambahan pada paket runtime\n\n- `@quoravel/queue`: jika driver gagal menerima satu retry, implementasi sebelumnya sudah menghapus seluruh daftar failed jobs dari memori. Sekarang job yang belum berhasil di-requeue dikembalikan ke daftar failed jobs; regression test memakai driver yang sengaja gagal satu kali.\n- `@quoravel/auth`: `decodeTokenPayload()` sebelumnya mengembalikan JSON apa pun sebagai `TokenPayload`, termasuk array, `sub` bukan string, atau timestamp non-numerik. Sekarang bentuk payload divalidasi sebelum dikembalikan.\n\n## 4. Pendalaman kualitas paket dan integrasi
 
 - [x] Pemeriksaan risiko auth/session/CSRF, ORM/transactions, cache/queue, routing, dan error handling berdasarkan tes implementasi yang ada.
 - [x] Temuan batas kedaluwarsa session diperbaiki: kondisi `expiresAt <= now` diterapkan pada memory store, pruning, dan database store.

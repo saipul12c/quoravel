@@ -203,11 +203,22 @@ export class Queue {
 
   private async requeueFailures(): Promise<number> {
     const failures = this.failures.splice(0);
-    for (const failure of failures) {
-      // Explicit retry starts a fresh attempt cycle.
-      await this.driver.push({ ...cloneJob(failure.job), attempts: 0, availableAt: this.now() });
+    let requeued = 0;
+
+    for (let index = 0; index < failures.length; index++) {
+      const failure = failures[index]!;
+      try {
+        // Explicit retry starts a fresh attempt cycle.
+        await this.driver.push({ ...cloneJob(failure.job), attempts: 0, availableAt: this.now() });
+        requeued++;
+      } catch (error) {
+        // Keep the current and remaining failures available for a later retry.
+        this.failures.unshift(...failures.slice(index));
+        throw error;
+      }
     }
-    return failures.length;
+
+    return requeued;
   }
 
   async clear(): Promise<void> {
