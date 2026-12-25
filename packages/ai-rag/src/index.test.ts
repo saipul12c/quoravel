@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createEmbeddingService, type EmbeddingProvider } from '@quoravel/embeddings';
+import type { EmbeddingService } from '@quoravel/embeddings';
 import { InMemoryVectorStore } from '@quoravel/ai-vector-stores';
 import { chunkText, createRagPipeline } from './index.js';
 
 function setup(options: { chunkSize?: number; chunkOverlap?: number; namespace?: string } = {}) {
-  const provider: EmbeddingProvider = {
-    id: 'test',
-    dimensions: 2,
-    embed: async (texts) => texts.map((text) => [text.includes('alpha') ? 1 : 0, text.includes('beta') ? 1 : 0]),
-  };
-  const embeddings = createEmbeddingService([provider], { cacheTtlMs: 0 });
+  const embeddings = {
+    embed: vi.fn(async (texts: readonly string[]) =>
+      texts.map((text) => [text.includes('alpha') ? 1 : 0, text.includes('beta') ? 1 : 0]),
+    ),
+  } as unknown as EmbeddingService;
   const store = new InMemoryVectorStore();
   const rag = createRagPipeline(store, embeddings, { ...options, providerId: 'test' });
   return { rag, store, embeddings };
