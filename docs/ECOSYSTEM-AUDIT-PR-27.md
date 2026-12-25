@@ -29,7 +29,7 @@ Melanjutkan gap yang sengaja dipisahkan dari PR #26. PR #26 telah di-merge setel
 - [ ] Tinjau artifact screenshot per starter/route, catat masalah visual konkret, lalu perbaiki.
 - [ ] Pertahankan Playwright + axe sebagai regression gate, bukan pengganti review manual.
 
-## 4. Pendalaman kualitas paket dan integrasi\n\nStatus: perlu audit risiko lintas paket; coverage agregat bukan bukti coverage merata pada 128 paket.
+### Temuan yang diperbaiki: batas kedaluwarsa session\n\nAudit menemukan perbandingan `expiresAt < now` membuat session masih dianggap valid tepat pada milidetik kedaluwarsa. Memory store, pruning, dan database store sekarang menggunakan batas inklusif (`expiresAt <= now`), dengan regression tests untuk timestamp yang persis sama.\n\n## 4. Pendalaman kualitas paket dan integrasi\n\nStatus: perlu audit risiko lintas paket; coverage agregat bukan bukti coverage merata pada 128 paket.
 
 - [ ] Prioritaskan API publik dan edge cases berdasarkan risiko, bukan sekadar menambah tes dangkal.
 - [ ] Periksa integrasi auth/session/CSRF, ORM/transactions, cache/queue, security, routing, dan error handling lintas paket.

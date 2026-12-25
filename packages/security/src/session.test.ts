@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Application } from '@quoravel/core';
 import { HttpContext, compose } from '@quoravel/http';
 import type { SessionData } from '@quoravel/contracts';
@@ -69,6 +69,23 @@ describe('MemorySessionStore', () => {
 
     store.destroy('id');
     expect(store.read('id')).toBeNull();
+  });
+
+  it('expires entries exactly at the expiry timestamp in read and prune', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+    try {
+      const store = new MemorySessionStore();
+      const data: SessionData = { values: { a: 1 }, createdAt: 0, lastActivity: 0 };
+      store.write('read-boundary', data, 1_000);
+      expect(store.read('read-boundary')).toBeNull();
+
+      store.write('prune-boundary', data, 1_000);
+      store.prune(1_000);
+      expect(store.read('prune-boundary')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
