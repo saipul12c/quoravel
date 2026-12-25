@@ -61,7 +61,7 @@ describe('ConnectorRegistry', () => {
     const registry = new ConnectorRegistry().register(connector);
     capabilities.pop();
     const listed = registry.list();
-    listed[0]!.capabilities.push('watch');
+    (listed[0]!.capabilities as ('documents' | 'search' | 'watch')[]).push('watch');
     expect(registry.list()[0]?.capabilities).toEqual(['documents', 'search']);
   });
 });
