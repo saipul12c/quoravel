@@ -64,6 +64,25 @@ class TensorValue:
     def __radd__(self, other: TensorValue) -> TensorValue:
         return self + other
 
+    def __sub__(self, other: TensorValue) -> TensorValue:
+        if not isinstance(other, TensorValue):
+            return NotImplemented
+        if self.data.shape != other.data.shape:
+            raise TensorAutogradError("elementwise operands must have equal shapes")
+        result = TensorValue(self.data + other.data * -1.0, _children=(self, other))
+
+        def backward() -> None:
+            self._accumulate(result.grad)
+            other._accumulate(result.grad * -1.0)
+
+        result._backward = backward
+        return result
+
+    def __rsub__(self, other: TensorValue) -> TensorValue:
+        if not isinstance(other, TensorValue):
+            return NotImplemented
+        return other - self
+
     def __mul__(self, other: TensorValue) -> TensorValue:
         if not isinstance(other, TensorValue):
             return NotImplemented
@@ -132,6 +151,22 @@ class TensorValue:
 
         def backward() -> None:
             self._accumulate(Tensor.full(self.data.shape, result.grad.data[0]))
+
+        result._backward = backward
+        return result
+
+    def mean(self) -> TensorValue:
+        """Reduce all elements to their arithmetic mean."""
+        if self.data.size == 0:
+            raise TensorAutogradError("mean requires a tensor with at least one value")
+        result = TensorValue(
+            Tensor((), (sum(self.data.data) / self.data.size,)),
+            _children=(self,),
+        )
+
+        def backward() -> None:
+            gradient = result.grad.data[0] / self.data.size
+            self._accumulate(Tensor.full(self.data.shape, gradient))
 
         result._backward = backward
         return result

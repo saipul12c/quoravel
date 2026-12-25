@@ -178,12 +178,13 @@ ReLU, and numerically stable softmax over the final axis. Invalid shapes,
 non-finite inputs, and incompatible operations fail explicitly.
 
 This is a pure-Python CPU reference backend intended for correctness and API
-development, not high-performance training. Scalar reverse-mode automatic
-differentiation is available through the separate `Value` primitive described
-below, but tensor operations are not connected to that graph yet. Optimizers,
-GPU/native kernels, neural-network modules, model weights, and a model inference
-runtime remain future milestones. No NumPy, PyTorch, Ollama, or cloud API
-dependency is introduced by this tensor foundation.
+development, not high-performance training. Tensor reverse-mode automatic
+differentiation, trainable parameters, SGD, basic neural-network layers, and a
+small supervised training loop are now available as separate composable
+primitives. GPU/native kernels, model-weight serialization, transformer
+architectures, and a production inference runtime remain future milestones.
+No NumPy, PyTorch, Ollama, or cloud API dependency is introduced by this
+reference foundation.
 
 
 ## Scalar automatic differentiation (early foundation)
@@ -219,9 +220,10 @@ tests include analytical checks and a central finite-difference check for
 matrix multiplication.
 
 This remains a correctness-first CPU implementation. Broadcasting, tensor
-division, softmax gradients, batched/high-rank matrix multiplication, batching
-utilities, neural-network layers, model weights, and a complete training
-pipeline are not implemented yet.
+division, softmax gradients, batched/high-rank matrix multiplication, model
+weight serialization, and a production training pipeline are not implemented
+yet. The basic in-memory dataset and supervised training utilities are
+documented below.
 
 ## Neural-network layers
 
@@ -265,5 +267,40 @@ supports a finite positive learning rate and optional coupled L2 weight decay.
 An update validates all candidate parameter values before applying any of them,
 then clears gradients and starts a fresh leaf graph. Call `optimizer.zero_grad()`
 when accumulating gradients across multiple backward passes. This is a small
-reference optimizer: momentum, adaptive methods, parameter groups, minibatch
-helpers, neural-network layers, and a complete training loop are not included.
+reference optimizer: momentum, adaptive methods, parameter groups, checkpoint
+serialization, and distributed training are not included.
+
+
+## Dataset, minibatches, and supervised training
+
+The reference model package now includes an in-memory `TensorDataset` for
+aligned rank-two input/target tensors. Its batch iterator supports deterministic
+shuffling, configurable batch sizes, and an explicit `drop_last` option. The
+training utilities provide mean-squared error (MSE), minibatch SGD training,
+per-epoch loss history, example/step counters, and evaluation without parameter
+updates.
+
+```python
+from quoravel_model import Linear, SGD, Tensor, TensorDataset, evaluate, train
+
+dataset = TensorDataset(
+    Tensor.from_nested([[1.0], [2.0], [3.0], [4.0]]),
+    Tensor.from_nested([[2.0], [4.0], [6.0], [8.0]]),
+)
+model = Linear(1, 1, seed=7)
+optimizer = SGD(model.parameters(), learning_rate=0.01)
+
+history = train(
+    model, dataset, optimizer,
+    epochs=100, batch_size=2, shuffle=True, seed=7,
+)
+print(history.final_loss, evaluate(model, dataset))
+```
+
+The same seed and configuration produce the same minibatch ordering. The
+training loop uses every example, including the final partial batch. This is a
+small supervised MSE baseline, not a general-purpose training framework: it
+does not yet include validation splitting, checkpoint/model-weight formats,
+gradient clipping, learning-rate schedules, momentum/Adam, distributed or
+streaming datasets, language-model objectives, pretraining, or fine-tuning
+pipelines. The model remains a small reference CPU implementation.
