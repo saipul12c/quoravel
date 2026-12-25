@@ -1,6 +1,6 @@
 import pytest
 
-from quoravel_model import LayerError, Linear, ReLU, SGD, Tensor, TensorValue
+from quoravel_model import SGD, LayerError, Linear, ReLU, Tensor, TensorValue
 
 
 def test_linear_forward_and_backward_gradients() -> None:
