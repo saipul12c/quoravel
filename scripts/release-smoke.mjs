@@ -74,7 +74,7 @@ try {
     if (Array.isArray(value)) return value.some(hasRuntimeTarget);
     if (value && typeof value === 'object') {
       return Object.entries(value)
-        .filter(([condition]) => condition !== 'types' && condition !== 'types@')
+        .filter(([condition]) => !condition.startsWith('types'))
         .some(([, target]) => hasRuntimeTarget(target));
     }
     return false;
