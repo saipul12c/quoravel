@@ -332,3 +332,18 @@ Run CI `51689071599` pada head `6f39acbef0f5df4b2aa6d041e0a42c6f0262f8a9` selesa
 Release smoke menjalankan file consumer `.cjs` terhadap sembilan entrypoint paket inti dengan `require()` dan `import()`, lalu berhasil menyelesaikan clean install, scaffold, build, migrasi, health endpoint, login, dan SSR. Log menunjukkan satu warning eksternal npm tentang dependency transitif deprecated `prebuild-install@7.1.3`; warning tersebut berasal dari dependency native dan bukan warning pnpm setup. Perlu evaluasi dependency upstream terpisah, bukan menyamarkan outputnya.
 
 **Status:** CI 9/9 hijau pada head tersebut. Pengujian runtime `require()` untuk sembilan entrypoint inti lulus. Peringatan resolver Node 10/16 masih terlihat dan didokumentasikan; coverage CommonJS untuk seluruh 128 paket belum diklaim selesai.
+
+
+### 43. Perluasan consumer CommonJS ke seluruh entrypoint publik
+
+Perubahan terbaru pada \`scripts/release-smoke.mjs\` menghapus daftar sembilan specifier yang ditulis manual. Setelah seluruh artefak paket di-pack, script membaca manifest paket runtime yang benar-benar dipublikasikan, mengabaikan generator/private package dan target tipe-only, lalu membentuk daftar root/subpath JavaScript yang dideklarasikan melalui \`exports\` (atau \`main/module\`). Consumer \`.cjs\` menjalankan \`require()\` dan \`import()\` untuk setiap specifier tersebut serta mengumpulkan seluruh kegagalan agar satu error tidak menyembunyikan kegagalan paket lain.
+
+**Status validasi:** implementasi sudah dikomit pada branch PR, tetapi hasil CI untuk head terbaru belum tersedia. Karena itu jumlah entrypoint aktual yang terdeteksi dan keberhasilan runtime belum boleh diklaim. Pengujian ini berjalan pada Node 22 di release-smoke job; dukungan \`require(esm)\` tetap tunduk pada versi Node dan larangan top-level await di dependency graph.
+
+### 44. Perluasan pemeriksaan browser dari root ke matriks route starter
+
+E2E \`e2e/starters.spec.ts\` kini mendeklarasikan 26 path route pada delapan starter UI, bukan hanya membuka root \`/\`. Setiap path diperiksa untuk respons server non-5xx, body yang tersedia, overflow horizontal pada viewport 390px, fokus keyboard, dan pelanggaran axe serious/critical. Route dinamis memakai ID/slug smoke; route terlindungi dapat mengalihkan browser ke halaman login ketika sesi belum terautentikasi.
+
+**Batas audit yang tetap terbuka:** redirect ke login hanya membuktikan guard route dan menguji halaman login, bukan render halaman dashboard/admin yang dilindungi. Route dinamis dengan data yang tidak tersedia dapat menghasilkan halaman 404. Sesi autentikasi fixture dan data seed khusus untuk setiap starter masih diperlukan agar halaman terlindungi serta state detail dapat benar-benar divisualisasikan. Pemeriksaan overflow dan axe juga bukan pengganti review visual manual atas hierarki, spacing, kontras, empty/error/success state, dan konsistensi komponen.
+
+**Status validasi:** perubahan matriks route sudah dikomit pada branch PR, tetapi CI head terbaru belum tersedia. Checklist audit visual/keyboard tidak ditandai selesai sampai hasil CI dan pemeriksaan manual atas halaman terlindungi serta state penting ditinjau.
