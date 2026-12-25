@@ -3,9 +3,9 @@ import json
 import pytest
 
 from quoravel_model import (
+    SGD,
     CheckpointError,
     Linear,
-    SGD,
     Tensor,
     load_checkpoint,
     save_checkpoint,
