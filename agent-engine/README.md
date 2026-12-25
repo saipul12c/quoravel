@@ -8,8 +8,8 @@ through the HTTP adapter and the `@quoravel/ai-core` provider.
 ## Requirements
 
 - Python 3.11+
-- [Ollama](https://ollama.com/) for local inference
-- A model pulled into Ollama, for example `ollama pull qwen2.5:7b`
+- Python 3.11+; model runtimes are optional provider integrations.
+- [Ollama](https://ollama.com/) only if you choose the bundled Ollama adapter.
 
 ## Install
 
@@ -25,9 +25,9 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-## First local inference
+## First local inference (optional Ollama adapter)
 
-Start Ollama, ensure the model is available, then run:
+For this example only, start Ollama and ensure the model is available with `ollama pull qwen2.5:7b`, then run:
 
 ```python
 import asyncio
@@ -104,3 +104,22 @@ QAE_API_KEY=change-this-local-secret
 ```
 
 Endpoint aplikasi `POST /api/ai/chat` dilindungi autentikasi session, CSRF middleware global, dan rate limit. Kirim JSON `{ "prompt": "..." }`; API mengembalikan `{ "ok": true, "data": { "content": "..." } }`. Jalankan QAE terpisah dari proses Node.js, lalu jalankan starter seperti biasa.
+
+
+## Provider-neutral model routing
+
+QAE defines a small asynchronous `ModelProvider` contract. Applications inject any implementation that satisfies this contract; QAE itself does not require Ollama, a cloud API, or a specific model runtime. `ModelRouter` maps explicit model IDs to provider instances, so a Quoravel-native inference backend can be registered alongside optional local and hosted providers:
+
+```python
+from qae import AgentRuntime, ModelRouter
+from qae import OllamaProvider  # optional adapter, not required by the router
+
+router = ModelRouter()
+router.register(quoravel_native_provider, ["quoravel-small"])
+router.register(OllamaProvider(), ["qwen2.5:7b"])
+runtime = AgentRuntime(router, default_model="quoravel-small")
+```
+
+The example's `quoravel_native_provider` is an application-supplied implementation; QAE does not yet ship a native neural-network inference engine or Quoravel-trained weights. Provider routing is implemented now, while native tokenizer/model architecture, training, weights, and native inference remain explicit future milestones. Unknown model IDs fail closed instead of silently switching to a different provider.
+
+A provider can wrap a local runtime, a hosted model API, or a future Quoravel-native engine. Keep credentials in server-side configuration and apply each provider's data-handling policy before routing user content.

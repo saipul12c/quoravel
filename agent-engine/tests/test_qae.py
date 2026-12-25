@@ -98,3 +98,79 @@ async def test_orchestrator_rejects_unknown_agent() -> None:
 
     with pytest.raises(AgentError, match="No agent registered"):
         await orchestrator.dispatch(make_task())
+
+
+class RecordingProvider:
+    def __init__(self, response: str) -> None:
+        self.response = response
+        self.models: list[str] = []
+
+    async def complete(self, *, model: str, system: str, prompt: str) -> str:
+        self.models.append(model)
+        return self.response
+
+
+@pytest.mark.asyncio
+async def test_model_router_dispatches_each_model_to_its_provider() -> None:
+    from qae import ModelRouter
+
+    native = RecordingProvider("native response")
+    compatible = RecordingProvider("compatible response")
+    router = ModelRouter()
+    router.register(native, ["quoravel-small", "quoravel-base"])
+    router.register(compatible, ["external/local-model"])
+
+    native_result = await router.complete(
+        model="quoravel-small", system="system", prompt="prompt"
+    )
+    compatible_result = await router.complete(
+        model="external/local-model", system="system", prompt="prompt"
+    )
+
+    assert native_result == "native response"
+    assert compatible_result == "compatible response"
+    assert native.models == ["quoravel-small"]
+    assert compatible.models == ["external/local-model"]
+
+
+@pytest.mark.asyncio
+async def test_model_router_integrates_with_agent_runtime() -> None:
+    from qae import ModelRouter
+
+    native = RecordingProvider("owned model")
+    router = ModelRouter().register(native, ["quoravel-native"])
+    runtime = AgentRuntime(router, default_model="quoravel-native")
+
+    result = await runtime.run(make_spec(), make_task())
+
+    assert result.content == "owned model"
+    assert native.models == ["quoravel-native"]
+
+
+@pytest.mark.asyncio
+async def test_model_router_rejects_unknown_and_duplicate_models() -> None:
+    from qae import ModelRouter
+
+    router = ModelRouter()
+    provider = RecordingProvider("response")
+    router.register(provider, ["model-a"])
+
+    with pytest.raises(AgentError, match="already has a provider"):
+        router.register(RecordingProvider("other"), ["model-a"])
+    with pytest.raises(AgentError, match="No provider registered"):
+        await router.complete(model="missing", system="system", prompt="prompt")
+
+
+def test_model_router_validates_model_ids_and_can_unregister() -> None:
+    from qae import ModelRouter
+
+    router = ModelRouter()
+    provider = RecordingProvider("response")
+    with pytest.raises(ValueError, match="At least one"):
+        router.register(provider, [])
+    with pytest.raises(ValueError, match="non-empty strings"):
+        router.register(provider, [" "])
+
+    router.register(provider, ["model-a"])
+    assert router.unregister("model-a") is True
+    assert router.unregister("model-a") is False

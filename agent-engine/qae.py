@@ -123,6 +123,44 @@ class OllamaProvider:
         return content
 
 
+class ModelRouter:
+    """Routes model IDs to explicitly registered providers.
+
+    Providers are injected by the application. A native Quoravel inference
+    backend and third-party adapters can therefore share the same runtime
+    contract without making any one backend mandatory.
+    """
+
+    def __init__(self) -> None:
+        self._routes: dict[str, ModelProvider] = {}
+
+    def register(self, provider: ModelProvider, models: tuple[str, ...] | list[str]) -> ModelRouter:
+        if isinstance(models, str) or not models:
+            raise ValueError("At least one model ID must be provided")
+        normalized = tuple(dict.fromkeys(models))
+        if any(not isinstance(model, str) or not model.strip() for model in normalized):
+            raise ValueError("Model IDs must be non-empty strings")
+        duplicates = [model for model in normalized if model in self._routes]
+        if duplicates:
+            raise ModelError(f"Model already has a provider: {', '.join(duplicates)}")
+        for model in normalized:
+            self._routes[model] = provider
+        return self
+
+    def unregister(self, model: str) -> bool:
+        return self._routes.pop(model, None) is not None
+
+    @property
+    def models(self) -> tuple[str, ...]:
+        return tuple(self._routes)
+
+    async def complete(self, *, model: str, system: str, prompt: str) -> str:
+        provider = self._routes.get(model)
+        if provider is None:
+            raise ModelError(f'No provider registered for model "{model}"')
+        return await provider.complete(model=model, system=system, prompt=prompt)
+
+
 class AgentRuntime:
     def __init__(self, provider: ModelProvider, default_model: str) -> None:
         if not default_model.strip():
@@ -184,5 +222,6 @@ __all__ = [
     "AgentTask",
     "ModelError",
     "ModelProvider",
+    "ModelRouter",
     "OllamaProvider",
 ]
