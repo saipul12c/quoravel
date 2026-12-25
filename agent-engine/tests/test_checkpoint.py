@@ -117,3 +117,33 @@ def test_sequential_checkpoint_rejects_different_layer_graph(tmp_path) -> None:
     different_optimizer = SGD(different.parameters(), learning_rate=0.01)
     with pytest.raises(CheckpointError, match="architecture"):
         load_checkpoint(path, different, different_optimizer)
+
+
+def test_transformer_checkpoint_round_trip_restores_all_parameters(tmp_path) -> None:
+    from quoravel_model import TransformerLanguageModel
+
+    source = TransformerLanguageModel(12, 4, 2, 1, 8, 6, padding_idx=0, seed=1)
+    source_optimizer = SGD(source.parameters(), learning_rate=0.01)
+    path = tmp_path / "transformer.qvc"
+    save_checkpoint(path, source, source_optimizer, metadata={"epoch": 7})
+
+    restored = TransformerLanguageModel(12, 4, 2, 1, 8, 6, padding_idx=0, seed=99)
+    restored_optimizer = SGD(restored.parameters(), learning_rate=0.01)
+    assert load_checkpoint(path, restored, restored_optimizer) == {"epoch": 7}
+    assert [item.data for item in restored.parameters()] == [
+        item.data for item in source.parameters()
+    ]
+    assert restored([[1, 2, 3]]).data == source([[1, 2, 3]]).data
+
+
+def test_transformer_checkpoint_rejects_architecture_mismatch_without_mutation(tmp_path) -> None:
+    from quoravel_model import CheckpointError, TransformerLanguageModel
+
+    source = TransformerLanguageModel(12, 4, 2, 1, 8, 6, seed=1)
+    path = tmp_path / "transformer.qvc"
+    save_checkpoint(path, source, SGD(source.parameters(), 0.01))
+    target = TransformerLanguageModel(12, 4, 2, 2, 8, 6, seed=2)
+    before = tuple(parameter.data for parameter in target.parameters())
+    with pytest.raises(CheckpointError, match="architecture"):
+        load_checkpoint(path, target, SGD(target.parameters(), 0.01))
+    assert tuple(parameter.data for parameter in target.parameters()) == before

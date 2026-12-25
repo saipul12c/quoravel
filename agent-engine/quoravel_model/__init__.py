@@ -6,6 +6,7 @@ from .batching import prepare_batch
 from .bpe import BPETokenizer
 from .checkpoint import CheckpointError, load_checkpoint, save_checkpoint
 from .dataset import BatchIterator, DatasetError, TensorBatch, TensorDataset
+from .generation import GenerationError, generate
 from .language_model import (
     CausalLMBatch,
     LanguageModelError,
@@ -13,6 +14,12 @@ from .language_model import (
     TokenEmbedding,
     make_causal_lm_batch,
     masked_cross_entropy,
+)
+from .lm_training import (
+    LanguageModelTrainingError,
+    LanguageModelTrainingHistory,
+    evaluate_language_model,
+    train_language_model,
 )
 from .nn import LayerError, Linear, ReLU, Sequential
 from .optim import SGD, OptimizerError, Parameter
@@ -30,13 +37,15 @@ from .transformer import (
 __all__ = [
     "AttentionError", "AutogradError", "BatchIterator", "BPETokenizer",
     "ByteTokenizer", "CausalLMBatch", "CheckpointError", "DatasetError",
-    "LanguageModelError", "LayerError", "LayerNorm", "Linear",
+    "GenerationError", "LanguageModelError", "LanguageModelTrainingError",
+    "LanguageModelTrainingHistory", "LayerError", "LayerNorm", "Linear",
     "MultiHeadSelfAttention", "OptimizerError", "Parameter", "ReLU", "SGD",
     "Sequential", "SinusoidalPositionalEncoding", "Tensor",
     "TensorAutogradError", "TensorBatch", "TensorDataset", "TensorError",
     "TensorValue", "TokenEmbedding", "TokenizerError", "TrainingError",
     "TrainingHistory", "TransformerDecoderBlock", "TransformerError",
-    "TransformerLanguageModel", "Value", "evaluate", "load_checkpoint",
+    "TransformerLanguageModel", "Value", "evaluate", "evaluate_language_model",
+    "generate", "load_checkpoint",
     "make_causal_lm_batch", "masked_cross_entropy", "mean_squared_error",
-    "prepare_batch", "save_checkpoint", "train",
+    "prepare_batch", "save_checkpoint", "train", "train_language_model",
 ]

@@ -187,6 +187,9 @@ class TransformerLanguageModel:
             raise TransformerError(str(error)) from error
         self.vocab_size = vocab_size
         self.model_dim = model_dim
+        self.num_heads = num_heads
+        self.num_layers = num_layers
+        self.feed_forward_dim = feed_forward_dim
         self.max_length = max_length
         self.padding_idx = padding_idx
 

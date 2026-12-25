@@ -12,6 +12,7 @@ from typing import Any
 from .nn import Linear, Sequential
 from .optim import SGD
 from .tensor import Tensor
+from .transformer import TransformerLanguageModel
 
 _FORMAT = "quoravel-model-checkpoint"
 _VERSION = 1
@@ -50,7 +51,9 @@ def _metadata(value: Mapping[str, Any] | None) -> dict[str, Any]:
     return copied
 
 
-def _model_parameters(model: Linear | Sequential) -> tuple[tuple[str, Any], ...]:
+def _model_parameters(
+    model: Linear | Sequential | TransformerLanguageModel,
+) -> tuple[tuple[str, Any], ...]:
     if isinstance(model, Linear):
         names = ("weight", "bias") if model.bias is not None else ("weight",)
         return tuple(zip(names, model.parameters(), strict=True))
@@ -64,10 +67,17 @@ def _model_parameters(model: Linear | Sequential) -> tuple[tuple[str, Any], ...]
                     for name, parameter in zip(names, layer.parameters(), strict=True)
                 )
         return tuple(named)
-    raise TypeError("checkpoint supports Linear and Sequential models")
+    if isinstance(model, TransformerLanguageModel):
+        return tuple(
+            (f"parameter.{index}", parameter)
+            for index, parameter in enumerate(model.parameters())
+        )
+    raise TypeError("checkpoint supports Linear, Sequential, and TransformerLanguageModel")
 
 
-def _model_config(model: Linear | Sequential) -> dict[str, Any]:
+def _model_config(
+    model: Linear | Sequential | TransformerLanguageModel,
+) -> dict[str, Any]:
     if isinstance(model, Linear):
         return {
             "type": "Linear",
@@ -88,11 +98,24 @@ def _model_config(model: Linear | Sequential) -> dict[str, Any]:
             else:
                 layers.append({"type": "ReLU"})
         return {"type": "Sequential", "layers": layers}
-    raise TypeError("checkpoint supports Linear and Sequential models")
+    if isinstance(model, TransformerLanguageModel):
+        return {
+            "type": "TransformerLanguageModel",
+            "vocab_size": model.vocab_size,
+            "model_dim": model.model_dim,
+            "num_heads": model.num_heads,
+            "num_layers": model.num_layers,
+            "feed_forward_dim": model.feed_forward_dim,
+            "max_length": model.max_length,
+            "padding_idx": model.padding_idx,
+        }
+    raise TypeError("checkpoint supports Linear, Sequential, and TransformerLanguageModel")
 
 
 def _payload(
-    model: Linear | Sequential, optimizer: SGD, metadata: Mapping[str, Any] | None
+    model: Linear | Sequential | TransformerLanguageModel,
+    optimizer: SGD,
+    metadata: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     if not isinstance(optimizer, SGD):
         raise TypeError("checkpoint currently supports SGD optimizers")
@@ -119,12 +142,12 @@ def _payload(
 
 def save_checkpoint(
     path: str | os.PathLike[str],
-    model: Linear | Sequential,
+    model: Linear | Sequential | TransformerLanguageModel,
     optimizer: SGD,
     *,
     metadata: Mapping[str, Any] | None = None,
 ) -> None:
-    """Atomically save a Linear/Sequential model, SGD config, and JSON metadata."""
+    """Atomically save a supported model, SGD config, and JSON metadata."""
     payload = _payload(model, optimizer, metadata)
     payload["sha256"] = hashlib.sha256(_canonical_json(payload)).hexdigest()
     encoded = _canonical_json(payload)
@@ -154,12 +177,14 @@ def save_checkpoint(
 
 def load_checkpoint(
     path: str | os.PathLike[str],
-    model: Linear | Sequential,
+    model: Linear | Sequential | TransformerLanguageModel,
     optimizer: SGD,
 ) -> dict[str, Any]:
     """Validate the complete checkpoint before restoring any live parameter."""
-    if not isinstance(model, (Linear, Sequential)):
-        raise TypeError("checkpoint supports Linear and Sequential models")
+    if not isinstance(model, (Linear, Sequential, TransformerLanguageModel)):
+        raise TypeError(
+            "checkpoint supports Linear, Sequential, and TransformerLanguageModel"
+        )
     if not isinstance(optimizer, SGD):
         raise TypeError("checkpoint currently supports SGD optimizers")
     try:

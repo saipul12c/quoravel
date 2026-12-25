@@ -433,3 +433,46 @@ distributed training, large-corpus streaming, and a complete language-model
 trainer remain future work. Existing checkpoint support is still limited to
 Linear and Sequential models. Checkpoints are integrity-checked, not
 authenticated; do not load files from untrusted sources.
+
+
+## Causal language-model training and generation
+
+The reference engine now includes token-weighted causal-LM training and
+evaluation helpers. Long token sequences are split into adjacent context
+windows so next-token targets are preserved across windows. Training uses the
+existing SGD optimizer and masked cross entropy.
+
+~~~python
+from quoravel_model import (
+    BPETokenizer, SGD, TransformerLanguageModel,
+    generate, train_language_model,
+)
+
+corpus = ["Quoravel builds native AI.", "Native AI can run locally."] * 8
+tokenizer = BPETokenizer.train(corpus, vocab_size=300)
+pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
+sequences = [tokenizer.encode(text) for text in corpus]
+model = TransformerLanguageModel(
+    vocab_size=tokenizer.vocab_size, model_dim=32, num_heads=4,
+    num_layers=2, feed_forward_dim=64, max_length=64,
+    padding_idx=pad_id, seed=7,
+)
+optimizer = SGD(model.parameters(), learning_rate=0.001)
+history = train_language_model(
+    model, sequences, optimizer, epochs=2, batch_size=4,
+    block_size=64, pad_id=pad_id, seed=7,
+)
+prompt = tokenizer.encode("Quoravel")
+output_ids = generate(
+    model, prompt, max_new_tokens=24, do_sample=True,
+    temperature=0.8, top_k=40, seed=7,
+)
+print(tokenizer.decode(output_ids, skip_special_tokens=True))
+~~~
+
+Generation supports deterministic greedy decoding, seeded sampling,
+temperature, top-k filtering, EOS stopping, and context truncation. It currently
+recomputes the full context at every step; KV caching and token streaming are
+not implemented. Transformer checkpoints now save architecture metadata and
+all trainable parameters alongside the SGD configuration. Checkpoint hashes
+detect accidental corruption but do not authenticate the source.
