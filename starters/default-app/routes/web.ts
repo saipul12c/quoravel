@@ -52,7 +52,7 @@ export function registerWebRoutes(router: Router, app: Application): void {
         status: session.flashed<string>('status') ?? null,
         error: session.flashed<string>('error') ?? null,
       }),
-      { title: 'Beranda', state: { todos } },
+      { title: 'Beranda', state: { todos, csrfToken: csrf.token(session) } },
     );
   }, { middleware: [requireUser] });
 
