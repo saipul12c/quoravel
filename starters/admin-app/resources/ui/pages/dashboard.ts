@@ -35,8 +35,11 @@ export function DashboardPage(props: DashboardProps): Child {
         { class: 'card' },
         h('h2', {}, 'Pengguna terbaru'),
         h(
-          'table',
-          { class: 'table' },
+          'div',
+          { class: 'table-wrap', role: 'region', 'aria-label': 'Pengguna terbaru', tabindex: 0 },
+          h(
+            'table',
+            { class: 'table' },
           h('thead', {}, h('tr', {}, h('th', {}, 'Nama'), h('th', {}, 'Email'), h('th', {}, 'Role'))),
           h(
             'tbody',
@@ -50,6 +53,7 @@ export function DashboardPage(props: DashboardProps): Child {
                 h('td', {}, h('span', { class: `badge badge-${user.role}` }, user.role)),
               ),
             ),
+          ),
           ),
         ),
       ),

@@ -115,11 +115,22 @@ for (const [index, starter] of uiStarters.entries()) {
           (starter === 'saas-app' &&
             (route === '/dashboard' || route === '/billing' || route.startsWith('/teams/')));
         if (requiresLogin && !authenticated) {
-          await page.goto('http://127.0.0.1:' + (3310 + index) + '/login');
-          await page.locator('input[name="email"]').fill('admin@quoravel.dev');
-          await page.locator('input[name="password"]').fill('password');
-          await page.locator('button[type="submit"]').click();
-          await expect(page).not.toHaveURL(/\/login$/);
+          const baseUrl = 'http://127.0.0.1:' + (3310 + index);
+          if (starter === 'auth-app') {
+            await page.goto(baseUrl + '/register');
+            await page.locator('input[name="name"]').fill('E2E User');
+            await page.locator('input[name="email"]').fill('e2e-user@quoravel.dev');
+            await page.locator('input[name="password"]').fill('password123');
+            await page.locator('button[type="submit"]').click();
+            await expect(page).not.toHaveURL(/register/);
+          } else {
+            await page.goto(baseUrl + '/login');
+            const email = starter === 'saas-app' ? 'owner@quoravel.dev' : 'admin@quoravel.dev';
+            await page.locator('input[name="email"]').fill(email);
+            await page.locator('input[name="password"]').fill('password');
+            await page.locator('button[type="submit"]').click();
+            await expect(page).not.toHaveURL(/login/);
+          }
           authenticated = true;
         }
         const response = await page.goto('http://127.0.0.1:' + (3310 + index) + route);
