@@ -25,8 +25,8 @@ for (const directory of directories) {
 }
 packages.sort((a, b) => a.manifest.name.localeCompare(b.manifest.name));
 
-if (packages.length !== 128) {
-  throw new Error(`Inventaris runtime berubah: ditemukan ${packages.length} paket @quoravel/*; baseline yang diharapkan 128. Perbarui audit secara eksplisit jika jumlah paket memang berubah.`);
+if (packages.length !== 129) {
+  throw new Error(`Inventaris runtime berubah: ditemukan ${packages.length} paket @quoravel/*; baseline yang diharapkan 129. Perbarui audit secara eksplisit jika jumlah paket memang berubah.`);
 }
 
 function collectTargets(value, result = { import: [], moduleSync: [], require: [], types: [], default: [] }, condition = 'default') {
