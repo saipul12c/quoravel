@@ -171,18 +171,21 @@ class Tensor:
                 f"matmul dimensions do not align: {self.shape} and {other.shape}"
             )
 
-        output: list[float] = []
+        # i-k-j ordering walks the right-hand matrix contiguously and reuses
+        # each left-hand scalar across a full output row.
+        output = [0.0] * (rows * columns)
+        left = self.data
+        right = other.data
         for row in range(rows):
-            for column in range(columns):
-                total = 0.0
-                for index in range(inner):
-                    total += (
-                        self.data[row * inner + index]
-                        * other.data[index * columns + column]
-                    )
-                if not math.isfinite(total):
-                    raise TensorError("matmul produced a non-finite value")
-                output.append(total)
+            left_offset = row * inner
+            output_offset = row * columns
+            for index in range(inner):
+                left_value = left[left_offset + index]
+                right_offset = index * columns
+                for column in range(columns):
+                    output[output_offset + column] += left_value * right[right_offset + column]
+        if any(not math.isfinite(value) for value in output):
+            raise TensorError("matmul produced a non-finite value")
         return Tensor((rows, columns), tuple(output))
 
     def relu(self) -> Tensor:

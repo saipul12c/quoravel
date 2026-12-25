@@ -265,7 +265,7 @@ distributed training are not implemented.
 filtering, EOS stopping, and context truncation.
 
 ~~~python
-from quoravel_model import generate
+from quoravel_model import generate, generate_batch
 
 prompt_ids = tokenizer.encode("Quoravel")
 output_ids = generate(
@@ -278,13 +278,20 @@ output_ids = generate(
     seed=7,
 )
 print(tokenizer.decode(output_ids, skip_special_tokens=True))
+
+# Throughput-oriented decoding for equal-length prompts.
+batch_output_ids = generate_batch(
+    model,
+    [prompt_ids, prompt_ids],
+    max_new_tokens=16,
+    do_sample=False,
+)
 ~~~
 
 Generation prefills the prompt once and then uses a per-layer key/value cache
 for incremental decoding. When the context window fills, the cache is rebuilt
 from the retained sliding window to preserve context-truncation behavior. The
-cache is request-local and intended for one sequence at a time. The native provider can stream decoded text incrementally through QAE. High-throughput
-batching and optimized native attention kernels remain future performance milestones.
+cache is request-local and intended for one sequence at a time. The native provider can stream decoded text incrementally through QAE. `generate_batch` adds a throughput-oriented fixed-batch path for equal-length prompts; it currently recomputes each retained context rather than using per-sequence KV caches. The CPU matrix multiplication kernel uses row-major-friendly i-k-j traversal. Continuous batching, cache-aware batch decoding, and optimized native attention kernels remain future performance milestones.
 
 ### Model checkpoints
 
@@ -409,7 +416,7 @@ non-loopback binds. The built-in server uses HTTP without TLS; use a trusted
 private network or a TLS reverse proxy for remote access. Requests are limited
 to 1 MiB and 100 messages. Streaming responses use OpenAI-style server-sent events when `stream: true` is
 supplied. Providers without streaming support are returned as a single chunk.
-CORS, tool execution, and shell access are not enabled. The adapter currently reports \`usage: null\`.
+CORS, tool execution, and shell access are not enabled. The optional Ollama adapter supports complete responses and incremental NDJSON streaming. The adapter currently reports \`usage: null\`.
 
 ## Quoravel TypeScript starter integration
 
@@ -433,7 +440,7 @@ the native provider in \`create_server\`.
 - The Transformer is a pure-Python CPU reference, not a pretrained or
   production-grade LLM.
 - No pretrained Quoravel weights are bundled or distributed.
-- No GPU/native optimized kernels, continuous batching, or distributed training.
+- No GPU/native optimized kernels, continuous batching, or distributed training. Fixed-size equal-length prompt batches are supported, but batched decoding does not yet use KV caches.
 - No large-corpus streaming trainer, mixed precision, or distributed training.
 - BPE normalization and pre-tokenization are still basic.
 - Artifact storage is local and does not authenticate publishers or provide

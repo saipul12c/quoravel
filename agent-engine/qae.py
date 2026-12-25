@@ -110,6 +110,76 @@ class OllamaProvider:
             prompt=prompt,
         )
 
+    async def stream_complete(
+        self, *, model: str, system: str, prompt: str
+    ) -> AsyncIterator[str]:
+        """Stream Ollama's newline-delimited JSON chat response."""
+        if not isinstance(model, str) or not model.strip():
+            raise ModelError("An Ollama model ID must be provided")
+        if not isinstance(system, str) or not isinstance(prompt, str):
+            raise TypeError("system and prompt must be strings")
+        iterator = self._stream_sync(model=model, system=system, prompt=prompt)
+
+        def next_chunk() -> tuple[bool, str | None]:
+            try:
+                return True, next(iterator)
+            except StopIteration:
+                return False, None
+
+        try:
+            while True:
+                available, chunk = await asyncio.to_thread(next_chunk)
+                if not available:
+                    break
+                if chunk:
+                    yield chunk
+        finally:
+            await asyncio.to_thread(iterator.close)
+
+    def _stream_sync(self, *, model: str, system: str, prompt: str):
+        payload = json.dumps({
+            "model": model,
+            "stream": True,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            f"{self.base_url}/api/chat",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        received_content = False
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                for raw_line in response:
+                    line = raw_line.strip()
+                    if not line:
+                        continue
+                    try:
+                        data = json.loads(line.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                        raise ModelError("Ollama returned an invalid streaming event") from error
+                    if not isinstance(data, dict):
+                        raise ModelError("Ollama returned an invalid streaming event")
+                    if data.get("error"):
+                        raise ModelError("Ollama streaming request failed")
+                    message = data.get("message", {})
+                    content = message.get("content", "") if isinstance(message, dict) else ""
+                    if content:
+                        if not isinstance(content, str):
+                            raise ModelError("Ollama returned a non-text streaming chunk")
+                        received_content = True
+                        yield content
+                    if data.get("done") is True:
+                        break
+        except (urllib.error.URLError, TimeoutError) as error:
+            raise ModelError(f"Local model streaming request failed: {error}") from error
+        if not received_content:
+            raise ModelError("Ollama returned an empty or invalid streaming response")
+
     def _complete_sync(self, *, model: str, system: str, prompt: str) -> str:
         payload = json.dumps({
             "model": model,

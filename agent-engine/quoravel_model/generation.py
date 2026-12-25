@@ -145,3 +145,88 @@ def generate(
         seed=seed,
     ))
     return generated
+
+def generate_batch(
+    model: TransformerLanguageModel,
+    prompts: Sequence[Sequence[int]],
+    *,
+    max_new_tokens: int,
+    eos_token_id: int | None = None,
+    do_sample: bool = False,
+    temperature: float = 1.0,
+    top_k: int | None = None,
+    seed: int = 0,
+) -> list[list[int]]:
+    """Generate equal-length prompts together, one batched model call per step.
+
+    This throughput-oriented path recomputes retained contexts rather than
+    maintaining per-sequence KV caches. Use generate() for single-request latency.
+    """
+    if not isinstance(model, TransformerLanguageModel):
+        raise TypeError("model must be a TransformerLanguageModel")
+    if not isinstance(prompts, (list, tuple)) or not prompts:
+        raise GenerationError("prompts must be a non-empty batch")
+    if any(not isinstance(row, (list, tuple)) or not row for row in prompts):
+        raise GenerationError("each prompt must be a non-empty list or tuple")
+    prompt_length = len(prompts[0])
+    if any(len(row) != prompt_length for row in prompts):
+        raise GenerationError("batched prompts must have equal lengths")
+    for row in prompts:
+        if any(isinstance(token, bool) or not isinstance(token, int)
+               or not 0 <= token < model.vocab_size for token in row):
+            raise GenerationError("prompt contains a token outside the model vocabulary")
+    if (
+        isinstance(max_new_tokens, bool)
+        or not isinstance(max_new_tokens, int)
+        or max_new_tokens < 0
+    ):
+        raise GenerationError("max_new_tokens must be a non-negative integer")
+    if not isinstance(do_sample, bool):
+        raise TypeError("do_sample must be a boolean")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise TypeError("seed must be an integer")
+    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+        raise GenerationError("temperature must be a finite positive number")
+    temperature = float(temperature)
+    if not math.isfinite(temperature) or temperature <= 0:
+        raise GenerationError("temperature must be a finite positive number")
+    if top_k is not None and (
+        isinstance(top_k, bool) or not isinstance(top_k, int)
+        or not 1 <= top_k <= model.vocab_size
+    ):
+        raise GenerationError("top_k must be between 1 and vocab_size")
+    if eos_token_id is not None and (
+        isinstance(eos_token_id, bool) or not isinstance(eos_token_id, int)
+        or not 0 <= eos_token_id < model.vocab_size
+    ):
+        raise GenerationError("eos_token_id must be a valid vocabulary token ID")
+
+    results = [list(row) for row in prompts]
+    working = [list(row[-model.max_length:]) for row in prompts]
+    generators = [random.Random(seed + index) for index in range(len(prompts))]
+    finished = [False] * len(prompts)
+    for _ in range(max_new_tokens):
+        logits = model(working).data.data
+        sequence_length = len(working[0])
+        next_tokens: list[int] = []
+        for index in range(len(prompts)):
+            if finished[index]:
+                next_tokens.append(working[index][-1])
+                continue
+            start = (index * sequence_length + sequence_length - 1) * model.vocab_size
+            scores = logits[start:start + model.vocab_size]
+            token = _next_token(
+                scores, generator=generators[index], do_sample=do_sample,
+                temperature=temperature, top_k=top_k,
+            )
+            next_tokens.append(token)
+            results[index].append(token)
+            if eos_token_id is not None and token == eos_token_id:
+                finished[index] = True
+        if all(finished):
+            break
+        for index, token in enumerate(next_tokens):
+            working[index].append(token)
+            if len(working[index]) > model.max_length:
+                del working[index][0]
+    return results

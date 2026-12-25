@@ -7,7 +7,15 @@ from urllib.request import Request, urlopen
 
 import pytest
 
+from qae import NativeModelProvider
 from qae_http import MAX_BODY_BYTES, create_server
+from quoravel_model import (
+    SGD,
+    ByteTokenizer,
+    Tensor,
+    TransformerLanguageModel,
+    save_model_artifact,
+)
 
 
 class FakeProvider:
@@ -202,3 +210,38 @@ def test_chat_completion_rejects_non_boolean_stream_flag(server: str) -> None:
     with pytest.raises(HTTPError) as error:
         post(server, body)
     assert error.value.code == 422
+
+
+def test_artifact_to_native_provider_to_http_streaming(tmp_path) -> None:
+    tokenizer = ByteTokenizer()
+    model = TransformerLanguageModel(
+        tokenizer.vocab_size, 4, 2, 1, 8, 8, seed=5
+    )
+    model.language_head.weight.data = Tensor.zeros(model.language_head.weight.data.shape)
+    assert model.language_head.bias is not None
+    bias = [0.0] * model.vocab_size
+    bias[ord("A")] = 5.0
+    model.language_head.bias.data = Tensor.from_data(bias, (model.vocab_size,))
+    optimizer = SGD(model.parameters(), learning_rate=0.01)
+    artifact_path = tmp_path / "native-artifact"
+    save_model_artifact(artifact_path, model, tokenizer, optimizer)
+    provider = NativeModelProvider.from_artifact(
+        str(artifact_path), max_new_tokens=2, do_sample=False
+    )
+    instance = create_server(provider, default_model="quoravel-native", api_key="test-secret")
+    server_thread = Thread(target=instance.serve_forever, daemon=True)
+    server_thread.start()
+    try:
+        body = json.dumps({
+            "model": "quoravel-native",
+            "stream": True,
+            "messages": [{"role": "user", "content": "Say hello"}],
+        }).encode()
+        with post(f"http://127.0.0.1:{instance.server_port}", body) as response:
+            payload = response.read().decode("utf-8")
+        assert '"content": "A"' in payload
+        assert "data: [DONE]" in payload
+    finally:
+        instance.shutdown()
+        instance.server_close()
+        server_thread.join(timeout=2)

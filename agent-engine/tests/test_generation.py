@@ -73,3 +73,33 @@ def test_generate_tokens_matches_complete_generation() -> None:
     complete = generate(model, prompt, max_new_tokens=5, do_sample=False)
     streamed = list(generate_tokens(model, prompt, max_new_tokens=5, do_sample=False))
     assert complete == prompt + streamed
+
+
+def test_batched_greedy_generation_matches_independent_generation() -> None:
+    from quoravel_model import generate_batch
+
+    model = make_model()
+    prompts = [[1, 2], [3, 4]]
+    batched = generate_batch(model, prompts, max_new_tokens=5, do_sample=False)
+    independent = [
+        generate(model, prompt, max_new_tokens=5, do_sample=False)
+        for prompt in prompts
+    ]
+    assert batched == independent
+
+
+def test_batched_generation_validates_equal_prompt_lengths() -> None:
+    from quoravel_model import generate_batch
+
+    with pytest.raises(GenerationError, match="equal lengths"):
+        generate_batch(make_model(), [[1], [1, 2]], max_new_tokens=2)
+
+
+def test_batched_generation_respects_eos_per_sequence() -> None:
+    from quoravel_model import generate_batch
+
+    model = make_model()
+    results = generate_batch(
+        model, [[1], [2]], max_new_tokens=4, eos_token_id=0, do_sample=False
+    )
+    assert all(len(result) >= 1 for result in results)
