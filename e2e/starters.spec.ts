@@ -152,12 +152,27 @@ for (const [index, starter] of uiStarters.entries()) {
           { name: 'desktop', width: 1440, height: 900 },
         ]) {
           await page.setViewportSize({ width: viewport.width, height: viewport.height });
-          const hasHorizontalOverflow = await page.evaluate(
-            () => document.documentElement.scrollWidth > window.innerWidth,
-          );
+          const overflowReport = await page.evaluate(() => ({
+            pageWidth: document.documentElement.scrollWidth,
+            viewportWidth: window.innerWidth,
+            elements: [...document.querySelectorAll('body *')]
+              .filter((element) => {
+                const rect = element.getBoundingClientRect();
+                return rect.right > window.innerWidth + 1 && rect.width > 0;
+              })
+              .slice(0, 12)
+              .map((element) => ({
+                tag: element.tagName.toLowerCase(),
+                className: typeof element.className === 'string' ? element.className : '',
+                right: Math.round(element.getBoundingClientRect().right),
+                width: Math.round(element.getBoundingClientRect().width),
+              })),
+          }));
+          const hasHorizontalOverflow = overflowReport.pageWidth > overflowReport.viewportWidth;
           expect(
             hasHorizontalOverflow,
-            starter + ' ' + route + ': tidak boleh overflow horizontal pada ' + viewport.name,
+            starter + ' ' + route + ': tidak boleh overflow horizontal pada ' + viewport.name +
+              '; detail=' + JSON.stringify(overflowReport),
           ).toBe(false);
           await page.screenshot({
             path: join(screenshotDirectory, routeSlug + '-' + viewport.name + '.png'),
