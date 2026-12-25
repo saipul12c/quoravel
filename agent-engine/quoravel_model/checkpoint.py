@@ -1,5 +1,4 @@
-"""Versioned, integrity-checked JSON checkpoints for Quoravel Linear models."""
-
+"""Versioned, integrity-checked JSON checkpoints for Quoravel models."""
 import hashlib
 import hmac
 import json
@@ -10,10 +9,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .nn import Linear
+from .nn import Linear, ReLU, Sequential
 from .optim import SGD
 from .tensor import Tensor
-
 
 _FORMAT = "quoravel-model-checkpoint"
 _VERSION = 1
@@ -27,11 +25,7 @@ class CheckpointError(ValueError):
 def _canonical_json(value: object) -> bytes:
     try:
         return json.dumps(
-            value,
-            ensure_ascii=False,
-            allow_nan=False,
-            sort_keys=True,
-            separators=(",", ":"),
+            value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":")
         ).encode("utf-8")
     except (TypeError, ValueError) as error:
         raise CheckpointError("checkpoint contains unsupported JSON values") from error
@@ -56,35 +50,64 @@ def _metadata(value: Mapping[str, Any] | None) -> dict[str, Any]:
     return copied
 
 
-def _payload(model: Linear, optimizer: SGD, metadata: Mapping[str, Any] | None) -> dict[str, Any]:
-    if not isinstance(model, Linear):
-        raise TypeError("checkpoint currently supports Linear models")
-    if not isinstance(optimizer, SGD):
-        raise TypeError("checkpoint currently supports SGD optimizers")
-    parameters = model.parameters()
-    if tuple(optimizer.parameters) != parameters:
-        raise CheckpointError("optimizer parameters must match model parameters in stable order")
-    return {
-        "format": _FORMAT,
-        "version": _VERSION,
-        "model": {
+def _model_parameters(model: Linear | Sequential) -> tuple[tuple[str, Any], ...]:
+    if isinstance(model, Linear):
+        names = ("weight", "bias") if model.bias is not None else ("weight",)
+        return tuple(zip(names, model.parameters(), strict=True))
+    if isinstance(model, Sequential):
+        named: list[tuple[str, Any]] = []
+        for index, layer in enumerate(model.layers):
+            if isinstance(layer, Linear):
+                names = ("weight", "bias") if layer.bias is not None else ("weight",)
+                named.extend(
+                    (f"layers.{index}.{name}", parameter)
+                    for name, parameter in zip(names, layer.parameters(), strict=True)
+                )
+        return tuple(named)
+    raise TypeError("checkpoint supports Linear and Sequential models")
+
+
+def _model_config(model: Linear | Sequential) -> dict[str, Any]:
+    if isinstance(model, Linear):
+        return {
             "type": "Linear",
             "in_features": model.in_features,
             "out_features": model.out_features,
             "bias": model.bias is not None,
-            "parameters": [
-                {
-                    "name": name,
-                    "shape": list(parameter.data.shape),
-                    "values": list(parameter.data.data),
-                }
-                for name, parameter in zip(
-                    ("weight", "bias") if model.bias is not None else ("weight",),
-                    parameters,
-                    strict=True,
-                )
-            ],
-        },
+        }
+    if isinstance(model, Sequential):
+        layers = []
+        for layer in model.layers:
+            if isinstance(layer, Linear):
+                layers.append({
+                    "type": "Linear",
+                    "in_features": layer.in_features,
+                    "out_features": layer.out_features,
+                    "bias": layer.bias is not None,
+                })
+            else:
+                layers.append({"type": "ReLU"})
+        return {"type": "Sequential", "layers": layers}
+    raise TypeError("checkpoint supports Linear and Sequential models")
+
+
+def _payload(
+    model: Linear | Sequential, optimizer: SGD, metadata: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    if not isinstance(optimizer, SGD):
+        raise TypeError("checkpoint currently supports SGD optimizers")
+    parameters = _model_parameters(model)
+    if tuple(optimizer.parameters) != model.parameters():
+        raise CheckpointError("optimizer parameters must match model parameters in stable order")
+    model_data = _model_config(model)
+    model_data["parameters"] = [
+        {"name": name, "shape": list(parameter.data.shape), "values": list(parameter.data.data)}
+        for name, parameter in parameters
+    ]
+    return {
+        "format": _FORMAT,
+        "version": _VERSION,
+        "model": model_data,
         "optimizer": {
             "type": "SGD",
             "learning_rate": optimizer.learning_rate,
@@ -96,12 +119,12 @@ def _payload(model: Linear, optimizer: SGD, metadata: Mapping[str, Any] | None) 
 
 def save_checkpoint(
     path: str | os.PathLike[str],
-    model: Linear,
+    model: Linear | Sequential,
     optimizer: SGD,
     *,
     metadata: Mapping[str, Any] | None = None,
 ) -> None:
-    """Atomically save model parameters, SGD configuration, and JSON metadata."""
+    """Atomically save a Linear/Sequential model, SGD config, and JSON metadata."""
     payload = _payload(model, optimizer, metadata)
     payload["sha256"] = hashlib.sha256(_canonical_json(payload)).hexdigest()
     encoded = _canonical_json(payload)
@@ -112,11 +135,8 @@ def save_checkpoint(
     temporary_name: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="wb",
-            dir=destination.parent,
-            prefix=f".{destination.name}.",
-            suffix=".tmp",
-            delete=False,
+            mode="wb", dir=destination.parent, prefix=f".{destination.name}.",
+            suffix=".tmp", delete=False,
         ) as temporary:
             temporary_name = temporary.name
             temporary.write(encoded)
@@ -134,22 +154,17 @@ def save_checkpoint(
 
 def load_checkpoint(
     path: str | os.PathLike[str],
-    model: Linear,
+    model: Linear | Sequential,
     optimizer: SGD,
 ) -> dict[str, Any]:
-    """Validate a checkpoint completely, then atomically restore model weights.
-
-    The model architecture, parameter order/shapes, and SGD hyperparameters
-    must match the checkpoint. The returned metadata is a detached JSON value.
-    """
-    if not isinstance(model, Linear):
-        raise TypeError("checkpoint currently supports Linear models")
+    """Validate the complete checkpoint before restoring any live parameter."""
+    if not isinstance(model, (Linear, Sequential)):
+        raise TypeError("checkpoint supports Linear and Sequential models")
     if not isinstance(optimizer, SGD):
         raise TypeError("checkpoint currently supports SGD optimizers")
     try:
         source = Path(path)
-        size = source.stat().st_size
-        if size > _MAX_CHECKPOINT_BYTES:
+        if source.stat().st_size > _MAX_CHECKPOINT_BYTES:
             raise CheckpointError("checkpoint exceeds the 256 MiB safety limit")
         raw = source.read_bytes()
     except OSError as error:
@@ -175,13 +190,16 @@ def load_checkpoint(
     saved_optimizer = document.get("optimizer")
     if not isinstance(saved_model, dict) or not isinstance(saved_optimizer, dict):
         raise CheckpointError("checkpoint model or optimizer section is invalid")
-    for key in ("type", "in_features", "out_features", "bias"):
-        if saved_model.get(key) != expected["model"][key]:
-            raise CheckpointError(f"checkpoint model configuration mismatch: {key}")
+    expected_model = expected["model"]
+    saved_config = {key: value for key, value in saved_model.items() if key != "parameters"}
+    expected_config = {key: value for key, value in expected_model.items() if key != "parameters"}
+    if saved_config != expected_config:
+        raise CheckpointError("checkpoint model architecture does not match target model")
     if saved_optimizer != expected["optimizer"]:
         raise CheckpointError("checkpoint SGD configuration does not match optimizer")
+
     saved_parameters = saved_model.get("parameters")
-    expected_parameters = expected["model"]["parameters"]
+    expected_parameters = expected_model["parameters"]
     if not isinstance(saved_parameters, list) or len(saved_parameters) != len(expected_parameters):
         raise CheckpointError("checkpoint parameter collection is invalid")
 
@@ -202,8 +220,7 @@ def load_checkpoint(
     metadata = document.get("metadata")
     if not isinstance(metadata, dict):
         raise CheckpointError("checkpoint metadata must be an object")
-    # All validation is complete before mutating any live parameter.
-    for parameter, value in zip(model.parameters(), restored, strict=True):
+    for (_, parameter), value in zip(_model_parameters(model), restored, strict=True):
         parameter.data = value
         parameter.zero_grad()
         parameter._prev = ()
