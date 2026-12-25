@@ -21,12 +21,12 @@ Melanjutkan gap yang sengaja dipisahkan dari PR #26. PR #26 telah di-merge setel
 - [x] Risiko upgrade major native driver ditinjau: tidak mengganti driver hanya untuk menghilangkan warning transitif karena dapat mengubah ABI/dukungan runtime dan memerlukan validasi native lintas OS.
 - [x] Warning dicatat sebagai warning upstream pada dependency pengembangan/test; tidak memengaruhi dependency runtime yang dipublikasikan. Tetap dipantau saat upgrade `better-sqlite3` berikutnya.
 
-## 3. Review visual dan aksesibilitas starter\n\nStatus: E2E otomatis menguji route UI pada viewport mobile 390px, keyboard focus, dan axe serious/critical. Ini belum menggantikan inspeksi visual manusia pada desktop/tablet/mobile. Backend/API diperiksa melalui health dan endpoint data.
+## 3. Review visual dan aksesibilitas starter\n\nStatus: E2E menguji seluruh route UI pada viewport 390px, 768px, dan 1440px, memeriksa horizontal overflow, keyboard focus, dan axe serious/critical; screenshot full-page disimpan sebagai artifact CI `starter-visual-review` agar dapat ditinjau. Screenshot adalah bukti inspeksi, bukan klaim bahwa review visual manusia sudah dilakukan. Backend/API diperiksa melalui health dan endpoint data.
 
 - [ ] Tinjau seluruh halaman/route pada 10 starter (termasuk API/backend tanpa UI) secara visual.
-- [ ] Periksa keyboard navigation, visible focus, kontras, hierarchy, dan responsive pada beberapa viewport.
+- [x] Periksa keyboard focus, axe WCAG serious/critical, dan horizontal overflow pada mobile/tablet/desktop. Review visual manusia untuk hierarchy, spacing, dan konsistensi desain tetap menunggu pemeriksaan artifact.
 - [ ] Periksa empty/loading/error/success states dan form validation.
-- [ ] Catat temuan per starter/route dan perbaiki masalah konkret.
+- [ ] Tinjau artifact screenshot per starter/route, catat masalah visual konkret, lalu perbaiki.
 - [ ] Pertahankan Playwright + axe sebagai regression gate, bukan pengganti review manual.
 
 ## 4. Pendalaman kualitas paket dan integrasi\n\nStatus: perlu audit risiko lintas paket; coverage agregat bukan bukti coverage merata pada 128 paket.

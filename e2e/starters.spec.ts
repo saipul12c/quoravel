@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -102,7 +102,7 @@ const visualRoutes: Record<string, string[]> = {
 };
 
 for (const [index, starter] of uiStarters.entries()) {
-  test(starter + ': seluruh route UI diperiksa pada mobile, keyboard, dan axe', async ({ page }) => {
+  test(starter + ': seluruh route UI diperiksa pada tiga viewport, keyboard, screenshot, dan axe', async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await withStarterServer(starter, 3310 + index, async () => {
       let authenticated = false;
@@ -121,12 +121,31 @@ for (const [index, starter] of uiStarters.entries()) {
         expect(response!.status(), starter + ' ' + route + ': tidak boleh server error').toBeLessThan(500);
         await expect(page.locator('body'), starter + ' ' + route + ': body tersedia').not.toBeEmpty();
 
-        await page.setViewportSize({ width: 390, height: 844 });
-        const hasHorizontalOverflow = await page.evaluate(
-          () => document.documentElement.scrollWidth > window.innerWidth,
-        );
-        expect(hasHorizontalOverflow, starter + ' ' + route + ': tidak boleh overflow horizontal pada 390px').toBe(false);
+        const routeSlug = route.replace(/[^a-z0-9]+/gi, '-') || 'home';
+        const screenshotDirectory = join(testInfo.outputDir, 'visual-review', starter);
+        await mkdir(screenshotDirectory, { recursive: true });
 
+        for (const viewport of [
+          { name: 'mobile', width: 390, height: 844 },
+          { name: 'tablet', width: 768, height: 1024 },
+          { name: 'desktop', width: 1440, height: 900 },
+        ]) {
+          await page.setViewportSize({ width: viewport.width, height: viewport.height });
+          const hasHorizontalOverflow = await page.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth,
+          );
+          expect(
+            hasHorizontalOverflow,
+            starter + ' ' + route + ': tidak boleh overflow horizontal pada ' + viewport.name,
+          ).toBe(false);
+          await page.screenshot({
+            path: join(screenshotDirectory, routeSlug + '-' + viewport.name + '.png'),
+            fullPage: true,
+            animations: 'disabled',
+          });
+        }
+
+        await page.setViewportSize({ width: 390, height: 844 });
         const focusable = page.locator('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').first();
         if (await focusable.count()) {
           await page.keyboard.press('Tab');
