@@ -35,7 +35,7 @@ export function BillingPage(props: BillingProps): Child {
                 h('input', { type: 'hidden', name: '_token', value: props.csrfToken }),
                 h(
                   'select',
-                  { class: 'input', name: 'plan' },
+                  { class: 'input', name: 'plan', 'aria-label': `Paket untuk tim ${team.name}` },
                   props.plans.map((plan) => h('option', { value: plan, selected: plan === team.plan }, plan)),
                 ),
                 h('button', { class: 'btn btn-primary', type: 'submit' }, 'Ubah paket'),

@@ -1,57 +1,60 @@
 # Audit Lanjutan Ekosistem Quoravel — PR #27
 
-## Ringkasan
+## Status dan ruang lingkup
 
-PR #27 menuntaskan gap audit PR #26, memperbaiki temuan konkret, dan menambahkan regression gates. Tidak ada publikasi npm dalam PR ini. Versi workspace tetap `0.2.0-beta.3`.
+Audit ini melengkapi PR #26 dengan pemeriksaan kompatibilitas modul, dependency native, starter UI, aksesibilitas, dan beberapa jalur runtime berisiko. PR ini tidak melakukan publikasi npm. Versi workspace tetap beta.
 
-## 1. Kompatibilitas modul (ESM dan native require)
+## 1. Kompatibilitas ESM dan CommonJS
 
 - [x] Inventaris 128 paket runtime dan seluruh root/subpath export publik.
-- [x] Uji `import()` pada 129 entrypoint: 129 berhasil.
-- [x] Klasifikasikan kondisi ekspor: 9 entrypoint memakai `module-sync`; 120 entrypoint ESM-only; tidak ada target kondisi `require` khusus.
-- [x] Uji `require()` aktual untuk seluruh 9 entrypoint `module-sync`: 9 berhasil pada Node 22.
-- [x] Jalankan audit native `require(esm)` pada Node 20 dan Node 22 di CI. Dukungan native dimulai Node 20.19+/22.12+.
-- [x] Putuskan strategi: ESM-first, tanpa artefak CJS terpisah. `module-sync` hanya untuk entrypoint yang mendeklarasikannya; semua entrypoint lain digunakan melalui `import`/dynamic import.
-- [x] AreTheTypesWrong menggunakan profil `esm-only`. Resolusi `node10` dan `node16-cjs` di-ignore secara eksplisit dan menghasilkan peringatan `CJSResolvesToESM`; hal ini konsisten dengan kontrak ESM, bukan bukti kompatibilitas CJS lama.
-- [x] Dokumentasi README diperjelas agar tidak mengklaim seluruh paket mendukung `require()`.
+- [x] Uji import ESM pada 129 entrypoint: 129 berhasil.
+- [x] Klasifikasi ekspor: 9 entrypoint mendeklarasikan `module-sync`; 120 entrypoint ESM-only.
+- [x] Uji native `require(esm)` pada 9 entrypoint yang mendeklarasikannya.
+- [x] Jalankan pemeriksaan kompatibilitas pada Node 20 dan Node 22 di CI.
+- [x] Tetapkan strategi ESM-first. Tidak mengklaim bahwa seluruh 128 paket mendukung CommonJS.
+- [x] Gunakan profil AreTheTypesWrong `esm-only`; diagnostic untuk resolusi CJS lama tidak dianggap sebagai dukungan CJS.
 
-Perintah lokal: `pnpm build && pnpm check:module-compat`.
+Perintah audit: `pnpm build && pnpm check:module-compat`.
 
-## 2. Warning dependency native
+## 2. Dependency native dan warning deprecated
 
-- [x] Reverse dependency lockfile memastikan rantai `better-sqlite3@11.10.0 -> prebuild-install@7.1.3`.
-- [x] `better-sqlite3` merupakan devDependency pengujian SQLite pada `@quoravel/orm`; bukan dependency runtime dan bukan dependency `argon2`.
-- [x] Tidak melakukan upgrade major native driver secara spekulatif. Warning upstream didokumentasikan; kompatibilitas Node 20/22 dan native tests tetap menjadi gate saat upgrade terencana berikutnya.
+- [x] Telusuri lockfile: rantai yang memunculkan warning adalah `better-sqlite3@11.10.0 -> prebuild-install@7.1.3`.
+- [x] Konfirmasi `better-sqlite3` adalah optional peer dan devDependency pengujian pada paket ORM, bukan dependency runtime umum.
+- [x] Tidak melakukan upgrade native driver secara spekulatif. Upgrade harus diuji terhadap native build dan integrasi SQLite pada Node 20/22.
 
-## 3. Review visual, responsive, dan aksesibilitas starter
+## 3. Starter, visual, dan aksesibilitas
 
-- [x] Delapan starter UI diuji pada seluruh route yang tercantum dalam E2E; dua starter API/backend diuji melalui health dan endpoint data.
-- [x] E2E mengambil screenshot full-page pada viewport 390px, 768px, dan 1440px untuk Chromium dan Firefox; review screenshot menemukan bahwa route admin-app root, auth-app account, dan SaaS dashboard/teams/billing sempat diuji tanpa login sehingga menampilkan halaman login alih-alih halaman tujuan.
-- [x] Keyboard focus dan axe WCAG serious/critical tetap diperiksa.
-- [x] Artifact screenshot `starter-visual-review` disimpan di CI untuk review visual dan audit ulang.
-- [x] Temuan aktual: tabel pengguna pada `admin-app`, tabel post pada `blog-app`, dan tabel pesanan pada `ecommerce-app` terlalu sempit/berpotensi melebar pada viewport kecil.
-- [x] Perbaikan: tabel admin-app (dashboard dan pengguna), blog-app (post), dan ecommerce-app (pesanan) dibungkus region horizontal-scroll berlabel dan dapat difokuskan keyboard. E2E membuat akun khusus untuk auth-app dan memakai akun owner demo untuk SaaS; route terlindungi diverifikasi agar tidak kembali ke login.
-- [ ] Konfirmasi ulang E2E seluruh route dan viewport setelah perbaikan tabel dan autentikasi route.
+- [x] E2E menguji delapan starter UI melalui route yang terdaftar pada Chromium dan Firefox.
+- [x] Screenshot diambil pada viewport mobile 390px, tablet 768px, dan desktop 1440px.
+- [x] Pengujian keyboard focus, horizontal overflow, serta axe serious/critical dijalankan.
+- [x] Auth-app dan SaaS menggunakan alur autentikasi sebelum menguji route yang dilindungi.
+- [x] Tabel admin pada admin-app, blog-app, dan ecommerce-app dibungkus region horizontal-scroll yang berlabel dan dapat difokuskan keyboard.
+- [ ] E2E pasca-perbaikan terakhir: CI run 431 masih gagal pada dua browser di route SaaS billing karena elemen select tidak memiliki accessible name. Perbaikan label telah dibuat pada halaman billing; wajib menunggu CI berikutnya sebelum menandai audit visual lulus.
+- [x] Dua starter API/backend diuji melalui health dan endpoint yang relevan, bukan screenshot UI.
 
-### Temuan tambahan pada paket runtime\n\n- `@quoravel/queue`: jika driver gagal menerima retry manual, daftar failed jobs sebelumnya bisa terhapus; kegagalan menjadwalkan retry otomatis juga bisa membuat job hilang. Kedua jalur kini mempertahankan job pada failed jobs dan menyimpan penyebab retry sebagai `AggregateError`; regression tests memakai driver yang sengaja gagal satu kali.\n- `@quoravel/auth`: `decodeTokenPayload()` sebelumnya mengembalikan JSON apa pun sebagai `TokenPayload`, termasuk array, `sub` bukan string, atau timestamp non-numerik. Sekarang bentuk payload divalidasi sebelum dikembalikan.\n\n## 4. Pendalaman kualitas paket dan integrasi
+## 4. Hardening paket runtime
 
-- [x] Pemeriksaan risiko auth/session/CSRF, ORM/transactions, cache/queue, routing, dan error handling berdasarkan tes implementasi yang ada.
-- [x] Temuan batas kedaluwarsa session diperbaiki: kondisi `expiresAt <= now` diterapkan pada memory store, pruning, dan database store.
-- [x] Regression tests ditambahkan untuk expiry tepat pada timestamp batas, termasuk integrasi SQLite.
-- [x] Changeset patch disiapkan untuk `@quoravel/security` dan generator admin.
-- [ ] Audit perilaku mendalam seluruh 128 paket tetap bukan klaim dari coverage agregat; paket berisiko tinggi memiliki tes integrasi khusus dan perlu dipertahankan sebagai quality gate berkelanjutan.
+- [x] Queue: kegagalan driver saat retry manual maupun penjadwalan retry otomatis tidak lagi menghilangkan job dari failed list; regression tests mencakup driver yang gagal.
+- [x] Auth: payload token divalidasi sebagai object dengan subject nonempty dan timestamp numerik finite.
+- [x] Security/session: expiry pada batas waktu diterapkan konsisten pada memory store, pruning, dan database store; regression tests ditambahkan.
+- [x] Perubahan runtime terkait dilengkapi changeset patch.
+
+## 5. Batas klaim audit
+
+Coverage agregat bukan bukti bahwa seluruh 128 paket telah diuji secara manual dengan kedalaman identik. Paket berisiko tinggi memiliki regression/integration tests yang ditambahkan atau diperiksa; quality gates harus dipertahankan pada perubahan berikutnya.
 
 ## Baseline PR #26
 
 - Squash merge: `edb385533ac42f9845bae782df37090d885e2131`.
-- Run 413: 9/9 job sukses.
-- Playwright + axe: 30/30 lulus pada Chromium dan Firefox.
+- CI run 413: 9/9 job sukses.
+- Playwright + axe: 30/30 lulus pada baseline tersebut.
 - Vitest: 612 passed, 1 skipped.
 - Coverage gate 80% lulus.
-- Release smoke menguji 109 project generator; CommonJS runtime test sebelumnya mencakup sembilan entrypoint dari delapan paket runtime.
+- Release smoke menguji 109 project generator.
 
 ## Prinsip
 
-- Jangan mengklaim CJS penuh berdasarkan diagnostik yang di-ignore.
-- Jangan menghapus tes atau menurunkan quality gates untuk membuat CI hijau.
-- Tidak melakukan publikasi npm dari PR ini.
+- Jangan menyamakan `module-sync` dengan dukungan CJS universal.
+- Jangan menurunkan atau menghapus quality gates demi CI hijau.
+- Jangan menyatakan pemeriksaan selesai sebelum workflow terbaru lulus.
+- Tidak ada publikasi npm dari PR ini.
