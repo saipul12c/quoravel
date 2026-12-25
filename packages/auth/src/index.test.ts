@@ -41,6 +41,17 @@ describe('authentication guards', () => {
     expect(decodeTokenPayload('not-a-token')).toBeNull();
   });
 
+  it('rejects decoded payloads that do not satisfy the TokenPayload contract', () => {
+    const encode = (value: unknown) =>
+      btoa(JSON.stringify(value)).replace(/=/g, '').replaceAll('+', '-').replaceAll('/', '_');
+    expect(decodeTokenPayload(`header.${encode([])}.signature`)).toBeNull();
+    expect(decodeTokenPayload(`header.${encode({ sub: 7 })}.signature`)).toBeNull();
+    expect(decodeTokenPayload(`header.${encode({ sub: 'user-1', exp: 'later' })}.signature`)).toBeNull();
+    expect(decodeTokenPayload(`header.${encode({ sub: 'user-1', iat: Number.NaN })}.signature`)).toBeNull();
+    expect(decodeTokenPayload(`header.${encode({ sub: 'user-1', exp: 10, iat: 2 })}.signature`))
+      .toMatchObject({ sub: 'user-1', exp: 10, iat: 2 });
+  });
+
   it('checks expiration with optional clock skew', () => {
     expect(isTokenExpired({ sub: 'x', exp: 10 }, 0, 10_000)).toBe(true);
     expect(isTokenExpired({ sub: 'x', exp: 10 }, 5, 10_000)).toBe(false);

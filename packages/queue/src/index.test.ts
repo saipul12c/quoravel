@@ -1,7 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { createQueue } from './index.js';
+import { createQueue, MemoryQueueDriver } from './index.js';
+import type { QueueDriver, QueuedJob } from './index.js';
 
 describe('Queue retryFailed', () => {
+  it('preserves failed jobs when the driver rejects a retry push', async () => {
+    class FlakyDriver implements QueueDriver {
+      readonly inner = new MemoryQueueDriver();
+      failNextPush = false;
+
+      push(job: QueuedJob): void {
+        if (this.failNextPush) {
+          this.failNextPush = false;
+          throw new Error('temporary driver failure');
+        }
+        this.inner.push(job);
+      }
+
+      pop(): QueuedJob | undefined { return this.inner.pop(); }
+      size(): number { return this.inner.size(); }
+      clear(): void { this.inner.clear(); }
+    }
+
+    const driver = new FlakyDriver();
+    const queue = createQueue(driver, { retryDelayMs: 0 });
+    let attempts = 0;
+    queue.register('recoverable', async () => {
+      attempts++;
+      if (attempts === 1) throw new Error('handler failure');
+    });
+
+    await queue.push('recoverable', { id: 1 }, { maxAttempts: 1 });
+    await queue.process();
+    expect(queue.failedJobs()).toHaveLength(1);
+
+    driver.failNextPush = true;
+    await expect(queue.retryFailed()).rejects.toThrow('temporary driver failure');
+    expect(queue.failedJobs()).toHaveLength(1);
+
+    expect(await queue.retryFailed()).toBe(1);
+    expect(await queue.process()).toBe(1);
+    expect(attempts).toBe(2);
+    expect(queue.failedJobs()).toHaveLength(0);
+  });
+
   it('starts a fresh attempt cycle when manually retrying a failed job', async () => {
     const queue = createQueue(undefined, { retryDelayMs: 0 });
     let attempts = 0;
@@ -18,6 +59,47 @@ describe('Queue retryFailed', () => {
 
     expect(await queue.retryFailed()).toBe(1);
     expect(queue.failedJobs()).toHaveLength(0);
+    expect(await queue.process()).toBe(1);
+    expect(attempts).toBe(2);
+    expect(queue.failedJobs()).toHaveLength(0);
+  });
+
+  it('keeps a job failed when an automatic retry cannot be scheduled', async () => {
+    class FlakyDriver implements QueueDriver {
+      readonly inner = new MemoryQueueDriver();
+      failNextPush = false;
+
+      push(job: QueuedJob): void {
+        if (this.failNextPush) {
+          this.failNextPush = false;
+          throw new Error('temporary retry scheduling failure');
+        }
+        this.inner.push(job);
+      }
+
+      pop(): QueuedJob | undefined { return this.inner.pop(); }
+      size(): number { return this.inner.size(); }
+      clear(): void { this.inner.clear(); }
+    }
+
+    const driver = new FlakyDriver();
+    const queue = createQueue(driver, { retryDelayMs: 0 });
+    let attempts = 0;
+    queue.register('unstable', async () => {
+      attempts++;
+      throw new Error('handler failure');
+    });
+
+    await queue.push('unstable', { id: 2 }, { maxAttempts: 2 });
+    driver.failNextPush = true;
+    expect(await queue.process()).toBe(1);
+    expect(attempts).toBe(1);
+    expect(queue.failedJobs()).toHaveLength(1);
+    expect(queue.failedJobs()[0]?.job.attempts).toBe(1);
+    expect(queue.failedJobs()[0]?.error).toBeInstanceOf(AggregateError);
+
+    queue.register('unstable', async () => { attempts++; });
+    expect(await queue.retryFailed()).toBe(1);
     expect(await queue.process()).toBe(1);
     expect(attempts).toBe(2);
     expect(queue.failedJobs()).toHaveLength(0);

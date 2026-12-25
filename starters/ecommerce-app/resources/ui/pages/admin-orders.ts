@@ -25,8 +25,11 @@ export function AdminOrdersPage(props: AdminOrdersProps): Child {
         'section',
         { class: 'card' },
         h(
-          'table',
-          { class: 'table' },
+          'div',
+          { class: 'table-wrap', role: 'region', 'aria-label': 'Daftar pesanan', tabindex: 0 },
+          h(
+            'table',
+            { class: 'table' },
           h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'Pembeli'), h('th', {}, 'Status'), h('th', {}, 'Total'), h('th', {}, 'Tanggal'))),
           h(
             'tbody',
@@ -42,6 +45,7 @@ export function AdminOrdersPage(props: AdminOrdersProps): Child {
                 h('td', {}, order.created_at.slice(0, 10)),
               ),
             ),
+          ),
           ),
         ),
       ),

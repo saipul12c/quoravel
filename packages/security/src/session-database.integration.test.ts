@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SessionData } from '@quoravel/contracts';
 import { Connection, SqliteDriver } from '@quoravel/orm';
 import { DatabaseSessionStore } from './session.js';
@@ -27,6 +27,14 @@ describe('DatabaseSessionStore with @quoravel/orm', () => {
 
       await store.destroy('abc');
       expect(await store.read('abc')).toBeNull();
+
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+      try {
+        await store.write('expired-at-boundary', data, 10_000);
+        expect(await store.read('expired-at-boundary')).toBeNull();
+      } finally {
+        clock.mockRestore();
+      }
     } finally {
       await connection.close();
     }
