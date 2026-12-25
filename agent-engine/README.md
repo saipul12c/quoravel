@@ -1,4 +1,4 @@
- Quoravel Agent Engine (QAE)
+# Quoravel Agent Engine (QAE)
 
 Local-first Python foundation for autonomous agents. QAE lives in the separate
 `agent-engine/` subproject, with its own packaging and Python CI workflow. The
