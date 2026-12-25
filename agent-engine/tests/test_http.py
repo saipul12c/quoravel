@@ -77,3 +77,16 @@ def test_chat_completion_rejects_invalid_messages(server: str) -> None:
     with pytest.raises(HTTPError) as error:
         urlopen(request)
     assert error.value.code == 422
+
+
+
+def test_chat_completion_rejects_non_string_role(server: str) -> None:
+    request = Request(
+        f"{server}/v1/chat/completions",
+        data=b'{"messages":[{"role":[],"content":"Hello"}]}',
+        headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret"},
+        method="POST",
+    )
+    with pytest.raises(HTTPError) as error:
+        urlopen(request)
+    assert error.value.code == 422

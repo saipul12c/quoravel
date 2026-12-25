@@ -102,7 +102,8 @@ def create_server(
                     return
                 role, content = item.get("role"), item.get("content")
                 if (
-                    role not in {"system", "user", "assistant"}
+                    not isinstance(role, str)
+                    or role not in {"system", "user", "assistant"}
                     or not isinstance(content, str)
                     or not content.strip()
                 ):
