@@ -123,3 +123,17 @@ runtime = AgentRuntime(router, default_model="quoravel-small")
 The example's `quoravel_native_provider` is an application-supplied implementation; QAE does not yet ship a native neural-network inference engine or Quoravel-trained weights. Provider routing is implemented now, while native tokenizer/model architecture, training, weights, and native inference remain explicit future milestones. Unknown model IDs fail closed instead of silently switching to a different provider.
 
 A provider can wrap a local runtime, a hosted model API, or a future Quoravel-native engine. Keep credentials in server-side configuration and apply each provider's data-handling policy before routing user content.
+
+
+## Quoravel model primitives (early foundation)
+
+The separate `quoravel_model` Python package begins the Quoravel-owned model
+stack. Its first component, `ByteTokenizer`, maps UTF-8 bytes to stable token
+IDs (0–255) and reserves versioned IDs for Quoravel special tokens. It is
+lossless for valid Unicode text, has no runtime dependencies, and supports
+version-checked JSON save/load.
+
+This is deliberately a deterministic byte-level baseline, **not** a trained
+subword/BPE tokenizer and not a language model. It does not include model
+weights, neural-network layers, training, or inference. Those components will
+be added as independently testable, versioned milestones.
