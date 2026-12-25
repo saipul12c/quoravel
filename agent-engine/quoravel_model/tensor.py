@@ -1,4 +1,4 @@
-""Small, dependency-free CPU tensor reference engine for Quoravel.
+"""Small, dependency-free CPU tensor reference engine for Quoravel.
 
 This implementation prioritizes explicit shapes and numerical correctness over
 performance. It is a reference backend, not an optimized training or inference
@@ -69,6 +69,7 @@ class Tensor:
     @classmethod
     def from_nested(cls, values: object) -> Tensor:
         """Build a tensor from a rectangular nested list/tuple."""
+
         def flatten(value: object) -> tuple[tuple[int, ...], list[Real]]:
             if isinstance(value, (list, tuple)):
                 if not value:
@@ -145,16 +146,16 @@ class Tensor:
             values = tuple(left * value for left, value in zip(self.data, right, strict=True))
         return Tensor(self.shape, values)
 
-    def __add__(self, other: TensorOperand) -> Tensor:
+    def __add__(self, other: Tensor | Real) -> Tensor:
         return self._binary(other, "add")
 
-    def __radd__(self, other: TensorOperand) -> Tensor:
+    def __radd__(self, other: Tensor | Real) -> Tensor:
         return self + other
 
-    def __mul__(self, other: TensorOperand) -> Tensor:
+    def __mul__(self, other: Tensor | Real) -> Tensor:
         return self._binary(other, "multiply")
 
-    def __rmul__(self, other: TensorOperand) -> Tensor:
+    def __rmul__(self, other: Tensor | Real) -> Tensor:
         return self * other
 
     def matmul(self, other: Tensor) -> Tensor:
@@ -192,6 +193,8 @@ class Tensor:
         """Apply numerically stable softmax along the final dimension."""
         if self.ndim == 0:
             raise TensorError("softmax requires at least one dimension")
+        if isinstance(axis, bool) or not isinstance(axis, int):
+            raise TensorError("softmax axis must be an integer")
         if axis not in (-1, self.ndim - 1):
             raise TensorError("the reference softmax currently supports only the last axis")
         width = self.shape[-1]
