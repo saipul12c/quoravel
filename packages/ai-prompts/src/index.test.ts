@@ -34,7 +34,8 @@ describe('prompt templates', () => {
     expect(library.listRevisions('summary').map((item) => item.revision)).toEqual([1, 2]);
     const current = library.get('summary'); if (current) current.template = 'mutated';
     const first = library.getRevision('summary', 1);
-    if (first?.defaults?.nested) first.defaults.nested.value = 'mutated';
+    const nestedDefaults = first?.defaults?.nested;
+    if (nestedDefaults && typeof nestedDefaults === 'object') nestedDefaults.value = 'mutated';
     expect(library.render('summary', { text: 'content' })).toBe('Second content');
     expect(library.getRevision('summary', 1)?.defaults?.nested).toEqual({ value: 'safe' });
   });
