@@ -6,7 +6,7 @@ const model = process.env.QAE_MODEL ?? 'qwen2.5:7b';
 export const ai = createProviderRegistry([
   new QAEProvider({
     baseUrl: process.env.QAE_BASE_URL ?? 'http://127.0.0.1:8765',
-    apiKey: process.env.QAE_API_KEY,
+    ...(process.env.QAE_API_KEY ? { apiKey: process.env.QAE_API_KEY } : {}),
     models: [model],
   }),
 ]);
