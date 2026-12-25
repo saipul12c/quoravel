@@ -15,7 +15,6 @@ PR ini mengembangkan **paket dan integrasi ekosistem**. PR ini tidak membangun u
 | Adapter QAE pada ai-core | PR #28 | Tidak mengubah packages/ai-core/src/qae-provider.ts dan tesnya. |
 | Fitur internal paket AI yang sudah ada | PR #30 | Area implementasi utama PR ini. |
 | Paket AI baru, provider adapter opsional, package lifecycle | PR #30 | Area implementasi utama PR ini. |
-| Audit runtime lintas paket pada PR #29 | PR #29 | Tidak mengubah atau mengambil alih scope PR #29. |
 
 ### Aturan file bersama
 
@@ -99,7 +98,7 @@ Sebelum membuat paket, audit adapter/provider yang sudah ada. Jangan membuat dup
 
 ## Tahapan implementasi
 
-1. **Inventory dan boundary audit** — petakan paket, API publik, dependency graph, test, manifest, serta file yang sedang disentuh PR #28/#29.
+1. **Inventory dan boundary audit** — petakan paket, API publik, dependency graph, test, manifest, serta file yang menjadi boundary PR #28.
 2. **Package contracts dan lifecycle foundation** — definisikan metadata, dependency/capability, registry, lifecycle, error, dan validasi tanpa menjalankan shell.
 3. **Hardening paket yang ada** — kerjakan paket berdasarkan dependency graph; setiap perubahan disertai regression tests.
 4. **Paket baru** — implementasikan RAG/vector stores, observability, connectors, dan testing secara bertahap.
@@ -107,7 +106,7 @@ Sebelum membuat paket, audit adapter/provider yang sudah ada. Jangan membuat dup
 6. **Integrasi dan compatibility** — uji kombinasi paket, optional dependency, isolasi tenant, serta integrasi QAE hanya melalui kontrak yang disepakati.
 7. **Release readiness** — clean install, build, typecheck, lint, unit/integration tests, package integrity, starter smoke, dan dokumentasi.
 
-Pekerjaan yang tidak bergantung pada kontrak baru PR #28 boleh berjalan paralel. Integrasi yang membutuhkan API baru QAE harus menunggu kontrak tersebut stabil.
+Pekerjaan ekosistem AI berjalan pada branch PR #30. Integrasi yang membutuhkan API baru QAE harus menunggu kontrak PR #28 stabil. PR #29 telah merged ke `main`; hasilnya menjadi baseline repository dan bukan dependency aktif atau scope PR #30.
 
 ## Definition of Done
 
@@ -121,7 +120,7 @@ Pekerjaan yang tidak bergantung pada kontrak baru PR #28 boleh berjalan paralel.
 - [ ] Tidak ada API cloud berbayar yang diwajibkan.
 - [ ] Public API, README, dan contoh penggunaan sesuai implementasi aktual.
 - [ ] Clean install, lint, typecheck, build, unit/integration tests, package integrity, dan starter smoke lulus.
-- [ ] Tidak ada perubahan pada scope PR #28 atau PR #29.
+- [ ] Tidak ada perubahan pada scope PR #28.
 - [ ] CI PR hijau; tidak ada merge atau publikasi npm tanpa persetujuan maintainer.
 
 ## Strategi Git
@@ -138,5 +137,4 @@ Pekerjaan yang tidak bergantung pada kontrak baru PR #28 boleh berjalan paralel.
 - Implementasi QAE runtime/orchestrator/model router dan native agent execution.
 - Tensor engine, autograd, neural network, tokenizer training, Transformer, checkpoint model, training, dan native inference.
 - Adapter QAE khusus yang dimiliki PR #28.
-- Audit umum runtime framework yang menjadi scope PR #29.
 - Sistem instalasi dependency dengan menjalankan perintah shell dari API runtime.
