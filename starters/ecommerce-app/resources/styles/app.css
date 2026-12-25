@@ -24,6 +24,13 @@ body {
 
 a {
   color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Button-like links and the brand are distinguished by their shape/placement. */
+.brand,
+.btn {
   text-decoration: none;
 }
 
