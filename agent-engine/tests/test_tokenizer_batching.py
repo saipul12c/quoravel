@@ -10,7 +10,7 @@ def test_prepare_batch_adds_special_tokens_and_attention_masks(tokenizer) -> Non
     eos = tokenizer.special_token_ids["<|qv_eos|>"]
     pad = tokenizer.special_token_ids["<|qv_pad|>"]
     assert result["input_ids"][0][0] == bos
-    assert result["input_ids"][0][-1] == eos
+    assert result["input_ids"][0][result["lengths"][0] - 1] == eos
     assert result["input_ids"][1][-1] == pad
     assert result["attention_mask"][1][-1] == 0
     assert result["lengths"] == [len(tokenizer.encode("halo")) + 2, len(tokenizer.encode("dunia")) + 2]

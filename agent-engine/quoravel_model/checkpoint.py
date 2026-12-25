@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from .nn import Linear, ReLU, Sequential
+from .nn import Linear, Sequential
 from .optim import SGD
 from .tensor import Tensor
 
