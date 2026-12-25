@@ -2,6 +2,7 @@
 
 from .autograd import AutogradError, Value
 from .bpe import BPETokenizer
+from .nn import LayerError, Linear, ReLU
 from .optim import SGD, OptimizerError, Parameter
 from .tensor import Tensor, TensorError
 from .tensor_autograd import TensorAutogradError, TensorValue
@@ -14,6 +15,9 @@ __all__ = [
     "Tensor",
     "TensorAutogradError",
     "TensorValue",
+    "LayerError",
+    "Linear",
+    "ReLU",
     "OptimizerError",
     "Parameter",
     "SGD",

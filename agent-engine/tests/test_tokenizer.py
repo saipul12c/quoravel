@@ -123,7 +123,10 @@ def test_bpe_rejects_corrupt_merge_definitions() -> None:
 
 
 
-@pytest.mark.parametrize("tokenizer", [ByteTokenizer(), BPETokenizer.train(["batch batch"] * 3, vocab_size=280)])
+@pytest.mark.parametrize(
+    "tokenizer",
+    [ByteTokenizer(), BPETokenizer.train(["batch batch"] * 3, vocab_size=280)],
+)
 def test_tokenizer_batch_api_matches_single_item_calls(tokenizer) -> None:
     texts = ["Quoravel", "Bahasa Indonesia 🇮🇩", "", "漢字"]
     encoded = tokenizer.encode_batch(texts)

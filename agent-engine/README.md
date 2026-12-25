@@ -223,6 +223,27 @@ division, softmax gradients, batched/high-rank matrix multiplication, batching
 utilities, neural-network layers, model weights, and a complete training
 pipeline are not implemented yet.
 
+## Neural-network layers
+
+The first trainable layer primitives build on the tensor autograd and optimizer
+APIs. `Linear` accepts rank-two batches shaped `(batch, in_features)`, uses
+seeded Xavier-uniform weight initialization and zero bias initialization, and
+exposes its trainable parameters to `SGD`. `ReLU` is available as a callable
+activation. This reference layer intentionally does not implement implicit
+broadcasting, GPU kernels, normalization, dropout, or transformer blocks.
+
+```python
+from quoravel_model import Linear, ReLU, SGD, Tensor, TensorValue
+
+layer = Linear(4, 8, seed=7)
+optimizer = SGD(layer.parameters(), learning_rate=0.01)
+inputs = TensorValue(Tensor.ones((2, 4)))
+predictions = ReLU()(layer(inputs))
+loss = predictions.sum()
+loss.backward()
+optimizer.step()
+```
+
 ## Trainable parameters and SGD
 
 A minimal trainable parameter and stochastic gradient descent optimizer are
