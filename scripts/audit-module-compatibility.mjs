@@ -40,7 +40,7 @@ function collectTargets(value, result = { import: [], moduleSync: [], require: [
   }
   if (!value || typeof value !== 'object') return result;
   for (const [key, child] of Object.entries(value)) {
-    const next = ['import', 'module-sync', 'require', 'types', 'default'].includes(key) ? key : condition;
+    const next = key === 'module-sync' ? 'moduleSync' : ['import', 'require', 'types', 'default'].includes(key) ? key : condition;
     collectTargets(child, result, next);
   }
   return result;
