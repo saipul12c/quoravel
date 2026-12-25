@@ -13,7 +13,7 @@ Melanjutkan gap yang sengaja dipisahkan dari PR #26. PR #26 telah di-merge setel
 - [x] Validasi target ekspor, resolusi `require()` aktual, dan graph ESM sinkron (top-level await yang membuat `require(esm)` asinkron akan gagal pada probe Node 22).
 - [ ] Tindak lanjuti diagnostik AreTheTypesWrong Node 10/16 yang saat ini di-ignore oleh profil `esm-only`.
 
-**Baseline:** sembilan entrypoint dari delapan paket runtime telah lulus `require()` + `import()` pada Node runner modern. Ini bukan bukti CJS untuk 128 paket dan bukan dual-package build.
+**Perintah lokal:** jalankan `pnpm check:module-compat` setelah `pnpm build` untuk mereproduksi audit CI. Runner audit memakai Node 22 agar kondisi `module-sync` benar-benar diuji.\n\n**Baseline:** sembilan entrypoint dari delapan paket runtime telah lulus `require()` + `import()` pada Node runner modern. Ini bukan bukti CJS untuk 128 paket dan bukan dual-package build.
 
 ## 2. Warning dependency native
 
