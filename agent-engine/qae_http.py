@@ -5,6 +5,7 @@ import asyncio
 import hmac
 import json
 import os
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -12,6 +13,10 @@ from urllib.parse import urlsplit
 from qae import ModelProvider, OllamaProvider
 
 MAX_BODY_BYTES = 1_048_576
+MAX_MESSAGES = 100
+MAX_MODEL_CHARS = 200
+MAX_MESSAGE_CHARS = 65_536
+REQUEST_READ_TIMEOUT_SECONDS = 10
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -23,7 +28,7 @@ def create_server(
     port: int = 8765,
     api_key: str | None = None,
 ) -> ThreadingHTTPServer:
-    if not default_model.strip():
+    if not isinstance(default_model, str) or not default_model.strip():
         raise ValueError("default_model must not be empty")
     if not 0 <= port <= 65535:
         raise ValueError("port must be between 0 and 65535")
@@ -41,8 +46,12 @@ def create_server(
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def do_GET(self) -> None:
             if urlsplit(self.path).path != "/health":
@@ -59,20 +68,39 @@ def create_server(
                 if not hmac.compare_digest(supplied, f"Bearer {api_key}"):
                     self._send(401, {"error": {"message": "Unauthorized"}})
                     return
+
+            if self.headers.get("Transfer-Encoding") is not None:
+                self._send(400, {"error": {"message": "Transfer-Encoding is not supported"}})
+                return
+            if len(self.headers.get_all("Content-Length", [])) != 1:
+                self._send(400, {"error": {"message": "A single Content-Length header is required"}})
+                return
+            if self.headers.get_content_type() != "application/json":
+                self._send(415, {"error": {"message": "Content-Type must be application/json"}})
+                return
             try:
-                length = int(self.headers.get("Content-Length", "0"))
+                length = int(self.headers.get("Content-Length", ""))
             except ValueError:
                 self._send(400, {"error": {"message": "Invalid Content-Length"}})
                 return
-            if length <= 0 or length > MAX_BODY_BYTES:
-                status = 413 if length > MAX_BODY_BYTES else 400
-                self._send(
-                    status,
-                    {"error": {"message": "Request body must be between 1 byte and 1 MiB"}},
-                )
+            if length <= 0:
+                self._send(400, {"error": {"message": "Request body must not be empty"}})
+                return
+            if length > MAX_BODY_BYTES:
+                self._send(413, {"error": {"message": "Request body exceeds 1 MiB"}})
+                return
+
+            self.connection.settimeout(REQUEST_READ_TIMEOUT_SECONDS)
+            try:
+                raw_body = self.rfile.read(length)
+            except (TimeoutError, socket.timeout, OSError):
+                self._send(408, {"error": {"message": "Timed out reading request body"}})
+                return
+            if len(raw_body) != length:
+                self._send(400, {"error": {"message": "Request body is incomplete"}})
                 return
             try:
-                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                payload = json.loads(raw_body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send(400, {"error": {"message": "Invalid JSON body"}})
                 return
@@ -80,18 +108,19 @@ def create_server(
                 self._send(400, {"error": {"message": "JSON body must be an object"}})
                 return
 
-            model = payload.get("model") or default_model
+            model = payload.get("model", default_model)
             messages = payload.get("messages")
             if (
                 not isinstance(model, str)
                 or not model.strip()
+                or len(model) > MAX_MODEL_CHARS
                 or not isinstance(messages, list)
                 or not messages
             ):
                 self._send(422, {"error": {"message": "model and non-empty messages are required"}})
                 return
-            if len(messages) > 100:
-                self._send(422, {"error": {"message": "At most 100 messages are allowed"}})
+            if len(messages) > MAX_MESSAGES:
+                self._send(422, {"error": {"message": f"At most {MAX_MESSAGES} messages are allowed"}})
                 return
 
             system_parts: list[str] = []
@@ -106,8 +135,9 @@ def create_server(
                     or role not in {"system", "user", "assistant"}
                     or not isinstance(content, str)
                     or not content.strip()
+                    or len(content) > MAX_MESSAGE_CHARS
                 ):
-                    self._send(422, {"error": {"message": "Message role/content is invalid"}})
+                    self._send(422, {"error": {"message": "Message role/content is invalid or too long"}})
                     return
                 if role == "system":
                     system_parts.append(content)
@@ -131,6 +161,9 @@ def create_server(
                 ))
             except Exception:
                 self._send(502, {"error": {"message": "Local model request failed"}})
+                return
+            if not isinstance(content, str) or not content.strip():
+                self._send(502, {"error": {"message": "Local model returned an invalid response"}})
                 return
             self._send(200, {
                 "id": "qae-local-completion",

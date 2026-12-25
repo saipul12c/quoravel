@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 
-from qae_http import create_server
+from qae_http import MAX_BODY_BYTES, create_server
 
 
 class FakeProvider:
@@ -27,6 +27,18 @@ def server():
     thread.join(timeout=2)
 
 
+def post(server: str, body: bytes, headers: dict[str, str] | None = None):
+    request_headers = {"Content-Type": "application/json", "Authorization": "Bearer test-secret"}
+    request_headers.update(headers or {})
+    request = Request(
+        f"{server}/v1/chat/completions",
+        data=body,
+        headers=request_headers,
+        method="POST",
+    )
+    return urlopen(request)
+
+
 def test_external_bind_requires_api_key() -> None:
     with pytest.raises(ValueError, match="api_key is required"):
         create_server(FakeProvider(), default_model="local-test", host="0.0.0.0")
@@ -41,7 +53,7 @@ def test_health_endpoint(server: str) -> None:
 def test_chat_completion_requires_bearer_token(server: str) -> None:
     request = Request(
         f"{server}/v1/chat/completions",
-        data=json.dumps({"messages": [{"role": "user", "content": "Hello"}]}).encode(),
+        data=b'{"messages":[{"role":"user","content":"Hello"}]}',
         headers={"Content-Type": "application/json"},
         method="POST",
     )
@@ -51,16 +63,10 @@ def test_chat_completion_requires_bearer_token(server: str) -> None:
 
 
 def test_chat_completion_returns_openai_compatible_shape(server: str) -> None:
-    request = Request(
-        f"{server}/v1/chat/completions",
-        data=json.dumps({"messages": [
-            {"role": "system", "content": "Be concise"},
-            {"role": "user", "content": "Hello"},
-        ]}).encode(),
-        headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret"},
-        method="POST",
-    )
-    with urlopen(request) as response:
+    with post(server, json.dumps({"messages": [
+        {"role": "system", "content": "Be concise"},
+        {"role": "user", "content": "Hello"},
+    ]}).encode()) as response:
         payload = json.loads(response.read())
     assert payload["object"] == "chat.completion"
     assert payload["choices"][0]["message"]["content"] == "Hello from QAE"
@@ -68,25 +74,44 @@ def test_chat_completion_returns_openai_compatible_shape(server: str) -> None:
 
 
 def test_chat_completion_rejects_invalid_messages(server: str) -> None:
-    request = Request(
-        f"{server}/v1/chat/completions",
-        data=b'{"messages":[{"role":"system","content":"only system"}]}',
-        headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret"},
-        method="POST",
-    )
     with pytest.raises(HTTPError) as error:
-        urlopen(request)
+        post(server, b'{"messages":[{"role":"system","content":"only system"}]}')
     assert error.value.code == 422
 
 
-
 def test_chat_completion_rejects_non_string_role(server: str) -> None:
+    with pytest.raises(HTTPError) as error:
+        post(server, b'{"messages":[{"role":[],"content":"Hello"}]}')
+    assert error.value.code == 422
+
+
+def test_chat_completion_rejects_non_json_content_type(server: str) -> None:
+    with pytest.raises(HTTPError) as error:
+        post(server, b'{"messages":[]}', {"Content-Type": "text/plain"})
+    assert error.value.code == 415
+
+
+def test_chat_completion_rejects_oversized_body(server: str) -> None:
     request = Request(
         f"{server}/v1/chat/completions",
-        data=b'{"messages":[{"role":[],"content":"Hello"}]}',
+        data=b" " * (MAX_BODY_BYTES + 1),
         headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret"},
         method="POST",
     )
     with pytest.raises(HTTPError) as error:
         urlopen(request)
+    assert error.value.code == 413
+
+
+def test_chat_completion_rejects_oversized_message(server: str) -> None:
+    body = json.dumps({"messages": [{"role": "user", "content": "x" * 65_537}]}).encode()
+    with pytest.raises(HTTPError) as error:
+        post(server, body)
+    assert error.value.code == 422
+
+
+def test_chat_completion_rejects_overlong_model(server: str) -> None:
+    body = json.dumps({"model": "m" * 201, "messages": [{"role": "user", "content": "Hi"}]}).encode()
+    with pytest.raises(HTTPError) as error:
+        post(server, body)
     assert error.value.code == 422
