@@ -181,3 +181,33 @@ differentiation, gradient computation, optimizers, GPU/native kernels, neural
 network modules, model weights, or a model inference runtime. Those remain
 separate milestones; no NumPy, PyTorch, Ollama, or cloud API dependency is
 introduced by this tensor foundation.
+
+
+## Scalar automatic differentiation (early foundation)
+
+The reference engine now includes a small reverse-mode automatic differentiation
+primitive for scalar computation graphs:
+
+```python
+from quoravel_model import Value
+
+weight = Value(0.5)
+bias = Value(0.1)
+prediction = weight * 2.0 + bias
+loss = (prediction - 1.0) ** 2
+loss.backward()
+
+print(weight.grad, bias.grad)
+```
+
+`Value` supports scalar addition, subtraction, multiplication, division,
+constant powers, and ReLU. Backpropagation visits the reachable graph in
+topological order, accumulates gradients across shared paths, accepts an initial
+gradient, and resets gradients before each backward pass. The implementation
+rejects non-finite scalar inputs and gradients, division by zero, and undefined
+power operations.
+
+This is a scalar correctness baseline, not tensor-wide autograd, an optimizer,
+or a complete training pipeline. Tensor operations remain non-differentiable
+at this stage; parameter updates, batching, neural-network layers, and model
+training are separate milestones.
