@@ -12,7 +12,7 @@ class FakeProvider:
     async def complete(self, *, model: str, system: str, prompt: str) -> str:
         assert model == "local-test"
         assert "Be concise" in system
-        assert '"content": "Hello"' in prompt
+        assert "USER: Hello" in prompt
         return "Hello from QAE"
 
 

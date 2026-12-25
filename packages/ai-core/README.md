@@ -4,15 +4,15 @@ Abstraksi provider AI untuk Quoravel: pesan chat, opsi completion, hasil streami
 
 ## Instalasi
 
-\`\`\`bash
+```bash
 npm install @quoravel/ai-core@beta
-\`\`\`
+```
 
 ## Provider QAE lokal
 
-QAE (Quoravel Agent Engine) menyediakan runtime Python dan HTTP API lokal. Adapter berikut menghubungkan API tersebut ke kontrak \`AIProvider\` tanpa dependency vendor:
+QAE (Quoravel Agent Engine) menyediakan runtime Python dan HTTP API lokal. Adapter berikut menghubungkan API tersebut ke kontrak `AIProvider` tanpa dependency vendor:
 
-\`\`\`ts
+```ts
 import { createProviderRegistry, QAEProvider } from '@quoravel/ai-core';
 
 const registry = createProviderRegistry([
@@ -28,8 +28,8 @@ const result = await registry.complete({
   messages: [{ role: 'user', content: 'Halo QAE' }],
 });
 console.log(result.content);
-\`\`\`
+```
 
-Simpan \`QAE_API_KEY\` hanya pada environment server. Jangan mengirimkannya ke browser. Adapter saat ini mendukung completion non-streaming; streaming, tool calling, dan embeddings belum didukung. Bila server tidak mengirim statistik token, nilai usage dikembalikan sebagai nol (belum tersedia), bukan estimasi.
+Simpan `QAE_API_KEY` hanya pada environment server. Jangan mengirimkannya ke browser. Adapter saat ini mendukung completion non-streaming; streaming, tool calling, dan embeddings belum didukung. Bila server tidak mengirim statistik token, nilai usage dikembalikan sebagai nol (belum tersedia), bukan estimasi.
 
 Lihat [panduan QAE](../../agent-engine/README.md) untuk menjalankan server Python.

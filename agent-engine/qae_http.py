@@ -123,7 +123,10 @@ def create_server(
                 content = asyncio.run(provider.complete(
                     model=model,
                     system="\n\n".join(system_parts) or "You are a helpful assistant.",
-                    prompt=json.dumps(conversation, ensure_ascii=False),
+                    prompt="\n\n".join(
+                        f"{message['role'].upper()}: {message['content']}"
+                        for message in conversation
+                    ),
                 ))
             except Exception:
                 self._send(502, {"error": {"message": "Local model request failed"}})
