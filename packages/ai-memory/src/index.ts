@@ -80,7 +80,7 @@ const DEFAULT_IMPORTANCE = 0.5;
 const DEFAULT_LIMIT = 5;
 
 function tokenize(text: string): string[] {
-  return text.toLowerCase().split(/[^\\p{L}\\p{N}]+/u).filter((token) => token.length > 1);
+  return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((token) => token.length > 1);
 }
 
 function clamp(value: number): number {
@@ -181,6 +181,7 @@ export class InMemoryMemory implements MemoryStore {
     const minScore = options.minScore ?? 0;
     if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('Limit pencarian memory harus bilangan bulat non-negatif.');
     if (!Number.isFinite(minScore)) throw new RangeError('MinScore pencarian memory harus berupa angka finite.');
+    if (!options.includeExpired) this.purgeExpired();
     const queryTokens = new Set(tokenize(query));
     if (queryTokens.size === 0) return [];
     const requiredTags = options.tags ?? [];
@@ -228,7 +229,7 @@ export class InMemoryMemory implements MemoryStore {
     if (incoming.size > this.capacity) throw new RangeError('Snapshot melebihi kapasitas memory.');
     this.entries.clear();
     for (const [id, entry] of incoming) this.entries.set(id, entry);
-    const numericIds = [...incoming.keys()].map((id) => /^mem-(\\d+)$/.exec(id)).filter(Boolean).map((match) => Number(match![1]));
+    const numericIds = [...incoming.keys()].map((id) => /^mem-(\d+)$/.exec(id)).filter(Boolean).map((match) => Number(match![1]));
     this.nextId = Math.max(0, ...numericIds) + 1;
     this.purgeExpired();
   }
