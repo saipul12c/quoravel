@@ -57,7 +57,7 @@ describe('ModelRegistry', () => {
     capabilities.pop();
     pricing.inputPerMillion = 999;
     const returned = registry.require('model-a');
-    returned.capabilities.pop();
+    (returned.capabilities as unknown as string[]).pop();
     if (returned.pricing) returned.pricing.inputPerMillion = 999;
     expect(registry.require('model-a')).toEqual(model);
     expect(registry.list()[0]).toEqual(model);
