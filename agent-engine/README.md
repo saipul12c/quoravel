@@ -334,3 +334,32 @@ none), dataset state, random-number-generator state, or a complete arbitrary
 model graph. Checkpoints are integrity-checked, not cryptographically
 authenticated: do not load files from untrusted sources. Format migrations,
 multi-layer model graphs, and a model registry are future work.
+
+
+## Tokenizer batch preparation
+
+Both tokenizers can prepare padded model batches with explicit special tokens,
+truncation, and attention masks:
+
+```python
+from quoravel_model import BPETokenizer, prepare_batch
+
+tokenizer = BPETokenizer.train(["Quoravel AI model"] * 20, vocab_size=320)
+batch = prepare_batch(
+    tokenizer,
+    ["Halo Quoravel", "Belajar model bahasa"],
+    padding=True,
+    truncation=True,
+    max_length=64,
+    add_bos=True,
+    add_eos=True,
+)
+input_ids = batch["input_ids"]
+attention_mask = batch["attention_mask"]
+```
+
+The returned `attention_mask` marks real tokens with 1 and padding with 0;
+`lengths` records each unpadded sequence length. Padding uses the tokenizer's
+reserved PAD ID. This prepares token IDs for downstream training, but an
+embedding layer, causal language-model objective, context-window handling,
+and Transformer inference are still separate milestones.

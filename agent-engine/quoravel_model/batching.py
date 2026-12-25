@@ -1,8 +1,6 @@
 """Model-ready padding, truncation, and attention masks for Quoravel tokenizers."""
 from __future__ import annotations
 
-from typing import Any
-
 from .bpe import BPETokenizer
 from .tokenizer import ByteTokenizer, TokenizerError
 
@@ -52,6 +50,8 @@ def prepare_batch(
     if padding and "<|qv_pad|>" not in special_ids:
         raise TokenizerError("tokenizer has no PAD special token")
     pad_id = special_ids.get("<|qv_pad|>", 0)
+    if max_length is not None and max_length < len(required):
+        raise TokenizerError("max_length must leave room for requested BOS/EOS tokens")
 
     sequences: list[list[int]] = []
     for text in texts:
