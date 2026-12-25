@@ -20,7 +20,8 @@
     "@quoravel/security": "workspace:*",
     "@quoravel/ui": "workspace:*",
     "argon2": "^0.45.3",
-    "better-sqlite3": "^11.7.0"
+    "better-sqlite3": "^11.7.0",
+    "@quoravel/ai-core": "workspace:*"
   },
   "devDependencies": {
     "@quoravel/cli": "workspace:*",

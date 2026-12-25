@@ -17,6 +17,7 @@ import { hasher } from '../app/Support/hash';
 import { TodoRepository } from '../app/Models/Todo';
 import { todoActions } from '../app/Actions/todo';
 import { securityConfig } from '../config/security';
+import { ai, defaultAIModel } from '../app/Support/ai';
 
 let dummyPasswordHash: Promise<string> | undefined;
 
@@ -115,6 +116,31 @@ export function registerWebRoutes(router: Router, app: Application): void {
     session.flash('status', 'Todo ditambahkan.');
     return ctx.redirect('/');
   }, { middleware: [requireUser] });
+
+
+  // Local QAE inference endpoint: authenticated server-side proxy, never exposes the QAE token.
+  router.post('/api/ai/chat', async (ctx) => {
+    const parsed = v.object({
+      prompt: v.string({ min: 1, max: 8000, trim: true }),
+    }).parse(await ctx.input());
+    if (!parsed.ok) {
+      return ctx.json({ ok: false, error: 'Prompt tidak valid.' }, { status: 422 });
+    }
+    try {
+      const result = await ai.complete({
+        model: defaultAIModel,
+        messages: [{ role: 'user', content: parsed.value.prompt }],
+      });
+      return ctx.json({ ok: true, data: { content: result.content } });
+    } catch {
+      return ctx.json({ ok: false, error: 'Layanan AI lokal tidak tersedia.' }, { status: 502 });
+    }
+  }, {
+    middleware: [
+      requireUser,
+      rateLimit({ limit: 10, trustedProxies: securityConfig.trustedProxies }),
+    ],
+  });
 
   // Bridge RPC endpoint: the hash identifies the action (not a secret).
   router.post('/_quoravel/rpc/:hash', rpc, {

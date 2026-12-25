@@ -71,3 +71,33 @@ The next milestones are persistent storage and memory, bounded orchestration, a
 permissioned tool registry, isolated execution, and then an API/dashboard. Standalone
 use is supported; a Quoravel integration adapter will be added only after its contract
 is defined and tested.
+
+
+## HTTP API untuk integrasi Quoravel
+
+QAE menyediakan endpoint chat-completions lokal agar aplikasi TypeScript Quoravel dapat menggunakan runtime Python melalui kontrak \`@quoravel/ai-core\`.
+
+Jalankan server setelah Ollama aktif dan model tersedia:
+
+\`\`\`bash
+QAE_MODEL=qwen2.5:7b QAE_API_KEY=change-this-local-secret python -m qae_http
+\`\`\`
+
+Server default hanya bind ke \`127.0.0.1:8765\`. Atur \`QAE_HOST\` hanya bila memang perlu menerima koneksi dari host/container lain; gunakan token bearer yang kuat jika server tidak lagi loopback. Endpoint:
+
+- \`GET /health\` — health check.
+- \`POST /v1/chat/completions\` — request JSON berisi \`model\` dan \`messages\` (role system/user/assistant).
+
+Batas request adalah 1 MiB dan 100 pesan. Endpoint tidak mengaktifkan CORS, streaming, tool execution, atau shell. Statistik token belum disediakan oleh adapter Ollama sehingga \`usage\` bernilai null.
+
+### Menghubungkan website starter
+
+Starter \`starters/default-app\` memakai adapter \`QAEProvider\` melalui \`@quoravel/ai-core\`. Atur environment server:
+
+\`\`\`dotenv
+QAE_BASE_URL=http://127.0.0.1:8765
+QAE_MODEL=qwen2.5:7b
+QAE_API_KEY=change-this-local-secret
+\`\`\`
+
+Endpoint aplikasi \`POST /api/ai/chat\` dilindungi autentikasi session dan rate limit. Kirim JSON \`{ "prompt": "..." }\`; API mengembalikan \`{ "ok": true, "data": { "content": "..." } }\`. Jalankan QAE terpisah dari proses Node.js, lalu jalankan starter seperti biasa.

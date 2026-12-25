@@ -1,0 +1,84 @@
+import type {
+  AIProvider,
+  CompletionOptions,
+  CompletionResult,
+} from './index.js';
+
+export interface QAEProviderOptions {
+  baseUrl?: string;
+  /** Server-side only. Never expose this token to browser code. */
+  apiKey?: string;
+  models: readonly string[];
+  fetch?: typeof fetch;
+}
+
+interface QAECompletionPayload {
+  model?: unknown;
+  choices?: Array<{
+    message?: { content?: unknown };
+    finish_reason?: unknown;
+  }>;
+  usage?: { prompt_tokens?: unknown; completion_tokens?: unknown } | null;
+  error?: { message?: unknown };
+}
+
+/** Connects Quoravel's AIProvider contract to the local QAE HTTP service. */
+export class QAEProvider implements AIProvider {
+  readonly id = 'quoravel-agent-engine';
+  readonly capabilities = { streaming: false, tools: false, embeddings: false } as const;
+  readonly models: readonly string[];
+  private readonly baseUrl: string;
+  private readonly apiKey?: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: QAEProviderOptions) {
+    if (options.models.length === 0 || options.models.some((model) => !model.trim())) {
+      throw new TypeError('QAEProvider membutuhkan minimal satu model yang valid.');
+    }
+    this.models = [...new Set(options.models)];
+    this.baseUrl = (options.baseUrl ?? 'http://127.0.0.1:8765').replace(/\/$/, '');
+    this.apiKey = options.apiKey;
+    this.fetchImpl = options.fetch ?? globalThis.fetch;
+  }
+
+  async complete(options: CompletionOptions): Promise<CompletionResult> {
+    if (!this.models.includes(options.model)) {
+      throw new Error(\`QAE tidak dikonfigurasi untuk model "\${options.model}".\`);
+    }
+    const headers = new Headers({
+      'content-type': 'application/json',
+      accept: 'application/json',
+    });
+    if (this.apiKey) headers.set('authorization', \`Bearer \${this.apiKey}\`);
+    const response = await this.fetchImpl(\`\${this.baseUrl}/v1/chat/completions\`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ model: options.model, messages: options.messages }),
+    });
+    let payload: QAECompletionPayload;
+    try {
+      payload = await response.json() as QAECompletionPayload;
+    } catch {
+      throw new Error(\`QAE mengembalikan respons non-JSON (HTTP \${response.status}).\`);
+    }
+    if (!response.ok) {
+      const message = typeof payload.error?.message === 'string'
+        ? payload.error.message
+        : \`QAE request gagal (HTTP \${response.status}).\`;
+      throw new Error(message);
+    }
+    const choice = payload.choices?.[0];
+    if (typeof choice?.message?.content !== 'string') {
+      throw new Error('QAE tidak mengembalikan konten completion yang valid.');
+    }
+    const usage = payload.usage;
+    const inputTokens = typeof usage?.prompt_tokens === 'number' ? usage.prompt_tokens : 0;
+    const outputTokens = typeof usage?.completion_tokens === 'number' ? usage.completion_tokens : 0;
+    return {
+      model: typeof payload.model === 'string' ? payload.model : options.model,
+      content: choice.message.content,
+      usage: { inputTokens, outputTokens },
+      finishReason: choice.finish_reason === 'length' ? 'length' : 'stop',
+    };
+  }
+}

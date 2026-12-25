@@ -1306,6 +1306,9 @@ importers:
 
   starters/default-app:
     dependencies:
+      '@quoravel/ai-core':
+        specifier: workspace:*
+        version: link:../../packages/ai-core
       '@quoravel/bridge':
         specifier: workspace:*
         version: link:../../packages/bridge
