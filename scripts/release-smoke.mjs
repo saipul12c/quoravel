@@ -70,7 +70,7 @@ try {
   // package using a real CommonJS consumer. Node 22 provides native require(esm)
   // support; this intentionally catches top-level-await graphs and broken exports.
   function hasRuntimeTarget(value) {
-    if (typeof value === 'string') return /\\.(?:[cm]?js)(?:[?#].*)?$/.test(value);
+    if (typeof value === 'string') return /\.(?:[cm]?js)(?:[?#].*)?$/.test(value);
     if (Array.isArray(value)) return value.some(hasRuntimeTarget);
     if (value && typeof value === 'object') {
       return Object.entries(value)
@@ -131,7 +131,7 @@ try {
     '  }',
     '})().catch((error) => { console.error(error); process.exitCode = 1; });',
     '',
-  ].join('\\n'));
+  ].join('\n'));
   await run(process.execPath, [consumerProbe], toolsDir);
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
