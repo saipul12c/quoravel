@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from quoravel_model import ByteTokenizer, TokenizerError
+from quoravel_model import BPETokenizer, ByteTokenizer, TokenizerError
 
 
 def test_byte_tokenizer_round_trips_ascii_and_unicode() -> None:
@@ -63,3 +63,60 @@ def test_unknown_format_and_duplicate_special_tokens_are_rejected() -> None:
 def test_tokenizer_definition_is_stable_json() -> None:
     tokenizer = ByteTokenizer()
     assert json.loads(json.dumps(tokenizer.to_dict())) == tokenizer.to_dict()
+
+
+def test_bpe_training_learns_repeated_merges_and_reduces_tokens() -> None:
+    corpus = ["quoravel model engine"] * 8
+    tokenizer = BPETokenizer.train(corpus, vocab_size=300)
+    text = "quoravel model engine"
+    encoded = tokenizer.encode(text)
+    assert tokenizer.decode(encoded) == text
+    assert len(encoded) < len(text.encode("utf-8"))
+    assert tokenizer.merges
+
+
+def test_bpe_training_is_deterministic() -> None:
+    corpus = ["abababab", "babababa", "abababab"]
+    first = BPETokenizer.train(corpus, vocab_size=280)
+    second = BPETokenizer.train(corpus, vocab_size=280)
+    assert first.to_dict() == second.to_dict()
+
+
+def test_bpe_unicode_special_tokens_and_skipping() -> None:
+    tokenizer = BPETokenizer.train(
+        ["halo dunia halo dunia"] * 5,
+        vocab_size=280,
+    )
+    text = "halo dunia 🇮🇩<|qv_bos|>Quoravel"
+    encoded = tokenizer.encode(text)
+    assert tokenizer.decode(encoded) == text
+    assert tokenizer.decode(encoded, skip_special_tokens=True) == "halo dunia 🇮🇩Quoravel"
+
+
+def test_bpe_serialization_round_trip(tmp_path) -> None:
+    tokenizer = BPETokenizer.train(["quoravel quoravel"] * 5, vocab_size=280)
+    path = tmp_path / "bpe.json"
+    tokenizer.save(path)
+    loaded = BPETokenizer.load(path)
+    assert loaded.to_dict() == tokenizer.to_dict()
+    assert loaded.decode(loaded.encode("quoravel")) == "quoravel"
+
+
+def test_bpe_rejects_invalid_training_options() -> None:
+    with pytest.raises(TypeError, match="iterable"):
+        BPETokenizer.train("not a corpus")
+    with pytest.raises(TokenizerError, match="min_frequency"):
+        BPETokenizer.train(["abc"], min_frequency=1)
+    with pytest.raises(TokenizerError, match="vocab_size"):
+        BPETokenizer.train(["abc"], vocab_size=200)
+
+
+def test_bpe_rejects_corrupt_merge_definitions() -> None:
+    with pytest.raises(TokenizerError, match="merge references"):
+        BPETokenizer.from_dict({
+            "format": "quoravel-byte-bpe-tokenizer",
+            "version": 1,
+            "base_vocab_size": 256,
+            "merges": [["6162", "63"]],
+            "special_tokens": [],
+        })

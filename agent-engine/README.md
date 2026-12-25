@@ -128,12 +128,30 @@ A provider can wrap a local runtime, a hosted model API, or a future Quoravel-na
 ## Quoravel model primitives (early foundation)
 
 The separate `quoravel_model` Python package begins the Quoravel-owned model
-stack. Its first component, `ByteTokenizer`, maps UTF-8 bytes to stable token
-IDs (0–255) and reserves versioned IDs for Quoravel special tokens. It is
-lossless for valid Unicode text, has no runtime dependencies, and supports
-version-checked JSON save/load.
+stack. It currently provides two dependency-free tokenizers:
 
-This is deliberately a deterministic byte-level baseline, **not** a trained
-subword/BPE tokenizer and not a language model. It does not include model
-weights, neural-network layers, training, or inference. Those components will
-be added as independently testable, versioned milestones.
+- `ByteTokenizer`: stable UTF-8 byte IDs (0–255), reserved special-token IDs,
+  lossless Unicode round trips, and versioned JSON save/load.
+- `BPETokenizer`: learns deterministic byte-level BPE merges from a local text
+  corpus, applies merge ranks consistently during encoding, preserves all
+  UTF-8 bytes, supports special tokens, and saves/loads its versioned vocabulary.
+
+Train a small tokenizer from local text:
+
+```python
+from quoravel_model import BPETokenizer
+
+tokenizer = BPETokenizer.train(
+    ["Quoravel builds its own AI model.", "Quoravel model engine."],
+    vocab_size=320,
+)
+tokenizer.save("quoravel-tokenizer.json")
+token_ids = tokenizer.encode("Quoravel model engine.")
+assert tokenizer.decode(token_ids) == "Quoravel model engine."
+```
+
+The BPE implementation is an initial, transparent training baseline. It does
+not yet include production-grade text normalization, pre-tokenization,
+streaming corpus training, or optimized inference. It is not a language model
+and does not provide model weights, neural-network layers, or inference. Those
+remain separate, testable milestones.
