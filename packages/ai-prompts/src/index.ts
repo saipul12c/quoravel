@@ -8,7 +8,7 @@ export interface PromptTemplate {
   variables?: readonly PromptVariableDefinition[]; description?: string; revision?: number;
 }
 export interface RenderOptions { strict?: boolean }
-const PLACEHOLDER = /\\{\\{\\s*([\\w.]+)\\s*\\}\\}/g;
+const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/g;
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor']);
 function resolveVariable(variables: PromptVariables, path: string): PromptScalar | undefined {
   const segments = path.split('.');
