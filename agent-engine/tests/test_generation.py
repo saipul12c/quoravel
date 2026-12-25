@@ -1,6 +1,12 @@
 import pytest
 
-from quoravel_model import GenerationError, TransformerLanguageModel, generate
+from quoravel_model import (
+    ContinuousBatchGenerator,
+    GenerationError,
+    TransformerLanguageModel,
+    generate,
+    generate_batch,
+)
 
 
 def make_model() -> TransformerLanguageModel:
@@ -76,23 +82,14 @@ def test_generate_tokens_matches_complete_generation() -> None:
 
 
 def test_batched_greedy_generation_matches_independent_generation() -> None:
-    from quoravel_model import generate_batch
-
     model = make_model()
-    prompts = [[1, 2], [3, 4]]
+    prompts = [[1, 2], [3, 4, 5], [6]]
     batched = generate_batch(model, prompts, max_new_tokens=5, do_sample=False)
     independent = [
         generate(model, prompt, max_new_tokens=5, do_sample=False)
         for prompt in prompts
     ]
     assert batched == independent
-
-
-def test_batched_generation_validates_equal_prompt_lengths() -> None:
-    from quoravel_model import generate_batch
-
-    with pytest.raises(GenerationError, match="equal lengths"):
-        generate_batch(make_model(), [[1], [1, 2]], max_new_tokens=2)
 
 
 def test_batched_generation_respects_eos_per_sequence() -> None:
@@ -103,3 +100,39 @@ def test_batched_generation_respects_eos_per_sequence() -> None:
         model, [[1], [2]], max_new_tokens=4, eos_token_id=0, do_sample=False
     )
     assert all(len(result) >= 1 for result in results)
+
+
+
+def test_continuous_batch_admits_late_requests_without_resetting_existing_cache() -> None:
+    scheduler = ContinuousBatchGenerator(make_model(), max_new_tokens=4, do_sample=False)
+    scheduler.submit("first", [1, 2])
+    scheduler.step()
+    scheduler.submit("late", [3, 4, 5])
+    emitted = scheduler.step()
+    assert set(emitted) == {"first", "late"}
+    assert len(scheduler.results()["first"]) == 4
+    assert scheduler.results()["first"][:2] == [1, 2]
+    assert scheduler.results()["late"][:3] == [3, 4, 5]
+
+
+def test_continuous_batch_completion_and_cancellation() -> None:
+    scheduler = ContinuousBatchGenerator(make_model(), max_new_tokens=1)
+    scheduler.submit("done", [1])
+    scheduler.submit("cancelled", [2])
+    assert scheduler.cancel("cancelled")
+    assert not scheduler.cancel("cancelled")
+    emitted = scheduler.step()
+    assert set(emitted) == {"done"}
+    assert scheduler.is_finished("done")
+    assert scheduler.is_finished("cancelled")
+    assert not scheduler.active_request_ids
+
+
+def test_continuous_batch_validates_duplicate_ids_and_returns_copies() -> None:
+    scheduler = ContinuousBatchGenerator(make_model(), max_new_tokens=2)
+    scheduler.submit("request", [1])
+    with pytest.raises(GenerationError, match="already"):
+        scheduler.submit("request", [2])
+    result = scheduler.results()
+    result["request"].append(99)
+    assert scheduler.results()["request"] == [1]

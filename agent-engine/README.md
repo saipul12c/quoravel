@@ -291,7 +291,17 @@ batch_output_ids = generate_batch(
 Generation prefills the prompt once and then uses a per-layer key/value cache
 for incremental decoding. When the context window fills, the cache is rebuilt
 from the retained sliding window to preserve context-truncation behavior. The
-cache is request-local and intended for one sequence at a time. The native provider can stream decoded text incrementally through QAE. `generate_batch` adds a throughput-oriented fixed-batch path for equal-length prompts; it currently recomputes each retained context rather than using per-sequence KV caches. The CPU matrix multiplication kernel uses row-major-friendly i-k-j traversal. Continuous batching, cache-aware batch decoding, and optimized native attention kernels remain future performance milestones.
+cache is request-local. `generate_batch` now keeps an independent KV cache per
+sequence and accepts different prompt lengths, avoiding full-prefix
+recomputation during ordinary decode steps. `ContinuousBatchGenerator` exposes
+request admission, one-token-per-active-request stepping, cancellation, and
+completion tracking; new requests can join between steps without resetting
+active caches. This scheduler currently invokes the reference model per
+sequence rather than fusing work into batched tensor kernels, so it is a
+correctness-oriented continuous-batching foundation, not a high-throughput
+serving engine. Sliding-window rollover rebuilds only the affected request's
+cache. The CPU matrix multiplication kernel uses row-major-friendly i-k-j
+traversal. Fused batched attention kernels and high-throughput serving remain future performance milestones.
 
 ### Model checkpoints
 
@@ -440,7 +450,7 @@ the native provider in \`create_server\`.
 - The Transformer is a pure-Python CPU reference, not a pretrained or
   production-grade LLM.
 - No pretrained Quoravel weights are bundled or distributed.
-- No GPU/native optimized kernels, continuous batching, or distributed training. Fixed-size equal-length prompt batches are supported, but batched decoding does not yet use KV caches.
+- No GPU/native optimized kernels, fused batched KV-cache kernels, or distributed training. The continuous scheduler maintains request-local caches but currently executes each sequence separately.
 - No large-corpus streaming trainer, mixed precision, or distributed training.
 - BPE normalization and pre-tokenization are still basic.
 - Artifact storage is local and does not authenticate publishers or provide

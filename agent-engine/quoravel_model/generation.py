@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
 
 from .transformer import TransformerLanguageModel
 
@@ -146,6 +147,161 @@ def generate(
     ))
     return generated
 
+
+@dataclass(slots=True)
+class _ContinuousRequest:
+    tokens: list[int]
+    context: list[int]
+    cache: list
+    logits: object | None
+    generator: random.Random
+    generated_count: int = 0
+    finished: bool = False
+
+
+class ContinuousBatchGenerator:
+    """Continuous scheduler with one independent KV cache per active request.
+
+    Requests can join between calls to step(). Each step advances every active
+    request by at most one token. Execution is scheduled per sequence; it is
+    not yet fused into batched tensor kernels.
+    """
+
+    def __init__(
+        self,
+        model: TransformerLanguageModel,
+        *,
+        max_new_tokens: int,
+        eos_token_id: int | None = None,
+        do_sample: bool = False,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        seed: int = 0,
+    ) -> None:
+        if not isinstance(model, TransformerLanguageModel):
+            raise TypeError("model must be a TransformerLanguageModel")
+        if (
+            isinstance(max_new_tokens, bool)
+            or not isinstance(max_new_tokens, int)
+            or max_new_tokens < 0
+        ):
+            raise GenerationError("max_new_tokens must be a non-negative integer")
+        if not isinstance(do_sample, bool):
+            raise TypeError("do_sample must be a boolean")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise TypeError("seed must be an integer")
+        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+            raise GenerationError("temperature must be a finite positive number")
+        temperature = float(temperature)
+        if not math.isfinite(temperature) or temperature <= 0:
+            raise GenerationError("temperature must be a finite positive number")
+        if top_k is not None and (
+            isinstance(top_k, bool) or not isinstance(top_k, int)
+            or not 1 <= top_k <= model.vocab_size
+        ):
+            raise GenerationError("top_k must be between 1 and vocab_size")
+        if eos_token_id is not None and (
+            isinstance(eos_token_id, bool) or not isinstance(eos_token_id, int)
+            or not 0 <= eos_token_id < model.vocab_size
+        ):
+            raise GenerationError("eos_token_id must be a valid vocabulary token ID")
+        self.model = model
+        self.max_new_tokens = max_new_tokens
+        self.eos_token_id = eos_token_id
+        self.do_sample = do_sample
+        self.temperature = temperature
+        self.top_k = top_k
+        self.seed = seed
+        self._requests: dict[str, _ContinuousRequest] = {}
+
+    def submit(self, request_id: str, prompt_ids: Sequence[int]) -> None:
+        """Admit a request with a unique ID and prefill its own KV cache."""
+        if not isinstance(request_id, str) or not request_id.strip():
+            raise GenerationError("request_id must be a non-empty string")
+        if request_id in self._requests:
+            raise GenerationError("request_id has already been submitted")
+        if not isinstance(prompt_ids, (list, tuple)) or not prompt_ids:
+            raise GenerationError("prompt_ids must be a non-empty list or tuple")
+        if any(
+            isinstance(token, bool) or not isinstance(token, int)
+            or not 0 <= token < self.model.vocab_size
+            for token in prompt_ids
+        ):
+            raise GenerationError("prompt contains a token outside the model vocabulary")
+        tokens = list(prompt_ids)
+        context = tokens[-self.model.max_length:]
+        cache = self.model.create_kv_cache()
+        logits = None
+        if self.max_new_tokens:
+            for position, token_id in enumerate(context):
+                logits = self.model.forward_step(token_id, position=position, cache=cache)
+        self._requests[request_id] = _ContinuousRequest(
+            tokens=tokens,
+            context=context,
+            cache=cache,
+            logits=logits,
+            generator=random.Random(self.seed + len(self._requests)),
+            finished=self.max_new_tokens == 0,
+        )
+
+    def step(self) -> dict[str, int]:
+        """Advance every active request once and return newly emitted token IDs."""
+        emitted: dict[str, int] = {}
+        for request_id, request in self._requests.items():
+            if request.finished:
+                continue
+            token = _next_token(
+                request.logits.data.data, generator=request.generator,
+                do_sample=self.do_sample, temperature=self.temperature, top_k=self.top_k,
+            )
+            request.tokens.append(token)
+            request.generated_count += 1
+            emitted[request_id] = token
+            if token == self.eos_token_id or request.generated_count >= self.max_new_tokens:
+                request.finished = True
+                continue
+            if len(request.context) < self.model.max_length:
+                request.context.append(token)
+                request.logits = self.model.forward_step(
+                    token, position=len(request.context) - 1, cache=request.cache
+                )
+            else:
+                request.context = request.tokens[-self.model.max_length:]
+                request.cache = self.model.create_kv_cache()
+                for position, token_id in enumerate(request.context):
+                    request.logits = self.model.forward_step(
+                        token_id, position=position, cache=request.cache
+                    )
+        return emitted
+
+    def cancel(self, request_id: str) -> bool:
+        """Cancel an active request; return False if it is unknown or finished."""
+        request = self._requests.get(request_id)
+        if request is None or request.finished:
+            return False
+        request.finished = True
+        return True
+
+    def is_finished(self, request_id: str) -> bool:
+        if request_id not in self._requests:
+            raise KeyError(request_id)
+        return self._requests[request_id].finished
+
+    @property
+    def active_request_ids(self) -> tuple[str, ...]:
+        return tuple(
+            request_id for request_id, request in self._requests.items()
+            if not request.finished
+        )
+
+    def results(self) -> dict[str, list[int]]:
+        """Return defensive copies of prompt-plus-generated tokens."""
+        return {
+            request_id: list(request.tokens)
+            for request_id, request in self._requests.items()
+        }
+
+
 def generate_batch(
     model: TransformerLanguageModel,
     prompts: Sequence[Sequence[int]],
@@ -157,76 +313,16 @@ def generate_batch(
     top_k: int | None = None,
     seed: int = 0,
 ) -> list[list[int]]:
-    """Generate equal-length prompts together, one batched model call per step.
-
-    This throughput-oriented path recomputes retained contexts rather than
-    maintaining per-sequence KV caches. Use generate() for single-request latency.
-    """
-    if not isinstance(model, TransformerLanguageModel):
-        raise TypeError("model must be a TransformerLanguageModel")
+    """Generate variable-length prompts with independent per-sequence KV caches."""
     if not isinstance(prompts, (list, tuple)) or not prompts:
         raise GenerationError("prompts must be a non-empty batch")
-    if any(not isinstance(row, (list, tuple)) or not row for row in prompts):
-        raise GenerationError("each prompt must be a non-empty list or tuple")
-    prompt_length = len(prompts[0])
-    if any(len(row) != prompt_length for row in prompts):
-        raise GenerationError("batched prompts must have equal lengths")
-    for row in prompts:
-        if any(isinstance(token, bool) or not isinstance(token, int)
-               or not 0 <= token < model.vocab_size for token in row):
-            raise GenerationError("prompt contains a token outside the model vocabulary")
-    if (
-        isinstance(max_new_tokens, bool)
-        or not isinstance(max_new_tokens, int)
-        or max_new_tokens < 0
-    ):
-        raise GenerationError("max_new_tokens must be a non-negative integer")
-    if not isinstance(do_sample, bool):
-        raise TypeError("do_sample must be a boolean")
-    if isinstance(seed, bool) or not isinstance(seed, int):
-        raise TypeError("seed must be an integer")
-    if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
-        raise GenerationError("temperature must be a finite positive number")
-    temperature = float(temperature)
-    if not math.isfinite(temperature) or temperature <= 0:
-        raise GenerationError("temperature must be a finite positive number")
-    if top_k is not None and (
-        isinstance(top_k, bool) or not isinstance(top_k, int)
-        or not 1 <= top_k <= model.vocab_size
-    ):
-        raise GenerationError("top_k must be between 1 and vocab_size")
-    if eos_token_id is not None and (
-        isinstance(eos_token_id, bool) or not isinstance(eos_token_id, int)
-        or not 0 <= eos_token_id < model.vocab_size
-    ):
-        raise GenerationError("eos_token_id must be a valid vocabulary token ID")
-
-    results = [list(row) for row in prompts]
-    working = [list(row[-model.max_length:]) for row in prompts]
-    generators = [random.Random(seed + index) for index in range(len(prompts))]
-    finished = [False] * len(prompts)
-    for _ in range(max_new_tokens):
-        logits = model(working).data.data
-        sequence_length = len(working[0])
-        next_tokens: list[int] = []
-        for index in range(len(prompts)):
-            if finished[index]:
-                next_tokens.append(working[index][-1])
-                continue
-            start = (index * sequence_length + sequence_length - 1) * model.vocab_size
-            scores = logits[start:start + model.vocab_size]
-            token = _next_token(
-                scores, generator=generators[index], do_sample=do_sample,
-                temperature=temperature, top_k=top_k,
-            )
-            next_tokens.append(token)
-            results[index].append(token)
-            if eos_token_id is not None and token == eos_token_id:
-                finished[index] = True
-        if all(finished):
-            break
-        for index, token in enumerate(next_tokens):
-            working[index].append(token)
-            if len(working[index]) > model.max_length:
-                del working[index][0]
-    return results
+    scheduler = ContinuousBatchGenerator(
+        model, max_new_tokens=max_new_tokens, eos_token_id=eos_token_id,
+        do_sample=do_sample, temperature=temperature, top_k=top_k, seed=seed,
+    )
+    for index, prompt in enumerate(prompts):
+        scheduler.submit(str(index), prompt)
+    while scheduler.active_request_ids:
+        scheduler.step()
+    results = scheduler.results()
+    return [results[str(index)] for index in range(len(prompts))]
