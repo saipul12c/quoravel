@@ -91,6 +91,7 @@ export class CacheManager {
   private readonly prefix: string;
   private readonly defaultTtl: number | undefined;
   private readonly ownedKeys = new Set<string>();
+  private readonly pending = new Map<string, Promise<unknown>>();
 
   constructor(store: CacheStore = new MemoryStore(), options: CacheManagerOptions = {}) {
     this.store = store;
@@ -104,6 +105,11 @@ export class CacheManager {
     return this.prefix ? `${this.prefix}:${key}` : key;
   }
 
+  private storeValue<T>(scopedKey: string, value: T, ttlSeconds?: number): void {
+    this.store.set(scopedKey, value, ttlSeconds ?? this.defaultTtl);
+    this.ownedKeys.add(scopedKey);
+  }
+
   get<T = unknown>(key: string): T | undefined {
     const scopedKey = this.key(key);
     const value = this.store.get<T>(scopedKey);
@@ -115,8 +121,9 @@ export class CacheManager {
     if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
     if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
     const scopedKey = this.key(key);
-    this.store.set(scopedKey, value, ttlSeconds ?? this.defaultTtl);
-    this.ownedKeys.add(scopedKey);
+    // An explicit write supersedes any older asynchronous remember() fill.
+    this.pending.delete(scopedKey);
+    this.storeValue(scopedKey, value, ttlSeconds);
   }
 
   has(key: string): boolean {
@@ -128,6 +135,7 @@ export class CacheManager {
 
   delete(key: string): boolean {
     const scopedKey = this.key(key);
+    this.pending.delete(scopedKey);
     this.ownedKeys.delete(scopedKey);
     return this.store.delete(scopedKey);
   }
@@ -135,6 +143,7 @@ export class CacheManager {
   clear(): void {
     for (const key of this.ownedKeys) this.store.delete(key);
     this.ownedKeys.clear();
+    this.pending.clear();
   }
 
   /** Returns the cached value or computes and stores it. */
@@ -145,9 +154,24 @@ export class CacheManager {
   ): Promise<T> {
     if (this.has(key)) return this.get<T>(key) as T;
 
-    const value = await factory();
-    this.set(key, value, ttlSeconds);
-    return value;
+    const scopedKey = this.key(key);
+    const existing = this.pending.get(scopedKey);
+    if (existing) return existing as Promise<T>;
+
+    const pending = Promise.resolve()
+      .then(factory)
+      .then((value) => {
+        // Only the still-current fill may write; set/delete/clear/refresh
+        // invalidate older work so stale results cannot overwrite newer data.
+        if (this.pending.get(scopedKey) === pending) this.storeValue(scopedKey, value, ttlSeconds);
+        return value;
+      })
+      .finally(() => {
+        if (this.pending.get(scopedKey) === pending) this.pending.delete(scopedKey);
+      });
+
+    this.pending.set(scopedKey, pending);
+    return pending;
   }
 
   /** Like `remember`, but always recomputes and overwrites. */
@@ -156,9 +180,24 @@ export class CacheManager {
     ttlSeconds: number | undefined,
     factory: () => T | Promise<T>,
   ): Promise<T> {
-    const value = await factory();
-    this.set(key, value, ttlSeconds);
-    return value;
+    if (typeof key !== 'string' || !key) throw new TypeError('Key cache wajib berupa string non-kosong.');
+    if (ttlSeconds !== undefined) validateTtl(ttlSeconds);
+    const scopedKey = this.key(key);
+
+    // Publish the refresh as the current fill immediately. Concurrent
+    // remember() calls share it, and older fills cannot expose stale values.
+    const pending = Promise.resolve()
+      .then(factory)
+      .then((value) => {
+        if (this.pending.get(scopedKey) === pending) this.storeValue(scopedKey, value, ttlSeconds);
+        return value;
+      })
+      .finally(() => {
+        if (this.pending.get(scopedKey) === pending) this.pending.delete(scopedKey);
+      });
+
+    this.pending.set(scopedKey, pending);
+    return pending;
   }
 
   /** Removes a key after the callback settles (success or failure). */

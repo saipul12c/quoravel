@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { clientIp, ipMatches, parseQuery, readBody, REMOTE_ADDRESS } from './request.js';
+import { clientIp, ipMatches, parseQuery, readBody, readTextWithLimit, REMOTE_ADDRESS } from './request.js';
 
 describe('request helpers', () => {
   it('parses query strings', () => {
     expect(parseQuery('http://localhost/?a=1&b=dua')).toEqual({ a: '1', b: 'dua' });
     expect(parseQuery(new URL('http://localhost/'))).toEqual({});
+  });
+
+  it('keeps prototype-sensitive query names as ordinary own properties', () => {
+    const query = parseQuery('http://localhost/?__proto__=safe&constructor=value');
+    expect(Object.hasOwn(query, '__proto__')).toBe(true);
+    expect(query['__proto__']).toBe('safe');
+    expect(Object.hasOwn(query, 'constructor')).toBe(true);
+    expect(query.constructor).toBe('value');
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
   });
 
   it('reads JSON and urlencoded bodies', async () => {
@@ -39,6 +48,14 @@ describe('request helpers', () => {
       body: 'x'.repeat(100),
     });
     await expect(readBody(big, { limit: 10 })).rejects.toThrow(/melebihi batas/);
+  });
+
+  it('rejects invalid body limits even when no body is present', async () => {
+    const empty = new Request('http://localhost/');
+    for (const limit of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(readBody(empty, { limit })).rejects.toThrow(/Batas ukuran body/);
+      await expect(readTextWithLimit(empty, limit)).rejects.toThrow(/Batas ukuran body/);
+    }
   });
 
   it('enforces the limit on chunked bodies without content-length', async () => {

@@ -135,3 +135,86 @@ describe('Queue input validation', () => {
     expect(await queue.process(0)).toBe(0);
   });
 });
+
+
+describe('Queue payload isolation', () => {
+  it('preserves prototype-sensitive JSON keys as own data properties', async () => {
+    const queue = createQueue();
+    const input = JSON.parse('{"__proto__":{"isAdmin":true},"constructor":{"prototype":{"polluted":true}}}') as Record<string, unknown>;
+    let received: unknown;
+    queue.register('payload', (data) => { received = data; });
+
+    await queue.push('payload', input);
+    expect(await queue.process()).toBe(1);
+
+    const payload = received as Record<string, unknown>;
+    expect(Object.hasOwn(payload, '__proto__')).toBe(true);
+    expect(payload['__proto__']).toEqual({ isAdmin: true });
+    expect(Object.getPrototypeOf(payload)).toBe(Object.prototype);
+    expect(({} as { isAdmin?: boolean }).isAdmin).toBeUndefined();
+    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
+  });
+
+  it('generates distinct IDs for jobs queued in the same clock tick', async () => {
+    const queue = createQueue(undefined, { clock: () => 100 });
+    const first = await queue.push('job', {});
+    const second = await queue.push('job', {});
+    expect(first).not.toBe(second);
+  });
+});
+
+
+describe('Queue processing resilience', () => {
+  it('can be called repeatedly after the driver temporarily rejects pop()', async () => {
+    class FlakyPopDriver implements QueueDriver {
+      readonly inner = new MemoryQueueDriver();
+      failNextPop = true;
+
+      push(job: QueuedJob): void { this.inner.push(job); }
+      pop(): QueuedJob | undefined {
+        if (this.failNextPop) {
+          this.failNextPop = false;
+          throw new Error('temporary pop failure');
+        }
+        return this.inner.pop();
+      }
+      size(): number { return this.inner.size(); }
+      clear(): void { this.inner.clear(); }
+    }
+
+    const driver = new FlakyPopDriver();
+    const queue = createQueue(driver);
+    let handled = 0;
+    queue.register('repeatable', () => { handled++; });
+    await queue.push('repeatable', { value: 1 });
+
+    await expect(queue.process()).rejects.toThrow('temporary pop failure');
+    expect(await queue.size()).toBe(1);
+    expect(await queue.process()).toBe(1);
+    expect(await queue.process()).toBe(0);
+    expect(handled).toBe(1);
+  });
+
+  it('does not process the same in-memory job twice across concurrent process calls', async () => {
+    const queue = createQueue();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let started = 0;
+    let completed = 0;
+    queue.register('parallel', async () => {
+      started++;
+      await gate;
+      completed++;
+    });
+
+    await queue.push('parallel', { value: 1 });
+    const first = queue.process();
+    const second = queue.process();
+    await Promise.resolve();
+    expect(started).toBe(1);
+
+    release();
+    expect(await Promise.all([first, second])).toEqual([1, 0]);
+    expect(completed).toBe(1);
+  });
+});

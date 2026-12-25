@@ -85,3 +85,66 @@ describe('SqliteDriver transaction isolation', () => {
     expect(database.events.filter((event) => event.startsWith('RELEASE q_sp_'))).toHaveLength(1);
   });
 });
+
+
+describe('SqliteDriver migration lock and rollback', () => {
+  it('rolls back the migration transaction when the callback fails', async () => {
+    const database = new FakeSqliteDatabase();
+    const driver = new SqliteDriver(database as never, 'sqlite-rollback-test');
+
+    await expect(driver.withMigrationLock(async () => {
+      await driver.execute('insert into migrations values (1)');
+      throw new Error('migration callback failed');
+    })).rejects.toThrow('migration callback failed');
+
+    expect(database.events).toContain('BEGIN IMMEDIATE');
+    expect(database.events).toContain('ROLLBACK');
+    expect(database.events).not.toContain('COMMIT');
+  });
+
+  it('serializes migrations from separate drivers sharing one database lock key', async () => {
+    const database = new FakeSqliteDatabase();
+    const first = new SqliteDriver(database as never, 'sqlite-shared-file-test');
+    const second = new SqliteDriver(database as never, 'sqlite-shared-file-test');
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+
+    const firstMigration = first.withMigrationLock(async () => {
+      database.events.push('first:start');
+      await gate;
+      database.events.push('first:end');
+    });
+    await waitForEvent(database.events, 'first:start');
+
+    const secondMigration = second.withMigrationLock(async () => {
+      database.events.push('second:start');
+    });
+    await Promise.resolve();
+    expect(database.events).not.toContain('second:start');
+
+    release();
+    await Promise.all([firstMigration, secondMigration]);
+
+    expect(database.events.indexOf('COMMIT')).toBeLessThan(database.events.indexOf('second:start'));
+    expect(database.events.indexOf('first:end')).toBeLessThan(database.events.indexOf('second:start'));
+    expect(database.events.filter((event) => event === 'BEGIN IMMEDIATE')).toHaveLength(2);
+    expect(database.events.filter((event) => event === 'COMMIT')).toHaveLength(2);
+  });
+
+  it('rolls back a failed nested savepoint without aborting the outer transaction', async () => {
+    const database = new FakeSqliteDatabase();
+    const driver = new SqliteDriver(database as never);
+
+    await driver.transaction(async (tx) => {
+      await expect(tx.transaction(async () => {
+        throw new Error('nested migration failed');
+      })).rejects.toThrow('nested migration failed');
+      await tx.query('select outer transaction remains active');
+    });
+
+    expect(database.events).toContain('ROLLBACK TO q_sp_1');
+    expect(database.events).toContain('RELEASE q_sp_1');
+    expect(database.events).toContain('query:select outer transaction remains active');
+    expect(database.events).toContain('COMMIT');
+  });
+});

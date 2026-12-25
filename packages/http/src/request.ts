@@ -5,9 +5,8 @@ export const REMOTE_ADDRESS = Symbol.for('quoravel.remoteAddress');
 
 export function parseQuery(url: URL | string): Record<string, string> {
   const search = typeof url === 'string' ? new URL(url, 'http://localhost').searchParams : url.searchParams;
-  const query: Record<string, string> = {};
-  for (const [key, value] of search.entries()) query[key] = value;
-  return query;
+  // Object.fromEntries creates own data properties even for "__proto__".
+  return Object.fromEntries(search.entries());
 }
 
 export interface BodyOptions {
@@ -19,12 +18,19 @@ export type ParsedBody =
   | { kind: 'empty'; value: Record<string, never> }
   | { kind: 'json' | 'form' | 'text'; value: unknown };
 
+function assertBodyLimit(limit: number): void {
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    throw new RangeError('Batas ukuran body harus berupa bilangan bulat aman non-negatif.');
+  }
+}
+
 /**
  * Reads the request body as text, aborting as soon as the byte limit is
  * exceeded (Content-Length is optional, so the limit must be enforced while
  * streaming rather than after buffering the whole body).
  */
 export async function readTextWithLimit(request: Request, limit: number): Promise<string> {
+  assertBodyLimit(limit);
   if (!request.body) return '';
 
   const reader = request.body.getReader();
@@ -59,6 +65,7 @@ export async function readTextWithLimit(request: Request, limit: number): Promis
  */
 export async function readBody(request: Request, options: BodyOptions = {}): Promise<ParsedBody> {
   const limit = options.limit ?? 1024 * 1024;
+  assertBodyLimit(limit);
 
   if (request.method === 'GET' || request.method === 'HEAD' || !request.body) {
     return { kind: 'empty', value: {} };

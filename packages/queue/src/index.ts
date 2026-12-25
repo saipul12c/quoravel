@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 /**
  * @quoravel/queue
  *
@@ -86,10 +88,9 @@ export interface QueueOptions {
   clock?: () => number;
 }
 
-let nextJobId = 1;
-
 function createJobId(): string {
-  return `job_${Date.now().toString(36)}_${nextJobId++}`;
+  // IDs must remain unique across processes when a persistent driver is used.
+  return `job_${randomUUID()}`;
 }
 
 function clonePayload(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
@@ -105,9 +106,18 @@ function clonePayload(value: unknown, seen = new WeakMap<object, unknown>()): un
   }
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) return value;
-  const copy: Record<string, unknown> = {};
+  const copy: Record<string, unknown> = Object.create(prototype) as Record<string, unknown>;
   seen.set(value, copy);
-  for (const [key, item] of Object.entries(value)) copy[key] = clonePayload(item, seen);
+  for (const [key, item] of Object.entries(value)) {
+    // Assignment to `__proto__` invokes Object.prototype's legacy setter.
+    // Define an own data property so untrusted JSON keys remain inert data.
+    Object.defineProperty(copy, key, {
+      configurable: true,
+      enumerable: true,
+      writable: true,
+      value: clonePayload(item, seen),
+    });
+  }
   return copy;
 }
 

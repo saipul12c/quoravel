@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 import type { LoggerContract } from '@quoravel/contracts';
 
-import type { Connection } from './connection.js';
+import { Connection } from './connection.js';
 import { quoteIdentifier } from './grammar.js';
 
 export interface MigrationContext {
@@ -48,9 +48,9 @@ export class Migrator {
       (async (path) => (await import(pathToFileURL(path).href)) as MigrationFile);
   }
 
-  async ensureTable(): Promise<void> {
+  async ensureTable(connection: Connection = this.connection): Promise<void> {
     if (this.connection.driver.dialect === 'postgres') {
-      await this.connection.statement(`
+      await connection.statement(`
         create table if not exists ${this.quotedTable} (
           "id" serial primary key,
           "name" varchar(255) not null unique,
@@ -61,7 +61,7 @@ export class Migrator {
       return;
     }
 
-    await this.connection.statement(`
+    await connection.statement(`
       create table if not exists ${this.quotedTable} (
         "id" integer primary key autoincrement,
         "name" varchar(255) not null unique,
@@ -87,9 +87,9 @@ export class Migrator {
       .map((entry) => join(this.options.directory, entry));
   }
 
-  async applied(): Promise<MigrationRecord[]> {
-    await this.ensureTable();
-    return this.connection
+  async applied(connection: Connection = this.connection): Promise<MigrationRecord[]> {
+    await this.ensureTable(connection);
+    return connection
       .table<MigrationRecord>(this.table)
       .select('name', 'batch')
       .orderBy('id', 'asc')
@@ -103,8 +103,8 @@ export class Migrator {
   }
 
   async run(): Promise<string[]> {
-    return this.withLock(async () => {
-      const records = await this.applied();
+    return this.withLock(async (connection) => {
+      const records = await this.applied(connection);
       const appliedNames = new Set(records.map((record) => record.name));
       const batch = records.reduce((max, record) => Math.max(max, record.batch), 0) + 1;
       const files = await this.files();
@@ -114,7 +114,7 @@ export class Migrator {
       for (const path of pendingFiles) {
         const name = basename(path);
         const migration = await this.loadMigration(path);
-        await this.connection.transaction(async (tx) => {
+        await connection.transaction(async (tx) => {
           await migration.up({ connection: tx });
           await tx.table(this.table).insert({
             name,
@@ -130,8 +130,8 @@ export class Migrator {
   }
 
   async rollback(): Promise<string[]> {
-    return this.withLock(async () => {
-      const records = await this.applied();
+    return this.withLock(async (connection) => {
+      const records = await this.applied(connection);
       const lastBatch = records.reduce((max, record) => Math.max(max, record.batch), 0);
       if (lastBatch === 0) return [];
 
@@ -146,7 +146,7 @@ export class Migrator {
         }
 
         const migration = await this.loadMigration(path);
-        await this.connection.transaction(async (tx) => {
+        await connection.transaction(async (tx) => {
           await migration.down({ connection: tx });
           await tx.table(this.table).where('name', record.name).delete();
         });
@@ -179,17 +179,17 @@ export class Migrator {
     return migration;
   }
 
-  private async withLock<T>(fn: () => Promise<T>): Promise<T> {
+  private async withLock<T>(fn: (connection: Connection) => Promise<T>): Promise<T> {
     if (this.connection.driver.dialect === 'postgres') {
       const lockable = this.connection.driver as {
-        withAdvisoryLock?: <R>(key: number, callback: () => Promise<R>) => Promise<R>;
+        withAdvisoryLock?: <R>(key: number, callback: (driver: import('./types.js').DatabaseDriver) => Promise<R>) => Promise<R>;
       };
       if (typeof lockable.withAdvisoryLock !== 'function') {
         throw new Error(
           'PostgreSQL migration membutuhkan driver yang mendukung advisory lock.',
         );
       }
-      return lockable.withAdvisoryLock(ADVISORY_LOCK_KEY, fn);
+      return lockable.withAdvisoryLock(ADVISORY_LOCK_KEY, (driver) => fn(new Connection(driver)));
     }
 
     const lockable = this.connection.driver as {
@@ -198,6 +198,6 @@ export class Migrator {
     if (typeof lockable.withMigrationLock !== 'function') {
       throw new Error('SQLite migration membutuhkan driver yang mendukung migration lock.');
     }
-    return lockable.withMigrationLock(fn);
+    return lockable.withMigrationLock(() => fn(this.connection));
   }
 }

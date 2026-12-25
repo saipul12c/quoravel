@@ -69,6 +69,17 @@ describe('schema', () => {
     expect(result.ok).toBe(false);
   });
 
+  it('preserves optional array values and validates sparse array slots', () => {
+    expect(v.array(v.string().optional()).parse(['first', undefined, 'third'])).toEqual({
+      ok: true,
+      value: ['first', undefined, 'third'],
+    });
+
+    const sparse = v.array(v.string()).parse(new Array(1));
+    expect(sparse.ok).toBe(false);
+    if (!sparse.ok) expect(sparse.fields['0']).toBeDefined();
+  });
+
   it('rejects wrong root shapes', () => {
     expect(v.object({}).parse([]).ok).toBe(false);
     expect(v.array(v.string()).parse('x').ok).toBe(false);

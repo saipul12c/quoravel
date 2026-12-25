@@ -35,6 +35,41 @@ describe('AuthManager', () => {
     expect(await auth.user()).toBeNull();
   });
 
+
+  it('does not let a stale provider lookup overwrite a newer login', async () => {
+    const session = makeSession();
+    session.set('auth_id', 7);
+    let resolveLookup!: (user: User | null) => void;
+    const auth = new AuthManager<User>(session, {
+      findById: () => new Promise((resolve) => { resolveLookup = resolve; }),
+    });
+
+    const pending = auth.user();
+    const newerUser = { id: 8, name: 'New login' };
+    await auth.login(newerUser);
+    resolveLookup({ id: 7, name: 'Stale lookup' });
+
+    await expect(pending).resolves.toEqual(newerUser);
+    expect(await auth.user()).toEqual(newerUser);
+  });
+
+  it('does not restore an authenticated user when logout races a provider lookup', async () => {
+    const session = makeSession();
+    session.set('auth_id', 7);
+    let resolveLookup!: (user: User | null) => void;
+    const auth = new AuthManager<User>(session, {
+      findById: () => new Promise((resolve) => { resolveLookup = resolve; }),
+    });
+
+    const pending = auth.user();
+    await auth.logout();
+    resolveLookup({ id: 7, name: 'Stale user' });
+
+    await expect(pending).resolves.toBeNull();
+    expect(auth.check()).toBe(false);
+    expect(await auth.user()).toBeNull();
+  });
+
   it('returns null when the provider has no matching user', async () => {
     const session = makeSession();
     session.set('auth_id', 999);
