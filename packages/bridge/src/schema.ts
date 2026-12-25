@@ -105,10 +105,16 @@ export class ArraySchema<T> extends BaseSchema<T[]> {
     if (this.options.min !== undefined && input.length < this.options.min) addError(errors, path, `Minimal ${this.options.min} item.`);
     if (this.options.max !== undefined && input.length > this.options.max) addError(errors, path, `Maksimal ${this.options.max} item.`);
     const result: T[] = [];
-    input.forEach((item, index) => {
-      const value = this.item._parse(item, path ? `${path}.${index}` : String(index), errors);
-      if (value !== undefined) result.push(value);
-    });
+    for (let index = 0; index < input.length; index++) {
+      const value = this.item._parse(
+        input[index],
+        path ? `${path}.${index}` : String(index),
+        errors,
+      );
+      // Keep optional undefined values and preserve indices. Invalid items
+      // still make the overall parse fail through the collected errors.
+      result.push(value as T);
+    }
     return result;
   }
 }

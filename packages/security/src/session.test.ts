@@ -117,6 +117,64 @@ describe('SessionManager', () => {
     expect(store.read(oldId)).toBeNull();
   });
 
+  it('preserves the previous session when replacement persistence fails', async () => {
+    const backing = new MemorySessionStore();
+    let failWrite = false;
+    const failure = new Error('temporary write failure');
+    const store = {
+      read: (id: string) => backing.read(id),
+      write: (id: string, data: SessionData, expiresAt: number) => {
+        if (failWrite) throw failure;
+        backing.write(id, data, expiresAt);
+      },
+      destroy: (id: string) => backing.destroy(id),
+    };
+    const manager = new SessionManager(store);
+    const session = await manager.start(new Request('http://localhost/'));
+    await manager.commit(session);
+
+    const oldId = session.id;
+    session.regenerate();
+    failWrite = true;
+    await expect(manager.commit(session)).rejects.toBe(failure);
+    expect(backing.read(oldId)).not.toBeNull();
+    expect(backing.read(session.id)).toBeNull();
+
+    failWrite = false;
+    await manager.commit(session);
+    expect(backing.read(oldId)).toBeNull();
+    expect(backing.read(session.id)).not.toBeNull();
+  });
+
+  it('retains old IDs for retry when deletion fails during rotation', async () => {
+    const backing = new MemorySessionStore();
+    let failDelete = true;
+    const failure = new Error('temporary delete failure');
+    const store = {
+      read: (id: string) => backing.read(id),
+      write: (id: string, data: SessionData, expiresAt: number) => backing.write(id, data, expiresAt),
+      destroy: (id: string) => {
+        if (failDelete) {
+          failDelete = false;
+          throw failure;
+        }
+        backing.destroy(id);
+      },
+    };
+    const manager = new SessionManager(store);
+    const session = await manager.start(new Request('http://localhost/'));
+    await manager.commit(session);
+
+    const oldId = session.id;
+    session.regenerate();
+    await expect(manager.commit(session)).rejects.toBe(failure);
+    expect(backing.read(oldId)).not.toBeNull();
+
+    await manager.commit(session);
+    expect(backing.read(oldId)).toBeNull();
+    expect(backing.read(session.id)).not.toBeNull();
+  });
+
   it('rejects invalid session lifetime values', async () => {
     for (const lifetimeSeconds of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 31_536_001]) {
       const manager = new SessionManager(new MemorySessionStore(), { lifetimeSeconds });
@@ -241,4 +299,111 @@ describe('DatabaseSessionStore', () => {
     expect(await store.read('old')).toBeNull();
     expect(db.rows.size).toBe(0);
   });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, 'not-a-timestamp'])(
+    'rejects and removes rows with invalid expiry %s',
+    async (expiresAt) => {
+      const db = new FakeDb();
+      const store = new DatabaseSessionStore(db);
+      await store.write('invalid-expiry', { values: {}, createdAt: 1, lastActivity: 1 }, Date.now() + 5000);
+      [...db.rows.values()][0]!.expires_at = expiresAt;
+      expect(await store.read('invalid-expiry')).toBeNull();
+      expect(db.rows.size).toBe(0);
+    },
+  );
+
+  it.each([
+    'not-json',
+    'null',
+    '[]',
+    JSON.stringify({ values: [], createdAt: 1, lastActivity: 1 }),
+    JSON.stringify({ values: {}, createdAt: Number.NaN, lastActivity: 1 }),
+    JSON.stringify({ values: {}, createdAt: 1, lastActivity: 'invalid' }),
+  ])('rejects and removes malformed persisted payloads', async (payload) => {
+    const db = new FakeDb();
+    const store = new DatabaseSessionStore(db);
+    await store.write('malformed', { values: {}, createdAt: 1, lastActivity: 1 }, Date.now() + 5000);
+    [...db.rows.values()][0]!.payload = payload;
+    expect(await store.read('malformed')).toBeNull();
+    expect(db.rows.size).toBe(0);
+  });
 });
+
+describe('DatabaseSessionStore persistence failures', () => {
+  const unavailable = new Error('database unavailable');
+
+  const failingSource = (operation: 'read' | 'insert' | 'update' | 'delete'): SessionTableSource => ({
+    table: () => {
+      const query: SessionQuery = {
+        where: () => query,
+        first: async <_T>() => {
+          if (operation === 'read') throw unavailable;
+          return (operation === 'update' ? { id: 'stored' } : null) as _T | null;
+        },
+        insert: async () => {
+          if (operation === 'insert') throw unavailable;
+          return undefined;
+        },
+        update: async () => {
+          if (operation === 'update') throw unavailable;
+          return undefined;
+        },
+        delete: async () => {
+          if (operation === 'delete') throw unavailable;
+          return 0;
+        },
+      };
+      return query;
+    },
+  });
+
+  it.each([
+    ['read', (store: DatabaseSessionStore) => store.read('session-id')],
+    ['insert', (store: DatabaseSessionStore) => store.write('session-id', { values: {}, createdAt: 1, lastActivity: 1 }, Date.now() + 1000)],
+    ['update', (store: DatabaseSessionStore) => store.write('session-id', { values: {}, createdAt: 1, lastActivity: 1 }, Date.now() + 1000)],
+    ['delete', (store: DatabaseSessionStore) => store.destroy('session-id')],
+  ] as const)('propagates database %s failures', async (operation, run) => {
+    const store = new DatabaseSessionStore(failingSource(operation));
+    await expect(run(store)).rejects.toBe(unavailable);
+  });
+
+  it('does not emit a session cookie when persistence fails in middleware', async () => {
+    const manager = new SessionManager(new DatabaseSessionStore(failingSource('insert')));
+    const response = new Response('ok');
+
+    const run = compose([sessionMiddleware(manager)], async () => response);
+    await expect(run(new HttpContext(new Request('http://localhost/'), new Application())))
+      .rejects.toBe(unavailable);
+
+    expect(response.headers.get('set-cookie')).toBeNull();
+  });
+
+  it('preserves the insert error when the follow-up race check also fails', async () => {
+    const insertError = new Error('insert failed');
+    const lookupError = new Error('race check failed');
+    let firstCalls = 0;
+    const source: SessionTableSource = {
+      table: () => {
+        const query: SessionQuery = {
+          where: () => query,
+          first: async <_T>() => {
+            firstCalls++;
+            if (firstCalls === 1) return null;
+            throw lookupError;
+          },
+          insert: async () => { throw insertError; },
+          update: async () => undefined,
+          delete: async () => 0,
+        };
+        return query;
+      },
+    };
+
+    await expect(new DatabaseSessionStore(source).write(
+      'session-id',
+      { values: {}, createdAt: 1, lastActivity: 1 },
+      Date.now() + 1000,
+    )).rejects.toBe(insertError);
+  });
+});
+

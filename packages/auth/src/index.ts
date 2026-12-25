@@ -30,6 +30,7 @@ export type TokenVerifier = (
 /** Stateful guard with optional credential validation. */
 export class Guard<TUser = unknown> implements AuthGuardContract<TUser> {
   private current: TUser | null = null;
+  private revision = 0;
   private readonly provider: UserProvider<TUser> | undefined;
 
   constructor(provider?: UserProvider<TUser>) {
@@ -49,10 +50,12 @@ export class Guard<TUser = unknown> implements AuthGuardContract<TUser> {
   }
 
   login(user: TUser): void {
+    this.revision++;
     this.current = user;
   }
 
   logout(): void {
+    this.revision++;
     this.current = null;
   }
 
@@ -61,8 +64,10 @@ export class Guard<TUser = unknown> implements AuthGuardContract<TUser> {
     if (!this.provider) {
       throw new Error('Guard tanpa UserProvider tidak mendukung attempt().');
     }
+    const revision = ++this.revision;
+    this.current = null;
     const user = await this.provider.validate(credentials);
-    if (user !== null) this.current = user;
+    if (revision === this.revision && user !== null) this.current = user;
     return user;
   }
 
@@ -71,12 +76,15 @@ export class Guard<TUser = unknown> implements AuthGuardContract<TUser> {
     if (!this.provider) {
       throw new Error('Guard tanpa UserProvider tidak mendukung loginUsingId().');
     }
+    const revision = ++this.revision;
+    this.current = null;
     const user = await this.provider.findById(id);
-    if (user !== null) this.current = user;
+    if (revision === this.revision && user !== null) this.current = user;
     return user;
   }
 
   setUser(user: TUser | null): void {
+    this.revision++;
     this.current = user;
   }
 }
@@ -84,6 +92,7 @@ export class Guard<TUser = unknown> implements AuthGuardContract<TUser> {
 /** Stateless guard for bearer tokens verified by a callback. */
 export class TokenGuard implements AuthGuardContract<TokenPayload> {
   private current: TokenPayload | null = null;
+  private revision = 0;
 
   constructor(private readonly verify: TokenVerifier) {}
 
@@ -100,17 +109,21 @@ export class TokenGuard implements AuthGuardContract<TokenPayload> {
   }
 
   login(user: TokenPayload): void {
+    this.revision++;
     this.current = user;
   }
 
   logout(): void {
+    this.revision++;
     this.current = null;
   }
 
   /** Verifies a raw token and stores the payload when valid. */
   async fromToken(token: string): Promise<TokenPayload | null> {
+    const revision = ++this.revision;
+    this.current = null;
     const payload = await this.verify(token);
-    this.current = payload;
+    if (revision === this.revision) this.current = payload;
     return payload;
   }
 }

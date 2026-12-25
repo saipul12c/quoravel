@@ -16,6 +16,7 @@ export interface UserProvider<TUser> {
  */
 export class AuthManager<TUser extends AuthUserBase = AuthUserBase> {
   private cached: TUser | null | undefined;
+  private revision = 0;
 
   constructor(
     private readonly session: SessionContract,
@@ -41,8 +42,11 @@ export class AuthManager<TUser extends AuthUserBase = AuthUserBase> {
       return null;
     }
 
-    this.cached = await this.provider.findById(id);
-    return this.cached;
+    const revision = ++this.revision;
+    const user = await this.provider.findById(id);
+    if (revision !== this.revision) return this.cached ?? null;
+    this.cached = user;
+    return user;
   }
 
   /** Logs in a user: rotates the session id and drops the old CSRF token. */
@@ -50,6 +54,7 @@ export class AuthManager<TUser extends AuthUserBase = AuthUserBase> {
     const id = user.getAuthId?.() ?? user.id;
     if (id === undefined) throw new Error('User harus memiliki id atau getAuthId().');
 
+    this.revision++;
     this.session.regenerate();
     this.session.set('auth_id', id);
     this.session.forget('_csrf');
@@ -57,6 +62,7 @@ export class AuthManager<TUser extends AuthUserBase = AuthUserBase> {
   }
 
   async logout(): Promise<void> {
+    this.revision++;
     this.session.forget('auth_id');
     this.session.forget('_csrf');
     this.session.regenerate();
