@@ -127,7 +127,7 @@ for (const [index, starter] of uiStarters.entries()) {
         expect(response!.status(), starter + ' ' + route + ': tidak boleh server error').toBeLessThan(500);
         if (requiresLogin) {
           await expect(page, starter + ' ' + route + ': route terlindungi tidak boleh kembali ke login')
-            .not.toHaveURL(/\\/login(?:[?#]|$)/);
+            .not.toHaveURL(/\/login(?:[?#]|$)/);
         }
         await expect(page.locator('body'), starter + ' ' + route + ': body tersedia').not.toBeEmpty();
 
