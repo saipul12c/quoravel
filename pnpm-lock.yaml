@@ -66,6 +66,15 @@ importers:
 
   packages/ai-prompts: {}
 
+  packages/ai-rag:
+    dependencies:
+      '@quoravel/ai-vector-stores':
+        specifier: workspace:*
+        version: link:../ai-vector-stores
+      '@quoravel/embeddings':
+        specifier: workspace:*
+        version: link:../embeddings
+
   packages/ai-tools: {}
 
   packages/ai-workflows: {}
