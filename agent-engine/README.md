@@ -1,4 +1,4 @@
-# Quoravel Agent Engine (QAE)
+ Quoravel Agent Engine (QAE)
 
 Local-first Python foundation for autonomous agents. QAE lives in the separate
 `agent-engine/` subproject, with its own packaging and Python CI workflow. The
@@ -155,3 +155,29 @@ not yet include production-grade text normalization, pre-tokenization,
 streaming corpus training, or optimized inference. It is not a language model
 and does not provide model weights, neural-network layers, or inference. Those
 remain separate, testable milestones.
+
+## Reference CPU tensor engine
+
+Quoravel now includes an early, dependency-free tensor reference implementation:
+
+```python
+from quoravel_model import Tensor
+
+inputs = Tensor.from_nested([[1, 2, 3], [4, 5, 6]])
+weights = Tensor.from_nested([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]])
+logits = inputs.matmul(weights)
+probabilities = logits.softmax()
+```
+
+The current API supports immutable row-major tensors, explicit shapes, nested
+rectangular input, reshape, matrix transpose, same-shape elementwise addition
+and multiplication, scalar arithmetic, two-dimensional matrix multiplication,
+ReLU, and numerically stable softmax over the final axis. Invalid shapes,
+non-finite inputs, and incompatible operations fail explicitly.
+
+This is a pure-Python CPU reference backend intended for correctness and API
+development, not high-performance training. It does not yet provide automatic
+differentiation, gradient computation, optimizers, GPU/native kernels, neural
+network modules, model weights, or a model inference runtime. Those remain
+separate milestones; no NumPy, PyTorch, Ollama, or cloud API dependency is
+introduced by this tensor foundation.
