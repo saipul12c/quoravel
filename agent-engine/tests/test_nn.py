@@ -1,14 +1,6 @@
 import pytest
 
-from quoravel_model import (
-    LayerError,
-    Linear,
-    Parameter,
-    ReLU,
-    SGD,
-    Tensor,
-    TensorValue,
-)
+from quoravel_model import LayerError, Linear, ReLU, SGD, Tensor, TensorValue
 
 
 def test_linear_forward_and_backward_gradients() -> None:
@@ -47,16 +39,16 @@ def test_linear_parameters_work_with_sgd() -> None:
     layer = Linear(
         1,
         1,
-        weight=Tensor.from_nested([[0.0]]),
-        bias_value=Tensor.from_data([0.0], (1,)),
+        weight=Tensor.from_nested([[0.5]]),
+        bias_value=Tensor.from_data([0.1], (1,)),
     )
     optimizer = SGD(layer.parameters(), learning_rate=0.1)
     prediction = layer(TensorValue(Tensor.from_nested([[2.0]])))
     (prediction * prediction).sum().backward()
     optimizer.step()
-    assert layer.weight.data.data == pytest.approx((0.0,))
+    assert layer.weight.data.data == pytest.approx((0.06,))
     assert layer.bias is not None
-    assert layer.bias.data.data == pytest.approx((0.0,))
+    assert layer.bias.data.data == pytest.approx((-0.12,))
 
 
 def test_linear_rejects_invalid_dimensions_and_input_shapes() -> None:

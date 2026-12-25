@@ -5,8 +5,8 @@ import math
 import random
 
 from .optim import Parameter
-from .tensor import Tensor, TensorError
-from .tensor_autograd import TensorAutogradError, TensorValue
+from .tensor import Tensor
+from .tensor_autograd import TensorValue
 
 
 class LayerError(ValueError):
