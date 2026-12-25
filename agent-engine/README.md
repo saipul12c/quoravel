@@ -304,3 +304,33 @@ does not yet include validation splitting, checkpoint/model-weight formats,
 gradient clipping, learning-rate schedules, momentum/Adam, distributed or
 streaming datasets, language-model objectives, pretraining, or fine-tuning
 pipelines. The model remains a small reference CPU implementation.
+
+## Model checkpoints (initial Linear + SGD format)
+
+Quoravel can save and restore a versioned JSON checkpoint for a `Linear`
+model trained with `SGD`. The file contains named parameter tensors, their
+shapes, optimizer hyperparameters, JSON metadata (for example the completed
+epoch), and a SHA-256 integrity checksum. Writes use a temporary file followed
+by an atomic replacement; loading validates the complete file and the target
+architecture/optimizer before changing any parameter.
+
+```python
+from quoravel_model import Linear, SGD, Tensor, load_checkpoint, save_checkpoint
+
+model = Linear(4, 8, seed=7)
+optimizer = SGD(model.parameters(), learning_rate=0.01)
+save_checkpoint("quoravel.qvc", model, optimizer, metadata={"epoch": 10})
+
+# Recreate the same architecture and optimizer configuration to resume.
+restored = Linear(4, 8, seed=99)
+restored_optimizer = SGD(restored.parameters(), learning_rate=0.01)
+metadata = load_checkpoint("quoravel.qvc", restored, restored_optimizer)
+print(metadata["epoch"])
+```
+
+This first format intentionally supports `Linear` + `SGD` only. It stores
+model weights and optimizer configuration, not optimizer momentum (SGD has
+none), dataset state, random-number-generator state, or a complete arbitrary
+model graph. Checkpoints are integrity-checked, not cryptographically
+authenticated: do not load files from untrusted sources. Format migrations,
+multi-layer model graphs, and a model registry are future work.

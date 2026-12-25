@@ -2,6 +2,7 @@
 
 from .autograd import AutogradError, Value
 from .bpe import BPETokenizer
+from .checkpoint import CheckpointError, load_checkpoint, save_checkpoint
 from .dataset import BatchIterator, DatasetError, TensorBatch, TensorDataset
 from .nn import LayerError, Linear, ReLU
 from .optim import SGD, OptimizerError, Parameter
@@ -12,6 +13,7 @@ from .training import TrainingError, TrainingHistory, evaluate, mean_squared_err
 
 __all__ = [
     "AutogradError",
+    "CheckpointError",
     "BatchIterator",
     "DatasetError",
     "BPETokenizer",
@@ -33,6 +35,8 @@ __all__ = [
     "TokenizerError",
     "Value",
     "evaluate",
+    "load_checkpoint",
+    "save_checkpoint",
     "mean_squared_error",
     "train",
 ]
