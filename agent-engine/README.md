@@ -176,11 +176,12 @@ ReLU, and numerically stable softmax over the final axis. Invalid shapes,
 non-finite inputs, and incompatible operations fail explicitly.
 
 This is a pure-Python CPU reference backend intended for correctness and API
-development, not high-performance training. It does not yet provide automatic
-differentiation, gradient computation, optimizers, GPU/native kernels, neural
-network modules, model weights, or a model inference runtime. Those remain
-separate milestones; no NumPy, PyTorch, Ollama, or cloud API dependency is
-introduced by this tensor foundation.
+development, not high-performance training. Scalar reverse-mode automatic
+differentiation is available through the separate `Value` primitive described
+below, but tensor operations are not connected to that graph yet. Optimizers,
+GPU/native kernels, neural-network modules, model weights, and a model inference
+runtime remain future milestones. No NumPy, PyTorch, Ollama, or cloud API
+dependency is introduced by this tensor foundation.
 
 
 ## Scalar automatic differentiation (early foundation)
