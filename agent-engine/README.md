@@ -1,21 +1,26 @@
-# Quoravel Agent Engine (QAE)
+# Quoravel Agent Engine
 
-Local-first Python foundation for autonomous agents. QAE lives in the separate
-`agent-engine/` subproject, with its own packaging and Python CI workflow. The
-TypeScript workspace remains independently installable; QAE integration is exposed
-through the HTTP adapter and the `@quoravel/ai-core` provider.
+The Quoravel Agent Engine (QAE) is a local-first Python runtime for agents and
+Quoravel-owned model research. It is a separate Python subproject; the
+TypeScript workspace remains independently installable.
 
-## Requirements
+The architecture is **native-first and provider-agnostic**:
+- Quoravel's own CPU reference model engine can be used directly.
+- Ollama is an optional local provider.
+- Applications can inject additional local or hosted providers through the
+  same asynchronous \`ModelProvider\` contract.
+- No cloud API, Ollama process, or external model service is mandatory for the
+  native Python model path.
+
+## Requirements and installation
 
 - Python 3.11+
-- Python 3.11+; model runtimes are optional provider integrations.
-- [Ollama](https://ollama.com/) only if you choose the bundled Ollama adapter.
-
-## Install
+- No mandatory third-party runtime dependencies.
+- Ollama is needed only when choosing the optional \`OllamaProvider\`.
 
 From this directory:
 
-```bash
+~~~bash
 python -m venv .venv
 # Linux/macOS
 source .venv/bin/activate
@@ -23,13 +28,41 @@ source .venv/bin/activate
 
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-```
+~~~
 
-## First local inference (optional Ollama adapter)
+Run the Python quality checks:
 
-For this example only, start Ollama and ensure the model is available with `ollama pull qwen2.5:7b`, then run:
+~~~bash
+python -m pytest
+python -m ruff check .
+~~~
 
-```python
+## QAE runtime
+
+QAE provides:
+- \`AgentSpec\`, \`AgentTask\`, and \`AgentResult\` contracts.
+- \`AgentRuntime\` and an in-process \`AgentOrchestrator\`.
+- An asynchronous \`ModelProvider\` protocol.
+- \`ModelRouter\`, which maps explicit model IDs to provider instances and
+  rejects unknown or duplicate IDs.
+- Optional \`OllamaProvider\`.
+- \`NativeModelProvider\`, which runs a Quoravel Transformer and tokenizer
+  in-process without an external runtime.
+
+The runtime treats model output as untrusted text. It does not execute
+model-generated shell commands or arbitrary code. Durable task queues,
+persistent agent memory, permissioned tool execution, and sandboxing remain
+separate future milestones.
+
+### Optional Ollama provider
+
+For this path only, start Ollama and pull a model:
+
+~~~bash
+ollama pull qwen2.5:7b
+~~~
+
+~~~python
 import asyncio
 from qae import AgentOrchestrator, AgentRuntime, AgentSpec, AgentTask, OllamaProvider
 
@@ -39,440 +72,332 @@ async def main():
     agents.register(AgentSpec(
         name="researcher",
         role="Research and analysis",
-        system_prompt="You are a careful research assistant. State uncertainty clearly.",
+        system_prompt="State uncertainty clearly.",
     ))
     result = await agents.dispatch(AgentTask(
         id="task-001",
-        description="Explain the key components of a safe multi-agent architecture.",
+        description="Explain a safe multi-agent architecture.",
         assigned_to="researcher",
     ))
     print(result.content)
 
 asyncio.run(main())
-```
+~~~
 
-Ollama defaults to `http://127.0.0.1:11434`. Pass a different `base_url` to
-`OllamaProvider` when required.
+Ollama defaults to \`http://127.0.0.1:11434\`. Configure a different
+\`base_url\` when needed. This adapter is optional and is not part of the
+native inference path.
 
-## Development
+## Quoravel-owned model engine
 
-```bash
-python -m pytest
-python -m ruff check .
-```
+The \`quoravel_model\` package is a dependency-free, pure-Python CPU reference
+engine. It prioritizes explicit shapes, deterministic behavior, and
+correctness over speed.
 
-## Current scope and safety boundary
+### Tokenizers and input preparation
 
-This is an early runtime slice: agent specifications, task/result contracts, an Ollama
-chat adapter, and an in-process orchestrator. It does **not** yet provide durable task
-queues, persistent memory, dynamic agent creation, tool execution, shell access, or a
-sandbox. Model output is treated as untrusted text and is never executed.
+- \`ByteTokenizer\`: lossless UTF-8 byte IDs, reserved special tokens, and
+  versioned JSON save/load.
+- \`BPETokenizer\`: deterministic byte-level BPE merges learned from local text
+  corpora, with versioned JSON save/load.
+- Both tokenizers support batch encode/decode.
+- \`prepare_batch\` provides BOS/EOS insertion, padding, truncation, lengths,
+  and attention masks.
 
-The current Quoravel integration is deliberately limited to text inference: the QAE HTTP
-API is consumed by the `QAEProvider` adapter in `@quoravel/ai-core`, with a working
-example in `starters/default-app`. This does not imply integration with every AI
-package in the monorepo. Persistent storage and memory, bounded orchestration, a
-permissioned tool registry, isolated execution, and a broader API/dashboard remain
-future milestones.
-
-
-## HTTP API untuk integrasi Quoravel
-
-QAE menyediakan endpoint chat-completions lokal agar aplikasi TypeScript Quoravel dapat menggunakan runtime Python melalui kontrak `@quoravel/ai-core`.
-
-Jalankan server setelah Ollama aktif dan model tersedia:
-
-```bash
-QAE_MODEL=qwen2.5:7b QAE_API_KEY=change-this-local-secret python -m qae_http
-```
-
-Server default hanya bind ke `127.0.0.1:8765`. Atur `QAE_HOST` hanya bila memang perlu menerima koneksi dari host/container lain; bearer token wajib untuk bind non-loopback. Karena server bawaan memakai HTTP tanpa TLS, gunakan hanya pada jaringan privat tepercaya atau tempatkan di belakang reverse proxy TLS sebelum menerima koneksi jaringan yang tidak tepercaya. Endpoint:
-
-- `GET /health` — health check.
-- `POST /v1/chat/completions` — request JSON berisi `model` dan `messages` (role system/user/assistant).
-
-Batas request adalah 1 MiB dan 100 pesan. Endpoint tidak mengaktifkan CORS, streaming, tool execution, atau shell. Statistik token belum disediakan oleh adapter Ollama sehingga `usage` bernilai null.
-
-### Menghubungkan website starter
-
-Starter `starters/default-app` memakai adapter `QAEProvider` melalui `@quoravel/ai-core`. Atur environment server:
-
-```dotenv
-QAE_BASE_URL=http://127.0.0.1:8765
-QAE_MODEL=qwen2.5:7b
-QAE_API_KEY=change-this-local-secret
-```
-
-Endpoint aplikasi `POST /api/ai/chat` dilindungi autentikasi session, CSRF middleware global, dan rate limit. Kirim JSON `{ "prompt": "..." }`; API mengembalikan `{ "ok": true, "data": { "content": "..." } }`. Jalankan QAE terpisah dari proses Node.js, lalu jalankan starter seperti biasa.
-
-
-## Provider-neutral model routing
-
-QAE defines a small asynchronous `ModelProvider` contract. Applications inject any implementation that satisfies this contract; QAE itself does not require Ollama, a cloud API, or a specific model runtime. `ModelRouter` maps explicit model IDs to provider instances, so a Quoravel-native inference backend can be registered alongside optional local and hosted providers:
-
-```python
-from qae import AgentRuntime, ModelRouter
-from qae import OllamaProvider  # optional adapter, not required by the router
-
-router = ModelRouter()
-router.register(quoravel_native_provider, ["quoravel-small"])
-router.register(OllamaProvider(), ["qwen2.5:7b"])
-runtime = AgentRuntime(router, default_model="quoravel-small")
-```
-
-The example's `quoravel_native_provider` is an application-supplied implementation; QAE does not yet ship a native neural-network inference engine or Quoravel-trained weights. Provider routing is implemented now, while native tokenizer/model architecture, training, weights, and native inference remain explicit future milestones. Unknown model IDs fail closed instead of silently switching to a different provider.
-
-A provider can wrap a local runtime, a hosted model API, or a future Quoravel-native engine. Keep credentials in server-side configuration and apply each provider's data-handling policy before routing user content.
-
-
-## Quoravel model primitives (early foundation)
-
-The separate `quoravel_model` Python package begins the Quoravel-owned model
-stack. It currently provides two dependency-free tokenizers:
-
-- `ByteTokenizer`: stable UTF-8 byte IDs (0–255), reserved special-token IDs,
-  lossless Unicode round trips, and versioned JSON save/load.
-- `BPETokenizer`: learns deterministic byte-level BPE merges from a local text
-  corpus, applies merge ranks consistently during encoding, preserves all
-  UTF-8 bytes, supports special tokens, and saves/loads its versioned vocabulary.
-- Both tokenizers expose batch encode/decode helpers and stable special-token ID
-  mappings; batch operations preserve the exact single-text behavior.
-
-Train a small tokenizer from local text:
-
-```python
-from quoravel_model import BPETokenizer
-
-tokenizer = BPETokenizer.train(
-    ["Quoravel builds its own AI model.", "Quoravel model engine."],
-    vocab_size=320,
-)
-tokenizer.save("quoravel-tokenizer.json")
-token_ids = tokenizer.encode("Quoravel model engine.")
-assert tokenizer.decode(token_ids) == "Quoravel model engine."
-```
-
-The BPE implementation is an initial, transparent training baseline. It does
-not yet include production-grade text normalization, pre-tokenization,
-streaming corpus training, or optimized inference. It is not a language model
-and does not provide model weights, neural-network layers, or inference. Those
-remain separate, testable milestones.
-
-## Reference CPU tensor engine
-
-Quoravel now includes an early, dependency-free tensor reference implementation:
-
-```python
-from quoravel_model import Tensor
-
-inputs = Tensor.from_nested([[1, 2, 3], [4, 5, 6]])
-weights = Tensor.from_nested([[0.1, 0.2], [0.3, 0.4], [0.5, 0.6]])
-logits = inputs.matmul(weights)
-probabilities = logits.softmax()
-```
-
-The current API supports immutable row-major tensors, explicit shapes, nested
-rectangular input, reshape, matrix transpose, same-shape elementwise addition
-and multiplication, scalar arithmetic, two-dimensional matrix multiplication,
-ReLU, and numerically stable softmax over the final axis. Invalid shapes,
-non-finite inputs, and incompatible operations fail explicitly.
-
-This is a pure-Python CPU reference backend intended for correctness and API
-development, not high-performance training. Tensor reverse-mode automatic
-differentiation, trainable parameters, SGD, basic neural-network layers, and a
-small supervised training loop are now available as separate composable
-primitives. GPU/native kernels, model-weight serialization, transformer
-architectures, and a production inference runtime remain future milestones.
-No NumPy, PyTorch, Ollama, or cloud API dependency is introduced by this
-reference foundation.
-
-
-## Scalar automatic differentiation (early foundation)
-
-The reference engine now includes a small reverse-mode automatic differentiation
-primitive for scalar computation graphs:
-
-```python
-from quoravel_model import Value
-
-weight = Value(0.5)
-bias = Value(0.1)
-prediction = weight * 2.0 + bias
-loss = (prediction - 1.0) ** 2
-loss.backward()
-
-print(weight.grad, bias.grad)
-```
-
-`Value` supports scalar addition, subtraction, multiplication, division,
-constant powers, and ReLU. Backpropagation visits the reachable graph in
-topological order, accumulates gradients across shared paths, accepts an initial
-gradient, and resets gradients before each backward pass. The implementation
-rejects non-finite scalar inputs and gradients, division by zero, and undefined
-power operations.
-
-Tensor-wide reverse-mode autograd is available as an early reference
-implementation through TensorValue. It supports same-shape elementwise
-addition and multiplication, rank-two matrix multiplication, ReLU, and sum
-reduction. Backpropagation supports an explicit output-gradient seed, shared
-path accumulation, graph traversal, and gradient reset between calls. The
-tests include analytical checks and a central finite-difference check for
-matrix multiplication.
-
-This remains a correctness-first CPU implementation. Broadcasting, tensor
-division, softmax gradients, batched/high-rank matrix multiplication, model
-weight serialization, and a production training pipeline are not implemented
-yet. The basic in-memory dataset and supervised training utilities are
-documented below.
-
-## Neural-network layers
-
-The first trainable layer primitives build on the tensor autograd and optimizer
-APIs. `Linear` accepts rank-two batches shaped `(batch, in_features)`, uses
-seeded Xavier-uniform weight initialization and zero bias initialization, and
-exposes its trainable parameters to `SGD`. `ReLU` is available as a callable
-activation. This reference layer intentionally does not implement implicit
-broadcasting, GPU kernels, normalization, dropout, or transformer blocks.
-
-```python
-from quoravel_model import Linear, ReLU, SGD, Tensor, TensorValue
-
-layer = Linear(4, 8, seed=7)
-optimizer = SGD(layer.parameters(), learning_rate=0.01)
-inputs = TensorValue(Tensor.ones((2, 4)))
-predictions = ReLU()(layer(inputs))
-loss = predictions.sum()
-loss.backward()
-optimizer.step()
-```
-
-## Trainable parameters and SGD
-
-A minimal trainable parameter and stochastic gradient descent optimizer are
-available for experiments:
-
-```python
-from quoravel_model import Parameter, SGD, Tensor
-
-weight = Parameter(Tensor.from_nested([[0.5, -0.2]]))
-optimizer = SGD([weight], learning_rate=0.01, weight_decay=0.001)
-
-prediction = (weight * Parameter(Tensor.ones((1, 2)))).sum()
-prediction.backward()
-optimizer.step()
-```
-
-`Parameter` is a leaf tensor intended to be updated by an optimizer. `SGD`
-supports a finite positive learning rate and optional coupled L2 weight decay.
-An update validates all candidate parameter values before applying any of them,
-then clears gradients and starts a fresh leaf graph. Call `optimizer.zero_grad()`
-when accumulating gradients across multiple backward passes. This is a small
-reference optimizer: momentum, adaptive methods, parameter groups, checkpoint
-serialization, and distributed training are not included.
-
-
-## Dataset, minibatches, and supervised training
-
-The reference model package now includes an in-memory `TensorDataset` for
-aligned rank-two input/target tensors. Its batch iterator supports deterministic
-shuffling, configurable batch sizes, and an explicit `drop_last` option. The
-training utilities provide mean-squared error (MSE), minibatch SGD training,
-per-epoch loss history, example/step counters, and evaluation without parameter
-updates.
-
-```python
-from quoravel_model import Linear, SGD, Tensor, TensorDataset, evaluate, train
-
-dataset = TensorDataset(
-    Tensor.from_nested([[1.0], [2.0], [3.0], [4.0]]),
-    Tensor.from_nested([[2.0], [4.0], [6.0], [8.0]]),
-)
-model = Linear(1, 1, seed=7)
-optimizer = SGD(model.parameters(), learning_rate=0.01)
-
-history = train(
-    model, dataset, optimizer,
-    epochs=100, batch_size=2, shuffle=True, seed=7,
-)
-print(history.final_loss, evaluate(model, dataset))
-```
-
-The same seed and configuration produce the same minibatch ordering. The
-training loop uses every example, including the final partial batch. This is a
-small supervised MSE baseline, not a general-purpose training framework: it
-does not yet include validation splitting, checkpoint/model-weight formats,
-gradient clipping, learning-rate schedules, momentum/Adam, distributed or
-streaming datasets, language-model objectives, pretraining, or fine-tuning
-pipelines. The model remains a small reference CPU implementation.
-
-## Model checkpoints (initial Linear + SGD format)
-
-Quoravel can save and restore a versioned JSON checkpoint for a `Linear`
-model trained with `SGD`. The file contains named parameter tensors, their
-shapes, optimizer hyperparameters, JSON metadata (for example the completed
-epoch), and a SHA-256 integrity checksum. Writes use a temporary file followed
-by an atomic replacement; loading validates the complete file and the target
-architecture/optimizer before changing any parameter.
-
-```python
-from quoravel_model import Linear, SGD, Tensor, load_checkpoint, save_checkpoint
-
-model = Linear(4, 8, seed=7)
-optimizer = SGD(model.parameters(), learning_rate=0.01)
-save_checkpoint("quoravel.qvc", model, optimizer, metadata={"epoch": 10})
-
-# Recreate the same architecture and optimizer configuration to resume.
-restored = Linear(4, 8, seed=99)
-restored_optimizer = SGD(restored.parameters(), learning_rate=0.01)
-metadata = load_checkpoint("quoravel.qvc", restored, restored_optimizer)
-print(metadata["epoch"])
-```
-
-This first format intentionally supports `Linear` + `SGD` only. It stores
-model weights and optimizer configuration, not optimizer momentum (SGD has
-none), dataset state, random-number-generator state, or a complete arbitrary
-model graph. Checkpoints are integrity-checked, not cryptographically
-authenticated: do not load files from untrusted sources. Format migrations,
-multi-layer model graphs, and a model registry are future work.
-
-
-## Tokenizer batch preparation
-
-Both tokenizers can prepare padded model batches with explicit special tokens,
-truncation, and attention masks:
-
-```python
+~~~python
 from quoravel_model import BPETokenizer, prepare_batch
 
-tokenizer = BPETokenizer.train(["Quoravel AI model"] * 20, vocab_size=320)
+tokenizer = BPETokenizer.train(
+    ["Quoravel builds its own AI.", "Native models run locally."] * 20,
+    vocab_size=320,
+)
+tokenizer.save("tokenizer.json")
 batch = prepare_batch(
     tokenizer,
-    ["Halo Quoravel", "Belajar model bahasa"],
+    ["Quoravel native AI", "Model engine"],
     padding=True,
     truncation=True,
     max_length=64,
     add_bos=True,
     add_eos=True,
 )
-input_ids = batch["input_ids"]
-attention_mask = batch["attention_mask"]
-```
+~~~
 
-The returned `attention_mask` marks real tokens with 1 and padding with 0;
-`lengths` records each unpadded sequence length. Padding uses the tokenizer's
-reserved PAD ID. This prepares token IDs for downstream training, but an
-embedding layer, causal language-model objective, context-window handling,
-and Transformer inference are still separate milestones.
+BPE is an initial transparent baseline. Production-grade normalization,
+pre-tokenization, streaming corpus training, and optimized tokenization are
+not implemented yet.
 
+### Tensors, autograd, layers, and optimization
 
-## Native language-model building blocks (early CPU stage)
-
-The reference model stack now includes trainable token embeddings, sinusoidal positional encoding, shifted causal-language-model batches, and masked next-token cross entropy:
-
-```python
-from quoravel_model import (
-    BPETokenizer, TokenEmbedding, SinusoidalPositionalEncoding,
-    make_causal_lm_batch, masked_cross_entropy,
-)
-
-tokenizer = BPETokenizer.train(["Quoravel builds its own AI."] * 20, vocab_size=320)
-encoded = [tokenizer.encode("Quoravel builds AI")]
-pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
-batch = make_causal_lm_batch(encoded, block_size=32, pad_id=pad_id)
-embedding = TokenEmbedding(tokenizer.vocab_size, 64, padding_idx=pad_id)
-hidden = embedding(batch.input_ids)
-hidden = SinusoidalPositionalEncoding(32, 64)(
-    hidden, batch_size=len(batch.input_ids), sequence_length=32
-)
-```
-
-`TokenEmbedding` accumulates gradients for repeated token IDs and can exclude the padding row from updates. Positional encoding is deterministic and non-trainable. `make_causal_lm_batch` shifts each sequence by one token and returns an explicit loss mask so padded targets do not contribute to loss. `masked_cross_entropy` computes stable softmax cross entropy and its logits gradient for flattened `(batch * sequence, vocabulary)` logits.
-
-This stage is not yet a complete language model: it does not include self-attention, a causal attention mask, Transformer decoder blocks, a complete LM training loop, or model checkpoint support for embeddings. The engine remains a pure-Python CPU reference implementation, not a performance runtime.
-
-## Native Transformer decoder (early CPU stage)
-
-The reference model stack now includes causal multi-head self-attention,
-trainable per-token layer normalization, pre-normalized decoder blocks, and a
-decoder-only Transformer language model. The implementation uses the existing
-pure-Python tensor/autograd primitives and is intended for tiny correctness
-experiments rather than performance workloads.
+The engine includes:
+- Immutable row-major CPU tensors and rank-two matrix multiplication.
+- Scalar and tensor reverse-mode automatic differentiation.
+- Trainable \`Parameter\` values and plain SGD with optional coupled L2 weight
+  decay.
+- \`Linear\`, \`ReLU\`, and \`Sequential\` neural-network layers.
+- In-memory \`TensorDataset\`, deterministic minibatches, MSE training, and
+  evaluation.
 
 ~~~python
-from quoravel_model import (
-    BPETokenizer, SGD, TransformerLanguageModel,
-    make_causal_lm_batch, masked_cross_entropy,
-)
+from quoravel_model import Linear, SGD, Tensor, TensorValue
 
-corpus = [
-    "Quoravel builds independent AI systems.",
-    "A native model should run without a hosted API.",
-] * 8
-tokenizer = BPETokenizer.train(corpus, vocab_size=320)
-pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
-encoded = [tokenizer.encode(text) for text in corpus]
-batch = make_causal_lm_batch(
-    encoded, block_size=32, pad_id=pad_id, truncation=True
-)
-model = TransformerLanguageModel(
-    vocab_size=tokenizer.vocab_size, model_dim=32, num_heads=4,
-    num_layers=2, feed_forward_dim=64, max_length=32,
-    padding_idx=pad_id, seed=7,
-)
-optimizer = SGD(model.parameters(), learning_rate=0.001)
-logits = model(batch.input_ids, attention_mask=batch.loss_mask)
-loss = masked_cross_entropy(logits, batch.target_ids, batch.loss_mask)
+layer = Linear(4, 8, seed=7)
+optimizer = SGD(layer.parameters(), learning_rate=0.01)
+inputs = TensorValue(Tensor.ones((2, 4)))
+loss = layer(inputs).sum()
 loss.backward()
 optimizer.step()
 ~~~
 
-This example performs one training step, not a complete pretraining pipeline.
-The reference attention applies a causal mask and excludes padded keys.
-Transformer checkpoint serialization, optimized/GPU kernels, dropout,
-distributed training, large-corpus streaming, and a complete language-model
-trainer remain future work. Existing checkpoint support is still limited to
-Linear and Sequential models. Checkpoints are integrity-checked, not
-authenticated; do not load files from untrusted sources.
+This is a small correctness-first CPU implementation. It does not provide
+GPU/native kernels, broadcasting, distributed training, momentum/Adam,
+parameter groups, or high-performance tensor execution.
 
+### Decoder-only Transformer
 
-## Causal language-model training and generation
+The current native language-model architecture includes:
+- Trainable token embeddings and sinusoidal positional encoding.
+- Causal multi-head self-attention with padding-key masking.
+- Trainable LayerNorm and pre-normalized residual decoder blocks.
+- A decoder-only \`TransformerLanguageModel\` with vocabulary logits.
+- Reverse-mode gradients for the implemented tensor graph.
 
-The reference engine now includes token-weighted causal-LM training and
-evaluation helpers. Long token sequences are split into adjacent context
-windows so next-token targets are preserved across windows. Training uses the
-existing SGD optimizer and masked cross entropy.
+~~~python
+from quoravel_model import TransformerLanguageModel
+
+model = TransformerLanguageModel(
+    vocab_size=320,
+    model_dim=32,
+    num_heads=4,
+    num_layers=2,
+    feed_forward_dim=64,
+    max_length=128,
+    padding_idx=258,
+    seed=7,
+)
+~~~
+
+The model is an early CPU reference for tiny experiments, not a pretrained
+LLM or production inference runtime. It currently has no dropout, GPU kernels,
+distributed execution, KV cache, or optimized attention kernels.
+
+### Causal language-model training
+
+\`train_language_model\` trains the decoder using shifted next-token targets
+and masked cross entropy. Long token sequences are split into adjacent context
+windows; each next window reuses the previous window's final token as context.
+Loss and work counters are token-weighted.
 
 ~~~python
 from quoravel_model import (
-    BPETokenizer, SGD, TransformerLanguageModel,
-    generate, train_language_model,
+    BPETokenizer, SGD, TransformerLanguageModel, train_language_model,
 )
 
-corpus = ["Quoravel builds native AI.", "Native AI can run locally."] * 8
-tokenizer = BPETokenizer.train(corpus, vocab_size=300)
+corpus = ["Quoravel builds native AI.", "Native AI runs locally."] * 8
+tokenizer = BPETokenizer.train(corpus, vocab_size=320)
 pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
 sequences = [tokenizer.encode(text) for text in corpus]
+
 model = TransformerLanguageModel(
-    vocab_size=tokenizer.vocab_size, model_dim=32, num_heads=4,
-    num_layers=2, feed_forward_dim=64, max_length=64,
-    padding_idx=pad_id, seed=7,
+    vocab_size=tokenizer.vocab_size,
+    model_dim=32,
+    num_heads=4,
+    num_layers=2,
+    feed_forward_dim=64,
+    max_length=128,
+    padding_idx=pad_id,
+    seed=7,
 )
 optimizer = SGD(model.parameters(), learning_rate=0.001)
 history = train_language_model(
-    model, sequences, optimizer, epochs=2, batch_size=4,
-    block_size=64, pad_id=pad_id, seed=7,
+    model,
+    sequences,
+    optimizer,
+    epochs=2,
+    batch_size=4,
+    block_size=128,
+    pad_id=pad_id,
+    seed=7,
 )
-prompt = tokenizer.encode("Quoravel")
+print(history.final_loss, history.tokens_seen)
+~~~
+
+\`evaluate_language_model\` reports token-weighted next-token cross entropy
+without updating model parameters. This is an early in-memory trainer, not a
+complete large-scale pretraining system: streaming datasets, validation
+orchestration, gradient clipping, learning-rate schedules, mixed precision,
+and distributed training are not implemented.
+
+### Generation
+
+\`generate\` supports greedy decoding, seeded sampling, temperature, top-k
+filtering, EOS stopping, and context truncation.
+
+~~~python
+from quoravel_model import generate
+
+prompt_ids = tokenizer.encode("Quoravel")
 output_ids = generate(
-    model, prompt, max_new_tokens=24, do_sample=True,
-    temperature=0.8, top_k=40, seed=7,
+    model,
+    prompt_ids,
+    max_new_tokens=32,
+    do_sample=True,
+    temperature=0.8,
+    top_k=40,
+    seed=7,
 )
 print(tokenizer.decode(output_ids, skip_special_tokens=True))
 ~~~
 
-Generation supports deterministic greedy decoding, seeded sampling,
-temperature, top-k filtering, EOS stopping, and context truncation. It currently
-recomputes the full context at every step; KV caching and token streaming are
-not implemented. Transformer checkpoints now save architecture metadata and
-all trainable parameters alongside the SGD configuration. Checkpoint hashes
-detect accidental corruption but do not authenticate the source.
+The reference implementation recomputes the full context for each generated
+token. KV caching, streaming token output, and high-throughput batching are
+future performance milestones.
+
+### Model checkpoints
+
+Versioned JSON checkpoints support \`Linear\`, \`Sequential\`, and
+\`TransformerLanguageModel\` models with SGD. A checkpoint stores architecture
+configuration, named parameter values, SGD hyperparameters, JSON metadata, and
+a SHA-256 integrity checksum. Saving uses an atomic file replacement; loading
+validates the complete document and target architecture before mutating model
+parameters.
+
+~~~python
+from quoravel_model import load_checkpoint, save_checkpoint
+
+save_checkpoint(
+    "native-model.qvc",
+    model,
+    optimizer,
+    metadata={"epoch": 2, "tokenizer": "tokenizer.json"},
+)
+
+# Recreate the same model architecture and SGD configuration first.
+load_checkpoint("native-model.qvc", model, optimizer)
+~~~
+
+The checkpoint does not store a tokenizer file, RNG state, dataset cursor, or
+optimizer momentum. Plain SGD has no momentum state. SHA-256 detects accidental
+corruption; it does not authenticate the checkpoint publisher. Do not load
+checkpoints from untrusted sources. A model registry and artifact manifest
+remain future milestones.
+
+## Native model provider in QAE
+
+A trained model can be routed through QAE without Ollama or a hosted API. The
+model and tokenizer must have matching vocabulary sizes. Recreate the same
+model architecture and optimizer configuration before loading its checkpoint.
+
+~~~python
+import asyncio
+from quoravel_model import BPETokenizer, SGD, TransformerLanguageModel, load_checkpoint
+from qae import AgentRuntime, AgentSpec, AgentTask, ModelRouter, NativeModelProvider
+
+tokenizer = BPETokenizer.load("tokenizer.json")
+pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
+model = TransformerLanguageModel(
+    vocab_size=tokenizer.vocab_size,
+    model_dim=32,
+    num_heads=4,
+    num_layers=2,
+    feed_forward_dim=64,
+    max_length=128,
+    padding_idx=pad_id,
+)
+optimizer = SGD(model.parameters(), learning_rate=0.001)
+load_checkpoint("native-model.qvc", model, optimizer)
+
+native = NativeModelProvider(
+    model,
+    tokenizer,
+    max_new_tokens=96,
+    do_sample=False,
+)
+router = ModelRouter().register(native, ["quoravel-native"])
+runtime = AgentRuntime(router, default_model="quoravel-native")
+
+async def main():
+    result = await runtime.run(
+        AgentSpec("worker", "assistant", "Be concise."),
+        AgentTask("task-1", "Explain native inference.", "worker"),
+    )
+    print(result.content)
+
+asyncio.run(main())
+~~~
+
+One \`NativeModelProvider\` instance owns one in-memory model/tokenizer pair;
+register it under the model ID or aliases routed to that model. Its current
+prompt format is a basic System/User/Assistant text template, not a trained
+chat template. Inference runs in a worker thread so it does not block the
+asyncio event loop. The reference model remains CPU-bound and intended for
+small experiments.
+
+## Local HTTP API
+
+QAE exposes an OpenAI-style chat-completions endpoint for local applications.
+The server accepts any injected \`ModelProvider\`, including
+\`NativeModelProvider\`.
+
+The convenience command \`python -m qae_http\` currently starts the optional
+Ollama adapter:
+
+~~~bash
+QAE_MODEL=qwen2.5:7b QAE_API_KEY=change-this-local-secret python -m qae_http
+~~~
+
+To serve a native model, construct it and pass the native provider to
+\`qae_http.create_server\` from Python:
+
+~~~python
+from qae_http import create_server
+
+server = create_server(
+    native,
+    default_model="quoravel-native",
+    host="127.0.0.1",
+    port=8765,
+)
+server.serve_forever()
+~~~
+
+The default bind is \`127.0.0.1:8765\`. A bearer token is mandatory for
+non-loopback binds. The built-in server uses HTTP without TLS; use a trusted
+private network or a TLS reverse proxy for remote access. Requests are limited
+to 1 MiB and 100 messages. CORS, streaming, tool execution, and shell access
+are not enabled. The adapter currently reports \`usage: null\`.
+
+## Quoravel TypeScript starter integration
+
+\`starters/default-app\` includes a server-side \`QAEProvider\` adapter through
+\`@quoravel/ai-core\`. Configure the server environment:
+
+~~~dotenv
+QAE_BASE_URL=http://127.0.0.1:8765
+QAE_MODEL=qwen2.5:7b
+QAE_API_KEY=change-this-local-secret
+~~~
+
+The starter's \`POST /api/ai/chat\` route is protected by session
+authentication, CSRF middleware, and rate limiting. Run QAE separately from
+the Node.js process, then start the starter normally. The starter can point
+at a native QAE HTTP server by setting \`QAE_MODEL=quoravel-native\` and using
+the native provider in \`create_server\`.
+
+## Current limitations
+
+- The Transformer is a pure-Python CPU reference, not a pretrained or
+  production-grade LLM.
+- No pretrained Quoravel weights are bundled or distributed.
+- No GPU/native optimized kernels, KV cache, streaming generation, or
+  distributed training.
+- No large-corpus streaming trainer, gradient clipping, or LR scheduler.
+- BPE normalization and pre-tokenization are still basic.
+- No native model artifact registry/manifest or automatic architecture
+  reconstruction from checkpoint files.
+- QAE orchestration is in-process; durable queues, persistent memory, a
+  permissioned tool system, and isolated execution are not implemented.
+
+These limitations are deliberate and explicit. The project is building the
+native stack incrementally without claiming capabilities before they are
+implemented and tested.

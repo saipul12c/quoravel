@@ -7,10 +7,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from quoravel_model.bpe import BPETokenizer
+from quoravel_model.generation import GenerationError, generate
+from quoravel_model.tokenizer import ByteTokenizer, TokenizerError
+from quoravel_model.transformer import TransformerLanguageModel
 
 
 class AgentError(RuntimeError):
@@ -123,6 +129,104 @@ class OllamaProvider:
         return content
 
 
+class NativeModelProvider:
+    """Run a Quoravel-owned Transformer and tokenizer through the QAE provider API.
+
+    One provider instance owns one in-memory model/tokenizer pair. Register it
+    under the model ID (or aliases) that should route to this native model.
+    Model weights are never downloaded and no external runtime is required.
+    """
+
+    def __init__(
+        self,
+        model: TransformerLanguageModel,
+        tokenizer: ByteTokenizer | BPETokenizer,
+        *,
+        max_new_tokens: int = 128,
+        do_sample: bool = False,
+        temperature: float = 1.0,
+        top_k: int | None = None,
+        seed: int = 0,
+    ) -> None:
+        if not isinstance(model, TransformerLanguageModel):
+            raise TypeError("model must be a TransformerLanguageModel")
+        if not isinstance(tokenizer, (ByteTokenizer, BPETokenizer)):
+            raise TypeError("tokenizer must be a ByteTokenizer or BPETokenizer")
+        if model.vocab_size != tokenizer.vocab_size:
+            raise ModelError("native model and tokenizer vocabulary sizes do not match")
+        if (
+            isinstance(max_new_tokens, bool)
+            or not isinstance(max_new_tokens, int)
+            or max_new_tokens <= 0
+        ):
+            raise ValueError("max_new_tokens must be a positive integer")
+        if not isinstance(do_sample, bool):
+            raise TypeError("do_sample must be a boolean")
+        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+            raise ValueError("temperature must be a finite positive number")
+        if not math.isfinite(float(temperature)) or float(temperature) <= 0:
+            raise ValueError("temperature must be a finite positive number")
+        if top_k is not None and (
+            isinstance(top_k, bool) or not isinstance(top_k, int)
+            or not 1 <= top_k <= model.vocab_size
+        ):
+            raise ValueError("top_k must be between 1 and model vocabulary size")
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise TypeError("seed must be an integer")
+        self.model = model
+        self.tokenizer = tokenizer
+        self.max_new_tokens = max_new_tokens
+        self.do_sample = do_sample
+        self.temperature = float(temperature)
+        self.top_k = top_k
+        self.seed = seed
+        self.eos_token_id = tokenizer.special_token_ids.get("<|qv_eos|>")
+
+    async def complete(
+        self,
+        *,
+        model: str,
+        system: str,
+        prompt: str,
+    ) -> str:
+        if not isinstance(model, str) or not model.strip():
+            raise ModelError("A native model ID must be provided")
+        if not isinstance(system, str) or not isinstance(prompt, str):
+            raise TypeError("system and prompt must be strings")
+        return await asyncio.to_thread(
+            self._complete_sync, system=system, prompt=prompt
+        )
+
+    def _complete_sync(self, *, system: str, prompt: str) -> str:
+        formatted_prompt = (
+            f"System:\n{system.strip()}\n\n"
+            f"User:\n{prompt.strip()}\n\n"
+            "Assistant:\n"
+        )
+        prompt_ids = self.tokenizer.encode(formatted_prompt)
+        if not prompt_ids:
+            raise ModelError("Native model prompt encoded to an empty token sequence")
+        try:
+            generated = generate(
+                self.model,
+                prompt_ids,
+                max_new_tokens=self.max_new_tokens,
+                eos_token_id=self.eos_token_id,
+                do_sample=self.do_sample,
+                temperature=self.temperature,
+                top_k=self.top_k,
+                seed=self.seed,
+            )
+            response = self.tokenizer.decode(
+                generated[len(prompt_ids):], skip_special_tokens=True
+            ).strip()
+        except (GenerationError, TokenizerError) as error:
+            raise ModelError(f"Native model inference failed: {error}") from error
+        if not response:
+            raise ModelError("Native model returned an empty response")
+        return response
+
+
 class ModelRouter:
     """Routes model IDs to explicitly registered providers.
 
@@ -223,5 +327,6 @@ __all__ = [
     "ModelError",
     "ModelProvider",
     "ModelRouter",
+    "NativeModelProvider",
     "OllamaProvider",
 ]

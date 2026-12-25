@@ -6,7 +6,11 @@ from qae import (
     AgentRuntime,
     AgentSpec,
     AgentTask,
+    ModelError,
+    ModelRouter,
+    NativeModelProvider,
 )
+from quoravel_model import ByteTokenizer, Tensor, TransformerLanguageModel
 
 
 class FakeProvider:
@@ -174,3 +178,49 @@ def test_model_router_validates_model_ids_and_can_unregister() -> None:
     router.register(provider, ["model-a"])
     assert router.unregister("model-a") is True
     assert router.unregister("model-a") is False
+
+
+def make_native_provider() -> NativeModelProvider:
+    tokenizer = ByteTokenizer()
+    model = TransformerLanguageModel(
+        vocab_size=tokenizer.vocab_size,
+        model_dim=4,
+        num_heads=2,
+        num_layers=1,
+        feed_forward_dim=8,
+        max_length=8,
+        seed=3,
+    )
+    model.language_head.weight.data = Tensor.zeros(model.language_head.weight.data.shape)
+    assert model.language_head.bias is not None
+    bias = [0.0] * model.vocab_size
+    bias[ord("A")] = 5.0
+    model.language_head.bias.data = Tensor.from_data(bias, (model.vocab_size,))
+    return NativeModelProvider(model, tokenizer, max_new_tokens=2)
+
+
+@pytest.mark.asyncio
+async def test_native_provider_runs_owned_model_through_agent_runtime() -> None:
+    provider = make_native_provider()
+    router = ModelRouter().register(provider, ["quoravel-native"])
+    runtime = AgentRuntime(router, default_model="quoravel-native")
+    spec = AgentSpec("worker", "worker", "Be concise.")
+    task = AgentTask("native-1", "Say hello", "worker")
+
+    result = await runtime.run(spec, task)
+
+    assert result.content == "AA"
+
+
+def test_native_provider_rejects_incompatible_tokenizer_vocabulary() -> None:
+    tokenizer = ByteTokenizer()
+    model = TransformerLanguageModel(12, 4, 2, 1, 8, 8)
+    with pytest.raises(ModelError, match="vocabulary sizes"):
+        NativeModelProvider(model, tokenizer)
+
+
+def test_native_provider_validates_generation_configuration() -> None:
+    tokenizer = ByteTokenizer()
+    model = TransformerLanguageModel(tokenizer.vocab_size, 4, 2, 1, 8, 8)
+    with pytest.raises(ValueError, match="max_new_tokens"):
+        NativeModelProvider(model, tokenizer, max_new_tokens=0)
