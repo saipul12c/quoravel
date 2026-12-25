@@ -1,6 +1,8 @@
 import json
+from http.client import HTTPConnection
 from threading import Thread
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 import pytest
@@ -92,15 +94,20 @@ def test_chat_completion_rejects_non_json_content_type(server: str) -> None:
 
 
 def test_chat_completion_rejects_oversized_body(server: str) -> None:
-    request = Request(
-        f"{server}/v1/chat/completions",
-        data=b" " * (MAX_BODY_BYTES + 1),
-        headers={"Content-Type": "application/json", "Authorization": "Bearer test-secret"},
-        method="POST",
-    )
-    with pytest.raises(HTTPError) as error:
-        urlopen(request)
-    assert error.value.code == 413
+    parsed = urlsplit(server)
+    connection = HTTPConnection(parsed.hostname, parsed.port, timeout=2)
+    connection.putrequest("POST", "/v1/chat/completions")
+    connection.putheader("Content-Type", "application/json")
+    connection.putheader("Authorization", "Bearer test-secret")
+    connection.putheader("Content-Length", str(MAX_BODY_BYTES + 1))
+    connection.endheaders()
+
+    try:
+        response = connection.getresponse()
+        assert response.status == 413
+        response.read()
+    finally:
+        connection.close()
 
 
 def test_chat_completion_rejects_oversized_message(server: str) -> None:
@@ -111,7 +118,10 @@ def test_chat_completion_rejects_oversized_message(server: str) -> None:
 
 
 def test_chat_completion_rejects_overlong_model(server: str) -> None:
-    body = json.dumps({"model": "m" * 201, "messages": [{"role": "user", "content": "Hi"}]}).encode()
+    body = json.dumps({
+        "model": "m" * 201,
+        "messages": [{"role": "user", "content": "Hi"}],
+    }).encode()
     with pytest.raises(HTTPError) as error:
         post(server, body)
     assert error.value.code == 422

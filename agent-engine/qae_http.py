@@ -5,7 +5,6 @@ import asyncio
 import hmac
 import json
 import os
-import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import urlsplit
@@ -73,7 +72,10 @@ def create_server(
                 self._send(400, {"error": {"message": "Transfer-Encoding is not supported"}})
                 return
             if len(self.headers.get_all("Content-Length", [])) != 1:
-                self._send(400, {"error": {"message": "A single Content-Length header is required"}})
+                self._send(
+                    400,
+                    {"error": {"message": "A single Content-Length header is required"}},
+                )
                 return
             if self.headers.get_content_type() != "application/json":
                 self._send(415, {"error": {"message": "Content-Type must be application/json"}})
@@ -93,7 +95,7 @@ def create_server(
             self.connection.settimeout(REQUEST_READ_TIMEOUT_SECONDS)
             try:
                 raw_body = self.rfile.read(length)
-            except (TimeoutError, socket.timeout, OSError):
+            except (TimeoutError, OSError):
                 self._send(408, {"error": {"message": "Timed out reading request body"}})
                 return
             if len(raw_body) != length:
@@ -120,7 +122,10 @@ def create_server(
                 self._send(422, {"error": {"message": "model and non-empty messages are required"}})
                 return
             if len(messages) > MAX_MESSAGES:
-                self._send(422, {"error": {"message": f"At most {MAX_MESSAGES} messages are allowed"}})
+                self._send(
+                    422,
+                    {"error": {"message": f"At most {MAX_MESSAGES} messages are allowed"}},
+                )
                 return
 
             system_parts: list[str] = []
@@ -137,7 +142,10 @@ def create_server(
                     or not content.strip()
                     or len(content) > MAX_MESSAGE_CHARS
                 ):
-                    self._send(422, {"error": {"message": "Message role/content is invalid or too long"}})
+                    self._send(
+                        422,
+                        {"error": {"message": "Message role/content is invalid or too long"}},
+                    )
                     return
                 if role == "system":
                     system_parts.append(content)
