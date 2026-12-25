@@ -217,6 +217,30 @@ tests include analytical checks and a central finite-difference check for
 matrix multiplication.
 
 This remains a correctness-first CPU implementation. Broadcasting, tensor
-division, softmax gradients, batched/high-rank matrix multiplication,
-optimizers, batching utilities, neural-network layers, model weights, and a
-complete training pipeline are not implemented yet.
+division, softmax gradients, batched/high-rank matrix multiplication, batching
+utilities, neural-network layers, model weights, and a complete training
+pipeline are not implemented yet.
+
+## Trainable parameters and SGD
+
+A minimal trainable parameter and stochastic gradient descent optimizer are
+available for experiments:
+
+```python
+from quoravel_model import Parameter, SGD, Tensor
+
+weight = Parameter(Tensor.from_nested([[0.5, -0.2]]))
+optimizer = SGD([weight], learning_rate=0.01, weight_decay=0.001)
+
+prediction = (weight * Parameter(Tensor.ones((1, 2)))).sum()
+prediction.backward()
+optimizer.step()
+```
+
+`Parameter` is a leaf tensor intended to be updated by an optimizer. `SGD`
+supports a finite positive learning rate and optional coupled L2 weight decay.
+An update validates all candidate parameter values before applying any of them,
+then clears gradients and starts a fresh leaf graph. Call `optimizer.zero_grad()`
+when accumulating gradients across multiple backward passes. This is a small
+reference optimizer: momentum, adaptive methods, parameter groups, minibatch
+helpers, neural-network layers, and a complete training loop are not included.
