@@ -43,7 +43,7 @@ describe('authentication guards', () => {
 
   it('rejects decoded payloads that do not satisfy the TokenPayload contract', () => {
     const encode = (value: unknown) =>
-      btoa(JSON.stringify(value)).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+      btoa(JSON.stringify(value)).replace(/=/g, '').replaceAll('+', '-').replaceAll('/', '_');
     expect(decodeTokenPayload(`header.${encode([])}.signature`)).toBeNull();
     expect(decodeTokenPayload(`header.${encode({ sub: 7 })}.signature`)).toBeNull();
     expect(decodeTokenPayload(`header.${encode({ sub: 'user-1', exp: 'later' })}.signature`)).toBeNull();

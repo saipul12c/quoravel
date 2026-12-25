@@ -247,11 +247,18 @@ export class Queue {
       await handler(handlerData, record);
     } catch (error) {
       if (attempts < job.maxAttempts) {
-        await this.driver.push({
-          ...job,
-          attempts,
-          availableAt: this.now() + this.retryDelayMs * attempts,
-        });
+        try {
+          await this.driver.push({
+            ...job,
+            attempts,
+            availableAt: this.now() + this.retryDelayMs * attempts,
+          });
+        } catch (retryError) {
+          this.fail(
+            { ...job, attempts },
+            new AggregateError([error, retryError], 'Job gagal dan retry tidak dapat dijadwalkan.'),
+          );
+        }
       } else {
         this.fail({ ...job, attempts }, error);
       }
