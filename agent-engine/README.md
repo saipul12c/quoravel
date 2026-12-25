@@ -363,3 +363,29 @@ The returned `attention_mask` marks real tokens with 1 and padding with 0;
 reserved PAD ID. This prepares token IDs for downstream training, but an
 embedding layer, causal language-model objective, context-window handling,
 and Transformer inference are still separate milestones.
+
+
+## Native language-model building blocks (early CPU stage)
+
+The reference model stack now includes trainable token embeddings, sinusoidal positional encoding, shifted causal-language-model batches, and masked next-token cross entropy:
+
+```python
+from quoravel_model import (
+    BPETokenizer, TokenEmbedding, SinusoidalPositionalEncoding,
+    make_causal_lm_batch, masked_cross_entropy,
+)
+
+tokenizer = BPETokenizer.train(["Quoravel builds its own AI."] * 20, vocab_size=320)
+encoded = [tokenizer.encode("Quoravel builds AI")]
+pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
+batch = make_causal_lm_batch(encoded, block_size=32, pad_id=pad_id)
+embedding = TokenEmbedding(tokenizer.vocab_size, 64, padding_idx=pad_id)
+hidden = embedding(batch.input_ids)
+hidden = SinusoidalPositionalEncoding(32, 64)(
+    hidden, batch_size=len(batch.input_ids), sequence_length=32
+)
+```
+
+`TokenEmbedding` accumulates gradients for repeated token IDs and can exclude the padding row from updates. Positional encoding is deterministic and non-trainable. `make_causal_lm_batch` shifts each sequence by one token and returns an explicit loss mask so padded targets do not contribute to loss. `masked_cross_entropy` computes stable softmax cross entropy and its logits gradient for flattened `(batch * sequence, vocabulary)` logits.
+
+This stage is not yet a complete language model: it does not include self-attention, a causal attention mask, Transformer decoder blocks, a complete LM training loop, or model checkpoint support for embeddings. The engine remains a pure-Python CPU reference implementation, not a performance runtime.
