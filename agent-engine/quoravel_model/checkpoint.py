@@ -1,4 +1,5 @@
 """Versioned, integrity-checked JSON checkpoints for Quoravel Linear models."""
+
 import hashlib
 import hmac
 import json
