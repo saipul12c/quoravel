@@ -65,6 +65,9 @@ export class EmbeddingError extends Error {
 }
 
 function assertSameDimensions(a: EmbeddingVector, b: EmbeddingVector): void {
+  if (a.some((value) => !Number.isFinite(value)) || b.some((value) => !Number.isFinite(value))) {
+    throw new EmbeddingError('Vektor harus berisi angka finite.', 'invalid-vector');
+  }
   if (a.length !== b.length) {
     throw new EmbeddingError('Dimensi vektor berbeda: ' + a.length + ' vs ' + b.length + '.', 'dimension-mismatch');
   }
@@ -165,11 +168,11 @@ export class EmbeddingService {
   }
 
   unregister(id: string): boolean {
-    this.providers.delete(id);
+    const removed = this.providers.delete(id);
     for (const key of this.memoryCache.keys()) {
       if (key.startsWith(JSON.stringify([id, '').slice(0, -1))) this.memoryCache.delete(key);
     }
-    return true;
+    return removed;
   }
 
   has(id: string): boolean { return this.providers.has(id); }
@@ -194,8 +197,15 @@ export class EmbeddingService {
       const key = keys[index]!;
       const cached = await this.readCache(key);
       if (cached) {
-        output[index] = cached;
-      } else {
+        try {
+          validateVector(cached, provider.dimensions);
+          output[index] = cached;
+          continue;
+        } catch {
+          await this.cache?.delete?.(key);
+        }
+      }
+      {
         const existing = pending.get(key);
         if (existing) existing.indexes.push(index);
         else pending.set(key, { text, indexes: [index] });

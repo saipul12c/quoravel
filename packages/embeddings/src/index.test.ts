@@ -7,6 +7,7 @@ describe('embedding helpers', () => {
     expect(cosineSimilarity([1, 0], [0, 1])).toBe(0);
     expect(nearestNeighbours([1, 0], [{ text: 'b', vector: [0, 1] }, { text: 'a', vector: [1, 0] }])[0]?.text).toBe('a');
     expect(() => cosineSimilarity([1], [1, 2])).toThrow(EmbeddingError);
+    expect(() => cosineSimilarity([Number.NaN], [1])).toThrow(EmbeddingError);
     expect(() => nearestNeighbours([1], [], -1)).toThrow();
   });
 
@@ -72,5 +73,8 @@ describe('embedding helpers', () => {
   it('validates provider definitions and batch settings', () => {
     expect(() => new EmbeddingService({ maxBatchSize: 0 })).toThrow();
     expect(() => new EmbeddingService().register({ id: '', dimensions: 2, embed: async () => [] })).toThrow();
+    const service = new EmbeddingService().register({ id: 'present', dimensions: 2, embed: async () => [[1, 0]] });
+    expect(service.unregister('present')).toBe(true);
+    expect(service.unregister('present')).toBe(false);
   });
 });
