@@ -31,9 +31,7 @@ export interface ExtensionLifecycleContext {
 }
 
 export interface ExtensionLifecycle {
-  /** Called once when the extension is started. Return cleanup for shutdown. */
   setup?(context: ExtensionLifecycleContext): void | ExtensionDisposer | Promise<void | ExtensionDisposer>;
-  /** Called after the setup disposer during shutdown. */
   shutdown?(context: ExtensionLifecycleContext): void | Promise<void>;
 }
 
@@ -70,12 +68,7 @@ export class ExtensionManager {
     }
 
     const normalized: ExtensionManifest = {
-      ...manifest,
-      name,
-      dependsOn,
-      optionalDependencies,
-      conflictsWith,
-      capabilities,
+      ...manifest, name, dependsOn, optionalDependencies, conflictsWith, capabilities,
     };
     const record: ExtensionRecord = { manifest: normalized, state: 'disabled', installedAt: Date.now() };
     this.extensions.set(name, record);
@@ -87,8 +80,8 @@ export class ExtensionManager {
     for (const dependency of record.manifest.dependsOn ?? []) {
       const target = this.extensions.get(dependency);
       if (!target) throw new Error(`Dependensi "${dependency}" belum terpasang.`);
-      if (target.state !== 'enabled') throw new Error(`Dependensi "${dependency}" belum diaktifkan.`);
       this.assertAcyclic(dependency, new Set(), new Set());
+      if (target.state !== 'enabled') throw new Error(`Dependensi "${dependency}" belum diaktifkan.`);
     }
 
     for (const conflict of record.manifest.conflictsWith ?? []) {
@@ -116,27 +109,16 @@ export class ExtensionManager {
   uninstall(name: string): boolean {
     this.require(name);
     for (const [otherName, other] of this.extensions) {
-      if (otherName !== name && (
-        (other.manifest.dependsOn ?? []).includes(name) ||
-        (other.manifest.optionalDependencies ?? []).includes(name)
-      )) {
-        throw new Error(`Ekstensi "${otherName}" mereferensikan "${name}" sebagai dependensi.`);
+      if (otherName !== name && (other.manifest.dependsOn ?? []).includes(name)) {
+        throw new Error(`Ekstensi "${otherName}" bergantung pada "${name}".`);
       }
     }
     return this.extensions.delete(name);
   }
 
-  get(name: string): ExtensionRecord | undefined {
-    return this.extensions.get(name);
-  }
-
-  has(name: string): boolean {
-    return this.extensions.has(name);
-  }
-
-  isEnabled(name: string): boolean {
-    return this.extensions.get(name)?.state === 'enabled';
-  }
+  get(name: string): ExtensionRecord | undefined { return this.extensions.get(name); }
+  has(name: string): boolean { return this.extensions.has(name); }
+  isEnabled(name: string): boolean { return this.extensions.get(name)?.state === 'enabled'; }
 
   list(state?: ExtensionState): ExtensionRecord[] {
     const records = [...this.extensions.values()];
@@ -149,12 +131,10 @@ export class ExtensionManager {
     return this.list().filter((record) => record.manifest.capabilities?.includes(key));
   }
 
-  /** Enabled extensions in dependency-first order. Optional dependencies do not block resolution. */
   resolveEnabled(): ExtensionRecord[] {
     const resolved: ExtensionRecord[] = [];
     const visiting = new Set<string>();
     const visited = new Set<string>();
-
     const visit = (name: string): void => {
       if (visited.has(name)) return;
       if (visiting.has(name)) throw new Error(`Dependensi melingkar terdeteksi pada ekstensi "${name}".`);
@@ -167,16 +147,11 @@ export class ExtensionManager {
       visited.add(name);
       resolved.push(record);
     };
-
-    for (const record of this.extensions.values()) {
-      if (record.state === 'enabled') visit(record.manifest.name);
-    }
+    for (const record of this.extensions.values()) if (record.state === 'enabled') visit(record.manifest.name);
     return resolved;
   }
 
-  get size(): number {
-    return this.extensions.size;
-  }
+  get size(): number { return this.extensions.size; }
 
   private assertAcyclic(name: string, visiting: Set<string>, visited: Set<string>): void {
     if (visited.has(name)) return;
@@ -203,18 +178,13 @@ export class ExtensionManager {
   }
 }
 
-/**
- * Runs extension hooks in-process. It never installs packages or executes
- * shell commands. Start order follows dependencies; shutdown uses reverse order.
- */
+/** Runs extension hooks in-process; it never installs packages or executes shell commands. */
 export class ExtensionRuntime {
   private readonly manager: ExtensionManager;
   private readonly lifecycles = new Map<string, ExtensionLifecycle>();
   private readonly running = new Map<string, { context: ExtensionLifecycleContext; dispose?: ExtensionDisposer }>();
 
-  constructor(manager: ExtensionManager) {
-    this.manager = manager;
-  }
+  constructor(manager: ExtensionManager) { this.manager = manager; }
 
   registerLifecycle(name: string, lifecycle: ExtensionLifecycle): this {
     if (!this.manager.has(name)) throw new Error(`Ekstensi "${name}" belum terdaftar.`);
@@ -228,15 +198,11 @@ export class ExtensionRuntime {
     const record = this.manager.get(name);
     if (!record) throw new Error(`Ekstensi "${name}" tidak ditemukan.`);
     for (const dependency of record.manifest.dependsOn ?? []) {
-      if (!this.running.has(dependency)) {
-        throw new Error(`Dependensi "${dependency}" belum berjalan.`);
-      }
+      if (!this.running.has(dependency)) throw new Error(`Dependensi "${dependency}" belum berjalan.`);
     }
-
     this.manager.enable(name);
-    const lifecycle = this.lifecycles.get(name);
     try {
-      const dispose = await lifecycle?.setup?.(context);
+      const dispose = await this.lifecycles.get(name)?.setup?.(context);
       this.running.set(name, { context, ...(dispose ? { dispose } : {}) });
       return true;
     } catch (error) {
@@ -249,16 +215,14 @@ export class ExtensionRuntime {
     const started: string[] = [];
     try {
       for (const record of this.manager.resolveEnabled()) {
-        if (this.running.has(record.manifest.name)) continue;
-        // resolveEnabled requires enabled records; start() accepts an already-enabled record.
-        const lifecycle = this.lifecycles.get(record.manifest.name);
-        const dependencies = record.manifest.dependsOn ?? [];
-        for (const dependency of dependencies) {
+        const name = record.manifest.name;
+        if (this.running.has(name)) continue;
+        for (const dependency of record.manifest.dependsOn ?? []) {
           if (!this.running.has(dependency)) throw new Error(`Dependensi "${dependency}" belum berjalan.`);
         }
-        const dispose = await lifecycle?.setup?.(context);
-        this.running.set(record.manifest.name, { context, ...(dispose ? { dispose } : {}) });
-        started.push(record.manifest.name);
+        const dispose = await this.lifecycles.get(name)?.setup?.(context);
+        this.running.set(name, { context, ...(dispose ? { dispose } : {}) });
+        started.push(name);
       }
       return started.length;
     } catch (error) {
@@ -270,9 +234,9 @@ export class ExtensionRuntime {
   async stop(name: string): Promise<boolean> {
     const active = this.running.get(name);
     if (!active) return false;
-    const lifecycle = this.lifecycles.get(name);
     await active.dispose?.();
-    await lifecycle?.shutdown?.(active.context);
+    if (active.dispose) this.running.set(name, { context: active.context });
+    await this.lifecycles.get(name)?.shutdown?.(active.context);
     this.running.delete(name);
     if (this.manager.isEnabled(name)) this.manager.disable(name);
     return true;
@@ -281,10 +245,7 @@ export class ExtensionRuntime {
   async stopAll(): Promise<number> {
     const names = [...this.running.keys()].reverse();
     let stopped = 0;
-    for (const name of names) {
-      await this.stop(name);
-      stopped += 1;
-    }
+    for (const name of names) { await this.stop(name); stopped += 1; }
     return stopped;
   }
 
@@ -302,10 +263,7 @@ export class ExtensionRuntime {
   }
 }
 
-export function createExtensions(): ExtensionManager {
-  return new ExtensionManager();
-}
-
+export function createExtensions(): ExtensionManager { return new ExtensionManager(); }
 export function createExtensionRuntime(manager: ExtensionManager): ExtensionRuntime {
   return new ExtensionRuntime(manager);
 }

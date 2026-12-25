@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ExtensionManager, ExtensionRuntime } from './index.js';
 
 describe('ExtensionManager', () => {
@@ -11,7 +11,7 @@ describe('ExtensionManager', () => {
     manager.enable('feature');
     expect(manager.isEnabled('feature')).toBe(true);
     expect(() => manager.disable('base')).toThrow('bergantung');
-    expect(() => manager.uninstall('base')).toThrow('mereferensikan');
+    expect(() => manager.uninstall('base')).toThrow('bergantung');
     manager.disable('feature');
     expect(manager.uninstall('feature')).toBe(true);
   });
@@ -43,8 +43,7 @@ describe('ExtensionManager', () => {
     const cyclic = new ExtensionManager();
     cyclic.install({ name: 'a', dependsOn: ['b'] });
     cyclic.install({ name: 'b', dependsOn: ['a'] });
-    cyclic.enable('b');
-    expect(() => cyclic.enable('a')).toThrow('melingkar');
+    expect(() => cyclic.enable('b')).toThrow('melingkar');
   });
 });
 
