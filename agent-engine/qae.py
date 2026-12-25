@@ -182,6 +182,18 @@ class NativeModelProvider:
         self.seed = seed
         self.eos_token_id = tokenizer.special_token_ids.get("<|qv_eos|>")
 
+    @classmethod
+    def from_artifact(
+        cls,
+        artifact_path: str,
+        **provider_options: Any,
+    ) -> NativeModelProvider:
+        """Create a native provider from a validated on-disk model artifact."""
+        from quoravel_model import load_model_artifact
+
+        artifact = load_model_artifact(artifact_path)
+        return cls(artifact.model, artifact.tokenizer, **provider_options)
+
     async def complete(
         self,
         *,

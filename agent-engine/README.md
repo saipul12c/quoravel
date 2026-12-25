@@ -279,8 +279,7 @@ load_checkpoint("native-model.qvc", model, optimizer)
 The checkpoint does not store a tokenizer file, RNG state, dataset cursor, or
 optimizer momentum. Plain SGD has no momentum state. SHA-256 detects accidental
 corruption; it does not authenticate the checkpoint publisher. Do not load
-checkpoints from untrusted sources. A model registry and artifact manifest
-remain future milestones.
+checkpoints from untrusted sources.
 
 ## Native model provider in QAE
 
@@ -393,11 +392,55 @@ the native provider in \`create_server\`.
   distributed training.
 - No large-corpus streaming trainer, gradient clipping, or LR scheduler.
 - BPE normalization and pre-tokenization are still basic.
-- No native model artifact registry/manifest or automatic architecture
-  reconstruction from checkpoint files.
+- Artifact storage is local and does not authenticate publishers or provide
+  remote distribution/access control.
 - QAE orchestration is in-process; durable queues, persistent memory, a
   permissioned tool system, and isolated execution are not implemented.
 
 These limitations are deliberate and explicit. The project is building the
 native stack incrementally without claiming capabilities before they are
 implemented and tested.
+
+
+### Portable native model artifacts and local registry
+
+A native Transformer and its tokenizer can be stored as one immutable artifact
+directory. The versioned manifest records architecture, tokenizer identity,
+optimizer configuration, metadata, file sizes, and SHA-256 checksums. Both
+model checkpoint and tokenizer are validated before model reconstruction.
+Writes use a temporary sibling directory and atomic rename; an existing model
+ID is never overwritten.
+
+~~~python
+from quoravel_model import ModelRegistry
+
+registry = ModelRegistry("./models")
+registry.register(
+    "quoravel-small-v1",
+    model,
+    tokenizer,
+    optimizer,
+    metadata={"training_run": "experiment-001", "epoch": 2},
+)
+
+loaded = registry.load("quoravel-small-v1")
+print(loaded.model, loaded.tokenizer.vocab_size)
+~~~
+
+The registry supports safe model IDs, listing, and validated loading. The
+current artifact format supports Quoravel's decoder-only TransformerLanguageModel
+with SGD and ByteTokenizer or BPETokenizer. SHA-256 detects accidental changes
+but does not authenticate publishers. Do not load artifacts from untrusted
+sources.
+
+QAE can construct a native provider directly from a validated artifact:
+
+~~~python
+from qae import NativeModelProvider
+
+provider = NativeModelProvider.from_artifact(
+    "./models/quoravel-small-v1",
+    max_new_tokens=64,
+    do_sample=False,
+)
+~~~

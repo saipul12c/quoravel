@@ -1,5 +1,12 @@
 """Quoravel-owned model primitives and reference CPU engines."""
 
+from .artifact import (
+    ArtifactError,
+    LoadedModelArtifact,
+    ModelRegistry,
+    load_model_artifact,
+    save_model_artifact,
+)
 from .attention import AttentionError, MultiHeadSelfAttention
 from .autograd import AutogradError, Value
 from .batching import prepare_batch
@@ -35,17 +42,18 @@ from .transformer import (
 )
 
 __all__ = [
-    "AttentionError", "AutogradError", "BatchIterator", "BPETokenizer",
-    "ByteTokenizer", "CausalLMBatch", "CheckpointError", "DatasetError",
-    "GenerationError", "LanguageModelError", "LanguageModelTrainingError",
-    "LanguageModelTrainingHistory", "LayerError", "LayerNorm", "Linear",
+    "ArtifactError", "AttentionError", "AutogradError", "BatchIterator",
+    "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError",
+    "DatasetError", "GenerationError", "LanguageModelError",
+    "LanguageModelTrainingError", "LanguageModelTrainingHistory", "LayerError",
+    "LayerNorm", "Linear", "LoadedModelArtifact", "ModelRegistry",
     "MultiHeadSelfAttention", "OptimizerError", "Parameter", "ReLU", "SGD",
-    "Sequential", "SinusoidalPositionalEncoding", "Tensor",
-    "TensorAutogradError", "TensorBatch", "TensorDataset", "TensorError",
-    "TensorValue", "TokenEmbedding", "TokenizerError", "TrainingError",
-    "TrainingHistory", "TransformerDecoderBlock", "TransformerError",
-    "TransformerLanguageModel", "Value", "evaluate", "evaluate_language_model",
-    "generate", "load_checkpoint",
+    "Sequential", "SinusoidalPositionalEncoding", "Tensor", "TensorAutogradError",
+    "TensorBatch", "TensorDataset", "TensorError", "TensorValue", "TokenEmbedding",
+    "TokenizerError", "TrainingError", "TrainingHistory", "TransformerDecoderBlock",
+    "TransformerError", "TransformerLanguageModel", "Value", "evaluate",
+    "evaluate_language_model", "generate", "load_checkpoint", "load_model_artifact",
     "make_causal_lm_batch", "masked_cross_entropy", "mean_squared_error",
-    "prepare_batch", "save_checkpoint", "train", "train_language_model",
+    "prepare_batch", "save_checkpoint", "save_model_artifact", "train",
+    "train_language_model",
 ]
