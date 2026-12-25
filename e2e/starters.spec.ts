@@ -105,14 +105,16 @@ for (const [index, starter] of uiStarters.entries()) {
   test(starter + ': seluruh route UI diperiksa pada mobile, keyboard, dan axe', async ({ page }) => {
     test.setTimeout(180_000);
     await withStarterServer(starter, 3310 + index, async () => {
+      let authenticated = false;
       for (const route of visualRoutes[starter] ?? ['/']) {
         const requiresAdmin = route.startsWith('/admin') || route === '/orders';
-        if (requiresAdmin) {
+        if (requiresAdmin && !authenticated) {
           await page.goto('http://127.0.0.1:' + (3310 + index) + '/login');
           await page.locator('input[name="email"]').fill('admin@quoravel.dev');
           await page.locator('input[name="password"]').fill('password');
           await page.locator('button[type="submit"]').click();
           await expect(page).not.toHaveURL(/\/login$/);
+          authenticated = true;
         }
         const response = await page.goto('http://127.0.0.1:' + (3310 + index) + route);
         expect(response, starter + ' ' + route + ': response tersedia').not.toBeNull();
