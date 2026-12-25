@@ -1,8 +1,9 @@
 # Quoravel Agent Engine (QAE)
 
-Local-first Python foundation for autonomous agents. QAE is developed in an isolated
-subproject so it does not change Quoravel's existing TypeScript workspace, package
-manifests, or CI workflows.
+Local-first Python foundation for autonomous agents. QAE lives in the separate
+`agent-engine/` subproject, with its own packaging and Python CI workflow. The
+TypeScript workspace remains independently installable; QAE integration is exposed
+through the HTTP adapter and the `@quoravel/ai-core` provider.
 
 ## Requirements
 
@@ -67,10 +68,12 @@ chat adapter, and an in-process orchestrator. It does **not** yet provide durabl
 queues, persistent memory, dynamic agent creation, tool execution, shell access, or a
 sandbox. Model output is treated as untrusted text and is never executed.
 
-The next milestones are persistent storage and memory, bounded orchestration, a
-permissioned tool registry, isolated execution, and then an API/dashboard. Standalone
-use is supported; a Quoravel integration adapter will be added only after its contract
-is defined and tested.
+The current Quoravel integration is deliberately limited to text inference: the QAE HTTP
+API is consumed by the `QAEProvider` adapter in `@quoravel/ai-core`, with a working
+example in `starters/default-app`. This does not imply integration with every AI
+package in the monorepo. Persistent storage and memory, bounded orchestration, a
+permissioned tool registry, isolated execution, and a broader API/dashboard remain
+future milestones.
 
 
 ## HTTP API untuk integrasi Quoravel
@@ -100,4 +103,4 @@ QAE_MODEL=qwen2.5:7b
 QAE_API_KEY=change-this-local-secret
 ```
 
-Endpoint aplikasi `POST /api/ai/chat` dilindungi autentikasi session dan rate limit. Kirim JSON `{ "prompt": "..." }`; API mengembalikan `{ "ok": true, "data": { "content": "..." } }`. Jalankan QAE terpisah dari proses Node.js, lalu jalankan starter seperti biasa.
+Endpoint aplikasi `POST /api/ai/chat` dilindungi autentikasi session, CSRF middleware global, dan rate limit. Kirim JSON `{ "prompt": "..." }`; API mengembalikan `{ "ok": true, "data": { "content": "..." } }`. Jalankan QAE terpisah dari proses Node.js, lalu jalankan starter seperti biasa.
