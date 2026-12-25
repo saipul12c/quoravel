@@ -82,7 +82,7 @@ describe('Workflow', () => {
   it('cancels the workflow using the caller signal', async () => {
     const controller = new AbortController();
     const workflow = createWorkflow([{ id: 'wait', run: (context) => new Promise<void>((resolve) => {
-      context.signal.addEventListener('abort', resolve, { once: true });
+      context.signal.addEventListener('abort', () => resolve(), { once: true });
       controller.abort();
     }) }, { id: 'never', run: () => { throw new Error('not run'); } }]);
     const result = await workflow.run(null, { signal: controller.signal });
@@ -92,10 +92,10 @@ describe('Workflow', () => {
   });
 
   it('persists checkpoints and resumes without rerunning completed steps', async () => {
-    let saved: WorkflowCheckpoint | null = null;
+    const saved: { current: WorkflowCheckpoint | null } = { current: null };
     const adapter: WorkflowCheckpointAdapter = {
-      load: async () => saved,
-      save: async (checkpoint) => { saved = checkpoint; },
+      load: async () => saved.current,
+      save: async (checkpoint) => { saved.current = checkpoint; },
     };
     let firstRuns = 0;
     const workflow = createWorkflow([
@@ -104,7 +104,7 @@ describe('Workflow', () => {
     ]);
     const initial = await workflow.run(null, { runId: 'resume-test', checkpoint: adapter });
     expect(initial.ok).toBe(true);
-    expect(saved?.completedStepIds).toEqual(['first', 'second']);
+    expect(saved.current?.completedStepIds).toEqual(['first', 'second']);
 
     const resumed = await workflow.run('ignored', { runId: 'resume-test', checkpoint: adapter, resume: true });
     expect(resumed.ok).toBe(true);
