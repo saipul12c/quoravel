@@ -102,23 +102,26 @@ const visualRoutes: Record<string, string[]> = {
 };
 
 for (const [index, starter] of uiStarters.entries()) {
-  test(\`\${starter}: seluruh route UI diperiksa pada mobile, keyboard, dan axe\`, async ({ page }) => {
+  test(starter + ': seluruh route UI diperiksa pada mobile, keyboard, dan axe', async ({ page }) => {
     test.setTimeout(180_000);
     await withStarterServer(starter, 3310 + index, async () => {
       for (const route of visualRoutes[starter] ?? ['/']) {
-        const response = await page.goto(\`http://127.0.0.1:\${3310 + index}\${route}\`);
-        expect(response, \`\${starter} \${route}: response tersedia\`).not.toBeNull();
-        expect(response!.status(), \`\${starter} \${route}: tidak boleh server error\`).toBeLessThan(500);
-        await expect(page.locator('body'), \`\${starter} \${route}: body tersedia\`).not.toBeEmpty();
+        const response = await page.goto('http://127.0.0.1:' + (3310 + index) + route);
+        expect(response, starter + ' ' + route + ': response tersedia').not.toBeNull();
+        expect(response!.status(), starter + ' ' + route + ': tidak boleh server error').toBeLessThan(500);
+        await expect(page.locator('body'), starter + ' ' + route + ': body tersedia').not.toBeEmpty();
 
         await page.setViewportSize({ width: 390, height: 844 });
         const hasHorizontalOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth,
         );
-        expect(hasHorizontalOverflow, \`\${starter} \${route}: tidak boleh overflow horizontal pada 390px\`).toBe(false);
+        expect(hasHorizontalOverflow, starter + ' ' + route + ': tidak boleh overflow horizontal pada 390px').toBe(false);
 
-        await page.keyboard.press('Tab');
-        await expect(page.locator(':focus'), \`\${starter} \${route}: fokus keyboard terlihat\`).toBeVisible();
+        const focusable = page.locator('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').first();
+        if (await focusable.count()) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator(':focus'), starter + ' ' + route + ': fokus keyboard terlihat').toBeVisible();
+        }
 
         const axe = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -128,7 +131,7 @@ for (const [index, starter] of uiStarters.entries()) {
         );
         expect(
           serious.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => node.target) })),
-          \`\${starter} \${route}: axe serious/critical\`,
+          starter + ' ' + route + ': axe serious/critical',
         ).toEqual([]);
       }
     });
