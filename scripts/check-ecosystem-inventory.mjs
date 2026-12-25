@@ -43,7 +43,7 @@ const generators = packages.filter(({ manifest }) =>
 const implementations = packages.filter(({ manifest }) =>
   manifest.name !== 'create-quoravel' && !manifest.name.startsWith('create-quoravel-'));
 
-assertCount('paket implementasi', implementations.length, 128);
+assertCount('paket implementasi', implementations.length, 129);
 assertCount('paket generator/installer', generators.length, 111);
 
 const packagesWithoutTests = [];
