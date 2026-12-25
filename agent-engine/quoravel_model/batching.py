@@ -69,8 +69,13 @@ def prepare_batch(
     if max_length is not None and padding:
         target_length = max_length
     if padding:
-        input_ids = [sequence + [pad_id] * (target_length - len(sequence)) for sequence in sequences]
-        attention_mask = [[1] * len(sequence) + [0] * (target_length - len(sequence)) for sequence in sequences]
+        input_ids = [
+            sequence + [pad_id] * (target_length - len(sequence)) for sequence in sequences
+        ]
+        attention_mask = [
+            [1] * len(sequence) + [0] * (target_length - len(sequence))
+            for sequence in sequences
+        ]
     else:
         input_ids = sequences
         attention_mask = [[1] * len(sequence) for sequence in sequences]

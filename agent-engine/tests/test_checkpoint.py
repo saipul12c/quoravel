@@ -15,7 +15,11 @@ from quoravel_model import (
 
 
 def make_model(weight: float = 0.25, bias: float = -0.5) -> tuple[Linear, SGD]:
-    model = Linear(1, 1, weight=Tensor.from_nested([[weight]]), bias_value=Tensor.from_nested([bias]))
+    model = Linear(
+        1, 1,
+        weight=Tensor.from_nested([[weight]]),
+        bias_value=Tensor.from_nested([bias]),
+    )
     return model, SGD(model.parameters(), learning_rate=0.05, weight_decay=0.01)
 
 

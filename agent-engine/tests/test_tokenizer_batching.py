@@ -13,7 +13,11 @@ def test_prepare_batch_adds_special_tokens_and_attention_masks(tokenizer) -> Non
     assert result["input_ids"][0][result["lengths"][0] - 1] == eos
     assert result["input_ids"][0][-1] == pad
     assert result["attention_mask"][0][-1] == 0
-    assert result["lengths"] == [len(tokenizer.encode("halo")) + 2, len(tokenizer.encode("dunia")) + 2]
+    expected_lengths = [
+        len(tokenizer.encode("halo")) + 2,
+        len(tokenizer.encode("dunia")) + 2,
+    ]
+    assert result["lengths"] == expected_lengths
 
 
 def test_prepare_batch_supports_truncation_and_fixed_padding() -> None:
@@ -34,4 +38,6 @@ def test_prepare_batch_rejects_invalid_lengths_and_missing_special_tokens() -> N
 
 def test_prepare_batch_requires_room_for_requested_special_tokens() -> None:
     with pytest.raises(TokenizerError, match="room"):
-        prepare_batch(ByteTokenizer(), ["x"], max_length=1, truncation=True, add_bos=True, add_eos=True)
+        prepare_batch(
+            ByteTokenizer(), ["x"], max_length=1, truncation=True, add_bos=True, add_eos=True
+        )
