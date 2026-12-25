@@ -73,7 +73,11 @@ class TokenEmbedding:
             _validate_token_id(token, self.vocab_size)
 
         output = tuple(
-            self.weight.data.data[token * self.embedding_dim + column]
+            (
+                0.0
+                if token == self.padding_idx
+                else self.weight.data.data[token * self.embedding_dim + column]
+            )
             for token in flattened
             for column in range(self.embedding_dim)
         )
@@ -141,7 +145,9 @@ class SinusoidalPositionalEncoding:
         if sequence_length > self.max_length:
             raise LanguageModelError("sequence_length exceeds positional encoding max_length")
         if inputs.data.shape != (batch_size * sequence_length, self.embedding_dim):
-            raise LanguageModelError("input shape does not match batch, sequence, and embedding sizes")
+            raise LanguageModelError(
+                "input shape does not match batch, sequence, and embedding sizes"
+            )
         positions = tuple(
             self.encoding.data[position * self.embedding_dim + column]
             for _ in range(batch_size)
@@ -264,7 +270,10 @@ def masked_cross_entropy(
     result = TensorValue(Tensor((), (total_loss / valid_count,)), _children=(logits,))
 
     def backward() -> None:
-        logits._accumulate(Tensor.from_data(gradient, logits.data.shape))
+        scale = result.grad.data[0]
+        logits._accumulate(
+            Tensor.from_data((value * scale for value in gradient), logits.data.shape)
+        )
 
     result._backward = backward
     return result

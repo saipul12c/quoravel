@@ -19,12 +19,13 @@ def test_token_embedding_forward_and_repeated_id_gradients() -> None:
     assert output.data.shape == (4, 2)
     assert output.data.data == (1, 2, 3, 4, 1, 2, 0, 0)
     output.sum().backward()
-    assert embedding.weight.grad.data == (0, 0, 2, 2, 1, 1, 0, 0, 0, 0)
+    assert embedding.weight.grad.data == (1, 1, 2, 2, 1, 1, 0, 0, 0, 0)
 
 
 def test_token_embedding_padding_index_does_not_receive_gradient() -> None:
     embedding = TokenEmbedding(4, 2, padding_idx=0, seed=3)
     embedding([[0, 1], [0, 1]]).sum().backward()
+    assert embedding([[0]]) .data.data == (0.0, 0.0)
     assert embedding.weight.grad.data[:2] == (0, 0)
     assert embedding.weight.grad.data[2:4] == (2, 2)
 
@@ -57,7 +58,7 @@ def test_positional_encoding_validates_context_and_shapes() -> None:
 
 def test_causal_batch_shifts_targets_and_masks_padding() -> None:
     batch = make_causal_lm_batch([[4, 5, 6, 7], [8, 9]], block_size=3, pad_id=0)
-    assert batch.input_ids == ((4, 5, 6), (8, 9, 0))
+    assert batch.input_ids == ((4, 5, 6), (8, 0, 0))
     assert batch.target_ids == ((5, 6, 7), (9, 0, 0))
     assert batch.loss_mask == ((1, 1, 1), (1, 0, 0))
 
@@ -80,7 +81,8 @@ def test_masked_cross_entropy_ignores_padding_and_backpropagates() -> None:
     loss = masked_cross_entropy(logits, [[0, 1, 2]], [[1, 1, 0]])
     assert loss.data.shape == ()
     assert loss.data.data[0] > 0
-    loss.backward()
+    scaled_loss = loss * TensorValue(Tensor((), (2.0,)))
+    scaled_loss.backward()
     assert sum(abs(value) for value in logits.grad.data[6:]) == 0
     assert sum(abs(value) for value in logits.grad.data[:6]) > 0
 
