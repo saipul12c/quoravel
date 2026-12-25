@@ -54,6 +54,7 @@ export const AIChat = defineComponent({
         { class: 'stack', onSubmit: (event: Event) => { void submit(event); } },
         h('textarea', {
           class: 'input',
+          'aria-label': 'Pesan untuk asisten AI lokal',
           rows: 3,
           maxlength: 8000,
           required: true,
