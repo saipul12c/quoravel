@@ -64,7 +64,7 @@ interface RegistryEntry {
 
 interface ManagedEntry {
   status: ConnectorStatus;
-  operation?: Promise<void>;
+  operation: Promise<void> | undefined;
 }
 
 function validateDefinition(definition: ConnectorDefinition): ConnectorDefinition {
@@ -218,7 +218,7 @@ export class ConnectorManager {
     const state = this.stateFor(id);
     if (state.status === 'disconnected') return false;
     if (state.status === 'connecting' && state.operation) await state.operation;
-    if (state.status === 'disconnected') return false;
+    if (this.states.get(id)?.status === 'disconnected') return false;
     if (state.status === 'disconnecting' && state.operation) {
       await state.operation;
       return false;
@@ -297,7 +297,7 @@ export class ConnectorManager {
   private stateFor(id: string): ManagedEntry {
     let state = this.states.get(id);
     if (!state) {
-      state = { status: 'disconnected' };
+      state = { status: 'disconnected', operation: undefined };
       this.states.set(id, state);
     }
     return state;
