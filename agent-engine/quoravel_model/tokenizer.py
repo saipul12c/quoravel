@@ -86,7 +86,12 @@ class ByteTokenizer:
             token_ids.extend(text[cursor:].encode("utf-8"))
         return token_ids
 
-    def decode(self, token_ids: list[int] | tuple[int, ...], *, skip_special_tokens: bool = False) -> str:
+    def decode(
+        self,
+        token_ids: list[int] | tuple[int, ...],
+        *,
+        skip_special_tokens: bool = False,
+    ) -> str:
         """Decode token IDs; malformed UTF-8 and out-of-range IDs fail explicitly."""
         if not isinstance(token_ids, (list, tuple)):
             raise TypeError("token_ids must be a list or tuple of integers")
