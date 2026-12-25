@@ -84,7 +84,7 @@ describe('Workflow', () => {
   it('cancels the workflow using the caller signal', async () => {
     const controller = new AbortController();
     const workflow = createWorkflow([{ id: 'wait', run: (context) => new Promise<void>((resolve) => {
-      context.signal.addEventListener('abort', resolve, { once: true });
+      context.signal.addEventListener('abort', () => resolve(), { once: true });
       controller.abort();
     }) }, { id: 'never', run: () => { throw new Error('not run'); } }]);
     const result = await workflow.run(null, { signal: controller.signal });
@@ -106,7 +106,8 @@ describe('Workflow', () => {
     ]);
     const initial = await workflow.run(null, { runId: 'resume-test', checkpoint: adapter });
     expect(initial.ok).toBe(true);
-    expect(saved?.completedStepIds).toEqual(['first', 'second']);
+    const checkpoint = saved as WorkflowCheckpoint | null;
+    expect(checkpoint?.completedStepIds).toEqual(['first', 'second']);
 
     const resumed = await workflow.run('ignored', { runId: 'resume-test', checkpoint: adapter, resume: true });
     expect(resumed.ok).toBe(true);
