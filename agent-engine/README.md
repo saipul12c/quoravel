@@ -223,6 +223,33 @@ print(history.final_loss, history.tokens_seen)
 ~~~
 
 \`evaluate_language_model\` reports token-weighted next-token cross entropy
+Training can resume deterministically after interruption. The returned
+`history.state` records the next epoch, shuffle seed/configuration, cumulative
+metrics, and a SHA-256 fingerprint of the prepared token dataset. Store it in
+checkpoint metadata; restore model weights with `load_checkpoint`, then pass
+the restored state back to `train_language_model`:
+
+~~~python
+from quoravel_model import LanguageModelTrainingState, load_checkpoint, save_checkpoint
+
+save_checkpoint(
+    "native-model.qvc", model, optimizer,
+    metadata={"training_state": history.state.to_dict()},
+)
+metadata = load_checkpoint("native-model.qvc", model, optimizer)
+resume_state = LanguageModelTrainingState.from_dict(metadata["training_state"])
+history = train_language_model(
+    model, sequences, optimizer,
+    epochs=2, batch_size=4, block_size=128, pad_id=pad_id, seed=7,
+    state=resume_state,
+)
+~~~
+
+The dataset fingerprint and training configuration are checked on resume to
+prevent accidentally continuing with different token data or settings. This
+reproduces epoch ordering and plain-SGD updates; it does not snapshot an
+external data source, tokenizer files, or arbitrary application state.
+
 without updating model parameters. This is an early in-memory trainer, not a
 complete large-scale pretraining system: streaming datasets, validation
 orchestration, gradient clipping, learning-rate schedules, mixed precision,

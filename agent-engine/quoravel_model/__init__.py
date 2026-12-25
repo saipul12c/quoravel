@@ -25,6 +25,7 @@ from .language_model import (
 from .lm_training import (
     LanguageModelTrainingError,
     LanguageModelTrainingHistory,
+    LanguageModelTrainingState,
     evaluate_language_model,
     train_language_model,
 )
@@ -45,7 +46,8 @@ __all__ = [
     "ArtifactError", "AttentionError", "AutogradError", "BatchIterator",
     "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError",
     "DatasetError", "GenerationError", "LanguageModelError",
-    "LanguageModelTrainingError", "LanguageModelTrainingHistory", "LayerError",
+    "LanguageModelTrainingError", "LanguageModelTrainingHistory",
+    "LanguageModelTrainingState", "LayerError",
     "LayerNorm", "Linear", "LoadedModelArtifact", "ModelRegistry",
     "MultiHeadSelfAttention", "OptimizerError", "Parameter", "ReLU", "SGD",
     "Sequential", "SinusoidalPositionalEncoding", "Tensor", "TensorAutogradError",

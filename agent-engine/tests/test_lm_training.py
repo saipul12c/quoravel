@@ -3,8 +3,11 @@ import pytest
 from quoravel_model import (
     SGD,
     LanguageModelTrainingError,
+    LanguageModelTrainingState,
     TransformerLanguageModel,
     evaluate_language_model,
+    load_checkpoint,
+    save_checkpoint,
     train_language_model,
 )
 
@@ -28,14 +31,14 @@ def test_language_model_training_runs_and_reports_token_work() -> None:
     assert all(value > 0 for value in history.epoch_losses)
     assert history.tokens_seen == 18
     assert history.optimizer_steps == 4
+    assert history.state.next_epoch == 2
+    assert history.state.tokens_seen == 18
 
 
 def test_language_model_evaluation_does_not_mutate_weights() -> None:
     model = make_model()
     before = tuple(parameter.data for parameter in model.parameters())
-    loss = evaluate_language_model(
-        model, [[1, 2, 3], [4, 5]], block_size=4, pad_id=0
-    )
+    loss = evaluate_language_model(model, [[1, 2, 3], [4, 5]], block_size=4, pad_id=0)
     assert loss > 0
     assert tuple(parameter.data for parameter in model.parameters()) == before
 
@@ -49,6 +52,73 @@ def test_language_model_training_rejects_bad_data_and_optimizer() -> None:
             block_size=4, pad_id=0,
         )
     with pytest.raises(LanguageModelTrainingError, match="padding_idx"):
-        evaluate_language_model(
-            model, [[1, 2]], block_size=4, pad_id=1
+        evaluate_language_model(model, [[1, 2]], block_size=4, pad_id=1)
+
+
+def test_language_model_training_resumes_exactly_from_checkpoint(tmp_path) -> None:
+    sequences = [[1, 2, 3, 4, 5], [1, 2, 3, 4], [6, 7, 8], [9, 10, 11]]
+    uninterrupted = make_model()
+    uninterrupted_optimizer = SGD(uninterrupted.parameters(), 0.01)
+    full_history = train_language_model(
+        uninterrupted, sequences, uninterrupted_optimizer,
+        epochs=4, batch_size=2, block_size=4, pad_id=0, seed=19,
+    )
+
+    first_leg = make_model()
+    first_optimizer = SGD(first_leg.parameters(), 0.01)
+    first_history = train_language_model(
+        first_leg, sequences, first_optimizer,
+        epochs=2, batch_size=2, block_size=4, pad_id=0, seed=19,
+    )
+    checkpoint = tmp_path / "resume.qvc"
+    save_checkpoint(
+        checkpoint, first_leg, first_optimizer,
+        metadata={"training_state": first_history.state.to_dict()},
+    )
+
+    resumed = make_model()
+    resumed_optimizer = SGD(resumed.parameters(), 0.01)
+    metadata = load_checkpoint(checkpoint, resumed, resumed_optimizer)
+    restored_state = LanguageModelTrainingState.from_dict(metadata["training_state"])
+    resumed_history = train_language_model(
+        resumed, sequences, resumed_optimizer,
+        epochs=2, batch_size=2, block_size=4, pad_id=0, seed=19,
+        state=restored_state,
+    )
+
+    assert resumed_history.epoch_losses == pytest.approx(full_history.epoch_losses)
+    assert resumed_history.tokens_seen == full_history.tokens_seen
+    assert resumed_history.optimizer_steps == full_history.optimizer_steps
+    assert [item.data for item in resumed.parameters()] == [
+        item.data for item in uninterrupted.parameters()
+    ]
+
+
+def test_training_state_rejects_dataset_or_configuration_mismatch() -> None:
+    model = make_model()
+    optimizer = SGD(model.parameters(), 0.01)
+    history = train_language_model(
+        model, [[1, 2, 3]], optimizer, epochs=1,
+        batch_size=1, block_size=4, pad_id=0, seed=3,
+    )
+    with pytest.raises(LanguageModelTrainingError, match="dataset or training configuration"):
+        train_language_model(
+            model, [[1, 2, 4]], optimizer, epochs=1,
+            batch_size=1, block_size=4, pad_id=0, seed=3, state=history.state,
         )
+    with pytest.raises(LanguageModelTrainingError, match="epoch cursor"):
+        LanguageModelTrainingState.from_dict({**history.state.to_dict(), "next_epoch": 4})
+
+
+def test_training_state_round_trip_rejects_malformed_values() -> None:
+    model = make_model()
+    optimizer = SGD(model.parameters(), 0.01)
+    history = train_language_model(
+        model, [[1, 2, 3]], optimizer, epochs=1,
+        batch_size=1, block_size=4, pad_id=0,
+    )
+    assert LanguageModelTrainingState.from_dict(history.state.to_dict()) == history.state
+    malformed = history.state.to_dict()
+    malformed["shuffle"] = 1
+    with pytest.raises(LanguageModelTrainingError, match="shuffle"):
+        LanguageModelTrainingState.from_dict(malformed)
