@@ -358,3 +358,12 @@ Run 409 (head \`8775bc5\`) menemukan dua masalah konkret:
 Matriks browser juga kini melakukan login menggunakan akun admin development yang disediakan migrasi sebelum membuka route admin/pesanan yang dilindungi. Dengan demikian audit tidak berhenti pada redirect login untuk route terlindungi.
 
 **Status:** perubahan sudah masuk ke branch PR. Hasil CI untuk head terbaru belum tersedia; perbaikan baru dinyatakan lolos setelah job Playwright + axe dan seluruh job lain selesai pada commit yang sama.
+
+
+### 46. CI menemukan login E2E berulang dan tautan teks tanpa pembeda visual
+
+Run 412 pada head `4f02e75` menyelesaikan delapan job, tetapi job E2E gagal. Analisis log menemukan dua akar masalah:
+- Tes matriks membuka ulang `/login` untuk setiap route terlindungi. Setelah login pertama berhasil, aplikasi mengalihkan pengguna yang sudah terautentikasi dari `/login` ke `/admin`, sehingga tes berikutnya menunggu input email yang memang tidak lagi ditampilkan. Tes kini menyimpan status autentikasi dan hanya melakukan login satu kali per starter.
+- Axe mendeteksi `link-in-text-block` pada tautan "Belanja dulu" di halaman keranjang ecommerce. Tautan teks kini diberi underline dan offset; tautan yang tampil sebagai tombol serta brand tetap mempertahankan styling visualnya.
+
+**Status:** perbaikan kode sudah disiapkan pada branch PR. Belum dianggap lolos sampai job E2E dan seluruh quality gates selesai pada commit perbaikan.
