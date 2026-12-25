@@ -98,7 +98,7 @@ Sebelum membuat paket, audit adapter/provider yang sudah ada. Jangan membuat dup
 
 ## Tahapan implementasi
 
-1. **Inventory dan boundary audit** — petakan paket, API publik, dependency graph, test, manifest, serta file yang menjadi boundary PR #28.
+1. **Inventory dan boundary audit** — petakan paket, API publik, dependency graph, test, manifest, serta boundary QAE.
 2. **Package contracts dan lifecycle foundation** — definisikan metadata, dependency/capability, registry, lifecycle, error, dan validasi tanpa menjalankan shell.
 3. **Hardening paket yang ada** — kerjakan paket berdasarkan dependency graph; setiap perubahan disertai regression tests.
 4. **Paket baru** — implementasikan RAG/vector stores, observability, connectors, dan testing secara bertahap.
@@ -106,7 +106,7 @@ Sebelum membuat paket, audit adapter/provider yang sudah ada. Jangan membuat dup
 6. **Integrasi dan compatibility** — uji kombinasi paket, optional dependency, isolasi tenant, serta integrasi QAE hanya melalui kontrak yang disepakati.
 7. **Release readiness** — clean install, build, typecheck, lint, unit/integration tests, package integrity, starter smoke, dan dokumentasi.
 
-Pekerjaan ekosistem AI berjalan pada branch PR #30. Integrasi yang membutuhkan API baru QAE harus menunggu kontrak PR #28 stabil. PR #29 telah merged ke `main`; hasilnya menjadi baseline repository dan bukan dependency aktif atau scope PR #30.
+Pekerjaan ekosistem AI berjalan pada branch PR #30. Integrasi yang membutuhkan API baru QAE harus menunggu kontrak PR #28 stabil.
 
 ## Definition of Done
 

@@ -1,21 +1,69 @@
 import { describe, expect, it } from 'vitest';
-import { createMemory } from './index.js';
+import {
+  createMemory,
+  createMemoryFromPersistence,
+  exportMemory,
+  importMemory,
+  type MemoryEntry,
+  type MemoryPersistenceAdapter,
+} from './index.js';
 
-describe('InMemoryMemory defensive snapshots', () => {
-  it('isolates metadata and entry mutations from the store', () => {
+describe('InMemoryMemory', () => {
+  it('isolates metadata, tags, scope and entry mutations', () => {
     const memory = createMemory();
-    const metadata = { source: { label: 'original' }, tags: ['one'] };
-    const added = memory.add({ role: 'user', content: 'hello world', metadata });
-    (metadata.source as { label: string }).label = 'input-mutated';
-    (added.metadata!.source as { label: string }).label = 'return-mutated';
+    const metadata = { source: { label: 'original' } };
+    const tags = ['important'];
+    const scope = { tenantId: 'tenant-a', userId: 'user-a' };
+    const added = memory.add({ role: 'user', content: 'hello world', metadata, tags, scope });
+    metadata.source.label = 'changed';
+    tags.push('changed');
+    scope.userId = 'user-b';
+    (added.metadata!.source as { label: string }).label = 'returned';
+    expect(memory.get(added.id)?.metadata?.source).toEqual({ label: 'original' });
+    expect(memory.get(added.id)?.tags).toEqual(['important']);
+    expect(memory.search('hello', { scope: { tenantId: 'tenant-a', userId: 'user-a' } })).toHaveLength(1);
+    expect(memory.search('hello', { scope: { tenantId: 'tenant-a', userId: 'user-b' } })).toHaveLength(0);
+  });
 
-    const loaded = memory.get(added.id)!;
-    expect((loaded.metadata!.source as { label: string }).label).toBe('original');
-    loaded.content = 'mutated';
-    (loaded.metadata!.tags as string[]).push('two');
+  it('filters by tags and role without crossing scopes', () => {
+    const memory = createMemory();
+    memory.add({ role: 'user', content: 'project quoravel notes', tags: ['project'], scope: { agentId: 'a' } });
+    memory.add({ role: 'assistant', content: 'project quoravel answer', tags: ['answer'], scope: { agentId: 'b' } });
+    expect(memory.search('project', { role: 'user', tags: ['project'], scope: { agentId: 'a' } })).toHaveLength(1);
+    expect(memory.search('project', { scope: { agentId: 'a' }, tags: ['answer'] })).toHaveLength(0);
+  });
 
-    expect(memory.all()[0]!.content).toBe('hello world');
-    expect(memory.all()[0]!.metadata!.tags).toEqual(['one']);
+  it('expires entries and validates TTL', () => {
+    const memory = createMemory();
+    const expired = memory.add({ role: 'user', content: 'temporary note', expiresAt: Date.now() - 1 });
+    memory.add({ role: 'user', content: 'short note', ttlMs: 60_000 });
+    expect(memory.search('temporary')).toHaveLength(0);
+    expect(memory.get(expired.id)).toBeUndefined();
+    expect(() => memory.add({ role: 'user', content: 'bad ttl', ttlMs: 0 })).toThrow(/TTL/);
+    expect(() => memory.add({ role: 'user', content: 'ambiguous ttl', ttlMs: 1, expiresAt: Date.now() + 1 })).toThrow(/ttlMs/);
+  });
+
+  it('exports and imports portable snapshots', () => {
+    const memory = createMemory();
+    memory.add({ role: 'assistant', content: 'durable note', tags: ['saved'], scope: { tenantId: 't1' } });
+    const restored = importMemory(JSON.parse(JSON.stringify(exportMemory(memory))));
+    expect(restored.search('durable', { tags: ['saved'], scope: { tenantId: 't1' } })).toHaveLength(1);
+    expect(() => importMemory({ version: 2, entries: [] })).toThrow(/snapshot/);
+    expect(() => importMemory({ version: 1, entries: [{ id: 'x' }] })).toThrow(/tidak valid/);
+  });
+
+  it('restores through a persistence adapter and rejects duplicate IDs', async () => {
+    const entries: MemoryEntry[] = [{ id: 'mem-8', role: 'user', content: 'persisted memory', createdAt: Date.now(), importance: 0.7 }];
+    const adapter: MemoryPersistenceAdapter = {
+      load: async () => entries,
+      save: async () => undefined,
+      remove: async () => undefined,
+      clear: async () => undefined,
+    };
+    const restored = await createMemoryFromPersistence(adapter);
+    expect(restored.search('persisted')).toHaveLength(1);
+    expect(restored.add({ role: 'user', content: 'new entry' }).id).toBe('mem-9');
+    await expect(createMemoryFromPersistence({ ...adapter, load: async () => [entries[0]!, entries[0]!] })).rejects.toThrow(/duplikat/);
   });
 
   it('validates capacity, search limits and score values', () => {
