@@ -1,9 +1,7 @@
 import pytest
 
 from quoravel_model import Tensor
-from quoravel_model.optim import OptimizerError, Parameter, SGD
-
-
+from quoravel_model.optim import SGD, OptimizerError, Parameter
 def test_sgd_updates_parameter_and_clears_gradient() -> None:
     weight = Parameter(Tensor.from_data([2.0, -1.0], (2,)))
     weight.grad = Tensor.from_data([0.5, -2.0], (2,))

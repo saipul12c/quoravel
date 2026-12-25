@@ -2,7 +2,7 @@
 
 from .autograd import AutogradError, Value
 from .bpe import BPETokenizer
-from .optim import OptimizerError, Parameter, SGD
+from .optim import SGD, OptimizerError, Parameter
 from .tensor import Tensor, TensorError
 from .tensor_autograd import TensorAutogradError, TensorValue
 from .tokenizer import ByteTokenizer, TokenizerError
