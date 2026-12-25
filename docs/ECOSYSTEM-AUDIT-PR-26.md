@@ -342,7 +342,7 @@ Perubahan terbaru pada \`scripts/release-smoke.mjs\` menghapus daftar sembilan s
 
 ### 44. Perluasan pemeriksaan browser dari root ke matriks route starter
 
-E2E \`e2e/starters.spec.ts\` kini mendeklarasikan 26 path route pada delapan starter UI, bukan hanya membuka root \`/\`. Setiap path diperiksa untuk respons server non-5xx, body yang tersedia, overflow horizontal pada viewport 390px, fokus keyboard, dan pelanggaran axe serious/critical. Route dinamis memakai ID/slug smoke; route terlindungi dapat mengalihkan browser ke halaman login ketika sesi belum terautentikasi.
+E2E \`e2e/starters.spec.ts\` kini mendeklarasikan 28 path route pada delapan starter UI, bukan hanya membuka root \`/\`. Setiap path diperiksa untuk respons server non-5xx, body yang tersedia, overflow horizontal pada viewport 390px, fokus keyboard bila kontrol interaktif tersedia, dan pelanggaran axe serious/critical. Route dinamis memakai ID/slug smoke; route terlindungi dapat mengalihkan browser ke halaman login ketika sesi belum terautentikasi.
 
 **Batas audit yang tetap terbuka:** redirect ke login hanya membuktikan guard route dan menguji halaman login, bukan render halaman dashboard/admin yang dilindungi. Route dinamis dengan data yang tidak tersedia dapat menghasilkan halaman 404. Sesi autentikasi fixture dan data seed khusus untuk setiap starter masih diperlukan agar halaman terlindungi serta state detail dapat benar-benar divisualisasikan. Pemeriksaan overflow dan axe juga bukan pengganti review visual manual atas hierarki, spacing, kontras, empty/error/success state, dan konsistensi komponen.
 
