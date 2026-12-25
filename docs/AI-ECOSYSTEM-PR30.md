@@ -31,6 +31,7 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/ai-evaluation`: dataset/metric validation, bounded concurrency, retries, timeout/cancellation, deterministic reports.
 - `@quoravel/ai-prompts`: typed variable contracts, safe nested placeholder resolution, dan prompt revision history.
 - `@quoravel/guardrails`: validasi konfigurasi dan hasil custom guardrail, registry bernama unik, serta operasi remove/has/list dengan regression tests.
+- `@quoravel/semantic-cache`: validasi opsi dan embedding, konsistensi dimensi vektor, TTL, validasi skor similarity, serta isolasi error callback eviksi.
 
 ## Definition of Done
 - [ ] Inventory memastikan tidak ada duplikasi paket/API.
