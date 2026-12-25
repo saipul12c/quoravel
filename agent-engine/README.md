@@ -208,7 +208,15 @@ gradient, and resets gradients before each backward pass. The implementation
 rejects non-finite scalar inputs and gradients, division by zero, and undefined
 power operations.
 
-This is a scalar correctness baseline, not tensor-wide autograd, an optimizer,
-or a complete training pipeline. Tensor operations remain non-differentiable
-at this stage; parameter updates, batching, neural-network layers, and model
-training are separate milestones.
+Tensor-wide reverse-mode autograd is available as an early reference
+implementation through TensorValue. It supports same-shape elementwise
+addition and multiplication, rank-two matrix multiplication, ReLU, and sum
+reduction. Backpropagation supports an explicit output-gradient seed, shared
+path accumulation, graph traversal, and gradient reset between calls. The
+tests include analytical checks and a central finite-difference check for
+matrix multiplication.
+
+This remains a correctness-first CPU implementation. Broadcasting, tensor
+division, softmax gradients, batched/high-rank matrix multiplication,
+optimizers, batching utilities, neural-network layers, model weights, and a
+complete training pipeline are not implemented yet.
