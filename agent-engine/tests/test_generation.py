@@ -63,3 +63,13 @@ def test_incremental_forward_rejects_cache_position_mismatch() -> None:
     model = make_model()
     with pytest.raises(ValueError, match="cache length"):
         model.forward_step(1, position=1, cache=model.create_kv_cache())
+
+
+def test_generate_tokens_matches_complete_generation() -> None:
+    from quoravel_model.generation import generate_tokens
+
+    model = make_model()
+    prompt = [1, 2]
+    complete = generate(model, prompt, max_new_tokens=5, do_sample=False)
+    streamed = list(generate_tokens(model, prompt, max_new_tokens=5, do_sample=False))
+    assert complete == prompt + streamed

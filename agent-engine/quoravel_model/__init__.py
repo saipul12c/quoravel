@@ -13,7 +13,7 @@ from .batching import prepare_batch
 from .bpe import BPETokenizer
 from .checkpoint import CheckpointError, load_checkpoint, save_checkpoint
 from .dataset import BatchIterator, DatasetError, TensorBatch, TensorDataset
-from .generation import GenerationError, generate
+from .generation import GenerationError, generate, generate_tokens
 from .language_model import (
     CausalLMBatch,
     LanguageModelError,
@@ -45,7 +45,7 @@ from .transformer import (
 __all__ = [
     "ArtifactError", "AttentionError", "AutogradError", "BatchIterator",
     "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError", "clip_grad_norm_",
-    "DatasetError", "GenerationError", "LanguageModelError",
+    "DatasetError", "GenerationError", "generate_tokens", "LanguageModelError",
     "LanguageModelTrainingError", "LanguageModelTrainingHistory",
     "LanguageModelTrainingState", "LayerError",
     "LayerNorm", "Linear", "LoadedModelArtifact", "ModelRegistry",

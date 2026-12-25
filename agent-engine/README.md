@@ -283,9 +283,8 @@ print(tokenizer.decode(output_ids, skip_special_tokens=True))
 Generation prefills the prompt once and then uses a per-layer key/value cache
 for incremental decoding. When the context window fills, the cache is rebuilt
 from the retained sliding window to preserve context-truncation behavior. The
-cache is request-local and intended for one sequence at a time. Streaming token
-output, high-throughput batching, and optimized native attention kernels remain
-future performance milestones.
+cache is request-local and intended for one sequence at a time. The native provider can stream decoded text incrementally through QAE. High-throughput
+batching and optimized native attention kernels remain future performance milestones.
 
 ### Model checkpoints
 
@@ -366,6 +365,17 @@ chat template. Inference runs in a worker thread so it does not block the
 asyncio event loop. The reference model remains CPU-bound and intended for
 small experiments.
 
+### Incremental streaming
+
+The native generation loop is also exposed as `generate_tokens`, a lazy iterator
+that yields each generated token and can be closed early. `NativeModelProvider.stream_complete`
+decodes and yields text incrementally while running one bounded token step at a
+time in a worker thread. QAE's HTTP endpoint accepts `"stream": true` and emits
+OpenAI-compatible server-sent events, ending with `data: [DONE]`. Providers that
+only implement `complete` remain compatible; their completed response is sent
+as one content chunk. A disconnected HTTP client stops requesting further
+chunks, and the inference concurrency slot is released in all exit paths.
+
 ## Local HTTP API
 
 QAE exposes an OpenAI-style chat-completions endpoint for local applications.
@@ -397,8 +407,9 @@ server.serve_forever()
 The default bind is \`127.0.0.1:8765\`. A bearer token is mandatory for
 non-loopback binds. The built-in server uses HTTP without TLS; use a trusted
 private network or a TLS reverse proxy for remote access. Requests are limited
-to 1 MiB and 100 messages. CORS, streaming, tool execution, and shell access
-are not enabled. The adapter currently reports \`usage: null\`.
+to 1 MiB and 100 messages. Streaming responses use OpenAI-style server-sent events when `stream: true` is
+supplied. Providers without streaming support are returned as a single chunk.
+CORS, tool execution, and shell access are not enabled. The adapter currently reports \`usage: null\`.
 
 ## Quoravel TypeScript starter integration
 
@@ -422,8 +433,7 @@ the native provider in \`create_server\`.
 - The Transformer is a pure-Python CPU reference, not a pretrained or
   production-grade LLM.
 - No pretrained Quoravel weights are bundled or distributed.
-- No GPU/native optimized kernels, KV cache, streaming generation, or
-  distributed training.
+- No GPU/native optimized kernels, continuous batching, or distributed training.
 - No large-corpus streaming trainer, mixed precision, or distributed training.
 - BPE normalization and pre-tokenization are still basic.
 - Artifact storage is local and does not authenticate publishers or provide

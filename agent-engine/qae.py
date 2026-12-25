@@ -10,11 +10,12 @@ import json
 import math
 import urllib.error
 import urllib.request
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from quoravel_model.bpe import BPETokenizer
-from quoravel_model.generation import GenerationError, generate
+from quoravel_model.generation import GenerationError, generate, generate_tokens
 from quoravel_model.tokenizer import ByteTokenizer, TokenizerError
 from quoravel_model.transformer import TransformerLanguageModel
 
@@ -74,6 +75,14 @@ class ModelProvider(Protocol):
         system: str,
         prompt: str,
     ) -> str: ...
+
+
+class StreamingModelProvider(Protocol):
+    """Optional provider capability for incremental text generation."""
+
+    def stream_complete(
+        self, *, model: str, system: str, prompt: str
+    ) -> AsyncIterator[str]: ...
 
 
 class OllamaProvider:
@@ -209,6 +218,67 @@ class NativeModelProvider:
             self._complete_sync, system=system, prompt=prompt
         )
 
+    async def stream_complete(
+        self, *, model: str, system: str, prompt: str
+    ) -> AsyncIterator[str]:
+        """Yield decoded text as native tokens arrive; cancellation stops between tokens."""
+        if not isinstance(model, str) or not model.strip():
+            raise ModelError("A native model ID must be provided")
+        if not isinstance(system, str) or not isinstance(prompt, str):
+            raise TypeError("system and prompt must be strings")
+        formatted_prompt = (
+            f"System:\n{system.strip()}\n\n"
+            f"User:\n{prompt.strip()}\n\n"
+            "Assistant:\n"
+        )
+        prompt_ids = self.tokenizer.encode(formatted_prompt)
+        if not prompt_ids:
+            raise ModelError("Native model prompt encoded to an empty token sequence")
+        generated_ids: list[int] = []
+        previous_text = ""
+        iterator = generate_tokens(
+            self.model,
+            prompt_ids,
+            max_new_tokens=self.max_new_tokens,
+            eos_token_id=self.eos_token_id,
+            do_sample=self.do_sample,
+            temperature=self.temperature,
+            top_k=self.top_k,
+            seed=self.seed,
+        )
+
+        def next_token() -> tuple[bool, int | None]:
+            try:
+                return True, next(iterator)
+            except StopIteration:
+                return False, None
+
+        try:
+            while True:
+                has_token, token_id = await asyncio.to_thread(next_token)
+                if not has_token or token_id is None:
+                    break
+                generated_ids.append(token_id)
+                decoded = self.tokenizer.decode(generated_ids, skip_special_tokens=True)
+                # Keep an incomplete trailing UTF-8 sequence buffered until a later token arrives.
+                safe_text = decoded.rstrip("\ufffd")
+                delta = (
+                    safe_text[len(previous_text):]
+                    if safe_text.startswith(previous_text)
+                    else safe_text
+                )
+                previous_text = safe_text
+                if delta:
+                    yield delta
+            final_text = self.tokenizer.decode(generated_ids, skip_special_tokens=True)
+            if final_text.startswith(previous_text) and final_text[len(previous_text):]:
+                yield final_text[len(previous_text):]
+                previous_text = final_text
+        except (GenerationError, TokenizerError) as error:
+            raise ModelError(f"Native model inference failed: {error}") from error
+        if not previous_text.strip():
+            raise ModelError("Native model returned an empty response")
+
     def _complete_sync(self, *, system: str, prompt: str) -> str:
         formatted_prompt = (
             f"System:\n{system.strip()}\n\n"
@@ -276,6 +346,26 @@ class ModelRouter:
             raise ModelError(f'No provider registered for model "{model}"')
         return await provider.complete(model=model, system=system, prompt=prompt)
 
+    async def stream_complete(
+        self, *, model: str, system: str, prompt: str
+    ) -> AsyncIterator[str]:
+        provider = self._routes.get(model)
+        if provider is None:
+            raise ModelError(f'No provider registered for model "{model}"')
+        stream_method = getattr(provider, "stream_complete", None)
+        if callable(stream_method):
+            iterator = stream_method(model=model, system=system, prompt=prompt)
+            try:
+                async for chunk in iterator:
+                    yield chunk
+            finally:
+                close = getattr(iterator, "aclose", None)
+                if callable(close):
+                    await close()
+        else:
+            content = await provider.complete(model=model, system=system, prompt=prompt)
+            yield content
+
 
 class AgentRuntime:
     def __init__(self, provider: ModelProvider, default_model: str) -> None:
@@ -338,6 +428,7 @@ __all__ = [
     "AgentTask",
     "ModelError",
     "ModelProvider",
+    "StreamingModelProvider",
     "ModelRouter",
     "NativeModelProvider",
     "OllamaProvider",

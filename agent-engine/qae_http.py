@@ -46,7 +46,7 @@ def create_server(
         server_version = "QuoravelAgentEngine/0.1"
 
         def _send(self, status: int, payload: dict[str, Any]) -> None:
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            body = json.dumps(payload, ensure_ascii=False).encode()
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -129,6 +129,10 @@ def create_server(
             if not isinstance(payload, dict):
                 self._send(400, {"error": {"message": "JSON body must be an object"}})
                 return
+            stream_requested = payload.get("stream", False)
+            if not isinstance(stream_requested, bool):
+                self._send(422, {"error": {"message": "stream must be a boolean"}})
+                return
 
             model = payload.get("model", default_model)
             messages = payload.get("messages")
@@ -181,15 +185,96 @@ def create_server(
             if not inference_slots.acquire(blocking=False):
                 self._send_busy()
                 return
+            system = "\n\n".join(system_parts) or "You are a helpful assistant."
+            prompt = "\n\n".join(
+                f"{message['role'].upper()}: {message['content']}"
+                for message in conversation
+            )
+            if stream_requested:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache, no-transform")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+
+                def write_event(data: str) -> None:
+                    self.wfile.write(f"data: {data}\n\n".encode())
+                    self.wfile.flush()
+
+                async def emit_stream() -> None:
+                    stream_method = getattr(provider, "stream_complete", None)
+                    try:
+                        if callable(stream_method):
+                            iterator = stream_method(model=model, system=system, prompt=prompt)
+                            try:
+                                async for content in iterator:
+                                    if not isinstance(content, str):
+                                        raise TypeError("Streaming providers must yield text")
+                                    if not content:
+                                        continue
+                                    write_event(json.dumps({
+                                        "id": "qae-local-completion",
+                                        "object": "chat.completion.chunk",
+                                        "model": model,
+                                        "choices": [{
+                                            "index": 0,
+                                            "delta": {"content": content},
+                                            "finish_reason": None,
+                                        }],
+                                    }, ensure_ascii=False))
+                            finally:
+                                close = getattr(iterator, "aclose", None)
+                                if callable(close):
+                                    await close()
+                        else:
+                            content = await provider.complete(
+                                model=model, system=system, prompt=prompt
+                            )
+                            if not isinstance(content, str) or not content.strip():
+                                raise ValueError("Provider returned an invalid response")
+                            write_event(json.dumps({
+                                "id": "qae-local-completion",
+                                "object": "chat.completion.chunk",
+                                "model": model,
+                                "choices": [{
+                                    "index": 0,
+                                    "delta": {"content": content},
+                                    "finish_reason": None,
+                                }],
+                            }, ensure_ascii=False))
+                        write_event(json.dumps({
+                            "id": "qae-local-completion",
+                            "object": "chat.completion.chunk",
+                            "model": model,
+                            "choices": [{
+                                "index": 0,
+                                "delta": {},
+                                "finish_reason": "stop",
+                            }],
+                        }))
+                        write_event("[DONE]")
+                    except (BrokenPipeError, ConnectionResetError, OSError):
+                        # A disconnected client stops requesting further tokens.
+                        return
+                    except Exception:
+                        try:
+                            write_event(json.dumps({
+                                "error": {"message": "Local model request failed"}
+                            }))
+                            write_event("[DONE]")
+                        except (BrokenPipeError, ConnectionResetError, OSError):
+                            pass
+
+                try:
+                    asyncio.run(emit_stream())
+                finally:
+                    inference_slots.release()
+                return
+
             try:
                 try:
                     content = asyncio.run(provider.complete(
-                        model=model,
-                        system="\n\n".join(system_parts) or "You are a helpful assistant.",
-                        prompt="\n\n".join(
-                            f"{message['role'].upper()}: {message['content']}"
-                            for message in conversation
-                        ),
+                        model=model, system=system, prompt=prompt
                     ))
                 except Exception:
                     self._send(502, {"error": {"message": "Local model request failed"}})

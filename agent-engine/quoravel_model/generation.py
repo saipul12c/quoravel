@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 from .transformer import TransformerLanguageModel
 
@@ -37,7 +37,7 @@ def _next_token(scores, *, generator, do_sample, temperature, top_k):
     return len(weights) - 1
 
 
-def generate(
+def generate_tokens(
     model: TransformerLanguageModel,
     prompt_ids: Sequence[int],
     *,
@@ -47,8 +47,8 @@ def generate(
     temperature: float = 1.0,
     top_k: int | None = None,
     seed: int = 0,
-) -> list[int]:
-    """Generate token IDs with incremental per-layer key/value caching.
+) -> Iterator[int]:
+    """Yield token IDs incrementally with per-layer key/value caching.
 
     The prompt is prefetched once. Each subsequent token appends one projected
     key/value pair per layer. A full cache is rebuilt from the retained sliding
@@ -91,7 +91,7 @@ def generate(
 
     generated = list(prompt_ids)
     if max_new_tokens == 0:
-        return generated
+        return
     context = generated[-model.max_length:]
     cache = model.create_kv_cache()
     logits = None
@@ -105,6 +105,7 @@ def generate(
             temperature=temperature, top_k=top_k,
         )
         generated.append(next_token)
+        yield next_token
         if eos_token_id is not None and next_token == eos_token_id:
             break
         if len(context) < model.max_length:
@@ -115,4 +116,32 @@ def generate(
             cache = model.create_kv_cache()
             for position, token_id in enumerate(context):
                 logits = model.forward_step(token_id, position=position, cache=cache)
+    return
+
+
+def generate(
+    model: TransformerLanguageModel,
+    prompt_ids: Sequence[int],
+    *,
+    max_new_tokens: int,
+    eos_token_id: int | None = None,
+    do_sample: bool = True,
+    temperature: float = 1.0,
+    top_k: int | None = None,
+    seed: int = 0,
+) -> list[int]:
+    """Generate a complete sequence using the incremental token iterator."""
+    if not isinstance(prompt_ids, (list, tuple)):
+        raise GenerationError("prompt_ids must be a non-empty list or tuple")
+    generated = list(prompt_ids)
+    generated.extend(generate_tokens(
+        model,
+        prompt_ids,
+        max_new_tokens=max_new_tokens,
+        eos_token_id=eos_token_id,
+        do_sample=do_sample,
+        temperature=temperature,
+        top_k=top_k,
+        seed=seed,
+    ))
     return generated

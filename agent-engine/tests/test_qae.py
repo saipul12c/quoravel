@@ -224,3 +224,27 @@ def test_native_provider_validates_generation_configuration() -> None:
     model = TransformerLanguageModel(tokenizer.vocab_size, 4, 2, 1, 8, 8)
     with pytest.raises(ValueError, match="max_new_tokens"):
         NativeModelProvider(model, tokenizer, max_new_tokens=0)
+
+
+@pytest.mark.asyncio
+async def test_native_provider_streams_incremental_text() -> None:
+    provider = make_native_provider()
+    chunks = [
+        chunk async for chunk in provider.stream_complete(
+            model="quoravel-native", system="Be concise.", prompt="Say hello"
+        )
+    ]
+    assert "".join(chunks) == "AA"
+    assert chunks == ["A", "A"]
+
+
+@pytest.mark.asyncio
+async def test_model_router_forwards_native_streaming() -> None:
+    provider = make_native_provider()
+    router = ModelRouter().register(provider, ["quoravel-native"])
+    chunks = [
+        chunk async for chunk in router.stream_complete(
+            model="quoravel-native", system="Be concise.", prompt="Say hello"
+        )
+    ]
+    assert chunks == ["A", "A"]

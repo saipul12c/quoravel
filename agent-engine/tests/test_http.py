@@ -175,3 +175,30 @@ def test_chat_completion_limits_concurrent_inference() -> None:
 def test_server_rejects_invalid_concurrency_limit() -> None:
     with pytest.raises(ValueError, match="max_concurrent_requests"):
         create_server(FakeProvider(), default_model="local-test", max_concurrent_requests=0)
+
+
+def test_chat_completion_streams_server_sent_events(server: str) -> None:
+    body = json.dumps({
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": "Be concise"},
+            {"role": "user", "content": "Hello"},
+        ],
+    }).encode()
+    with post(server, body) as response:
+        payload = response.read().decode("utf-8")
+        assert response.headers.get_content_type() == "text/event-stream"
+    assert '"object": "chat.completion.chunk"' in payload
+    assert '"content": "Hello from QAE"' in payload
+    assert '"finish_reason": "stop"' in payload
+    assert "data: [DONE]" in payload
+
+
+def test_chat_completion_rejects_non_boolean_stream_flag(server: str) -> None:
+    body = json.dumps({
+        "stream": "yes",
+        "messages": [{"role": "user", "content": "Hello"}],
+    }).encode()
+    with pytest.raises(HTTPError) as error:
+        post(server, body)
+    assert error.value.code == 422
