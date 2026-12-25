@@ -29,6 +29,7 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/ai-workflows`: dependency DAG, retry, timeout/cancellation, checkpoint/resume.
 - `@quoravel/embeddings`: batch, deduplication, TTL/LRU cache, external cache adapter, cancellation, dan provider response validation.
 - `@quoravel/ai-evaluation`: dataset/metric validation, bounded concurrency, retries, timeout/cancellation, deterministic reports.
+- `@quoravel/ai-prompts`: typed variable contracts, safe nested placeholder resolution, dan prompt revision history.
 
 ## Definition of Done
 - [ ] Inventory memastikan tidak ada duplikasi paket/API.
