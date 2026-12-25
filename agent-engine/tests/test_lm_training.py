@@ -219,7 +219,9 @@ def test_scheduled_training_resumes_exactly_from_checkpoint(tmp_path) -> None:
     full_history = train_language_model(full, sequences, full_optimizer, epochs=4, **kwargs)
     partial = make_model()
     partial_optimizer = SGD(partial.parameters(), 0.01)
-    partial_history = train_language_model(partial, sequences, partial_optimizer, epochs=2, **kwargs)
+    partial_history = train_language_model(
+        partial, sequences, partial_optimizer, epochs=2, **kwargs,
+    )
     checkpoint = tmp_path / "scheduled-resume.qvc"
     save_checkpoint(
         checkpoint, partial, partial_optimizer,
