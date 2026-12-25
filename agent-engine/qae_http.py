@@ -6,6 +6,7 @@ import hmac
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import BoundedSemaphore
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -26,15 +27,20 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = 8765,
     api_key: str | None = None,
+    max_concurrent_requests: int = 2,
 ) -> ThreadingHTTPServer:
     if not isinstance(default_model, str) or not default_model.strip():
         raise ValueError("default_model must not be empty")
+    if isinstance(max_concurrent_requests, bool) or max_concurrent_requests < 1:
+        raise ValueError("max_concurrent_requests must be at least 1")
     if not 0 <= port <= 65535:
         raise ValueError("port must be between 0 and 65535")
     if api_key is not None and not api_key.strip():
         raise ValueError("api_key must not be empty")
     if host not in LOOPBACK_HOSTS and api_key is None:
         raise ValueError("api_key is required when binding outside loopback")
+
+    inference_slots = BoundedSemaphore(max_concurrent_requests)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "QuoravelAgentEngine/0.1"
@@ -44,6 +50,20 @@ def create_server(
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def _send_busy(self) -> None:
+            body = json.dumps({"error": {"message": "Local model is busy; retry shortly"}}).encode()
+            self.send_response(503)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Retry-After", "1")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
@@ -158,18 +178,24 @@ def create_server(
                 )
                 return
 
-            try:
-                content = asyncio.run(provider.complete(
-                    model=model,
-                    system="\n\n".join(system_parts) or "You are a helpful assistant.",
-                    prompt="\n\n".join(
-                        f"{message['role'].upper()}: {message['content']}"
-                        for message in conversation
-                    ),
-                ))
-            except Exception:
-                self._send(502, {"error": {"message": "Local model request failed"}})
+            if not inference_slots.acquire(blocking=False):
+                self._send_busy()
                 return
+            try:
+                try:
+                    content = asyncio.run(provider.complete(
+                        model=model,
+                        system="\n\n".join(system_parts) or "You are a helpful assistant.",
+                        prompt="\n\n".join(
+                            f"{message['role'].upper()}: {message['content']}"
+                            for message in conversation
+                        ),
+                    ))
+                except Exception:
+                    self._send(502, {"error": {"message": "Local model request failed"}})
+                    return
+            finally:
+                inference_slots.release()
             if not isinstance(content, str) or not content.strip():
                 self._send(502, {"error": {"message": "Local model returned an invalid response"}})
                 return

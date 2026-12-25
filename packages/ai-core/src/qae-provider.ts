@@ -10,6 +10,8 @@ export interface QAEProviderOptions {
   apiKey?: string;
   models: readonly string[];
   fetch?: typeof fetch;
+  /** Maximum time to wait for a local inference response, in milliseconds. */
+  timeoutMs?: number;
 }
 
 interface QAECompletionPayload {
@@ -30,6 +32,7 @@ export class QAEProvider implements AIProvider {
   private readonly baseUrl: string;
   private readonly apiKey: string | undefined;
   private readonly fetchImpl: typeof fetch;
+  private readonly timeoutMs: number;
 
   constructor(options: QAEProviderOptions) {
     if (options.models.length === 0 || options.models.some((model) => !model.trim())) {
@@ -39,6 +42,10 @@ export class QAEProvider implements AIProvider {
     this.baseUrl = (options.baseUrl ?? 'http://127.0.0.1:8765').replace(/\/$/, '');
     this.apiKey = options.apiKey;
     this.fetchImpl = options.fetch ?? globalThis.fetch;
+    this.timeoutMs = options.timeoutMs ?? 120_000;
+    if (!Number.isSafeInteger(this.timeoutMs) || this.timeoutMs < 1) {
+      throw new TypeError('QAEProvider timeoutMs harus berupa bilangan bulat positif.');
+    }
   }
 
   async complete(options: CompletionOptions): Promise<CompletionResult> {
@@ -50,11 +57,21 @@ export class QAEProvider implements AIProvider {
       accept: 'application/json',
     });
     if (this.apiKey) headers.set('authorization', `Bearer ${this.apiKey}`);
-    const response = await this.fetchImpl(`${this.baseUrl}/v1/chat/completions`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ model: options.model, messages: options.messages }),
-    });
+    const signal = AbortSignal.timeout(this.timeoutMs);
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/v1/chat/completions`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ model: options.model, messages: options.messages }),
+        signal,
+      });
+    } catch (error) {
+      if (signal.aborted) {
+        throw new Error(`QAE inference melewati batas waktu ${this.timeoutMs} ms.`);
+      }
+      throw error;
+    }
     let payload: QAECompletionPayload;
     try {
       payload = await response.json() as QAECompletionPayload;

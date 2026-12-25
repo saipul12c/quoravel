@@ -1,6 +1,6 @@
 import json
 from http.client import HTTPConnection
-from threading import Thread
+from threading import Event, Thread
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
@@ -125,3 +125,53 @@ def test_chat_completion_rejects_overlong_model(server: str) -> None:
     with pytest.raises(HTTPError) as error:
         post(server, body)
     assert error.value.code == 422
+
+
+def test_chat_completion_limits_concurrent_inference() -> None:
+    started = Event()
+    release = Event()
+
+    class BlockingProvider:
+        async def complete(self, *, model: str, system: str, prompt: str) -> str:
+            started.set()
+            release.wait(timeout=3)
+            return "completed"
+
+    instance = create_server(
+        BlockingProvider(),
+        default_model="local-test",
+        api_key="test-secret",
+        max_concurrent_requests=1,
+    )
+    server_thread = Thread(target=instance.serve_forever, daemon=True)
+    server_thread.start()
+    url = f"http://127.0.0.1:{instance.server_port}"
+    first_result: list[int] = []
+
+    def first_request() -> None:
+        try:
+            with post(url, b'{"messages":[{"role":"user","content":"first"}]}') as response:
+                first_result.append(response.status)
+        except HTTPError as error:
+            first_result.append(error.code)
+
+    request_thread = Thread(target=first_request, daemon=True)
+    request_thread.start()
+    try:
+        assert started.wait(timeout=2)
+        with pytest.raises(HTTPError) as error:
+            post(url, b'{"messages":[{"role":"user","content":"second"}]}')
+        assert error.value.code == 503
+        assert error.value.headers["Retry-After"] == "1"
+    finally:
+        release.set()
+        request_thread.join(timeout=3)
+        instance.shutdown()
+        instance.server_close()
+        server_thread.join(timeout=2)
+    assert first_result == [200]
+
+
+def test_server_rejects_invalid_concurrency_limit() -> None:
+    with pytest.raises(ValueError, match="max_concurrent_requests"):
+        create_server(FakeProvider(), default_model="local-test", max_concurrent_requests=0)

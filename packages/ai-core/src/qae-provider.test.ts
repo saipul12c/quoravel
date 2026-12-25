@@ -17,6 +17,7 @@ describe('QAEProvider', () => {
       models: ['qwen2.5:7b'],
       apiKey: 'local-secret',
       fetch,
+      timeoutMs: 5_000,
     });
     await expect(provider.complete({
       model: 'qwen2.5:7b',
@@ -43,3 +44,22 @@ describe('QAEProvider', () => {
     await expect(provider.complete({ model: 'local-model', messages: [] })).rejects.toThrow('offline');
   });
 });
+
+
+  it('aborts inference when the configured timeout expires', async () => {
+    const fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')), { once: true });
+    }));
+    const provider = new QAEProvider({
+      models: ['local-model'],
+      fetch,
+      timeoutMs: 1,
+    });
+    await expect(provider.complete({ model: 'local-model', messages: [] }))
+      .rejects.toThrow('melewati batas waktu 1 ms');
+  });
+
+  it('rejects invalid timeout configuration', () => {
+    expect(() => new QAEProvider({ models: ['local-model'], timeoutMs: 0 }))
+      .toThrow('timeoutMs');
+  });
