@@ -218,14 +218,19 @@ history = train_language_model(
     block_size=128,
     pad_id=pad_id,
     seed=7,
+    validation_sequences=[tokenizer.encode("Held-out validation text.")],
 )
-print(history.final_loss, history.tokens_seen)
+print(history.final_loss, history.validation_losses, history.tokens_seen)
 ~~~
 
 \`evaluate_language_model\` reports token-weighted next-token cross entropy
 Training can resume deterministically after interruption. The returned
 `history.state` records the next epoch, shuffle seed/configuration, cumulative
-metrics, and a SHA-256 fingerprint of the prepared token dataset. Store it in
+metrics, learning-rate schedule configuration, and a SHA-256 fingerprint of
+the prepared token dataset. Training supports constant (default), linear, and
+cosine epoch-based learning-rate schedules. For a scheduled run, set
+`learning_rate_schedule`, `min_learning_rate`, and `schedule_total_epochs`; keep
+the same values when resuming. Store the state in
 checkpoint metadata; restore model weights with `load_checkpoint`, then pass
 the restored state back to `train_language_model`:
 
@@ -250,10 +255,9 @@ prevent accidentally continuing with different token data or settings. This
 reproduces epoch ordering and plain-SGD updates; it does not snapshot an
 external data source, tokenizer files, or arbitrary application state.
 
-without updating model parameters. This is an early in-memory trainer, not a
-complete large-scale pretraining system: streaming datasets, validation
-orchestration, gradient clipping, learning-rate schedules, mixed precision,
-and distributed training are not implemented.
+This is an early in-memory trainer, not a complete large-scale pretraining
+system: streaming datasets, mixed precision, and
+distributed training are not implemented.
 
 ### Generation
 
@@ -417,7 +421,7 @@ the native provider in \`create_server\`.
 - No pretrained Quoravel weights are bundled or distributed.
 - No GPU/native optimized kernels, KV cache, streaming generation, or
   distributed training.
-- No large-corpus streaming trainer, gradient clipping, or LR scheduler.
+- No large-corpus streaming trainer, mixed precision, or distributed training.
 - BPE normalization and pre-tokenization are still basic.
 - Artifact storage is local and does not authenticate publishers or provide
   remote distribution/access control.

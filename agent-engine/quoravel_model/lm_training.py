@@ -13,7 +13,7 @@ from .optim import SGD, clip_grad_norm_
 from .transformer import TransformerLanguageModel
 
 _STATE_FORMAT = "quoravel-language-model-training-state"
-_STATE_VERSION = 1
+_STATE_VERSION = 3
 
 
 class LanguageModelTrainingError(ValueError):
@@ -34,6 +34,12 @@ class LanguageModelTrainingState:
     epoch_losses: tuple[float, ...] = ()
     tokens_seen: int = 0
     optimizer_steps: int = 0
+    validation_dataset_sha256: str | None = None
+    validation_losses: tuple[float, ...] = ()
+    learning_rate_schedule: str = "constant"
+    base_learning_rate: float = 0.0
+    min_learning_rate: float = 0.0
+    schedule_total_epochs: int | None = None
 
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-compatible state suitable for checkpoint metadata."""
@@ -43,6 +49,12 @@ class LanguageModelTrainingState:
             "batch_size": self.batch_size, "block_size": self.block_size, "pad_id": self.pad_id,
             "dataset_sha256": self.dataset_sha256, "epoch_losses": list(self.epoch_losses),
             "tokens_seen": self.tokens_seen, "optimizer_steps": self.optimizer_steps,
+            "validation_dataset_sha256": self.validation_dataset_sha256,
+            "validation_losses": list(self.validation_losses),
+            "learning_rate_schedule": self.learning_rate_schedule,
+            "base_learning_rate": self.base_learning_rate,
+            "min_learning_rate": self.min_learning_rate,
+            "schedule_total_epochs": self.schedule_total_epochs,
         }
 
     @classmethod
@@ -50,18 +62,25 @@ class LanguageModelTrainingState:
         """Validate and restore a state read from checkpoint metadata."""
         if not isinstance(value, dict):
             raise LanguageModelTrainingError("training state must be an object")
-        expected = {
+        common = {
             "format", "version", "next_epoch", "seed", "shuffle", "batch_size",
-            "block_size", "pad_id", "dataset_sha256", "epoch_losses",
-            "tokens_seen", "optimizer_steps",
+            "block_size", "pad_id", "dataset_sha256", "epoch_losses", "tokens_seen",
+            "optimizer_steps",
         }
-        if set(value) != expected:
-            raise LanguageModelTrainingError("training state fields are invalid")
+        validation = {"validation_dataset_sha256", "validation_losses"}
+        schedule = {
+            "learning_rate_schedule", "base_learning_rate", "min_learning_rate",
+            "schedule_total_epochs",
+        }
+        version = value.get("version")
+        valid_fields = (
+            (version == 1 and set(value) == common)
+            or (version == 2 and set(value) == common | validation)
+            or (version == _STATE_VERSION and set(value) == common | validation | schedule)
+        )
         if (
-            value["format"] != _STATE_FORMAT
-            or isinstance(value["version"], bool)
-            or not isinstance(value["version"], int)
-            or value["version"] != _STATE_VERSION
+            not valid_fields or isinstance(version, bool) or not isinstance(version, int)
+            or value.get("format") != _STATE_FORMAT
         ):
             raise LanguageModelTrainingError("unsupported training state format or version")
 
@@ -87,11 +106,50 @@ class LanguageModelTrainingState:
         next_epoch = integer("next_epoch")
         if next_epoch != len(losses):
             raise LanguageModelTrainingError("training state epoch cursor does not match history")
+        validation_digest = value.get("validation_dataset_sha256")
+        validation_losses = value.get("validation_losses", [])
+        if validation_digest is not None and (
+            not isinstance(validation_digest, str) or len(validation_digest) != 64
+            or any(character not in "0123456789abcdef" for character in validation_digest)
+        ):
+            raise LanguageModelTrainingError("training state validation fingerprint is invalid")
+        if not isinstance(validation_losses, list) or any(
+            isinstance(loss, bool) or not isinstance(loss, (int, float))
+            or not math.isfinite(loss) or loss < 0 for loss in validation_losses
+        ):
+            raise LanguageModelTrainingError("training state validation losses are invalid")
+        if (validation_digest is None and validation_losses) or (
+            validation_digest is not None and len(validation_losses) != next_epoch
+        ):
+            raise LanguageModelTrainingError(
+                "training state validation history does not match epoch cursor"
+            )
+        schedule_name = value.get("learning_rate_schedule", "constant")
+        base_rate = value.get("base_learning_rate", 0.0)
+        minimum_rate = value.get("min_learning_rate", 0.0)
+        total_epochs = value.get("schedule_total_epochs")
+        if schedule_name not in ("constant", "linear", "cosine"):
+            raise LanguageModelTrainingError("training state learning-rate schedule is invalid")
+        for name, rate in (("base_learning_rate", base_rate), ("min_learning_rate", minimum_rate)):
+            if isinstance(rate, bool) or not isinstance(rate, (int, float)) or (
+                not math.isfinite(rate) or rate < 0
+            ):
+                raise LanguageModelTrainingError(f"training state {name} is invalid")
+        if total_epochs is not None and (
+            isinstance(total_epochs, bool) or not isinstance(total_epochs, int) or total_epochs <= 0
+        ):
+            raise LanguageModelTrainingError("training state schedule_total_epochs is invalid")
+        if (schedule_name == "constant" and total_epochs is not None) or (
+            schedule_name != "constant" and (total_epochs is None or minimum_rate > base_rate)
+        ):
+            raise LanguageModelTrainingError("training state schedule configuration is invalid")
         return cls(
             next_epoch, integer("seed", minimum=-(2**63)), value["shuffle"],
             integer("batch_size", 1), integer("block_size", 1), integer("pad_id"),
             digest, tuple(float(loss) for loss in losses),
-            integer("tokens_seen"), integer("optimizer_steps"),
+            integer("tokens_seen"), integer("optimizer_steps"), validation_digest,
+            tuple(float(loss) for loss in validation_losses), schedule_name,
+            float(base_rate), float(minimum_rate), total_epochs,
         )
 
 
@@ -103,6 +161,7 @@ class LanguageModelTrainingHistory:
     tokens_seen: int
     optimizer_steps: int
     state: LanguageModelTrainingState
+    validation_losses: tuple[float, ...] = ()
 
     @property
     def final_loss(self) -> float:
@@ -137,6 +196,21 @@ def _prepare_sequences(
 
 def _dataset_fingerprint(sequences: tuple[tuple[int, ...], ...]) -> str:
     return hashlib.sha256(json.dumps(sequences, separators=(",", ":")).encode("ascii")).hexdigest()
+
+
+def _scheduled_learning_rate(
+    schedule: str, base_rate: float, minimum_rate: float,
+    total_epochs: int | None, epoch: int,
+) -> float:
+    """Return the deterministic learning rate for an absolute epoch index."""
+    if schedule == "constant" or total_epochs is None or total_epochs <= 1:
+        return base_rate
+    progress = min(epoch / (total_epochs - 1), 1.0)
+    if schedule == "linear":
+        return base_rate + (minimum_rate - base_rate) * progress
+    return minimum_rate + (base_rate - minimum_rate) * (
+        0.5 * (1.0 + math.cos(math.pi * progress))
+    )
 
 
 def _validate(
@@ -223,6 +297,10 @@ def train_language_model(
     shuffle: bool = True, seed: int = 0,
     state: LanguageModelTrainingState | None = None,
     max_grad_norm: float | None = None,
+    validation_sequences: Sequence[Sequence[int]] | None = None,
+    learning_rate_schedule: str = "constant",
+    min_learning_rate: float = 0.0,
+    schedule_total_epochs: int | None = None,
 ) -> LanguageModelTrainingHistory:
     """Train a decoder-only model, optionally resuming a deterministic prior run.
 
@@ -241,14 +319,54 @@ def train_language_model(
         raise TypeError("seed must be an integer")
     prepared = _prepare_sequences(sequences, block_size=block_size, vocab_size=model.vocab_size)
     fingerprint = _dataset_fingerprint(prepared)
+    prepared_validation = None
+    validation_fingerprint = None
+    if validation_sequences is not None:
+        prepared_validation = _prepare_sequences(
+            validation_sequences, block_size=block_size, vocab_size=model.vocab_size
+        )
+        validation_fingerprint = _dataset_fingerprint(prepared_validation)
+        if validation_fingerprint == fingerprint:
+            raise LanguageModelTrainingError(
+                "training and validation datasets must not be identical"
+            )
+    if learning_rate_schedule not in ("constant", "linear", "cosine"):
+        raise LanguageModelTrainingError(
+            "learning_rate_schedule must be constant, linear, or cosine"
+        )
+    try:
+        minimum_rate = SGD._non_negative_finite(min_learning_rate, "min_learning_rate")
+    except ValueError as error:
+        raise LanguageModelTrainingError(str(error)) from error
+    if schedule_total_epochs is not None and (
+        isinstance(schedule_total_epochs, bool) or not isinstance(schedule_total_epochs, int)
+        or schedule_total_epochs <= 0
+    ):
+        raise LanguageModelTrainingError("schedule_total_epochs must be a positive integer")
+    if learning_rate_schedule == "constant":
+        if schedule_total_epochs is not None or minimum_rate != 0.0:
+            raise LanguageModelTrainingError(
+                "constant schedule does not accept schedule_total_epochs or min_learning_rate"
+            )
+    elif schedule_total_epochs is None or minimum_rate > optimizer.learning_rate:
+        raise LanguageModelTrainingError(
+            "linear and cosine schedules require schedule_total_epochs and min_learning_rate "
+            "no greater than the initial learning rate"
+        )
     if max_grad_norm is not None:
         try:
             SGD._positive_finite(max_grad_norm, "max_grad_norm")
         except ValueError as error:
             raise LanguageModelTrainingError(str(error)) from error
     if state is None:
+        base_rate = optimizer.learning_rate
         current = LanguageModelTrainingState(
-            0, seed, shuffle, batch_size, block_size, pad_id, fingerprint
+            0, seed, shuffle, batch_size, block_size, pad_id, fingerprint,
+            validation_dataset_sha256=validation_fingerprint,
+            learning_rate_schedule=learning_rate_schedule,
+            base_learning_rate=base_rate,
+            min_learning_rate=minimum_rate,
+            schedule_total_epochs=schedule_total_epochs,
         )
     else:
         if not isinstance(state, LanguageModelTrainingState):
@@ -258,17 +376,42 @@ def train_language_model(
             state.seed == seed, state.shuffle == shuffle, state.batch_size == batch_size,
             state.block_size == block_size, state.pad_id == pad_id,
             state.dataset_sha256 == fingerprint,
+            state.validation_dataset_sha256 == validation_fingerprint,
+            state.learning_rate_schedule == learning_rate_schedule,
+            state.min_learning_rate == minimum_rate,
+            state.schedule_total_epochs == schedule_total_epochs,
         )
         if not all(expected):
             raise LanguageModelTrainingError(
                 "resume state does not match dataset or training configuration"
             )
         current = state
+        base_rate = (
+            optimizer.learning_rate
+            if state.learning_rate_schedule == "constant" and state.base_learning_rate == 0.0
+            else state.base_learning_rate
+        )
+        expected_rate = (
+            base_rate if state.next_epoch == 0 else _scheduled_learning_rate(
+                learning_rate_schedule, base_rate, minimum_rate,
+                schedule_total_epochs, state.next_epoch - 1,
+            )
+        )
+        if not math.isclose(optimizer.learning_rate, expected_rate, rel_tol=1e-12):
+            raise LanguageModelTrainingError(
+                "resume optimizer learning rate does not match training state"
+            )
+    if learning_rate_schedule != "constant" and current.next_epoch + epochs > schedule_total_epochs:
+        raise LanguageModelTrainingError("training would exceed schedule_total_epochs")
 
     epoch_losses = list(current.epoch_losses)
     tokens_seen = current.tokens_seen
     optimizer_steps = current.optimizer_steps
+    validation_losses = list(current.validation_losses)
     for epoch in range(current.next_epoch, current.next_epoch + epochs):
+        optimizer.learning_rate = _scheduled_learning_rate(
+            learning_rate_schedule, base_rate, minimum_rate, schedule_total_epochs, epoch,
+        )
         order = list(range(len(prepared)))
         if shuffle:
             random.Random(seed + epoch).shuffle(order)
@@ -278,13 +421,23 @@ def train_language_model(
             max_grad_norm=max_grad_norm,
         )
         epoch_losses.append(loss)
+        if prepared_validation is not None:
+            validation_loss, _, _ = _run_batches(
+                model, prepared_validation, optimizer=None, batch_size=batch_size,
+                block_size=block_size, pad_id=pad_id,
+                order=tuple(range(len(prepared_validation))),
+            )
+            validation_losses.append(validation_loss)
         tokens_seen += epoch_tokens
         optimizer_steps += epoch_steps
 
     next_state = LanguageModelTrainingState(
         current.next_epoch + epochs, seed, shuffle, batch_size, block_size, pad_id,
         fingerprint, tuple(epoch_losses), tokens_seen, optimizer_steps,
+        validation_fingerprint, tuple(validation_losses), learning_rate_schedule,
+        base_rate, minimum_rate, schedule_total_epochs,
     )
     return LanguageModelTrainingHistory(
-        tuple(epoch_losses), tokens_seen, optimizer_steps, next_state
+        tuple(epoch_losses), tokens_seen, optimizer_steps, next_state,
+        tuple(validation_losses),
     )

@@ -141,3 +141,116 @@ def test_language_model_training_rejects_invalid_gradient_clip_limit() -> None:
             model, [[1, 2, 3]], SGD(model.parameters(), 0.01), epochs=1,
             batch_size=1, block_size=4, pad_id=0, max_grad_norm=0.0,
         )
+
+
+
+def test_validation_metrics_are_recorded_and_resume_exactly(tmp_path) -> None:
+    training = [[1, 2, 3, 4], [5, 6, 7, 8]]
+    validation = [[9, 10, 11], [12, 13, 14]]
+    full = make_model()
+    full_optimizer = SGD(full.parameters(), 0.01)
+    full_history = train_language_model(
+        full, training, full_optimizer, epochs=4, batch_size=1,
+        block_size=4, pad_id=0, seed=31, validation_sequences=validation,
+    )
+    partial = make_model()
+    partial_optimizer = SGD(partial.parameters(), 0.01)
+    partial_history = train_language_model(
+        partial, training, partial_optimizer, epochs=2, batch_size=1,
+        block_size=4, pad_id=0, seed=31, validation_sequences=validation,
+    )
+    checkpoint = tmp_path / "validation-resume.qvc"
+    save_checkpoint(checkpoint, partial, partial_optimizer,
+                    metadata={"training_state": partial_history.state.to_dict()})
+    resumed = make_model()
+    resumed_optimizer = SGD(resumed.parameters(), 0.01)
+    metadata = load_checkpoint(checkpoint, resumed, resumed_optimizer)
+    state = LanguageModelTrainingState.from_dict(metadata["training_state"])
+    resumed_history = train_language_model(
+        resumed, training, resumed_optimizer, epochs=2, batch_size=1,
+        block_size=4, pad_id=0, seed=31, validation_sequences=validation, state=state,
+    )
+    assert resumed_history.validation_losses == pytest.approx(full_history.validation_losses)
+    assert resumed_history.epoch_losses == pytest.approx(full_history.epoch_losses)
+    assert [p.data for p in resumed.parameters()] == [p.data for p in full.parameters()]
+
+
+def test_validation_data_must_be_distinct_and_match_resume_state() -> None:
+    model = make_model()
+    optimizer = SGD(model.parameters(), 0.01)
+    with pytest.raises(LanguageModelTrainingError, match="must not be identical"):
+        train_language_model(
+            model, [[1, 2, 3]], optimizer, epochs=1, batch_size=1,
+            block_size=4, pad_id=0, validation_sequences=[[1, 2, 3]],
+        )
+    history = train_language_model(
+        model, [[1, 2, 3]], optimizer, epochs=1, batch_size=1,
+        block_size=4, pad_id=0, validation_sequences=[[4, 5, 6]],
+    )
+    with pytest.raises(LanguageModelTrainingError, match="dataset or training configuration"):
+        train_language_model(
+            model, [[1, 2, 3]], optimizer, epochs=1, batch_size=1,
+            block_size=4, pad_id=0, validation_sequences=[[4, 5, 7]], state=history.state,
+        )
+
+
+
+def test_learning_rate_schedules_are_deterministic() -> None:
+    from quoravel_model.lm_training import _scheduled_learning_rate
+
+    assert [_scheduled_learning_rate("linear", 1.0, 0.1, 3, epoch)
+            for epoch in range(3)] == pytest.approx([1.0, 0.55, 0.1])
+    assert [_scheduled_learning_rate("cosine", 1.0, 0.0, 3, epoch)
+            for epoch in range(3)] == pytest.approx([1.0, 0.5, 0.0])
+    assert _scheduled_learning_rate("constant", 0.5, 0.0, None, 99) == 0.5
+
+
+def test_scheduled_training_resumes_exactly_from_checkpoint(tmp_path) -> None:
+    from quoravel_model.lm_training import _scheduled_learning_rate
+
+    sequences = [[1, 2, 3, 4], [5, 6, 7, 8]]
+    kwargs = dict(
+        batch_size=1, block_size=4, pad_id=0, seed=17,
+        learning_rate_schedule="cosine", min_learning_rate=0.001,
+        schedule_total_epochs=4,
+    )
+    full = make_model()
+    full_optimizer = SGD(full.parameters(), 0.01)
+    full_history = train_language_model(full, sequences, full_optimizer, epochs=4, **kwargs)
+    partial = make_model()
+    partial_optimizer = SGD(partial.parameters(), 0.01)
+    partial_history = train_language_model(partial, sequences, partial_optimizer, epochs=2, **kwargs)
+    checkpoint = tmp_path / "scheduled-resume.qvc"
+    save_checkpoint(
+        checkpoint, partial, partial_optimizer,
+        metadata={"training_state": partial_history.state.to_dict()},
+    )
+    resumed = make_model()
+    resumed_optimizer = SGD(
+        resumed.parameters(),
+        _scheduled_learning_rate("cosine", 0.01, 0.001, 4, 1),
+    )
+    metadata = load_checkpoint(checkpoint, resumed, resumed_optimizer)
+    state = LanguageModelTrainingState.from_dict(metadata["training_state"])
+    resumed_history = train_language_model(
+        resumed, sequences, resumed_optimizer, epochs=2, state=state, **kwargs,
+    )
+    assert resumed_history.epoch_losses == pytest.approx(full_history.epoch_losses)
+    assert resumed_optimizer.learning_rate == pytest.approx(full_optimizer.learning_rate)
+    assert [p.data for p in resumed.parameters()] == [p.data for p in full.parameters()]
+
+
+def test_schedule_configuration_and_bounds_are_validated() -> None:
+    model = make_model()
+    with pytest.raises(LanguageModelTrainingError, match="schedule_total_epochs"):
+        train_language_model(
+            model, [[1, 2, 3]], SGD(model.parameters(), 0.01), epochs=1,
+            batch_size=1, block_size=4, pad_id=0, learning_rate_schedule="linear",
+        )
+    with pytest.raises(LanguageModelTrainingError, match="initial learning rate"):
+        train_language_model(
+            model, [[1, 2, 3]], SGD(model.parameters(), 0.01), epochs=1,
+            batch_size=1, block_size=4, pad_id=0,
+            learning_rate_schedule="linear", min_learning_rate=0.02,
+            schedule_total_epochs=3,
+        )
