@@ -1,4 +1,4 @@
-"""Small, dependency-free CPU tensor reference engine for Quoravel.
+""Small, dependency-free CPU tensor reference engine for Quoravel.
 
 This implementation prioritizes explicit shapes and numerical correctness over
 performance. It is a reference backend, not an optimized training or inference
@@ -10,9 +10,6 @@ import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from numbers import Real
-from typing import TypeAlias
-
-TensorOperand: TypeAlias = Tensor | Real
 
 
 class TensorError(ValueError):
@@ -131,7 +128,7 @@ class Tensor:
         )
         return Tensor((columns, rows), values)
 
-    def _binary(self, other: TensorOperand, operation: str) -> Tensor:
+    def _binary(self, other: Tensor | Real, operation: str) -> Tensor:
         if isinstance(other, Tensor):
             if self.shape != other.shape:
                 raise TensorError(
