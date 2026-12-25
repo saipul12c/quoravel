@@ -265,8 +265,17 @@ class BPETokenizer:
         if not isinstance(raw_merges, list) or not isinstance(raw_specials, list):
             raise TokenizerError("merges and special_tokens must be lists")
         try:
+            if any(
+                not isinstance(pair, list)
+                or len(pair) != 2
+                or not all(isinstance(part, str) for part in pair)
+                for pair in raw_merges
+            ):
+                raise TokenizerError("each serialized merge must contain two hex strings")
             merges = tuple((bytes.fromhex(pair[0]), bytes.fromhex(pair[1])) for pair in raw_merges)
             return cls(merges, tuple(raw_specials))
+        except TokenizerError:
+            raise
         except (ValueError, TypeError, IndexError) as exc:
             raise TokenizerError("invalid serialized BPE merge data") from exc
 
