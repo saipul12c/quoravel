@@ -17,8 +17,8 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 1. Inventory dan boundary audit.
 2. Package contracts dan lifecycle foundation.
 3. Hardening paket yang ada: ai-core (tanpa adapter QAE), ai-memory, embeddings, ai-tools, ai-workflows, ai-evaluation, ai-prompts, guardrails, semantic-cache, ai-models.
-4. Paket opsional baru bila audit membuktikan belum ada: ai-rag, ai-vector-stores, ai-observability, ai-connectors, ai-testing.
-5. Provider adapter modular setelah audit duplikasi: OpenAI, Anthropic, Google, Ollama, OpenAI-compatible.
+4. Paket opsional baru bila audit membuktikan belum ada: ai-rag, ai-vector-stores, dan ai-connectors. Observability memakai telemetry/tracing yang sudah tersedia; testing memakai paket testing yang sudah tersedia.
+5. Provider adapter modular setelah audit duplikasi: OpenAI, Anthropic, Google, Ollama, OpenAI-compatible. Connector data-source tetap dipisahkan dari adapter model provider.
 6. Integrasi lintas paket dan compatibility.
 7. Release readiness: clean install, lint, typecheck, build, unit/integration tests, package integrity, starter smoke.
 
@@ -34,10 +34,11 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/semantic-cache`: validasi opsi dan embedding, konsistensi dimensi vektor, TTL, validasi skor similarity, serta isolasi error callback eviksi.
 - `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
 - `@quoravel/ai-rag`: chunking dokumen, ingestion melalui embedding service, semantic retrieval, namespace/metadata filtering, dan context assembly tanpa mengikat model generatif.
+- `@quoravel/ai-connectors`: kontrak sumber data provider-agnostic, capability registry, lifecycle manager, health check, pagination, cancellation, dan disconnect-all.
 - `@quoravel/ai-models`: validasi metadata model/kapabilitas/harga, defensive copy registry, dan validasi estimasi biaya.
 
 ## Definition of Done
-- [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store dan RAG.
+- [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store, RAG, dan data connector.
 - [ ] Tiap paket dapat dibuild dan diuji individual.
 - [ ] Optional dependencies benar-benar opsional.
 - [ ] Dependency conflict/versi tidak kompatibel terdeteksi.

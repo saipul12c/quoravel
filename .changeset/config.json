@@ -5,6 +5,7 @@
   "fixed": [
     [
       "@quoravel/accessibility",
+      "@quoravel/ai-connectors",
       "@quoravel/ai-core",
       "@quoravel/ai-evaluation",
       "@quoravel/ai-memory",
