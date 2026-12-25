@@ -162,7 +162,7 @@ export class Workflow {
   }
 
   async run(input: unknown = null, options: WorkflowRunOptions = {}): Promise<WorkflowResult> {
-    const runId = options.runId ?? 'workflow-' + Date.now().toString(36);
+    const runId = options.runId ?? options.resumeFrom?.runId ?? 'workflow-' + Date.now().toString(36);
     let checkpoint = options.resumeFrom ?? null;
     if (!checkpoint && options.resume && options.checkpoint) checkpoint = await options.checkpoint.load(runId);
     if (checkpoint && (checkpoint.version !== 1 || checkpoint.runId !== runId)) {
@@ -170,8 +170,12 @@ export class Workflow {
     }
 
     const context = new ContextBag(checkpoint ? checkpoint.input : input, options.signal);
-    const results: StepResult[] = checkpoint ? checkpoint.steps.map((step) => ({ ...step })) : [];
-    const completed = new Set(checkpoint?.completedStepIds ?? []);
+    const restoredCompleted = new Set(checkpoint?.completedStepIds ?? []);
+    // Only successful steps are durable completion points. Failed/skipped steps are reevaluated on resume.
+    const results: StepResult[] = checkpoint
+      ? checkpoint.steps.filter((step) => step.status === 'completed' && restoredCompleted.has(step.id)).map((step) => ({ ...step }))
+      : [];
+    const completed = new Set(results.map((step) => step.id));
     if (checkpoint) context.restore(checkpoint.context);
 
     const persist = async (): Promise<void> => {
@@ -211,7 +215,6 @@ export class Workflow {
       }
       if (shouldSkip) {
         results.push({ id: step.id, status: 'skipped', durationMs: 0, error: null, attempts: 0 });
-        completed.add(step.id);
         await persist();
         continue;
       }

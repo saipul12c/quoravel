@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ContextBag, Workflow, createWorkflow, type WorkflowCheckpoint, type WorkflowCheckpointAdapter } from './index.js';
+import { ContextBag, Workflow, createWorkflow, type WorkflowCheckpoint, type WorkflowCheckpointAdapter, type WorkflowContext } from './index.js';
 
 describe('Workflow', () => {
   it('runs steps in order with shared context and skip predicates', async () => {
@@ -69,7 +69,7 @@ describe('Workflow', () => {
   });
 
   it('enforces step timeout and exposes an abort signal', async () => {
-    const handler = vi.fn((context: { signal: AbortSignal }) => new Promise<void>((resolve) => {
+    const handler = vi.fn((context: WorkflowContext) => new Promise<void>((resolve) => {
       context.signal.addEventListener('abort', () => resolve(), { once: true });
     }));
     const result = await createWorkflow([{ id: 'slow', timeoutMs: 5, run: handler }]).run();
