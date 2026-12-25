@@ -137,7 +137,7 @@ export class EmbeddingService {
   private readonly maxBatchSize: number;
   private readonly cacheTtlMs: number;
   private readonly maxCacheEntries: number;
-  private readonly cache?: EmbeddingCacheAdapter;
+  private readonly cache: EmbeddingCacheAdapter | undefined;
   private readonly cacheKey: (provider: EmbeddingProvider, text: string) => string;
 
   constructor(options: EmbeddingServiceOptions = {}) {
@@ -170,7 +170,12 @@ export class EmbeddingService {
   unregister(id: string): boolean {
     const removed = this.providers.delete(id);
     for (const key of this.memoryCache.keys()) {
-      if (key.startsWith(JSON.stringify([id, '').slice(0, -1))) this.memoryCache.delete(key);
+      try {
+        const identity: unknown = JSON.parse(key);
+        if (Array.isArray(identity) && identity[0] === id) this.memoryCache.delete(key);
+      } catch {
+        // Custom cache keys are opaque; they are evicted by TTL/LRU.
+      }
     }
     return removed;
   }

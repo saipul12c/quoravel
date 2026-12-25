@@ -69,14 +69,16 @@ describe('Workflow', () => {
   });
 
   it('enforces step timeout and exposes an abort signal', async () => {
+    let observedSignal: AbortSignal | undefined;
     const handler = vi.fn((context: WorkflowContext) => new Promise<void>((resolve) => {
+      observedSignal = context.signal;
       context.signal.addEventListener('abort', () => resolve(), { once: true });
     }));
     const result = await createWorkflow([{ id: 'slow', timeoutMs: 5, run: handler }]).run();
     expect(result.ok).toBe(false);
     expect(result.steps[0]?.status).toBe('failed');
     expect(result.steps[0]?.error).toContain('timeout');
-    expect(handler.mock.calls[0]?.[0]?.signal.aborted).toBe(true);
+    expect(observedSignal?.aborted).toBe(true);
   });
 
   it('cancels the workflow using the caller signal', async () => {
