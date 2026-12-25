@@ -347,3 +347,14 @@ E2E \`e2e/starters.spec.ts\` kini mendeklarasikan 28 path route pada delapan sta
 **Batas audit yang tetap terbuka:** redirect ke login hanya membuktikan guard route dan menguji halaman login, bukan render halaman dashboard/admin yang dilindungi. Route dinamis dengan data yang tidak tersedia dapat menghasilkan halaman 404. Sesi autentikasi fixture dan data seed khusus untuk setiap starter masih diperlukan agar halaman terlindungi serta state detail dapat benar-benar divisualisasikan. Pemeriksaan overflow dan axe juga bukan pengganti review visual manual atas hierarki, spacing, kontras, empty/error/success state, dan konsistensi komponen.
 
 **Status validasi:** perubahan matriks route sudah dikomit pada branch PR, tetapi CI head terbaru belum tersedia. Checklist audit visual/keyboard tidak ditandai selesai sampai hasil CI dan pemeriksaan manual atas halaman terlindungi serta state penting ditinjau.
+
+
+### 45. Perbaikan hasil CI pertama pada matriks route
+
+Run 409 (head \`8775bc5\`) menemukan dua masalah konkret:
+- Route blog yang diuji menggunakan slug yang tidak ada pada fixture migrasi. Respons 404 berupa teks biasa kemudian salah didiagnosis axe sebagai dokumen tanpa title/lang. Matriks kini memakai slug post demo yang benar-benar dibuat oleh migrasi.
+- Input jumlah produk pada halaman detail ecommerce tidak memiliki label yang terhubung. Halaman kini menampilkan label "Jumlah" yang membungkus input kuantitas dan memberikan accessible name.
+
+Matriks browser juga kini melakukan login menggunakan akun admin development yang disediakan migrasi sebelum membuka route admin/pesanan yang dilindungi. Dengan demikian audit tidak berhenti pada redirect login untuk route terlindungi.
+
+**Status:** perubahan sudah masuk ke branch PR. Hasil CI untuk head terbaru belum tersedia; perbaikan baru dinyatakan lolos setelah job Playwright + axe dan seluruh job lain selesai pada commit yang sama.
