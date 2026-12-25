@@ -1,10 +1,10 @@
 import { readFile, readdir, access } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const packageRoot = join(root, 'packages');
 const directories = (await readdir(packageRoot, { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
@@ -57,6 +57,7 @@ function publicExports(manifest) {
 }
 
 const failures = [];
+const supportedEntrypoints = { moduleSync: [], require: [] };
 const stats = { packages: packages.length, entrypoints: 0, moduleSync: 0, require: 0, esmOnly: 0, importPassed: 0, requirePassed: 0 };
 for (const { directory, manifest } of packages) {
   const exports = publicExports(manifest);
@@ -97,8 +98,13 @@ for (const { directory, manifest } of packages) {
     const cjsPath = resolve(directory, cjsTarget);
     try {
       await access(cjsPath, constants.R_OK);
-      if (requireTarget) stats.require++;
-      else stats.moduleSync++;
+      if (requireTarget) {
+        stats.require++;
+        supportedEntrypoints.require.push(entryName);
+      } else {
+        stats.moduleSync++;
+        supportedEntrypoints.moduleSync.push(entryName);
+      }
       const loaded = requireFromPackage(entryName);
       if (!loaded || (typeof loaded !== 'object' && typeof loaded !== 'function')) {
         throw new TypeError('require() menghasilkan nilai yang tidak valid');
@@ -111,7 +117,7 @@ for (const { directory, manifest } of packages) {
 }
 
 console.log('Quoravel module compatibility audit');
-console.log(JSON.stringify(stats, null, 2));
+console.log(JSON.stringify({ ...stats, moduleSyncEntrypoints: supportedEntrypoints.moduleSync, requireEntrypoints: supportedEntrypoints.require }, null, 2));
 if (failures.length) {
   console.error(`\n${failures.length} kegagalan:`);
   for (const failure of failures) console.error(`- ${failure}`);

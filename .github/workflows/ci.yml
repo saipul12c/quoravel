@@ -44,6 +44,9 @@ jobs:
       - run: pnpm check:cycles
       - run: pnpm check:versions
       - run: pnpm check:ecosystem
+      - name: Verify native require(esm) compatibility on Node 20
+        if: matrix.node == 20
+        run: pnpm build && pnpm check:module-compat
       - run: pnpm test
 
   package-integrity:
