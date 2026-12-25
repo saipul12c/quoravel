@@ -78,7 +78,7 @@ export class ConsentLedger {
   }
 
   history(subjectId: string): ConsentRecord[] {
-    return this.records.filter((record) => record.subjectId === subjectId);
+    return this.records.filter((record) => record.subjectId === subjectId).map((record) => ({ ...record }));
   }
 
   private latest(subjectId: string, purpose: string): ConsentRecord | undefined {
@@ -90,8 +90,9 @@ export class ConsentLedger {
   }
 
   private record(subjectId: string, purpose: string, granted: boolean, at: Date): ConsentRecord {
+    if (!subjectId.trim() || !purpose.trim()) throw new Error('Subject dan purpose consent wajib diisi.');
     const entry: ConsentRecord = { subjectId, purpose, granted, updatedAt: at.toISOString() };
     this.records.push(entry);
-    return entry;
+    return { ...entry };
   }
 }

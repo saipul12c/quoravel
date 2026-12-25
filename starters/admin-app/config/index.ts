@@ -1,7 +1,9 @@
 import { join } from 'node:path';
-import { getApplicationEnvironment } from '@quoravel/core';
+import { getApplicationEnvironment, loadEnvironment } from '@quoravel/core';
 import type { DatabaseConfig } from '@quoravel/orm';
 import { Encrypter } from '@quoravel/security';
+
+loadEnvironment(process.cwd());
 
 const environment = getApplicationEnvironment();
 

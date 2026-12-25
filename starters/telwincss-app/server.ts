@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 
-import { Application, getApplicationEnvironment } from '@quoravel/core';
+import { Application, getApplicationEnvironment, loadEnvironment } from '@quoravel/core';
 import { HttpKernel, Router, installGracefulShutdown, serve, staticFiles } from '@quoravel/http';
 
 import { tailwindStylesheet } from './app/Support/telwin';
 import { registerWebRoutes } from './routes/web';
+
+loadEnvironment(process.cwd());
 
 const environment = getApplicationEnvironment();
 

@@ -37,6 +37,25 @@ export interface Alert {
 
 export type AlertListener = (alert: Alert) => void;
 
+function cloneMetadataValue(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const cached = seen.get(value);
+  if (cached !== undefined) return cached;
+  if (value instanceof Date) return new Date(value);
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(cloneMetadataValue(item, seen));
+    return copy;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = cloneMetadataValue(item, seen);
+  return copy;
+}
+
 export interface AlertManagerOptions {
   now?: () => number;
 }
@@ -71,7 +90,7 @@ export class AlertManager {
       severity: input.severity ?? 'warning',
       status: 'active',
       source: input.source ?? undefined,
-      metadata: input.metadata ?? {},
+      metadata: cloneMetadataValue(input.metadata ?? {}) as Record<string, unknown>,
       createdAt: at,
       updatedAt: at,
       occurrences: 1,
@@ -137,7 +156,7 @@ export class AlertManager {
   }
 
   private copy(alert: Alert): Alert {
-    return { ...alert, metadata: { ...alert.metadata } };
+    return { ...alert, metadata: cloneMetadataValue(alert.metadata) as Record<string, unknown> };
   }
 }
 

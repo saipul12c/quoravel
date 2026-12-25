@@ -66,7 +66,7 @@ export class SubscriptionManager {
   get(id: string): Subscription {
     const subscription = this.subscriptions.get(id);
     if (!subscription) throw new Error(`Langganan "${id}" tidak ditemukan.`);
-    return subscription;
+    return { ...subscription };
   }
 
   cancel(id: string, immediate = false): Subscription {
@@ -113,7 +113,8 @@ export class SubscriptionManager {
   }
 
   private store(subscription: Subscription): Subscription {
-    this.subscriptions.set(subscription.id, subscription);
-    return subscription;
+    const snapshot = { ...subscription };
+    this.subscriptions.set(subscription.id, snapshot);
+    return { ...snapshot };
   }
 }

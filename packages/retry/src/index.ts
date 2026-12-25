@@ -45,8 +45,19 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+function validateDelayOptions(options: RetryOptions): void {
+  const base = options.baseDelay ?? 100;
+  const max = options.maxDelay ?? 30_000;
+  const factor = options.factor ?? 2;
+  if (!Number.isFinite(base) || base < 0) throw new RangeError('baseDelay harus berupa angka finite non-negatif.');
+  if (!Number.isFinite(max) || max < 0) throw new RangeError('maxDelay harus berupa angka finite non-negatif.');
+  if (!Number.isFinite(factor) || factor <= 0) throw new RangeError('factor harus berupa angka finite positif.');
+}
+
 /** Exponential backoff for the given failed attempt (1-based). */
 export function computeDelay(attempt: number, options: RetryOptions = {}): number {
+  if (!Number.isSafeInteger(attempt) || attempt < 1) throw new RangeError('attempt harus bilangan bulat positif.');
+  validateDelayOptions(options);
   const base = options.baseDelay ?? 100;
   const max = options.maxDelay ?? 30_000;
   const factor = options.factor ?? 2;
@@ -60,7 +71,11 @@ export async function retry<T>(
   operation: (attempt: number) => Promise<T>,
   options: RetryOptions = {},
 ): Promise<T> {
-  const attempts = Math.max(1, options.attempts ?? 3);
+  const attempts = options.attempts ?? 3;
+  if (!Number.isSafeInteger(attempts) || attempts < 1) {
+    throw new RangeError('attempts harus bilangan bulat positif.');
+  }
+  validateDelayOptions(options);
   const wait = options.sleep ?? sleep;
   let lastError: unknown;
 
@@ -73,6 +88,7 @@ export async function retry<T>(
       const decision = options.shouldRetry ? options.shouldRetry(error, attempt) : true;
       if (decision === false) break;
       const delay = typeof decision === 'number' ? decision : computeDelay(attempt, options);
+      if (!Number.isFinite(delay) || delay < 0) throw new RangeError('Delay retry harus berupa angka finite non-negatif.');
       options.onRetry?.(error, attempt, delay);
       await wait(delay, options.signal);
     }

@@ -59,7 +59,7 @@ export class MemoryQueueDriver implements QueueDriver {
   }
 
   push(job: QueuedJob): void {
-    this.jobs.push(job);
+    this.jobs.push(cloneJob(job));
     this.jobs.sort((a, b) => a.availableAt - b.availableAt);
   }
 
@@ -68,7 +68,7 @@ export class MemoryQueueDriver implements QueueDriver {
     const index = this.jobs.findIndex((job) => job.availableAt <= now);
     if (index < 0) return undefined;
     const [job] = this.jobs.splice(index, 1);
-    return job;
+    return job ? cloneJob(job) : undefined;
   }
 
   size(): number {
@@ -90,6 +90,29 @@ let nextJobId = 1;
 
 function createJobId(): string {
   return `job_${Date.now().toString(36)}_${nextJobId++}`;
+}
+
+function clonePayload(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const cached = seen.get(value);
+  if (cached !== undefined) return cached;
+  if (value instanceof Date) return new Date(value);
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    for (const item of value) copy.push(clonePayload(item, seen));
+    return copy;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) copy[key] = clonePayload(item, seen);
+  return copy;
+}
+
+function cloneJob(job: QueuedJob): QueuedJob {
+  return { ...job, data: clonePayload(job.data) };
 }
 
 function assertNonNegativeFinite(value: number, name: string): void {
@@ -143,7 +166,7 @@ export class Queue {
     await this.driver.push({
       id,
       name,
-      data,
+      data: clonePayload(data),
       attempts: 0,
       maxAttempts,
       availableAt: this.now() + delayMs,
@@ -171,7 +194,7 @@ export class Queue {
   }
 
   failedJobs(): readonly FailedJob[] {
-    return this.failures;
+    return this.failures.map((failure) => ({ ...failure, job: cloneJob(failure.job) }));
   }
 
   retryFailed(): Promise<number> {
@@ -182,7 +205,7 @@ export class Queue {
     const failures = this.failures.splice(0);
     for (const failure of failures) {
       // Explicit retry starts a fresh attempt cycle.
-      await this.driver.push({ ...failure.job, attempts: 0, availableAt: this.now() });
+      await this.driver.push({ ...cloneJob(failure.job), attempts: 0, availableAt: this.now() });
     }
     return failures.length;
   }
@@ -200,16 +223,17 @@ export class Queue {
     }
 
     const attempts = job.attempts + 1;
+    const handlerData = clonePayload(job.data);
     const record: Job = {
       id: job.id,
       name: job.name,
-      data: job.data,
+      data: handlerData,
       attempts,
       maxAttempts: job.maxAttempts,
     };
 
     try {
-      await handler(job.data, record);
+      await handler(handlerData, record);
     } catch (error) {
       if (attempts < job.maxAttempts) {
         await this.driver.push({
@@ -224,7 +248,7 @@ export class Queue {
   }
 
   private fail(job: QueuedJob, error: unknown): void {
-    this.failures.push({ job, error, failedAt: this.now() });
+    this.failures.push({ job: cloneJob(job), error, failedAt: this.now() });
   }
 }
 

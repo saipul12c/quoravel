@@ -93,7 +93,9 @@ export async function compressResponse(
 ): Promise<Response> {
   const headers = new Headers(response.headers);
   appendVary(headers, 'accept-encoding');
-  if (response.status === 204 || response.status === 304) return response;
+  if (response.status === 204 || response.status === 304) {
+    return new Response(null, { status: response.status, statusText: response.statusText, headers });
+  }
 
   const encoding = negotiateEncoding(request.headers.get('accept-encoding'), options);
   const body = new Uint8Array(await response.arrayBuffer());

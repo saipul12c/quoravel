@@ -118,7 +118,7 @@ export class SecretStore {
     record.currentVersion = entry.version;
     record.updatedAt = timestamp;
     this.records.set(name, record);
-    return entry;
+    return { ...entry };
   }
 
   /** Reads the current or a specific version. */
@@ -133,6 +133,9 @@ export class SecretStore {
   }
 
   list(): SecretRecord[] {
-    return [...this.records.values()];
+    return [...this.records.values()].map((record) => ({
+      ...record,
+      versions: record.versions.map((version) => ({ ...version })),
+    }));
   }
 }

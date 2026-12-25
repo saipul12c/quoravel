@@ -100,7 +100,10 @@ export class TransactionManager {
     callback: (transaction: Transaction) => Promise<T>,
     options: TransactionOptions = {},
   ): Promise<T> {
-    const attempts = Math.max(1, options.attempts ?? 1);
+    const attempts = options.attempts ?? 1;
+    if (!Number.isSafeInteger(attempts) || attempts < 1) {
+      throw new RangeError('attempts transaksi harus bilangan bulat positif.');
+    }
     const beginOptions = options.isolation ? { isolation: options.isolation } : undefined;
     let lastError: unknown;
 

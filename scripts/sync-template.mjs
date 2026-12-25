@@ -1,5 +1,5 @@
 import { cp, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -28,11 +28,13 @@ const mappings = [
 ];
 
 const ignored = new Set(['node_modules', 'dist', '.quoravel', '.env', 'database.sqlite']);
+const currentRelative = relative(root, process.cwd()).split(sep).join('/');
 
 for (const { starter, targets } of mappings) {
   const starterDirectory = join(root, 'starters', starter);
 
   for (const targetPackage of targets) {
+    if (currentRelative !== '.' && currentRelative !== targetPackage) continue;
     const target = join(root, targetPackage, 'template');
 
     await rm(target, { recursive: true, force: true });

@@ -1,6 +1,8 @@
 import { join } from 'node:path';
-import { getApplicationEnvironment } from '@quoravel/core';
+import { getApplicationEnvironment, loadEnvironment } from '@quoravel/core';
 import type { DatabaseConfig } from '@quoravel/orm';
+
+loadEnvironment(process.cwd());
 
 export const appConfig = {
   name: process.env.APP_NAME ?? 'Quoravel API',

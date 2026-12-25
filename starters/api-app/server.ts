@@ -1,7 +1,10 @@
+import './bootstrap';
+
 import { Application, getApplicationEnvironment } from '@quoravel/core';
 import { HttpKernel, Router, installGracefulShutdown, serve } from '@quoravel/http';
 import { Connection } from '@quoravel/orm';
 import { TOKEN } from '@quoravel/contracts';
+import { bodyLimit, securityHeaders } from '@quoravel/security';
 
 import { appConfig, databaseConfig } from './config';
 import { AppServiceProvider } from './app/Providers/AppServiceProvider';
@@ -37,13 +40,17 @@ const kernel = new HttpKernel({
   env: environment,
   logger: app.logger,
   health: { enabled: true, name: appConfig.name, version: '0.2.0-beta.3' },
+  globalMiddleware: [
+    securityHeaders({ dev: environment !== 'production', hsts: environment === 'production' }),
+    bodyLimit(),
+  ],
 });
 
 const running = serve(kernel, {
   port: Number(process.env.PORT ?? 3000),
   onListening: (url) => {
     console.log(`\n  ${appConfig.name} berjalan di ${url}\n`);
-    console.log('  Demo bearer token: demo-token\n');
+    if (environment !== 'production') console.log('  Demo bearer token (development/test only): demo-token\n');
   },
 });
 

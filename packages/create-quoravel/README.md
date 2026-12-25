@@ -32,6 +32,8 @@ npx create-quoravel-crm@beta my-crm --backend  # hanya backend
 
 `--frontend`/`--backend` memakai template `create-quoravel-frontend`/`create-quoravel-backend` bila tersedia, atau starter `starters/frontend-app`/`starters/backend-app` di dalam monorepo. Stack tercatat di `quoravel.preset.json`.
 
+> **Status preset:** tidak semua paket `create-quoravel-*` menghasilkan aplikasi domain yang sudah lengkap. Sebagian preset masih memakai `default-app` generik dan hanya menambahkan metadata/daftar target fitur. Hasil scaffold sekarang mencatat `implementationStatus` di `quoravel.preset.json` dan memberi peringatan di README hasil generate. `preset-metadata-only` berarti fitur domain belum dibuat otomatis; `starter-backed` berarti tersedia starter khusus, tetapi tetap beta dan memerlukan konfigurasi/integrasi lanjutan.
+
 ## Keluarga starter
 
 | Paket | Menghasilkan |

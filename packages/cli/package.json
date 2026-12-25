@@ -4,17 +4,19 @@
   "description": "The `quora` command line tool: scaffolding, dev server, build and migrations for Quoravel",
   "type": "module",
   "bin": {
-    "quora": "./dist/bin.js"
+    "quora": "./bin/quora.js"
   },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "module-sync": "./dist/index.js"
     }
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
+    "bin",
     "dist",
     "template",
     "README.md",

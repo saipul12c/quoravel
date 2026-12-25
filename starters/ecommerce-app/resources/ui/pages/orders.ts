@@ -31,7 +31,7 @@ export function OrdersPage(props: OrdersProps): Child {
             h(
               'section',
               { class: 'card' },
-              h('div', { class: 'toolbar' }, h('h2', {}, `#${order.id}`), h('span', { class: 'badge badge-paid' }, order.status)),
+              h('div', { class: 'toolbar' }, h('h2', {}, `#${order.id}`), h('span', { class: 'badge badge-status' }, order.status)),
               h('p', { class: 'muted' }, order.created_at.slice(0, 19).replace('T', ' ')),
               h(
                 'ul',

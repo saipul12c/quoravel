@@ -53,19 +53,31 @@ export interface AuditSink {
 
 const SENSITIVE_KEY_PATTERN = /password|secret|token|api[-_]?key|credential|authorization/i;
 
-/** Recursively replaces sensitive metadata values with `[REDACTED]`. */
+function redactValue(key: string, value: unknown): unknown {
+  if (SENSITIVE_KEY_PATTERN.test(key)) return '[REDACTED]';
+  if (Array.isArray(value)) return value.map((item) => redactValue('', item));
+  if (typeof value === 'object' && value !== null) {
+    return redactMetadata(value as Record<string, unknown>);
+  }
+  return value;
+}
+
+/** Recursively redacts sensitive keys in objects and arrays. */
 export function redactMetadata(metadata: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(metadata)) {
-    if (SENSITIVE_KEY_PATTERN.test(key)) {
-      result[key] = '[REDACTED]';
-    } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      result[key] = redactMetadata(value as Record<string, unknown>);
-    } else {
-      result[key] = value;
-    }
+    result[key] = redactValue(key, value);
   }
   return result;
+}
+
+function cloneEntry(entry: AuditEntry): AuditEntry {
+  return {
+    ...entry,
+    actor: { ...entry.actor },
+    target: entry.target ? { ...entry.target } : null,
+    metadata: redactMetadata(entry.metadata),
+  };
 }
 
 function randomId(): string {
@@ -98,9 +110,9 @@ export class AuditLogger {
       metadata: redactMetadata(event.metadata ?? {}),
       timestamp: event.timestamp ?? Date.now(),
     };
-    this.entries.push(entry);
-    for (const sink of this.sinks) await sink.append(entry);
-    return entry;
+    this.entries.push(cloneEntry(entry));
+    for (const sink of this.sinks) await sink.append(cloneEntry(entry));
+    return cloneEntry(entry);
   }
 
   query(filter: AuditQuery = {}): AuditEntry[] {
@@ -113,7 +125,7 @@ export class AuditLogger {
       return true;
     });
     if (filter.limit !== undefined && filter.limit > 0) result = result.slice(-filter.limit);
-    return result.map((entry) => ({ ...entry }));
+    return result.map(cloneEntry);
   }
 
   count(): number {

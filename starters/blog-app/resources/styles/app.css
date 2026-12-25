@@ -2,7 +2,7 @@
   --bg: #f7f6f3;
   --surface: #ffffff;
   --text: #1f2937;
-  --muted: #6b7280;
+  --muted: #4b5563;
   --border: #e5e7eb;
   --primary: #7c3aed;
   --radius: 14px;
@@ -24,7 +24,7 @@ body {
 
 a {
   color: var(--primary);
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .shell {
@@ -258,4 +258,56 @@ a {
   margin-top: auto;
   padding: 24px;
   text-align: center;
+}
+
+/* Keyboard focus must remain visible across every interactive control. */
+:focus-visible {
+  outline: 3px solid var(--primary, #4f46e5);
+  outline-offset: 3px;
+}
+
+/* Respect the user's motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Keep starter layouts usable on narrow viewports. */
+@media (max-width: 640px) {
+  .topbar,
+  .nav,
+  .user {
+    flex-wrap: wrap;
+  }
+
+  .topbar {
+    gap: 12px;
+    padding-inline: 16px;
+  }
+
+  .content,
+  .shell {
+    padding-inline: 16px;
+  }
+
+  .hero h1 {
+    font-size: clamp(1.7rem, 8vw, 2.3rem);
+  }
+
+  .card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }

@@ -44,14 +44,21 @@ export class PolicyEngine {
   private readonly rules: PolicyRule[] = [];
 
   add(rule: PolicyRule): this {
+    if (!rule.id.trim()) throw new Error('ID aturan kebijakan tidak boleh kosong.');
+    if (rule.effect !== 'allow' && rule.effect !== 'deny') throw new Error('Efek aturan kebijakan tidak valid.');
+    if (rule.actions.length === 0 || rule.resources.length === 0) {
+      throw new Error('Aturan kebijakan harus memiliki action dan resource.');
+    }
+    if (rule.priority !== undefined && !Number.isFinite(rule.priority)) {
+      throw new Error('Prioritas aturan kebijakan harus finite.');
+    }
     if (this.rules.some((existing) => existing.id === rule.id)) {
       throw new Error(`Aturan kebijakan "${rule.id}" sudah terdaftar.`);
     }
-    this.rules.push(rule);
+    this.rules.push({ ...rule, actions: [...rule.actions], resources: [...rule.resources] });
     this.rules.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id));
     return this;
   }
-
   remove(id: string): boolean {
     const index = this.rules.findIndex((rule) => rule.id === id);
     if (index === -1) return false;
@@ -75,7 +82,9 @@ export class PolicyEngine {
   }
 
   rulesFor(action: string): PolicyRule[] {
-    return this.rules.filter((rule) => matches(rule.actions, action));
+    return this.rules
+      .filter((rule) => matches(rule.actions, action))
+      .map((rule) => ({ ...rule, actions: [...rule.actions], resources: [...rule.resources] }));
   }
 }
 

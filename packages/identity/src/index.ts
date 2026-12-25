@@ -54,36 +54,56 @@ export function createIdentity(input: CreateIdentityInput): Identity {
   };
 }
 
+function cloneIdentity(identity: Identity): Identity {
+  return {
+    ...identity,
+    roles: [...identity.roles],
+    externalIds: identity.externalIds.map((external) => ({ ...external })),
+  };
+}
+
 export class IdentityStore {
   private readonly byId = new Map<string, Identity>();
   private readonly byEmail = new Map<string, string>();
 
   add(identity: Identity): void {
+    if (!identity.id.trim()) throw new Error('ID identity wajib diisi.');
     const email = normalizeEmail(identity.email);
+    if (this.byId.has(identity.id)) throw new Error(`Identity "${identity.id}" sudah terdaftar.`);
     if (this.byEmail.has(email)) throw new Error(`Email "${email}" sudah terdaftar.`);
-    const stored: Identity = { ...identity, email };
+    const stored = cloneIdentity({ ...identity, email });
     this.byId.set(stored.id, stored);
     this.byEmail.set(email, stored.id);
   }
 
   get(id: string): Identity | undefined {
-    return this.byId.get(id);
+    const identity = this.byId.get(id);
+    return identity ? cloneIdentity(identity) : undefined;
   }
 
   findByEmail(email: string): Identity | undefined {
     const id = this.byEmail.get(normalizeEmail(email));
-    return id ? this.byId.get(id) : undefined;
+    const identity = id ? this.byId.get(id) : undefined;
+    return identity ? cloneIdentity(identity) : undefined;
   }
 
   findByExternalId(provider: string, subject: string): Identity | undefined {
-    return [...this.byId.values()].find((identity) =>
-      identity.externalIds.some((external) => external.provider === provider && external.subject === subject),
+    const identity = [...this.byId.values()].find((candidate) =>
+      candidate.externalIds.some((external) => external.provider === provider && external.subject === subject),
     );
+    return identity ? cloneIdentity(identity) : undefined;
   }
 
   /** Attaches an external identity; linking twice is a no-op. */
   link(id: string, external: ExternalIdentity): Identity {
     const identity = this.require(id);
+    if (!external.provider.trim() || !external.subject.trim()) {
+      throw new Error('Provider dan subject external identity wajib diisi.');
+    }
+    const existingOwner = this.findByExternalId(external.provider, external.subject);
+    if (existingOwner && existingOwner.id !== id) {
+      throw new Error('External identity sudah terhubung ke pengguna lain.');
+    }
     const exists = identity.externalIds.some(
       (candidate) => candidate.provider === external.provider && candidate.subject === external.subject,
     );
@@ -103,7 +123,7 @@ export class IdentityStore {
   }
 
   list(): Identity[] {
-    return [...this.byId.values()];
+    return [...this.byId.values()].map(cloneIdentity);
   }
 
   remove(id: string): boolean {
@@ -125,12 +145,13 @@ export class IdentityStore {
       id: current.id,
       email: patch.email ?? current.email,
       displayName: patch.displayName ?? current.displayName,
-      roles: patch.roles ?? current.roles,
-      externalIds: patch.externalIds ?? current.externalIds,
+      roles: [...(patch.roles ?? current.roles)],
+      externalIds: (patch.externalIds ?? current.externalIds).map((external) => ({ ...external })),
       verified: patch.verified ?? current.verified,
       createdAt: current.createdAt,
     };
-    this.byId.set(id, updated);
-    return updated;
+    const stored = cloneIdentity(updated);
+    this.byId.set(id, stored);
+    return cloneIdentity(stored);
   }
 }

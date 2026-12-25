@@ -58,34 +58,56 @@ function clamp(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function cloneValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(cloneValue);
+  if (value instanceof Date) return new Date(value.getTime());
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneValue(item)]));
+  }
+  return value;
+}
+
+function cloneEntry(entry: MemoryEntry): MemoryEntry {
+  return {
+    ...entry,
+    ...(entry.metadata === undefined ? {} : { metadata: cloneValue(entry.metadata) as Readonly<Record<string, unknown>> }),
+  };
+}
+
 export class InMemoryMemory implements MemoryStore {
   private readonly entries = new Map<string, MemoryEntry>();
   private nextId = 1;
 
   constructor(private readonly capacity = 100) {
-    if (capacity <= 0) throw new Error('Kapasitas memory harus > 0.');
+    if (!Number.isSafeInteger(capacity) || capacity <= 0) {
+      throw new RangeError('Kapasitas memory harus berupa bilangan bulat positif.');
+    }
   }
 
   add(input: AddMemoryInput): MemoryEntry {
+    if (typeof input.content !== 'string') throw new TypeError('Konten memory harus berupa string.');
+    const importance = input.importance ?? DEFAULT_IMPORTANCE;
+    if (!Number.isFinite(importance)) throw new RangeError('Importance memory harus berupa angka finite.');
     const entry: MemoryEntry = {
       id: `mem-${this.nextId++}`,
       role: input.role,
       content: input.content,
       createdAt: Date.now(),
-      importance: clamp(input.importance ?? DEFAULT_IMPORTANCE),
+      importance: clamp(importance),
       ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
     };
-    this.entries.set(entry.id, entry);
+    this.entries.set(entry.id, cloneEntry(entry));
     this.trim();
-    return entry;
+    return cloneEntry(entry);
   }
 
   get(id: string): MemoryEntry | undefined {
-    return this.entries.get(id);
+    const entry = this.entries.get(id);
+    return entry ? cloneEntry(entry) : undefined;
   }
 
   all(): MemoryEntry[] {
-    return [...this.entries.values()];
+    return [...this.entries.values()].map(cloneEntry);
   }
 
   /** Skor = kemiripan kata kunci (70%) + importance (30%). */
@@ -94,6 +116,8 @@ export class InMemoryMemory implements MemoryStore {
     if (queryTokens.size === 0) return [];
     const limit = options.limit ?? DEFAULT_LIMIT;
     const minScore = options.minScore ?? 0;
+    if (!Number.isSafeInteger(limit) || limit < 0) throw new RangeError('Limit pencarian memory harus bilangan bulat non-negatif.');
+    if (!Number.isFinite(minScore)) throw new RangeError('MinScore pencarian memory harus berupa angka finite.');
     const scored: ScoredMemory[] = [];
     for (const entry of this.entries.values()) {
       if (options.role !== undefined && entry.role !== options.role) continue;
@@ -102,7 +126,7 @@ export class InMemoryMemory implements MemoryStore {
       for (const token of queryTokens) if (tokens.has(token)) overlap += 1;
       if (overlap === 0) continue;
       const score = (overlap / queryTokens.size) * 0.7 + entry.importance * 0.3;
-      if (score >= minScore) scored.push({ entry, score });
+      if (score >= minScore) scored.push({ entry: cloneEntry(entry), score });
     }
     return scored
       .sort((a, b) => b.score - a.score || b.entry.createdAt - a.entry.createdAt)

@@ -2,7 +2,7 @@
  * @quoravel/rate-limit
  * In-memory, key-based rate limiting with a token-bucket algorithm.
  */
-export interface RateLimitOptions { limit: number; refill?: number; window: number; now?: () => number; }
+export interface RateLimitOptions { limit: number; refill?: number; window: number; now?: () => number; maxBuckets?: number; }
 export interface RateLimitResult {
   allowed: boolean; limit: number; remaining: number;
   /** Epoch ms when the bucket is full again. */ reset: number;
@@ -15,6 +15,7 @@ export class TokenBucketLimiter {
   private readonly refill: number;
   private readonly window: number;
   private readonly now: () => number;
+  private readonly maxBuckets: number;
   constructor(options: RateLimitOptions) {
     if (!Number.isFinite(options.limit) || options.limit <= 0) throw new Error('limit harus berupa angka finite lebih besar dari 0.');
     if (!Number.isFinite(options.window) || options.window <= 0) throw new Error('window harus berupa angka finite lebih besar dari 0.');
@@ -23,6 +24,10 @@ export class TokenBucketLimiter {
     if (!Number.isFinite(this.refill) || this.refill <= 0) throw new Error('refill harus berupa angka finite lebih besar dari 0.');
     this.window = options.window;
     this.now = options.now ?? Date.now;
+    this.maxBuckets = options.maxBuckets ?? 10_000;
+    if (!Number.isSafeInteger(this.maxBuckets) || this.maxBuckets <= 0) {
+      throw new Error('maxBuckets harus berupa bilangan bulat positif.');
+    }
   }
   /** Consumes cost tokens when available. */
   consume(key: string, cost = 1): RateLimitResult {
@@ -30,6 +35,9 @@ export class TokenBucketLimiter {
     if (cost > this.limit) throw new RangeError('cost tidak boleh melebihi kapasitas bucket (limit).');
     const timestamp = this.timestamp();
     const bucket = this.bucket(key, timestamp);
+    if (!bucket) {
+      return { allowed: false, limit: this.limit, remaining: 0, reset: timestamp + this.window, retryAfter: this.window };
+    }
     const allowed = bucket.tokens >= cost;
     if (allowed) bucket.tokens -= cost;
     const deficit = allowed ? 0 : cost - bucket.tokens;
@@ -43,6 +51,9 @@ export class TokenBucketLimiter {
   peek(key: string): RateLimitResult {
     const timestamp = this.timestamp();
     const bucket = this.bucket(key, timestamp);
+    if (!bucket) {
+      return { allowed: false, limit: this.limit, remaining: 0, reset: timestamp + this.window, retryAfter: this.window };
+    }
     const deficit = Math.max(0, 1 - bucket.tokens);
     return {
       allowed: deficit === 0, limit: this.limit, remaining: Math.floor(bucket.tokens),
@@ -58,9 +69,12 @@ export class TokenBucketLimiter {
     if (!Number.isFinite(timestamp)) throw new Error('Clock rate limiter harus menghasilkan timestamp finite.');
     return timestamp;
   }
-  private bucket(key: string, timestamp: number): Bucket {
+  private bucket(key: string, timestamp: number): Bucket | undefined {
+    if (typeof key !== 'string' || key.length === 0) throw new TypeError('Key rate limiter wajib berupa string non-kosong.');
     const existing = this.buckets.get(key);
     if (!existing) {
+      this.pruneFullBuckets(timestamp);
+      if (this.buckets.size >= this.maxBuckets) return undefined;
       const created: Bucket = { tokens: this.limit, updatedAt: timestamp };
       this.buckets.set(key, created);
       return created;
@@ -69,6 +83,13 @@ export class TokenBucketLimiter {
     existing.tokens = Math.min(this.limit, existing.tokens + (elapsed / this.window) * this.refill);
     existing.updatedAt = timestamp;
     return existing;
+  }
+  private pruneFullBuckets(timestamp: number): void {
+    for (const [key, bucket] of this.buckets) {
+      const elapsed = Math.max(0, timestamp - bucket.updatedAt);
+      const replenished = Math.min(this.limit, bucket.tokens + (elapsed / this.window) * this.refill);
+      if (replenished >= this.limit) this.buckets.delete(key);
+    }
   }
   private timeToFull(bucket: Bucket): number {
     return Math.ceil(((this.limit - bucket.tokens) / this.refill) * this.window);

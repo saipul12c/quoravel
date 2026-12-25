@@ -129,7 +129,7 @@ export class QueryBuilder {
   compile(): CompiledQuery {
     const bindings: unknown[] = [];
     const placeholder = (): string =>
-      this.dialect === 'postgres' ? `$${bindings.length + 1}` : '?';
+      this.dialect === 'postgres' ? `$${bindings.length}` : '?';
 
     const parts: string[] = [`select ${this.columns.join(', ')} from ${this.table}`];
 

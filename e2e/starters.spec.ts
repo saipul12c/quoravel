@@ -1,0 +1,163 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const cli = join(root, 'packages', 'cli', 'dist', 'bin.js');
+const uiStarters = [
+  'admin-app',
+  'auth-app',
+  'blog-app',
+  'default-app',
+  'ecommerce-app',
+  'frontend-app',
+  'saas-app',
+  'telwincss-app',
+];
+
+async function withStarterServer<T>(
+  starter: string,
+  port: number,
+  callback: () => Promise<T>,
+): Promise<T> {
+  const appDir = join(root, 'starters', starter);
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), `quoravel-${starter}-`));
+  const env = {
+    ...process.env,
+    APP_ENV: 'test',
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(temporaryDirectory, 'starter.sqlite'),
+    PORT: String(port),
+  };
+  let server: ChildProcess | undefined;
+  let stderr = '';
+
+  try {
+    if (!['frontend-app', 'telwincss-app'].includes(starter)) {
+      const migration = spawnSync(process.execPath, [cli, 'migrate'], {
+        cwd: appDir,
+        env,
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+      if (migration.status !== 0) {
+        throw new Error(`Migrasi ${starter} gagal: ${migration.stderr || migration.stdout}`);
+      }
+    }
+
+    server = spawn(process.execPath, [join(appDir, 'dist', 'server', 'server.js')], {
+      cwd: appDir,
+      env,
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    server.stderr?.on('data', (chunk: Buffer) => { stderr += chunk.toString(); });
+
+    const healthUrl = `http://127.0.0.1:${port}/_quoravel/health`;
+    let healthy = false;
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+      if (server.exitCode !== null) {
+        throw new Error(`${starter} berhenti sebelum siap: ${stderr}`);
+      }
+      try {
+        const response = await fetch(healthUrl);
+        if (response.ok) {
+          healthy = true;
+          break;
+        }
+      } catch {
+        // Server belum siap menerima koneksi.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    if (!healthy) throw new Error(`${starter} tidak siap dalam 30 detik: ${stderr}`);
+
+    return await callback();
+  } finally {
+    if (server && server.exitCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise<void>((resolve) => server?.once('exit', () => resolve())),
+        new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+      ]);
+      if (server.exitCode === null) server.kill('SIGKILL');
+    }
+    await rm(temporaryDirectory, { recursive: true, force: true });
+  }
+}
+
+const visualRoutes: Record<string, string[]> = {
+  'admin-app': ['/login', '/', '/admin/users'],
+  'auth-app': ['/', '/login', '/register', '/account'],
+  'blog-app': ['/', '/posts/selamat-datang-di-quoravel-blog', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
+  'default-app': ['/', '/login'],
+  'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
+  'frontend-app': ['/'],
+  'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
+  'telwincss-app': ['/'],
+};
+
+for (const [index, starter] of uiStarters.entries()) {
+  test(starter + ': seluruh route UI diperiksa pada mobile, keyboard, dan axe', async ({ page }) => {
+    test.setTimeout(180_000);
+    await withStarterServer(starter, 3310 + index, async () => {
+      let authenticated = false;
+      for (const route of visualRoutes[starter] ?? ['/']) {
+        const requiresAdmin = route.startsWith('/admin') || route === '/orders';
+        if (requiresAdmin && !authenticated) {
+          await page.goto('http://127.0.0.1:' + (3310 + index) + '/login');
+          await page.locator('input[name="email"]').fill('admin@quoravel.dev');
+          await page.locator('input[name="password"]').fill('password');
+          await page.locator('button[type="submit"]').click();
+          await expect(page).not.toHaveURL(/\/login$/);
+          authenticated = true;
+        }
+        const response = await page.goto('http://127.0.0.1:' + (3310 + index) + route);
+        expect(response, starter + ' ' + route + ': response tersedia').not.toBeNull();
+        expect(response!.status(), starter + ' ' + route + ': tidak boleh server error').toBeLessThan(500);
+        await expect(page.locator('body'), starter + ' ' + route + ': body tersedia').not.toBeEmpty();
+
+        await page.setViewportSize({ width: 390, height: 844 });
+        const hasHorizontalOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(hasHorizontalOverflow, starter + ' ' + route + ': tidak boleh overflow horizontal pada 390px').toBe(false);
+
+        const focusable = page.locator('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])').first();
+        if (await focusable.count()) {
+          await page.keyboard.press('Tab');
+          await expect(page.locator(':focus'), starter + ' ' + route + ': fokus keyboard terlihat').toBeVisible();
+        }
+
+        const axe = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        const serious = axe.violations.filter(
+          (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+        );
+        expect(
+          serious.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => node.target) })),
+          starter + ' ' + route + ': axe serious/critical',
+        ).toEqual([]);
+      }
+    });
+  });
+}
+
+test('api-app dan backend-app: health serta endpoint data tersedia setelah migrasi', async () => {
+  test.setTimeout(90_000);
+  for (const [index, starter] of ['api-app', 'backend-app'].entries()) {
+    const port = 3320 + index;
+    await withStarterServer(starter, port, async () => {
+      const healthPath = starter === 'backend-app' ? '/api/health' : '/_quoravel/health';
+      const health = await fetch(`http://127.0.0.1:${port}${healthPath}`);
+      const posts = await fetch(`http://127.0.0.1:${port}/api/posts`);
+      expect(health.status, starter).toBe(200);
+      expect(posts.status, starter).toBe(200);
+    });
+  }
+});

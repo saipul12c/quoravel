@@ -174,7 +174,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
 
         const created = await tx.table<OrderRow>('orders').insert({
           user_id: user.id,
-          status: 'paid',
+          status: 'pending',
           total,
           created_at: new Date().toISOString(),
         });
@@ -241,7 +241,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
       const user = (await auth(ctx).user())!;
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
       const orders = await db.table<OrderRow>('orders').orderBy('id', 'desc').get();
-      const revenue = orders.reduce((sum, order) => sum + order.total, 0);
+      const orderValue = orders.reduce((sum, order) => sum + order.total, 0);
 
       const buyers: Record<number, string> = {};
       for (const order of orders) {
@@ -255,7 +255,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
           user,
           orders,
           buyers,
-          revenue,
+          orderValue,
           cartCount: cartCount(ctx),
           csrfToken: csrf.token(ctx.session!),
         }),

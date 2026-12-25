@@ -105,7 +105,10 @@ export class CacheManager {
   }
 
   get<T = unknown>(key: string): T | undefined {
-    return this.store.get<T>(this.key(key));
+    const scopedKey = this.key(key);
+    const value = this.store.get<T>(scopedKey);
+    if (value === undefined && !this.store.has(scopedKey)) this.ownedKeys.delete(scopedKey);
+    return value;
   }
 
   set<T>(key: string, value: T, ttlSeconds?: number): void {
@@ -117,7 +120,10 @@ export class CacheManager {
   }
 
   has(key: string): boolean {
-    return this.store.has(this.key(key));
+    const scopedKey = this.key(key);
+    const exists = this.store.has(scopedKey);
+    if (!exists) this.ownedKeys.delete(scopedKey);
+    return exists;
   }
 
   delete(key: string): boolean {
