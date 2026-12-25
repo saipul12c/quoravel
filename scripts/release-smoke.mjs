@@ -52,6 +52,7 @@ try {
   await mkdir(tarballDir, { recursive: true });
   await mkdir(toolsDir, { recursive: true });
   const tarballs = new Map();
+  const packageManifests = new Map();
 
   // Pack real publishable artifacts in dependency order. create-quoravel's
   // prepack hook synchronizes the starter into the package archive.
@@ -59,37 +60,78 @@ try {
     const tarball = await pack(directory);
     const packageJson = JSON.parse(await readFile(join(root, directory, 'package.json'), 'utf8'));
     tarballs.set(packageJson.name, tarball);
+    packageManifests.set(packageJson.name, packageJson);
   }
 
   await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
   await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs.values()], toolsDir);
 
-  // Verify the published package entrypoints from an independent consumer,
-  // including the documented CommonJS dynamic-import interoperability path.
-  const consumerSpecifiers = [
-    '@quoravel/contracts',
-    '@quoravel/core',
-    '@quoravel/http',
-    '@quoravel/ui',
-    '@quoravel/orm',
-    '@quoravel/security',
-    '@quoravel/bridge',
-    '@quoravel/bridge/server',
-    '@quoravel/cli',
-  ];
+  // Verify every public JavaScript entrypoint from every publishable runtime
+  // package using a real CommonJS consumer. Node 22 provides native require(esm)
+  // support; this intentionally catches top-level-await graphs and broken exports.
+  function hasRuntimeTarget(value) {
+    if (typeof value === 'string') return /\\.(?:[cm]?js)(?:[?#].*)?$/.test(value);
+    if (Array.isArray(value)) return value.some(hasRuntimeTarget);
+    if (value && typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([condition]) => condition !== 'types' && condition !== 'types@')
+        .some(([, target]) => hasRuntimeTarget(target));
+    }
+    return false;
+  }
+
+  function publicEntryPoints(manifest) {
+    if (manifest.private === true || !manifest.name?.startsWith('@quoravel/')) return [];
+    const exportsField = manifest.exports;
+    let exportPaths = [];
+    if (typeof exportsField === 'string' || Array.isArray(exportsField)) {
+      if (hasRuntimeTarget(exportsField)) exportPaths = ['.'];
+    } else if (exportsField && typeof exportsField === 'object') {
+      const keys = Object.keys(exportsField);
+      exportPaths = keys.some((key) => key.startsWith('.'))
+        ? keys.filter((key) => key !== './package.json' && hasRuntimeTarget(exportsField[key]))
+        : hasRuntimeTarget(exportsField) ? ['.'] : [];
+    } else if (hasRuntimeTarget(manifest.main ?? manifest.module)) {
+      exportPaths = ['.'];
+    }
+    return exportPaths.map((subpath) => subpath === '.'
+      ? manifest.name
+      : manifest.name + subpath.slice(1));
+  }
+
+  const consumerSpecifiers = [...packageManifests.values()]
+    .filter((manifest) => !manifest.name.startsWith('create-quoravel'))
+    .flatMap(publicEntryPoints)
+    .sort();
+  if (consumerSpecifiers.length === 0) {
+    throw new Error('Tidak ditemukan entrypoint publik runtime untuk pengujian CommonJS.');
+  }
   const consumerProbe = join(toolsDir, 'consumer-smoke.cjs');
   await writeFile(consumerProbe, [
     `const specifiers = ${JSON.stringify(consumerSpecifiers)};`,
+    'const failures = [];',
     '(async () => {',
     '  for (const specifier of specifiers) {',
-    '    const required = require(specifier);',
-    '    if (!required || typeof required !== "object") throw new Error(`Invalid require() result: ${specifier}`);',
-    '    const namespace = await import(specifier);',
-    '    if (!namespace || typeof namespace !== "object") throw new Error(`Invalid import() namespace: ${specifier}`);',
+    '    try {',
+    '      const required = require(specifier);',
+    '      if (!required || (typeof required !== "object" && typeof required !== "function")) {',
+    '        throw new Error("require() returned an invalid value");',
+    '      }',
+    '      const namespace = await import(specifier);',
+    '      if (!namespace || typeof namespace !== "object") throw new Error("import() returned an invalid namespace");',
+    '    } catch (error) {',
+    '      failures.push({ specifier, message: error instanceof Error ? error.message : String(error) });',
+    '    }',
+    '  }',
+    '  if (failures.length) {',
+    '    for (const failure of failures) console.error(`✘ ${failure.specifier}: ${failure.message}`);',
+    '    process.exitCode = 1;',
+    '  } else {',
+    '    console.log(`✔ CommonJS require() + ESM import() passed for ${specifiers.length} public entrypoints across ${new Set(specifiers.map((item) => item.split("/").slice(0, 2).join("/"))).size} runtime packages.`);',
     '  }',
     '})().catch((error) => { console.error(error); process.exitCode = 1; });',
     '',
-  ].join('\n'));
+  ].join('\\n'));
   await run(process.execPath, [consumerProbe], toolsDir);
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
