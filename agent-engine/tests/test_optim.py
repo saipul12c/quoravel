@@ -81,3 +81,28 @@ def test_sgd_step_starts_a_fresh_leaf_graph() -> None:
     next_loss = (weight * weight).sum()
     next_loss.backward()
     assert weight.grad.data == pytest.approx((3.2,))
+
+
+def test_clip_grad_norm_scales_global_gradient_norm() -> None:
+    from quoravel_model import clip_grad_norm_
+
+    first = Parameter(Tensor.from_data([3.0, 4.0], (2,)))
+    second = Parameter(Tensor.from_data([12.0], (1,)))
+    first.grad = Tensor.from_data([3.0, 4.0], (2,))
+    second.grad = Tensor.from_data([12.0], (1,))
+    norm = clip_grad_norm_([first, second], 5.0)
+    assert norm == pytest.approx(13.0)
+    assert first.grad.data == pytest.approx((15.0 / 13.0, 20.0 / 13.0))
+    assert second.grad.data == pytest.approx((60.0 / 13.0,))
+
+
+def test_clip_grad_norm_rejects_non_finite_gradients_without_mutation() -> None:
+    from quoravel_model import clip_grad_norm_
+
+    parameter = Parameter(Tensor.ones((1,)))
+    gradient = Tensor.ones((1,))
+    object.__setattr__(gradient, "data", (float("inf"),))
+    parameter.grad = gradient
+    with pytest.raises(OptimizerError, match="non-finite"):
+        clip_grad_norm_([parameter], 1.0)
+    assert parameter.grad.data == (float("inf"),)

@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .language_model import make_causal_lm_batch, masked_cross_entropy
-from .optim import SGD
+from .optim import SGD, clip_grad_norm_
 from .transformer import TransformerLanguageModel
 
 _STATE_FORMAT = "quoravel-language-model-training-state"
@@ -170,7 +170,7 @@ def _validate(
 def _run_batches(
     model: TransformerLanguageModel, sequences: tuple[tuple[int, ...], ...], *,
     optimizer: SGD | None, batch_size: int, block_size: int, pad_id: int,
-    order: Sequence[int],
+    order: Sequence[int], max_grad_norm: float | None = None,
 ) -> tuple[float, int, int]:
     total_loss = 0.0
     tokens_seen = 0
@@ -190,6 +190,8 @@ def _run_batches(
             raise LanguageModelTrainingError("language-model loss is not finite")
         if optimizer is not None:
             loss.backward()
+            if max_grad_norm is not None:
+                clip_grad_norm_(optimizer.parameters, max_grad_norm)
             optimizer.step()
             steps += 1
         total_loss += value * valid_tokens
@@ -220,6 +222,7 @@ def train_language_model(
     epochs: int, batch_size: int, block_size: int, pad_id: int,
     shuffle: bool = True, seed: int = 0,
     state: LanguageModelTrainingState | None = None,
+    max_grad_norm: float | None = None,
 ) -> LanguageModelTrainingHistory:
     """Train a decoder-only model, optionally resuming a deterministic prior run.
 
@@ -238,6 +241,11 @@ def train_language_model(
         raise TypeError("seed must be an integer")
     prepared = _prepare_sequences(sequences, block_size=block_size, vocab_size=model.vocab_size)
     fingerprint = _dataset_fingerprint(prepared)
+    if max_grad_norm is not None:
+        try:
+            SGD._positive_finite(max_grad_norm, "max_grad_norm")
+        except ValueError as error:
+            raise LanguageModelTrainingError(str(error)) from error
     if state is None:
         current = LanguageModelTrainingState(
             0, seed, shuffle, batch_size, block_size, pad_id, fingerprint
@@ -267,6 +275,7 @@ def train_language_model(
         loss, epoch_tokens, epoch_steps = _run_batches(
             model, prepared, optimizer=optimizer, batch_size=batch_size,
             block_size=block_size, pad_id=pad_id, order=order,
+            max_grad_norm=max_grad_norm,
         )
         epoch_losses.append(loss)
         tokens_seen += epoch_tokens

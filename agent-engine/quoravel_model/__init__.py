@@ -30,7 +30,7 @@ from .lm_training import (
     train_language_model,
 )
 from .nn import LayerError, Linear, ReLU, Sequential
-from .optim import SGD, OptimizerError, Parameter
+from .optim import SGD, OptimizerError, Parameter, clip_grad_norm_
 from .tensor import Tensor, TensorError
 from .tensor_autograd import TensorAutogradError, TensorValue
 from .tokenizer import ByteTokenizer, TokenizerError
@@ -44,7 +44,7 @@ from .transformer import (
 
 __all__ = [
     "ArtifactError", "AttentionError", "AutogradError", "BatchIterator",
-    "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError",
+    "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError", "clip_grad_norm_",
     "DatasetError", "GenerationError", "LanguageModelError",
     "LanguageModelTrainingError", "LanguageModelTrainingHistory",
     "LanguageModelTrainingState", "LayerError",

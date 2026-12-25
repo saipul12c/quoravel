@@ -122,3 +122,22 @@ def test_training_state_round_trip_rejects_malformed_values() -> None:
     malformed["shuffle"] = 1
     with pytest.raises(LanguageModelTrainingError, match="shuffle"):
         LanguageModelTrainingState.from_dict(malformed)
+
+
+def test_language_model_training_accepts_global_gradient_clipping() -> None:
+    model = make_model()
+    optimizer = SGD(model.parameters(), 0.01)
+    history = train_language_model(
+        model, [[1, 2, 3, 4], [5, 6, 7, 8]], optimizer, epochs=2,
+        batch_size=1, block_size=4, pad_id=0, max_grad_norm=0.25,
+    )
+    assert len(history.epoch_losses) == 2
+
+
+def test_language_model_training_rejects_invalid_gradient_clip_limit() -> None:
+    model = make_model()
+    with pytest.raises(LanguageModelTrainingError, match="max_grad_norm"):
+        train_language_model(
+            model, [[1, 2, 3]], SGD(model.parameters(), 0.01), epochs=1,
+            batch_size=1, block_size=4, pad_id=0, max_grad_norm=0.0,
+        )
