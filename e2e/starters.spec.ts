@@ -90,26 +90,47 @@ async function withStarterServer<T>(
   }
 }
 
+const visualRoutes: Record<string, string[]> = {
+  'admin-app': ['/login', '/', '/admin/users'],
+  'auth-app': ['/', '/login', '/register', '/account'],
+  'blog-app': ['/', '/posts/quoravel-audit-smoke', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
+  'default-app': ['/', '/login'],
+  'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
+  'frontend-app': ['/'],
+  'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
+  'telwincss-app': ['/'],
+};
+
 for (const [index, starter] of uiStarters.entries()) {
-  test(`${starter}: halaman utama responsif, dapat difokuskan dengan keyboard, dan lolos axe`, async ({ page }) => {
-    test.setTimeout(90_000);
+  test(\`\${starter}: seluruh route UI diperiksa pada mobile, keyboard, dan axe\`, async ({ page }) => {
+    test.setTimeout(180_000);
     await withStarterServer(starter, 3310 + index, async () => {
-      const response = await page.goto(`http://127.0.0.1:${3310 + index}/`);
-      expect(response, starter).not.toBeNull();
-      expect(response!.status(), starter).toBeLessThan(500);
-      await expect(page.locator('body')).not.toBeEmpty();
+      for (const route of visualRoutes[starter] ?? ['/']) {
+        const response = await page.goto(\`http://127.0.0.1:\${3310 + index}\${route}\`);
+        expect(response, \`\${starter} \${route}: response tersedia\`).not.toBeNull();
+        expect(response!.status(), \`\${starter} \${route}: tidak boleh server error\`).toBeLessThan(500);
+        await expect(page.locator('body'), \`\${starter} \${route}: body tersedia\`).not.toBeEmpty();
 
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.keyboard.press('Tab');
-      await expect(page.locator(':focus')).toBeVisible();
+        await page.setViewportSize({ width: 390, height: 844 });
+        const hasHorizontalOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(hasHorizontalOverflow, \`\${starter} \${route}: tidak boleh overflow horizontal pada 390px\`).toBe(false);
 
-      const axe = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      const serious = axe.violations.filter(
-        (violation) => violation.impact === 'serious' || violation.impact === 'critical',
-      );
-      expect(serious.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => node.target) })), starter).toEqual([]);
+        await page.keyboard.press('Tab');
+        await expect(page.locator(':focus'), \`\${starter} \${route}: fokus keyboard terlihat\`).toBeVisible();
+
+        const axe = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        const serious = axe.violations.filter(
+          (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+        );
+        expect(
+          serious.map((violation) => ({ id: violation.id, nodes: violation.nodes.map((node) => node.target) })),
+          \`\${starter} \${route}: axe serious/critical\`,
+        ).toEqual([]);
+      }
     });
   });
 }
