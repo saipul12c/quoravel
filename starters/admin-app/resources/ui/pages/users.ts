@@ -59,8 +59,11 @@ export function UsersPage(props: UsersPageProps): Child {
         { class: 'card' },
         h('h2', {}, `Daftar pengguna (${props.users.length})`),
         h(
-          'table',
-          { class: 'table' },
+          'div',
+          { class: 'table-wrap', role: 'region', 'aria-label': 'Daftar pengguna', tabindex: 0 },
+          h(
+            'table',
+            { class: 'table' },
           h(
             'thead',
             {},
@@ -99,6 +102,7 @@ export function UsersPage(props: UsersPageProps): Child {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ),
