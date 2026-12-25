@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { EmbeddingService } from '@quoravel/embeddings';
-import { InMemoryVectorStore } from '@quoravel/ai-vector-stores';
+import { InMemoryVectorStore } from '../../ai-vector-stores/src/index.js';
 import { chunkText, createRagPipeline } from './index.js';
 
 function setup(options: { chunkSize?: number; chunkOverlap?: number; namespace?: string } = {}) {
