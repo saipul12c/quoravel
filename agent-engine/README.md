@@ -389,3 +389,47 @@ hidden = SinusoidalPositionalEncoding(32, 64)(
 `TokenEmbedding` accumulates gradients for repeated token IDs and can exclude the padding row from updates. Positional encoding is deterministic and non-trainable. `make_causal_lm_batch` shifts each sequence by one token and returns an explicit loss mask so padded targets do not contribute to loss. `masked_cross_entropy` computes stable softmax cross entropy and its logits gradient for flattened `(batch * sequence, vocabulary)` logits.
 
 This stage is not yet a complete language model: it does not include self-attention, a causal attention mask, Transformer decoder blocks, a complete LM training loop, or model checkpoint support for embeddings. The engine remains a pure-Python CPU reference implementation, not a performance runtime.
+
+## Native Transformer decoder (early CPU stage)
+
+The reference model stack now includes causal multi-head self-attention,
+trainable per-token layer normalization, pre-normalized decoder blocks, and a
+decoder-only Transformer language model. The implementation uses the existing
+pure-Python tensor/autograd primitives and is intended for tiny correctness
+experiments rather than performance workloads.
+
+~~~python
+from quoravel_model import (
+    BPETokenizer, SGD, TransformerLanguageModel,
+    make_causal_lm_batch, masked_cross_entropy,
+)
+
+corpus = [
+    "Quoravel builds independent AI systems.",
+    "A native model should run without a hosted API.",
+] * 8
+tokenizer = BPETokenizer.train(corpus, vocab_size=320)
+pad_id = tokenizer.special_token_ids["<|qv_pad|>"]
+encoded = [tokenizer.encode(text) for text in corpus]
+batch = make_causal_lm_batch(
+    encoded, block_size=32, pad_id=pad_id, truncation=True
+)
+model = TransformerLanguageModel(
+    vocab_size=tokenizer.vocab_size, model_dim=32, num_heads=4,
+    num_layers=2, feed_forward_dim=64, max_length=32,
+    padding_idx=pad_id, seed=7,
+)
+optimizer = SGD(model.parameters(), learning_rate=0.001)
+logits = model(batch.input_ids, attention_mask=batch.loss_mask)
+loss = masked_cross_entropy(logits, batch.target_ids, batch.loss_mask)
+loss.backward()
+optimizer.step()
+~~~
+
+This example performs one training step, not a complete pretraining pipeline.
+The reference attention applies a causal mask and excludes padded keys.
+Transformer checkpoint serialization, optimized/GPU kernels, dropout,
+distributed training, large-corpus streaming, and a complete language-model
+trainer remain future work. Existing checkpoint support is still limited to
+Linear and Sequential models. Checkpoints are integrity-checked, not
+authenticated; do not load files from untrusted sources.
