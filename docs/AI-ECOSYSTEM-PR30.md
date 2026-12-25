@@ -22,11 +22,12 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 6. Integrasi lintas paket dan compatibility.
 7. Release readiness: clean install, lint, typecheck, build, unit/integration tests, package integrity, starter smoke.
 
-## Hasil implementasi yang telah ditambahkan
+## Implementasi yang ditambahkan
 - `@quoravel/extensions`: optional dependency, conflict validation, capability discovery, dependency ordering, lifecycle hooks, rollback, dan uninstall safety.
 - `@quoravel/ai-memory`: tags, TTL/expiration, scope isolation, persistence adapter contract, snapshot import/export.
 - `@quoravel/ai-tools`: permission hook, timeout/cancellation, audit event, unregister.
 - `@quoravel/ai-workflows`: dependency DAG, retry, timeout/cancellation, checkpoint/resume.
+- `@quoravel/embeddings`: batch, deduplication, TTL/LRU cache, external cache adapter, cancellation, dan provider response validation.
 
 ## Definition of Done
 - [ ] Inventory memastikan tidak ada duplikasi paket/API.
