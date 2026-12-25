@@ -1,9 +1,9 @@
 import pytest
 
 from quoravel_model import (
+    SGD,
     DatasetError,
     Linear,
-    SGD,
     Tensor,
     TensorAutogradError,
     TensorDataset,
