@@ -135,6 +135,8 @@ stack. It currently provides two dependency-free tokenizers:
 - `BPETokenizer`: learns deterministic byte-level BPE merges from a local text
   corpus, applies merge ranks consistently during encoding, preserves all
   UTF-8 bytes, supports special tokens, and saves/loads its versioned vocabulary.
+- Both tokenizers expose batch encode/decode helpers and stable special-token ID
+  mappings; batch operations preserve the exact single-text behavior.
 
 Train a small tokenizer from local text:
 

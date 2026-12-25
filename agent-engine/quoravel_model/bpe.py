@@ -94,6 +94,31 @@ class BPETokenizer:
     def vocab_size(self) -> int:
         return _BYTE_VOCAB_SIZE + len(self.merges) + len(self.special_tokens)
 
+    @property
+    def special_token_ids(self) -> dict[str, int]:
+        """Return a copy of the reserved special-token ID mapping."""
+        return dict(self._special_to_id)
+
+    def encode_batch(self, texts: list[str] | tuple[str, ...]) -> list[list[int]]:
+        """Encode a batch of strings without changing per-item tokenization."""
+        if not isinstance(texts, (list, tuple)):
+            raise TypeError("texts must be a list or tuple of strings")
+        return [self.encode(text) for text in texts]
+
+    def decode_batch(
+        self,
+        batches: list[list[int] | tuple[int, ...]] | tuple[list[int] | tuple[int, ...], ...],
+        *,
+        skip_special_tokens: bool = False,
+    ) -> list[str]:
+        """Decode a batch of token-ID sequences."""
+        if not isinstance(batches, (list, tuple)):
+            raise TypeError("batches must be a list or tuple of token-ID sequences")
+        return [
+            self.decode(token_ids, skip_special_tokens=skip_special_tokens)
+            for token_ids in batches
+        ]
+
     @classmethod
     def train(
         cls,
@@ -108,6 +133,14 @@ class BPETokenizer:
             raise TypeError("texts must be an iterable of strings, not a single string")
         if isinstance(vocab_size, bool) or not isinstance(vocab_size, int):
             raise TypeError("vocab_size must be an integer")
+        if not isinstance(special_tokens, tuple):
+            raise TokenizerError("special_tokens must be a tuple of strings")
+        if any(not isinstance(token, str) or not token for token in special_tokens):
+            raise TokenizerError("special tokens must be non-empty strings")
+        if len(set(special_tokens)) != len(special_tokens):
+            raise TokenizerError("special tokens must be unique")
+        if any(not token.isascii() for token in special_tokens):
+            raise TokenizerError("special tokens must contain ASCII characters only")
         if vocab_size < _BYTE_VOCAB_SIZE + len(special_tokens):
             raise TokenizerError("vocab_size must fit the byte vocabulary and special tokens")
         if isinstance(min_frequency, bool) or not isinstance(min_frequency, int):

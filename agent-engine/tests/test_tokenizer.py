@@ -120,3 +120,35 @@ def test_bpe_rejects_corrupt_merge_definitions() -> None:
             "merges": [["6162", "63"]],
             "special_tokens": [],
         })
+
+
+
+@pytest.mark.parametrize("tokenizer", [ByteTokenizer(), BPETokenizer.train(["batch batch"] * 3, vocab_size=280)])
+def test_tokenizer_batch_api_matches_single_item_calls(tokenizer) -> None:
+    texts = ["Quoravel", "Bahasa Indonesia 🇮🇩", "", "漢字"]
+    encoded = tokenizer.encode_batch(texts)
+    assert encoded == [tokenizer.encode(text) for text in texts]
+    assert tokenizer.decode_batch(encoded) == texts
+
+
+def test_tokenizer_batch_api_validates_outer_inputs() -> None:
+    tokenizer = ByteTokenizer()
+    with pytest.raises(TypeError, match="list or tuple"):
+        tokenizer.encode_batch("not a batch")
+    with pytest.raises(TypeError, match="list or tuple"):
+        tokenizer.decode_batch([1, 2, 3])
+
+
+def test_bpe_exposes_stable_special_token_ids() -> None:
+    tokenizer = BPETokenizer()
+    ids = tokenizer.special_token_ids
+    assert ids["<|qv_bos|>"] == 256
+    ids["<|qv_bos|>"] = -1
+    assert tokenizer.special_token_ids["<|qv_bos|>"] == 256
+
+
+def test_bpe_training_rejects_invalid_special_tokens_before_training() -> None:
+    with pytest.raises(TokenizerError, match="tuple"):
+        BPETokenizer.train(["hello"], special_tokens=["<|bad|>"])
+    with pytest.raises(TokenizerError, match="unique"):
+        BPETokenizer.train(["hello"], special_tokens=("<|same|>", "<|same|>"))

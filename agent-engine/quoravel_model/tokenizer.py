@@ -66,7 +66,28 @@ class ByteTokenizer:
 
     @property
     def special_token_ids(self) -> dict[str, int]:
+        """Return a copy of the reserved special-token ID mapping."""
         return dict(self._special_to_id)
+
+    def encode_batch(self, texts: list[str] | tuple[str, ...]) -> list[list[int]]:
+        """Encode a batch of strings without changing per-item tokenization."""
+        if not isinstance(texts, (list, tuple)):
+            raise TypeError("texts must be a list or tuple of strings")
+        return [self.encode(text) for text in texts]
+
+    def decode_batch(
+        self,
+        batches: list[list[int] | tuple[int, ...]] | tuple[list[int] | tuple[int, ...], ...],
+        *,
+        skip_special_tokens: bool = False,
+    ) -> list[str]:
+        """Decode a batch of token-ID sequences."""
+        if not isinstance(batches, (list, tuple)):
+            raise TypeError("batches must be a list or tuple of token-ID sequences")
+        return [
+            self.decode(token_ids, skip_special_tokens=skip_special_tokens)
+            for token_ids in batches
+        ]
 
     def encode(self, text: str) -> list[int]:
         """Encode text as UTF-8 byte IDs, recognizing declared special tokens."""
