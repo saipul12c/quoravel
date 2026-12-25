@@ -12,6 +12,31 @@ class GenerationError(ValueError):
     """Raised when a generation prompt or sampling configuration is invalid."""
 
 
+def _next_token(scores, *, generator, do_sample, temperature, top_k):
+    if not do_sample:
+        return max(range(len(scores)), key=lambda index: (scores[index], -index))
+    scaled = [score / temperature for score in scores]
+    if top_k is not None and top_k < len(scaled):
+        allowed = sorted(range(len(scaled)), key=lambda index: (-scaled[index], index))[:top_k]
+        allowed_set = set(allowed)
+        scaled = [
+            score if index in allowed_set else -math.inf
+            for index, score in enumerate(scaled)
+        ]
+    maximum = max(scaled)
+    weights = [math.exp(score - maximum) if math.isfinite(score) else 0.0 for score in scaled]
+    total = sum(weights)
+    if not math.isfinite(total) or total <= 0:
+        raise GenerationError("sampling distribution is invalid")
+    threshold = generator.random() * total
+    cumulative = 0.0
+    for index, weight in enumerate(weights):
+        cumulative += weight
+        if threshold < cumulative:
+            return index
+    return len(weights) - 1
+
+
 def generate(
     model: TransformerLanguageModel,
     prompt_ids: Sequence[int],
@@ -23,10 +48,11 @@ def generate(
     top_k: int | None = None,
     seed: int = 0,
 ) -> list[int]:
-    """Generate token IDs autoregressively and return prompt plus continuation.
+    """Generate token IDs with incremental per-layer key/value caching.
 
-    This correctness-first implementation recomputes the full context for each
-    token; it does not yet implement a KV cache or streaming decoder.
+    The prompt is prefetched once. Each subsequent token appends one projected
+    key/value pair per layer. A full cache is rebuilt from the retained sliding
+    window when the context limit is reached.
     """
     if not isinstance(model, TransformerLanguageModel):
         raise TypeError("model must be a TransformerLanguageModel")
@@ -64,42 +90,29 @@ def generate(
         raise GenerationError("eos_token_id must be a valid vocabulary token ID")
 
     generated = list(prompt_ids)
+    if max_new_tokens == 0:
+        return generated
+    context = generated[-model.max_length:]
+    cache = model.create_kv_cache()
+    logits = None
+    for position, token_id in enumerate(context):
+        logits = model.forward_step(token_id, position=position, cache=cache)
+
     generator = random.Random(seed)
     for _ in range(max_new_tokens):
-        context = generated[-model.max_length :]
-        logits = model([context]).data
-        row_start = (len(context) - 1) * model.vocab_size
-        scores = list(logits.data[row_start : row_start + model.vocab_size])
-        if not do_sample:
-            next_token = max(range(len(scores)), key=lambda index: (scores[index], -index))
-        else:
-            scaled = [score / temperature for score in scores]
-            if top_k is not None and top_k < len(scaled):
-                allowed = sorted(
-                    range(len(scaled)), key=lambda index: (-scaled[index], index)
-                )[:top_k]
-                allowed_set = set(allowed)
-                scaled = [
-                    score if index in allowed_set else -math.inf
-                    for index, score in enumerate(scaled)
-                ]
-            maximum = max(scaled)
-            weights = [
-                math.exp(score - maximum) if math.isfinite(score) else 0.0
-                for score in scaled
-            ]
-            total = sum(weights)
-            if not math.isfinite(total) or total <= 0:
-                raise GenerationError("sampling distribution is invalid")
-            threshold = generator.random() * total
-            cumulative = 0.0
-            next_token = len(weights) - 1
-            for index, weight in enumerate(weights):
-                cumulative += weight
-                if threshold < cumulative:
-                    next_token = index
-                    break
+        next_token = _next_token(
+            logits.data.data, generator=generator, do_sample=do_sample,
+            temperature=temperature, top_k=top_k,
+        )
         generated.append(next_token)
         if eos_token_id is not None and next_token == eos_token_id:
             break
+        if len(context) < model.max_length:
+            context.append(next_token)
+            logits = model.forward_step(next_token, position=len(context) - 1, cache=cache)
+        else:
+            context = generated[-model.max_length:]
+            cache = model.create_kv_cache()
+            for position, token_id in enumerate(context):
+                logits = model.forward_step(token_id, position=position, cache=cache)
     return generated

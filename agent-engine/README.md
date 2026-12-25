@@ -179,7 +179,7 @@ model = TransformerLanguageModel(
 
 The model is an early CPU reference for tiny experiments, not a pretrained
 LLM or production inference runtime. It currently has no dropout, GPU kernels,
-distributed execution, KV cache, or optimized attention kernels.
+distributed execution, or optimized native attention kernels.
 
 ### Causal language-model training
 
@@ -280,8 +280,11 @@ output_ids = generate(
 print(tokenizer.decode(output_ids, skip_special_tokens=True))
 ~~~
 
-The reference implementation recomputes the full context for each generated
-token. KV caching, streaming token output, and high-throughput batching are
+Generation prefills the prompt once and then uses a per-layer key/value cache
+for incremental decoding. When the context window fills, the cache is rebuilt
+from the retained sliding window to preserve context-truncation behavior. The
+cache is request-local and intended for one sequence at a time. Streaming token
+output, high-throughput batching, and optimized native attention kernels remain
 future performance milestones.
 
 ### Model checkpoints

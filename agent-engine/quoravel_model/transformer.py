@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 
-from .attention import AttentionError, MultiHeadSelfAttention
+from .attention import AttentionError, AttentionKVCache, MultiHeadSelfAttention
 from .language_model import LanguageModelError, SinusoidalPositionalEncoding, TokenEmbedding
 from .nn import Linear, ReLU
 from .optim import Parameter
@@ -135,6 +135,19 @@ class TransformerDecoderBlock:
         feed_forward = self.feed_forward_out(self.activation(self.feed_forward_in(hidden)))
         return residual + feed_forward
 
+    def forward_step(
+        self,
+        inputs: TensorValue,
+        cache: AttentionKVCache,
+    ) -> TensorValue:
+        """Run one token through this block using incremental attention."""
+        normalized = self.norm_attention(inputs)
+        attended = self.attention.forward_step(normalized, cache)
+        residual = inputs + attended
+        hidden = self.norm_feed_forward(residual)
+        feed_forward = self.feed_forward_out(self.activation(self.feed_forward_in(hidden)))
+        return residual + feed_forward
+
     def parameters(self):
         return (
             *self.norm_attention.parameters(),
@@ -220,6 +233,36 @@ class TransformerLanguageModel:
                 sequence_length=sequence_length,
                 attention_mask=attention_mask,
             )
+        return self.language_head(self.final_norm(hidden))
+
+    def create_kv_cache(self) -> list[AttentionKVCache]:
+        """Create an independent key/value cache for each decoder layer."""
+        return [AttentionKVCache() for _ in self.blocks]
+
+    def forward_step(
+        self,
+        token_id: int,
+        *,
+        position: int,
+        cache: Sequence[AttentionKVCache],
+    ) -> TensorValue:
+        """Return one-token logits while extending the per-layer KV cache."""
+        if isinstance(token_id, bool) or not isinstance(token_id, int):
+            raise TransformerError("token_id must be an integer")
+        if not 0 <= token_id < self.vocab_size:
+            raise TransformerError("token_id is outside the model vocabulary")
+        if isinstance(position, bool) or not isinstance(position, int) or position < 0:
+            raise TransformerError("position must be a non-negative integer")
+        if position >= self.max_length:
+            raise TransformerError("position exceeds model max_length")
+        if not isinstance(cache, (list, tuple)) or len(cache) != self.num_layers:
+            raise TransformerError("cache must contain one entry per decoder layer")
+        if any(not isinstance(item, AttentionKVCache) or len(item) != position for item in cache):
+            raise TransformerError("cache length must match the requested position")
+        hidden = self.embedding([[token_id]])
+        hidden = self.position(hidden, batch_size=1, sequence_length=1, position_offset=position)
+        for block, layer_cache in zip(self.blocks, cache, strict=True):
+            hidden = block.forward_step(hidden, layer_cache)
         return self.language_head(self.final_norm(hidden))
 
     def parameters(self):

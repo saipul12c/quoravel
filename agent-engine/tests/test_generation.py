@@ -34,3 +34,32 @@ def test_generation_stops_at_eos_and_validates_arguments() -> None:
         generate(model, [], max_new_tokens=1)
     with pytest.raises(GenerationError, match="temperature"):
         generate(model, [1], max_new_tokens=1, temperature=0)
+
+
+def test_cached_generation_matches_full_context_greedy_with_sliding_window() -> None:
+    model = make_model()
+    prompt = [1, 2, 3]
+    expected = list(prompt)
+    for _ in range(8):
+        context = expected[-model.max_length:]
+        logits = model([context]).data.data
+        start = (len(context) - 1) * model.vocab_size
+        scores = logits[start:start + model.vocab_size]
+        expected.append(max(range(len(scores)), key=lambda index: (scores[index], -index)))
+    assert generate(model, prompt, max_new_tokens=8, do_sample=False) == expected
+
+
+def test_incremental_logits_match_full_prefix_logits() -> None:
+    model = make_model()
+    tokens = [1, 4, 2, 7]
+    cache = model.create_kv_cache()
+    for position, token_id in enumerate(tokens):
+        incremental = model.forward_step(token_id, position=position, cache=cache)
+        full = model([tokens[:position + 1]]).data.data
+        assert incremental.data.data == pytest.approx(full[-model.vocab_size:], abs=1e-10)
+
+
+def test_incremental_forward_rejects_cache_position_mismatch() -> None:
+    model = make_model()
+    with pytest.raises(ValueError, match="cache length"):
+        model.forward_step(1, position=1, cache=model.create_kv_cache())

@@ -128,6 +128,7 @@ class SinusoidalPositionalEncoding:
         *,
         batch_size: int,
         sequence_length: int,
+        position_offset: int = 0,
     ) -> TensorValue:
         """Add positions to (batch*sequence, embedding_dim) token embeddings."""
         if not isinstance(inputs, TensorValue):
@@ -142,8 +143,13 @@ class SinusoidalPositionalEncoding:
             or sequence_length <= 0
         ):
             raise LanguageModelError("sequence_length must be a positive integer")
-        if sequence_length > self.max_length:
-            raise LanguageModelError("sequence_length exceeds positional encoding max_length")
+        if (
+            isinstance(position_offset, bool) or not isinstance(position_offset, int)
+            or position_offset < 0
+        ):
+            raise LanguageModelError("position_offset must be a non-negative integer")
+        if position_offset + sequence_length > self.max_length:
+            raise LanguageModelError("position range exceeds positional encoding max_length")
         if inputs.data.shape != (batch_size * sequence_length, self.embedding_dim):
             raise LanguageModelError(
                 "input shape does not match batch, sequence, and embedding sizes"
@@ -151,7 +157,7 @@ class SinusoidalPositionalEncoding:
         positions = tuple(
             self.encoding.data[position * self.embedding_dim + column]
             for _ in range(batch_size)
-            for position in range(sequence_length)
+            for position in range(position_offset, position_offset + sequence_length)
             for column in range(self.embedding_dim)
         )
         return inputs + TensorValue(Tensor.from_data(positions, inputs.data.shape))

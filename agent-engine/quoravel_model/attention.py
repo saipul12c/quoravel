@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 from .nn import Linear
 from .tensor import Tensor
@@ -11,6 +12,18 @@ from .tensor_autograd import TensorValue
 
 class AttentionError(ValueError):
     """Raised when attention dimensions or masks are invalid."""
+
+
+@dataclass(slots=True)
+class AttentionKVCache:
+    """Per-layer projected keys and values accumulated during inference."""
+
+    keys: list[tuple[float, ...]] = field(default_factory=list)
+    values: list[tuple[float, ...]] = field(default_factory=list)
+
+    def __len__(self) -> int:
+        return len(self.keys)
+
 
 
 def _attention(
@@ -177,6 +190,48 @@ class MultiHeadSelfAttention:
             num_heads=self.num_heads,
             attention_mask=attention_mask,
         )
+        return self.output(attended)
+
+    def forward_step(
+        self,
+        inputs: TensorValue,
+        cache: AttentionKVCache,
+    ) -> TensorValue:
+        """Apply one-token causal attention and append projected K/V to cache."""
+        if not isinstance(inputs, TensorValue) or inputs.data.shape != (1, self.model_dim):
+            raise AttentionError("cached attention input must have shape (1, model_dim)")
+        if not isinstance(cache, AttentionKVCache):
+            raise TypeError("cache must be an AttentionKVCache")
+        if len(cache.keys) != len(cache.values):
+            raise AttentionError("attention cache keys and values have different lengths")
+        if any(len(row) != self.model_dim for row in (*cache.keys, *cache.values)):
+            raise AttentionError("attention cache contains an invalid projection width")
+
+        query = self.query(inputs).data.data
+        key = tuple(self.key(inputs).data.data)
+        value = tuple(self.value(inputs).data.data)
+        cache.keys.append(key)
+        cache.values.append(value)
+
+        head_dim = self.model_dim // self.num_heads
+        scale = 1.0 / math.sqrt(head_dim)
+        output = [0.0] * self.model_dim
+        for head in range(self.num_heads):
+            offset = head * head_dim
+            scores = [
+                sum(query[offset + dim] * cached[offset + dim] for dim in range(head_dim)) * scale
+                for cached in cache.keys
+            ]
+            maximum = max(scores)
+            weights = [math.exp(score - maximum) for score in scores]
+            denominator = sum(weights)
+            for source, weight in enumerate(weights):
+                probability = weight / denominator
+                cached_value = cache.values[source]
+                for dim in range(head_dim):
+                    output[offset + dim] += probability * cached_value[offset + dim]
+
+        attended = TensorValue(Tensor.from_data(output, (1, self.model_dim)))
         return self.output(attended)
 
     def parameters(self):
