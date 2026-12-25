@@ -58,6 +58,8 @@ jobs:
         run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - name: Audit every runtime package ESM and CommonJS entrypoint
+        run: node scripts/audit-module-compatibility.mjs
       - run: pnpm check:publint
       - run: pnpm check:types
       - run: pnpm check:pack
