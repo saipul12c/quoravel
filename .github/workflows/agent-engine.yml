@@ -2,6 +2,7 @@ name: Agent Engine Python CI
 
 on:
   push:
+    branches: [main]
     paths:
       - "agent-engine/**"
       - ".github/workflows/agent-engine.yml"
