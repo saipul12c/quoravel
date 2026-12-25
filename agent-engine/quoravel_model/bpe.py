@@ -1,11 +1,12 @@
-"""Deterministic byte-level BPE tokenizer trained from local text corpora."""
+""""Deterministic byte-level BPE tokenizer trained from local text corpora."""
 from __future__ import annotations
 
 import json
 import re
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from .tokenizer import TokenizerError
 
@@ -124,7 +125,7 @@ class BPETokenizer:
         while _BYTE_VOCAB_SIZE + len(merges) + len(special_tokens) < vocab_size:
             counts: Counter[tuple[bytes, bytes]] = Counter()
             for sequence in sequences:
-                counts.update(zip(sequence, sequence[1:]))
+                counts.update(zip(sequence, sequence[1:], strict=False))
 
             candidates = [
                 (pair, count)
@@ -167,7 +168,9 @@ class BPETokenizer:
         while len(sequence) > 1:
             ranked = [
                 (self._merge_ranks[(left, right)], index)
-                for index, (left, right) in enumerate(zip(sequence, sequence[1:]))
+                for index, (left, right) in enumerate(
+                    zip(sequence, sequence[1:], strict=False)
+                )
                 if (left, right) in self._merge_ranks
             ]
             if not ranked:
@@ -294,3 +297,4 @@ class BPETokenizer:
         except (OSError, json.JSONDecodeError) as exc:
             raise TokenizerError(f"could not read BPE tokenizer definition: {exc}") from exc
         return cls.from_dict(data)
+"
