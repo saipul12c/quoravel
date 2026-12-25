@@ -28,7 +28,7 @@ export class QAEProvider implements AIProvider {
   readonly capabilities = { streaming: false, tools: false, embeddings: false } as const;
   readonly models: readonly string[];
   private readonly baseUrl: string;
-  private readonly apiKey?: string;
+  private readonly apiKey: string | undefined;
   private readonly fetchImpl: typeof fetch;
 
   constructor(options: QAEProviderOptions) {
@@ -43,14 +43,14 @@ export class QAEProvider implements AIProvider {
 
   async complete(options: CompletionOptions): Promise<CompletionResult> {
     if (!this.models.includes(options.model)) {
-      throw new Error(\`QAE tidak dikonfigurasi untuk model "\${options.model}".\`);
+      throw new Error(`QAE tidak dikonfigurasi untuk model "${options.model}".`);
     }
     const headers = new Headers({
       'content-type': 'application/json',
       accept: 'application/json',
     });
-    if (this.apiKey) headers.set('authorization', \`Bearer \${this.apiKey}\`);
-    const response = await this.fetchImpl(\`\${this.baseUrl}/v1/chat/completions\`, {
+    if (this.apiKey) headers.set('authorization', `Bearer ${this.apiKey}`);
+    const response = await this.fetchImpl(`${this.baseUrl}/v1/chat/completions`, {
       method: 'POST',
       headers,
       body: JSON.stringify({ model: options.model, messages: options.messages }),
@@ -59,12 +59,12 @@ export class QAEProvider implements AIProvider {
     try {
       payload = await response.json() as QAECompletionPayload;
     } catch {
-      throw new Error(\`QAE mengembalikan respons non-JSON (HTTP \${response.status}).\`);
+      throw new Error(`QAE mengembalikan respons non-JSON (HTTP ${response.status}).`);
     }
     if (!response.ok) {
       const message = typeof payload.error?.message === 'string'
         ? payload.error.message
-        : \`QAE request gagal (HTTP \${response.status}).\`;
+        : `QAE request gagal (HTTP ${response.status}).`;
       throw new Error(message);
     }
     const choice = payload.choices?.[0];

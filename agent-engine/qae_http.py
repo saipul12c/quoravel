@@ -66,7 +66,10 @@ def create_server(
                 return
             if length <= 0 or length > MAX_BODY_BYTES:
                 status = 413 if length > MAX_BODY_BYTES else 400
-                self._send(status, {"error": {"message": "Request body must be between 1 byte and 1 MiB"}})
+                self._send(
+                    status,
+                    {"error": {"message": "Request body must be between 1 byte and 1 MiB"}},
+                )
                 return
             try:
                 payload = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -79,7 +82,12 @@ def create_server(
 
             model = payload.get("model") or default_model
             messages = payload.get("messages")
-            if not isinstance(model, str) or not model.strip() or not isinstance(messages, list) or not messages:
+            if (
+                not isinstance(model, str)
+                or not model.strip()
+                or not isinstance(messages, list)
+                or not messages
+            ):
                 self._send(422, {"error": {"message": "model and non-empty messages are required"}})
                 return
             if len(messages) > 100:
@@ -93,7 +101,11 @@ def create_server(
                     self._send(422, {"error": {"message": "Each message must be an object"}})
                     return
                 role, content = item.get("role"), item.get("content")
-                if role not in {"system", "user", "assistant"} or not isinstance(content, str) or not content.strip():
+                if (
+                    role not in {"system", "user", "assistant"}
+                    or not isinstance(content, str)
+                    or not content.strip()
+                ):
                     self._send(422, {"error": {"message": "Message role/content is invalid"}})
                     return
                 if role == "system":
@@ -101,7 +113,10 @@ def create_server(
                 else:
                     conversation.append({"role": role, "content": content})
             if not conversation:
-                self._send(422, {"error": {"message": "At least one user or assistant message is required"}})
+                self._send(
+                    422,
+                    {"error": {"message": "At least one user or assistant message is required"}},
+                )
                 return
 
             try:
