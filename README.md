@@ -112,4 +112,4 @@ pnpm typecheck
 
 ## Kompatibilitas modul
 
-Paket runtime Quoravel saat ini dipublikasikan sebagai **ESM-only** dan menargetkan Node.js 20+. Gunakan `import` pada proyek ESM. Jika aplikasi CommonJS perlu memakai Quoravel, gunakan dynamic import (`await import('@quoravel/core')`); pemanggilan sinkron `require('@quoravel/core')` belum didukung dan tidak boleh dianggap kompatibel. Kami belum mengklaim dual ESM/CommonJS sampai artefak CJS, conditional exports, deklarasi tipe, dan pengujian consumer CommonJS tersedia.
+Paket runtime Quoravel dipublikasikan sebagai modul **ESM** dan menargetkan Node.js 20+. Audit 128 paket menemukan 129 entrypoint: 120 entrypoint ESM-only dan 9 entrypoint yang secara eksplisit memakai kondisi `module-sync`. Sembilan entrypoint tersebut memanfaatkan native `require(esm)` pada Node.js 20.19+ dan 22.12+; ini tetap kode ESM, bukan artefak build CommonJS terpisah. Entry point lain harus digunakan melalui `import` atau dynamic import dari CommonJS (`await import('...')`). Contohnya, `require('@quoravel/core')` tidak didukung. Tidak ada klaim kompatibilitas CommonJS menyeluruh atau dual-package.

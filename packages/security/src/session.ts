@@ -119,7 +119,7 @@ export class MemorySessionStore implements SessionStoreContract {
       return null;
     }
 
-    if (entry.expiresAt < Date.now()) {
+    if (entry.expiresAt <= Date.now()) {
       this.entries.delete(id);
       return null;
     }
@@ -144,7 +144,7 @@ export class MemorySessionStore implements SessionStoreContract {
 
   prune(now = Date.now()): void {
     for (const [id, entry] of this.entries) {
-      if (entry.expiresAt < now) {
+      if (entry.expiresAt <= now) {
         this.entries.delete(id);
       }
     }
@@ -199,7 +199,7 @@ export class DatabaseSessionStore implements SessionStoreContract {
       return null;
     }
 
-    if (Number(row.expires_at) < Date.now()) {
+    if (Number(row.expires_at) <= Date.now()) {
       await this.destroy(id);
       return null;
     }

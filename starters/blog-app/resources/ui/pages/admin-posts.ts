@@ -28,8 +28,11 @@ export function AdminPostsPage(props: AdminPostsProps): Child {
         'section',
         { class: 'card' },
         h(
-          'table',
-          { class: 'table' },
+          'div',
+          { class: 'table-wrap', role: 'region', 'aria-label': 'Daftar post', tabindex: 0 },
+          h(
+            'table',
+            { class: 'table' },
           h(
             'thead',
             {},
@@ -58,6 +61,7 @@ export function AdminPostsPage(props: AdminPostsProps): Child {
                 ),
               ),
             ),
+          ),
           ),
         ),
       ),
