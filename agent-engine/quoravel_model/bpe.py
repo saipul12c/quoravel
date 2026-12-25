@@ -1,4 +1,4 @@
-""""Deterministic byte-level BPE tokenizer trained from local text corpora."""
+"""Deterministic byte-level BPE tokenizer trained from local text corpora."""
 from __future__ import annotations
 
 import json
@@ -297,4 +297,3 @@ class BPETokenizer:
         except (OSError, json.JSONDecodeError) as exc:
             raise TokenizerError(f"could not read BPE tokenizer definition: {exc}") from exc
         return cls.from_dict(data)
-"
