@@ -11,6 +11,7 @@
       "@quoravel/ai-models",
       "@quoravel/ai-prompts",
       "@quoravel/ai-tools",
+      "@quoravel/ai-vector-stores",
       "@quoravel/ai-workflows",
       "@quoravel/alerts",
       "@quoravel/animation",

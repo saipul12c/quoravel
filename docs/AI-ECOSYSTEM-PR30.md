@@ -31,7 +31,9 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/ai-evaluation`: dataset/metric validation, bounded concurrency, retries, timeout/cancellation, deterministic reports.
 - `@quoravel/ai-prompts`: typed variable contracts, safe nested placeholder resolution, dan prompt revision history.
 - `@quoravel/guardrails`: validasi konfigurasi dan hasil custom guardrail, registry bernama unik, serta operasi remove/has/list dengan regression tests.
-- `@quoravel/semantic-cache`: validasi opsi dan embedding, konsistensi dimensi vektor, TTL, validasi skor similarity, serta isolasi error callback eviksi.\n- `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
+- `@quoravel/semantic-cache`: validasi opsi dan embedding, konsistensi dimensi vektor, TTL, validasi skor similarity, serta isolasi error callback eviksi.
+- `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
+- `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
 - `@quoravel/ai-models`: validasi metadata model/kapabilitas/harga, defensive copy registry, dan validasi estimasi biaya.
 
 ## Definition of Done

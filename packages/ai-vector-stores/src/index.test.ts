@@ -48,6 +48,7 @@ describe('InMemoryVectorStore', () => {
     await expect(store.upsert([{ id: 'bad-ns', namespace: ' ', vector: [1] }])).rejects.toThrow(TypeError);
     await expect(store.search({ vector: [1], topK: 0 })).rejects.toThrow(RangeError);
     await expect(store.search({ vector: [1], minScore: 2 })).rejects.toThrow(RangeError);
+    await store.upsert([{ id: 'dimension-reference', vector: [1] }]);
     await expect(store.search({ vector: [1, 2] })).rejects.toThrow(RangeError);
   });
 
