@@ -27,7 +27,9 @@ describe('ModelRegistry', () => {
     });
     expect(estimateCost(model, { inputTokens: 1_000_000, outputTokens: 500_000 })).toBe(4);
     expect(registry.cheapest({ inputTokens: 100, outputTokens: 100 })?.id).toBe('cheap');
-    expect(estimateCost({ ...model, pricing: undefined }, { inputTokens: 1, outputTokens: 1 })).toBeUndefined();
+    const { pricing: _pricing, ...modelWithoutPricing } = model;
+    void _pricing;
+    expect(estimateCost(modelWithoutPricing, { inputTokens: 1, outputTokens: 1 })).toBeUndefined();
   });
 
   it('validates model metadata and pricing', () => {
