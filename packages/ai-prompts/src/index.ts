@@ -8,7 +8,7 @@ export interface PromptTemplate {
   variables?: readonly PromptVariableDefinition[]; description?: string; revision?: number;
 }
 export interface RenderOptions { strict?: boolean }
-const PLACEHOLDER = /\{\{\s*([\w.]+)\s*\}\}/g;
+const PLACEHOLDER = /\\{\\{\\s*([\\w.]+)\\s*\\}\\}/g;
 const FORBIDDEN = new Set(['__proto__', 'prototype', 'constructor']);
 function resolveVariable(variables: PromptVariables, path: string): PromptScalar | undefined {
   const segments = path.split('.');
@@ -44,8 +44,18 @@ export function extractVariables(template: string): string[] {
   for (const match of template.matchAll(PLACEHOLDER)) { const name = match[1]; if (name !== undefined) names.add(name); }
   return [...names];
 }
+function cloneVariables(variables: PromptVariables): PromptVariables {
+  return Object.fromEntries(Object.entries(variables).map(([key, value]) => [
+    key,
+    typeof value === 'object' && value !== null ? cloneVariables(value) : value,
+  ]));
+}
 function clonePrompt(prompt: PromptTemplate): PromptTemplate {
-  return { ...prompt, defaults: prompt.defaults ? { ...prompt.defaults } : undefined, variables: prompt.variables?.map((item) => ({ ...item })) };
+  return {
+    ...prompt,
+    ...(prompt.defaults === undefined ? {} : { defaults: cloneVariables(prompt.defaults) }),
+    ...(prompt.variables === undefined ? {} : { variables: prompt.variables.map((item) => ({ ...item })) }),
+  };
 }
 export class PromptLibrary {
   private readonly prompts = new Map<string, PromptTemplate>();

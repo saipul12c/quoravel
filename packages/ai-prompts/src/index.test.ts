@@ -25,12 +25,17 @@ describe('prompt templates', () => {
     expect(library.remove('welcome')).toBe(true); expect(library.remove('welcome')).toBe(false);
     expect(() => library.render('missing')).toThrow();
   });
-  it('keeps revisions and returns defensive copies', () => {
-    const library = new PromptLibrary().register({ id: 'summary', template: 'First {{text}}' }).register({ id: 'summary', template: 'Second {{text}}' });
+  it('keeps revisions and returns deep defensive copies', () => {
+    const library = new PromptLibrary().register({
+      id: 'summary', template: 'First {{text}}', defaults: { nested: { value: 'safe' } },
+    }).register({ id: 'summary', template: 'Second {{text}}' });
     expect(library.get('summary')?.revision).toBe(2);
     expect(library.getRevision('summary', 1)?.template).toBe('First {{text}}');
     expect(library.listRevisions('summary').map((item) => item.revision)).toEqual([1, 2]);
     const current = library.get('summary'); if (current) current.template = 'mutated';
+    const first = library.getRevision('summary', 1);
+    if (first?.defaults?.nested) first.defaults.nested.value = 'mutated';
     expect(library.render('summary', { text: 'content' })).toBe('Second content');
+    expect(library.getRevision('summary', 1)?.defaults?.nested).toEqual({ value: 'safe' });
   });
 });
