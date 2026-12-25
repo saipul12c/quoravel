@@ -43,7 +43,7 @@ const generators = packages.filter(({ manifest }) =>
 const implementations = packages.filter(({ manifest }) =>
   manifest.name !== 'create-quoravel' && !manifest.name.startsWith('create-quoravel-'));
 
-assertCount('paket implementasi', implementations.length, 129);
+assertCount('paket implementasi', implementations.length, 130);
 assertCount('paket generator/installer', generators.length, 111);
 
 const packagesWithoutTests = [];
@@ -72,7 +72,7 @@ for (const { manifest } of generators) {
 
 console.log([
   'Inventaris ekosistem tervalidasi:',
-  `- ${implementations.length}/129 paket implementasi; seluruhnya memiliki tes lokal.`,
+  `- ${implementations.length}/130 paket implementasi; seluruhnya memiliki tes lokal.`,
   `- ${generators.length}/111 paket generator/installer; seluruhnya mendeklarasikan executable.`,
   `- ${starterEntries.length}/10 starter; seluruhnya tercantum dalam E2E.`,
 ].join('\n'));

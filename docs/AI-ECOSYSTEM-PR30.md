@@ -33,11 +33,11 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/guardrails`: validasi konfigurasi dan hasil custom guardrail, registry bernama unik, serta operasi remove/has/list dengan regression tests.
 - `@quoravel/semantic-cache`: validasi opsi dan embedding, konsistensi dimensi vektor, TTL, validasi skor similarity, serta isolasi error callback eviksi.
 - `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
-- `@quoravel/ai-vector-stores`: kontrak penyimpanan vektor provider-agnostic dan implementasi in-memory dengan namespace, metadata filter, validasi batch, dan cosine similarity search.
+- `@quoravel/ai-rag`: chunking dokumen, ingestion melalui embedding service, semantic retrieval, namespace/metadata filtering, dan context assembly tanpa mengikat model generatif.
 - `@quoravel/ai-models`: validasi metadata model/kapabilitas/harga, defensive copy registry, dan validasi estimasi biaya.
 
 ## Definition of Done
-- [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store.
+- [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store dan RAG.
 - [ ] Tiap paket dapat dibuild dan diuji individual.
 - [ ] Optional dependencies benar-benar opsional.
 - [ ] Dependency conflict/versi tidak kompatibel terdeteksi.
