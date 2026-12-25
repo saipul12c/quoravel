@@ -141,14 +141,26 @@ a {
   font-weight: 700;
 }
 
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-wrap:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
 .table {
   border-collapse: collapse;
+  min-width: 600px;
   width: 100%;
 }
 
 .table th,
 .table td {
   border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
   padding: 10px 8px;
   text-align: left;
 }
@@ -327,9 +339,4 @@ a {
     overflow-wrap: anywhere;
   }
 
-  table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
 }

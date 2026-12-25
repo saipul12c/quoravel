@@ -29,8 +29,8 @@ Perintah lokal: `pnpm build && pnpm check:module-compat`.
 - [x] E2E mengambil screenshot full-page pada viewport 390px, 768px, dan 1440px untuk Chromium dan Firefox; review screenshot menemukan bahwa route admin-app root, auth-app account, dan SaaS dashboard/teams/billing sempat diuji tanpa login sehingga menampilkan halaman login alih-alih halaman tujuan.
 - [x] Keyboard focus dan axe WCAG serious/critical tetap diperiksa.
 - [x] Artifact screenshot `starter-visual-review` disimpan di CI untuk review visual dan audit ulang.
-- [x] Temuan aktual: tabel `admin-app /admin/users` melebar pada tablet dan kolomnya terlalu rapat di mobile.
-- [x] Perbaikan: tabel dibungkus region horizontal-scroll yang berlabel dan dapat difokuskan keyboard; CSS membatasi lebar kontainer dan menjaga lebar minimum tabel. E2E juga kini login sebelum menguji seluruh route terlindungi dan memastikan route tidak kembali ke halaman login.
+- [x] Temuan aktual: tabel pengguna pada `admin-app`, tabel post pada `blog-app`, dan tabel pesanan pada `ecommerce-app` terlalu sempit/berpotensi melebar pada viewport kecil.
+- [x] Perbaikan: ketiga tabel dibungkus region horizontal-scroll berlabel dan dapat difokuskan keyboard; CSS membatasi lebar kontainer, memberi lebar minimum tabel, dan memecah teks panjang. E2E juga login sebelum menguji seluruh route terlindungi dan memastikan route tidak kembali ke halaman login.
 - [ ] Konfirmasi ulang E2E seluruh route dan viewport setelah perbaikan tabel dan autentikasi route.
 
 ## 4. Pendalaman kualitas paket dan integrasi

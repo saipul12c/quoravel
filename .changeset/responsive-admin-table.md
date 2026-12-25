@@ -1,5 +1,7 @@
 ---
 "create-quoravel-admin": patch
+"create-quoravel-blog": patch
+"create-quoravel-ecommerce": patch
 ---
 
-Make the admin users table horizontally scrollable within its labelled, keyboard-focusable region on narrow and tablet viewports.
+Make admin data tables horizontally scrollable within labelled, keyboard-focusable regions on narrow and tablet viewports.
