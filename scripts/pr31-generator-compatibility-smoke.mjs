@@ -9,18 +9,29 @@ const temp = await mkdtemp(join(tmpdir(), 'quoravel-release-smoke-'));
 const tarballDir = join(temp, 'tarballs');
 const toolsDir = join(temp, 'scaffolder-tools');
 const appDir = join(temp, 'consumer-app');
-const packageDirectories = [
-  'packages/contracts',
-  'packages/core',
-  'packages/ui',
-  'packages/http',
-  'packages/orm',
-  'packages/security',
-  'packages/bridge',
-  'packages/cli',
-  'packages/create-quoravel',
-  'packages/create-quoravel-cli',
-];
+// Install every publishable runtime package locally, not only the
+// small scaffold subset. Generated applications may depend on any of the
+// 128 public @quoravel/* packages (for example, @quoravel/ai-core).
+const runtimePackages = [];
+for (const entry of await readdir(join(root, 'packages'), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const directory = join(root, 'packages', entry.name);
+  let manifest;
+  try {
+    manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') continue;
+    throw error;
+  }
+  if (manifest.name?.startsWith('@quoravel/') && manifest.private !== true) {
+    runtimePackages.push({ directory: join('packages', entry.name), name: manifest.name });
+  }
+}
+runtimePackages.sort((a, b) => a.name.localeCompare(b.name));
+if (runtimePackages.length !== 128) {
+  throw new Error(`Inventaris runtime berubah: ditemukan ${runtimePackages.length} paket @quoravel/*; baseline smoke yang diharapkan 128.`);
+}
+const packageDirectories = runtimePackages.map(({ directory }) => directory);
 const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
   .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-') && entry.name !== 'create-quoravel-cli')
   .map((entry) => join('packages', entry.name))

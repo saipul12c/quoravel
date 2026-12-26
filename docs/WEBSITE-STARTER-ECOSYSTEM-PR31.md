@@ -624,3 +624,12 @@ The path-separator correction allowed Windows to pack all artifacts and reach th
 **Correction:** use the PR #31-isolated runner and write the local tarball dependency map into the temporary `scaffolder-tools/package.json` using relative `file:../tarballs/<archive>.tgz` specifications, then invoke `npm install` without the long positional argument list. The temporary workspace remains isolated and is removed by the existing `finally` cleanup. This preserves installation of every packed local artifact while avoiding Windows command-line length limits.
 
 **Verification:** CI run `51936541637` confirmed Ubuntu Node 20 packed-generator smoke passed and the Windows path guard/build/install setup passed, then failed specifically at the oversized npm install command. The new manifest-based install correction is awaiting a fresh matrix run. Do not mark Windows compatibility complete until that run passes.
+
+
+### Packed generator runner: complete internal dependency closure (2026-12-26)
+
+The first isolated-runner matrix rerun passed all ordinary CI jobs and staging but both Ubuntu Node 20 and Windows Node 22 failed at temporary tools installation. npm attempted to fetch `@quoravel/ai-core@0.2.0-beta.3` from the public registry (E404). The local artifact manifest contained the original ten scaffold packages plus 109 generators, but omitted other publishable internal runtime packages that generated presets can depend on.
+
+**Correction:** `scripts/pr31-generator-compatibility-smoke.mjs` now discovers and packs all 128 publishable `@quoravel/*` runtime packages from the workspace, in addition to the 109 project generators. Its temporary tools manifest therefore resolves internal package dependencies entirely from local tarballs. It asserts the audited runtime inventory remains exactly 128 so an inventory change cannot silently weaken coverage.
+
+**Verification:** CI run `51949879503` — all eight standard jobs and Windows workspace lint/typecheck/test passed; staging run `51949879468` passed. Both new packed-generator matrix entries failed at npm install with E404 for `@quoravel/ai-core@0.2.0-beta.3`. The complete internal dependency closure fix is awaiting a fresh matrix rerun. Do not claim packed generator compatibility complete until both platforms pass.
