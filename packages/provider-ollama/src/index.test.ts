@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOllamaProvider } from './index.js';
-import type { CompletionOptions, StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
 
 const request: CompletionOptions = {
   model: 'llama3.3',
@@ -62,4 +62,14 @@ describe('Ollama provider', () => {
     expect(() => createOllamaProvider({ id: 'ollama', models: [] })).toThrow('Daftar model');
     expect(() => createOllamaProvider({ id: 'ollama', models: ['x'], baseURL: '/bad' })).toThrow('URL absolut');
   });
+  it('routes local model completions through the shared ai-core registry', async () => {
+    const fetcher = vi.fn<FetchMock>(async () => new Response(JSON.stringify({
+      model: request.model, message: { role: 'assistant', content: 'registry ok' },
+      done: true, prompt_eval_count: 1, eval_count: 2,
+    })));
+    const adapter = create(fetcher);
+    const registry = createProviderRegistry([adapter]);
+    await expect(registry.complete(request)).resolves.toMatchObject({ content: 'registry ok' });
+  });
+
 });

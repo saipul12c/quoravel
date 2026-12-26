@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createOpenAICompatibleProvider } from './index.js';
-import type { CompletionOptions, StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
 
 const request: CompletionOptions = {
   model: 'deepseek-chat',
@@ -86,4 +86,14 @@ describe('OpenAI-compatible provider', () => {
     expect(() => createOpenAICompatibleProvider({ id: 'p', baseURL: 'https://example.com/v1', models: [] })).toThrow('daftar model');
     expect(() => createOpenAICompatibleProvider({ id: 'p', baseURL: 'https://example.com/v1', models: ['x', 'x'] })).toThrow('daftar model');
   });
+  it('routes vendor model completions through the shared ai-core registry', async () => {
+    const fetcher = vi.fn<FetchMock>(async () => new Response(JSON.stringify({
+      model: request.model, choices: [{ message: { content: 'registry ok' }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 1, completion_tokens: 2 },
+    })));
+    const adapter = create(fetcher);
+    const registry = createProviderRegistry([adapter]);
+    await expect(registry.complete(request)).resolves.toMatchObject({ content: 'registry ok' });
+  });
+
 });

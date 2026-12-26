@@ -40,6 +40,7 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/provider-anthropic`: adapter native Messages API Claude, SSE, token usage, dan AbortSignal.
 - `@quoravel/provider-google`: adapter native Gemini generateContent/streamGenerateContent, system instruction, SSE, dan AbortSignal.
 - `@quoravel/provider-ollama`: adapter native Ollama /api/chat dengan NDJSON streaming untuk model lokal.
+- Keempat adapter provider diuji melalui `ProviderRegistry` milik `@quoravel/ai-core`; konfigurasi daftar model tetap dinamis dan tidak mengunci katalog model.
 
 ## Definition of Done
 - [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store, RAG, dan data connector.
@@ -48,9 +49,9 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - [ ] Dependency conflict/versi tidak kompatibel terdeteksi.
 - [ ] Lifecycle tidak meninggalkan resource bocor.
 - [ ] Tidak ada arbitrary shell execution.
-- [ ] Provider eksternal opsional; tidak ada API cloud berbayar wajib.
-- [ ] Adapter lintas vendor tidak mengunci katalog model; Claude/Anthropic dan Gemini/Google memakai protokol khusus.
-- [ ] Model lokal melalui Ollama tidak mewajibkan API key cloud atau SDK eksternal.
+- [x] Provider eksternal opsional; tidak ada API cloud berbayar wajib.
+- [x] Adapter lintas vendor tidak mengunci katalog model; Claude/Anthropic dan Gemini/Google memakai protokol khusus.
+- [x] Model lokal melalui Ollama tidak mewajibkan API key cloud atau SDK eksternal.
 - [ ] Public API, README, contoh, dan changelog sesuai implementasi.
 - [ ] Clean install, lint, typecheck, build, tests, package integrity, starter smoke lulus.
 - [ ] Tidak ada perubahan scope PR #28.

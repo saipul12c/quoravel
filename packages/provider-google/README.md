@@ -17,11 +17,11 @@ import { createGoogleGeminiProvider } from '@quoravel/provider-google';
 const gemini = createGoogleGeminiProvider({
   id: 'google',
   apiKey: process.env.GOOGLE_API_KEY!,
-  models: ['gemini-3.8-flash', 'gemini-4-hydrogen'],
+  models: [process.env.GEMINI_MODEL_ID!],
 });
 const ai = createProviderRegistry([gemini]);
 const result = await ai.complete({
-  model: 'gemini-3.8-flash',
+  model: process.env.GEMINI_MODEL_ID!,
   messages: [{ role: 'user', content: 'Jelaskan jaringan saraf.' }],
 });
 console.log(result.content);
@@ -35,7 +35,7 @@ console.log(result.content);
 - `baseURL`: opsional, default `https://generativelanguage.googleapis.com/v1beta`.
 - `fetch`: transport opsional untuk proxy/testing.
 
-Model ID tidak dikunci. Dokumentasi Google saat ini menampilkan keluarga Gemini terbaru termasuk Gemini 3.8 Flash dan Gemini 4 Hydrogen; gunakan model ID yang tersedia untuk project/region Anda.
+Model ID tidak dikunci. Isi `models` menggunakan ID Gemini yang saat ini tersedia pada project, API, dan region Anda; model baru dapat digunakan tanpa perubahan kode adapter.
 
 ## Batasan
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGoogleGeminiProvider } from './index.js';
-import type { CompletionOptions, StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
 
 const request: CompletionOptions = {
   model: 'gemini-3.8-flash',
@@ -66,4 +66,14 @@ describe('Google Gemini provider', () => {
       messages: [{ role: 'tool', content: 'result', toolCallId: '1' }],
     })).rejects.toThrow('Pesan tool');
   });
+  it('routes Gemini completions through the shared ai-core registry', async () => {
+    const fetcher = vi.fn<FetchMock>(async () => new Response(JSON.stringify({
+      candidates: [{ content: { parts: [{ text: 'registry ok' }] }, finishReason: 'STOP' }],
+      usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 2 },
+    })));
+    const adapter = create(fetcher);
+    const registry = createProviderRegistry([adapter]);
+    await expect(registry.complete(request)).resolves.toMatchObject({ content: 'registry ok' });
+  });
+
 });

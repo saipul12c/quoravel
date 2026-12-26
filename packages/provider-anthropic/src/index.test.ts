@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAnthropicProvider } from './index.js';
-import type { CompletionOptions, StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
 
 const request: CompletionOptions = {
   model: 'claude-opus-5-6',
@@ -77,4 +77,14 @@ describe('Anthropic provider', () => {
     expect(() => createAnthropicProvider({ id: 'anthropic', apiKey: 'x', models: [] })).toThrow('Daftar model');
     expect(() => createAnthropicProvider({ id: 'anthropic', apiKey: 'x', models: ['x'], baseURL: '/bad' })).toThrow('URL absolut');
   });
+  it('routes Claude completions through the shared ai-core registry', async () => {
+    const fetcher = vi.fn<FetchMock>(async () => new Response(JSON.stringify({
+      model: request.model, content: [{ type: 'text', text: 'registry ok' }],
+      stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 2 },
+    })));
+    const adapter = create(fetcher);
+    const registry = createProviderRegistry([adapter]);
+    await expect(registry.complete(request)).resolves.toMatchObject({ content: 'registry ok' });
+  });
+
 });

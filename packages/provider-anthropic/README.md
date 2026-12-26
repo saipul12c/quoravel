@@ -17,11 +17,11 @@ import { createAnthropicProvider } from '@quoravel/provider-anthropic';
 const claude = createAnthropicProvider({
   id: 'anthropic',
   apiKey: process.env.ANTHROPIC_API_KEY!,
-  models: ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'],
+  models: [process.env.CLAUDE_MODEL_ID!],
 });
 const ai = createProviderRegistry([claude]);
 const result = await ai.complete({
-  model: 'claude-sonnet-5-6',
+  model: process.env.CLAUDE_MODEL_ID!,
   messages: [{ role: 'user', content: 'Ringkas prinsip SOLID.' }],
 });
 console.log(result.content);
@@ -37,7 +37,7 @@ console.log(result.content);
 - `defaultMaxTokens`: opsional, default 1024 ketika `CompletionOptions.maxTokens` tidak diberikan.
 - `fetch`: transport opsional untuk testing/proxy.
 
-Model ID tidak dikunci oleh adapter. Contoh keluarga Claude terbaru yang tercantum di dokumentasi Anthropic meliputi Opus 5.6, Sonnet 5.6, Haiku 5.5, dan Fable 5.2. Gunakan ID yang benar-benar tersedia pada akun Anda.
+Model ID tidak dikunci oleh adapter. Isi `models` menggunakan ID model Claude yang saat ini tersedia pada akun dan endpoint Anthropic Anda; model baru dapat digunakan tanpa perubahan kode adapter.
 
 ## Batasan
 
