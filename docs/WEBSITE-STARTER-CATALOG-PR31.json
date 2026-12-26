@@ -332,5 +332,71 @@
     "The 109 project generators are not equivalent to 109 complete domain starters.",
     "Prior ecosystem audit reports metadata-only preset behavior for many generators; verify actual output before counting.",
     "This catalog is a point-in-time inventory and must be regenerated/updated as starter manifests change."
-  ]
+  ],
+  "generatorModernization": {
+    "scope": "All 109 existing project generators are included in PR #31 modernization.",
+    "totalProjectGenerators": 109,
+    "auditStatus": "pending",
+    "classificationCounts": {
+      "A-production-ready": null,
+      "B-partially-implemented": null,
+      "C-metadata-or-preset-only": null,
+      "D-duplicate-obsolete-or-broken": null
+    },
+    "classificationPolicy": "Classify each generator only after inspecting its source and generated output. Counts remain null until all 109 individual records are audited; do not infer from names.",
+    "requiredPerGeneratorFields": [
+      "stableId",
+      "packageName",
+      "sourcePath",
+      "purpose",
+      "category",
+      "currentStatus",
+      "targetDisposition",
+      "supportedQuoravelVersions",
+      "runtimeAndFrameworkCompatibility",
+      "nodeAndPackageManagerRanges",
+      "dependencies",
+      "inputSchemaAndDefaults",
+      "generatedFileInventory",
+      "generatedRoutes",
+      "generatedDataModels",
+      "generatedWorkflows",
+      "generatedUI",
+      "validation",
+      "commandsAndScripts",
+      "securityReview",
+      "documentationStatus",
+      "testCoverage",
+      "scaffoldResult",
+      "typecheckResult",
+      "buildResult",
+      "testResult",
+      "smokeResult",
+      "knownLimitations",
+      "overlapCandidates",
+      "migrationOrDeprecationPlan",
+      "evidence",
+      "auditedRevision"
+    ],
+    "qualityGates": [
+      "scaffold in a clean workspace",
+      "dependency installation under declared package manager",
+      "typecheck where applicable",
+      "production build",
+      "unit and integration tests",
+      "smoke test",
+      "verify advertised domain behavior",
+      "verify path safety and no unsafe implicit script execution",
+      "verify reproducibility and compatibility"
+    ],
+    "backwardCompatibilityPolicy": "Preserve package names, entry points, documented commands, and output contracts where feasible. Breaking changes require compatibility aliases or a documented migration/deprecation path.",
+    "dispositions": {
+      "A": "Production-ready: retain and harden",
+      "B": "Partially implemented: complete missing domain behavior and quality gates",
+      "C": "Metadata/preset-only: implement real domain behavior or explicitly reclassify as a generic preset",
+      "D": "Duplicate/obsolete/broken: consolidate, repair, deprecate, or replace with documented migration"
+    },
+    "individualGeneratorRecords": [],
+    "note": "The aggregate inventory confirms 109 generators, but their individual identities and statuses have not yet been enumerated in this catalog. Phase 1 must populate these records from repository evidence."
+  }
 }
