@@ -153,6 +153,7 @@ def main() -> int:
     parser.add_argument("--num-heads", type=int, default=4)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--iterations", type=int, default=5)
+    parser.add_argument("--output", type=Path, help="write the JSON report to this path")
     parser.add_argument(
         "--matrix", action="store_true",
         help="run a deterministic small/medium/long-sequence configuration matrix",
@@ -203,6 +204,9 @@ def main() -> int:
             ],
         }
         rendered = json.dumps(report, indent=2, sort_keys=True)
+        if args.output is not None:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered + "\n", encoding="utf-8")
         print(rendered)
         return 0
 
@@ -318,7 +322,11 @@ def main() -> int:
             "Compare reports only when dimensions and execution environment match.",
         ],
     }
-    print(json.dumps(report, indent=2, sort_keys=True))
+    rendered = json.dumps(report, indent=2, sort_keys=True)
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    print(rendered)
     return 0
 
 

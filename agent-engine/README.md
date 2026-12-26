@@ -360,7 +360,8 @@ to save a report.
 Causal attention also has a focused memory/latency benchmark:
 
 ~~~bash
-python benchmarks/benchmark_attention.py --batch-size 2 --sequence-length 32
+python benchmarks/benchmark_attention.py --batch-size 2 --sequence-length 32 --warmup 2 --iterations 7
+python benchmarks/benchmark_attention.py --matrix --warmup 2 --iterations 7 --output benchmark-results/attention-matrix.json
 ~~~
 
 It compares compact lower-triangular probability storage with the previous
