@@ -55,6 +55,66 @@ def test_layer_norm_forward_backward_and_parameter_gradients() -> None:
     assert any(value != 0 for value in layer.bias.grad.data)
 
 
+def test_layer_norm_input_gradient_matches_finite_difference() -> None:
+    layer = LayerNorm(3)
+    layer.weight.data = Tensor.from_data([0.7, 1.2, -0.4], (3,))
+    layer.bias.data = Tensor.from_data([0.1, -0.2, 0.3], (3,))
+    values = [0.2, -0.7, 1.3]
+    upstream = [0.3, -0.5, 0.8]
+    inputs = TensorValue(Tensor.from_data(values, (1, 3)))
+    output = layer(inputs)
+    objective = (output * TensorValue(Tensor.from_data(upstream, (1, 3)))).sum()
+    objective.backward()
+
+    def evaluate(candidate: list[float]) -> float:
+        result = layer(TensorValue(Tensor.from_data(candidate, (1, 3))))
+        return sum(
+            value * weight
+            for value, weight in zip(result.data.data, upstream, strict=True)
+        )
+
+    epsilon = 1e-6
+    numeric = []
+    for index in range(len(values)):
+        plus = values.copy()
+        minus = values.copy()
+        plus[index] += epsilon
+        minus[index] -= epsilon
+        numeric.append((evaluate(plus) - evaluate(minus)) / (2 * epsilon))
+    assert inputs.grad.data == pytest.approx(numeric, rel=1e-5, abs=1e-7)
+
+
+def test_attention_input_gradient_matches_finite_difference() -> None:
+    layer = MultiHeadSelfAttention(2, 1, seed=23)
+    values = [0.2, -0.4, 0.7, 0.1]
+    upstream = [0.3, -0.6, 0.8, 0.2]
+    inputs = TensorValue(Tensor.from_data(values, (2, 2)))
+    output = layer(inputs, batch_size=1, sequence_length=2)
+    objective = (output * TensorValue(Tensor.from_data(upstream, (2, 2)))).sum()
+    objective.backward()
+
+    def evaluate(candidate: list[float]) -> float:
+        result = layer(
+            TensorValue(Tensor.from_data(candidate, (2, 2))),
+            batch_size=1,
+            sequence_length=2,
+        )
+        return sum(
+            value * weight
+            for value, weight in zip(result.data.data, upstream, strict=True)
+        )
+
+    epsilon = 1e-6
+    numeric = []
+    for index in range(len(values)):
+        plus = values.copy()
+        minus = values.copy()
+        plus[index] += epsilon
+        minus[index] -= epsilon
+        numeric.append((evaluate(plus) - evaluate(minus)) / (2 * epsilon))
+    assert inputs.grad.data == pytest.approx(numeric, rel=1e-5, abs=1e-7)
+
+
 def test_decoder_block_and_language_model_forward_backward() -> None:
     block = TransformerDecoderBlock(4, 2, 8, seed=4)
     inputs = TensorValue(Tensor.from_nested([

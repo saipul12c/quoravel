@@ -54,6 +54,11 @@ def test_external_bind_requires_api_key() -> None:
         create_server(FakeProvider(), default_model="local-test", host="0.0.0.0")
 
 
+def test_server_rejects_overlong_default_model() -> None:
+    with pytest.raises(ValueError, match="default_model"):
+        create_server(FakeProvider(), default_model="m" * 201)
+
+
 def test_health_endpoint(server: str) -> None:
     with urlopen(f"{server}/health") as response:
         assert response.status == 200

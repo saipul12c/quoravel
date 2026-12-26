@@ -31,6 +31,8 @@ def create_server(
 ) -> ThreadingHTTPServer:
     if not isinstance(default_model, str) or not default_model.strip():
         raise ValueError("default_model must not be empty")
+    if len(default_model) > MAX_MODEL_CHARS:
+        raise ValueError(f"default_model must be at most {MAX_MODEL_CHARS} characters")
     if (
         isinstance(max_concurrent_requests, bool)
         or not isinstance(max_concurrent_requests, int)
