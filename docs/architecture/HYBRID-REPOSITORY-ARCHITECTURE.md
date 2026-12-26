@@ -18,6 +18,7 @@ This is an evolutionary architecture. It does not authorize an immediate reposit
 - Define explicit, versioned contracts between repositories.
 - Automate update proposals through Pull Requests rather than silently changing downstream branches.
 - Preserve a single coherent Quoravel ecosystem through compatibility testing and documented ownership.
+- Make npm publication an explicit, allowlisted release operation rather than publishing every workspace directory.
 
 ## 3. Non-goals for this phase
 
@@ -27,6 +28,7 @@ This is an evolutionary architecture. It does not authorize an immediate reposit
 - No GitHub Actions workflow, secret, token, GitHub App, branch protection, or permission is changed.
 - No direct push to `main` or automatic merge is introduced.
 - No promise is made that every repository must update whenever the platform changes.
+- No npm package is considered registered or published until its registry metadata and installation are verified.
 
 ## 4. Repository topology
 
@@ -40,7 +42,7 @@ The existing `saipul12c/quoravel` repository remains the canonical home for the 
 - CLI, generators, build tooling, tests, benchmarks, and shared development configuration.
 - Existing `agent-engine/` source remains here until a separately reviewed extraction is completed.
 
-The existing pnpm workspace and Changesets lockstep release policy remain authoritative for the packages currently included in that release set. This architecture proposal does not change that policy.
+The existing pnpm workspace and Changesets lockstep release policy remain authoritative for the packages currently included in that release set. The initial npm publication allowlist is deliberately narrower than the full workspace and is defined in [NPM Release and Branch Synchronization](NPM-RELEASE-AND-BRANCH-SYNC.md). A directory's presence in `packages/*` does not make it eligible for publication.
 
 ### 4.2 Candidate independent repositories
 
@@ -95,6 +97,11 @@ Each contract must identify its owner, version, compatibility guarantees, and co
 - Breaking changes require an explicit migration path and compatibility window.
 - Pin or constrain dependency versions; do not track another repository's moving default branch as a production dependency.
 - Use release tags or published artifacts as the integration boundary.
+- The first npm release is a beta release for the explicitly approved nine-package allowlist; it must not promote beta versions to the `latest` dist-tag.
+- A core package registration or version change is a release event that must be reflected in every declared affected consumer through an update PR.
+- Branch changes must also be visible to opted-in consumers through isolated preview update PRs; branch previews must never silently replace stable beta releases.
+
+See [NPM Release and Branch Synchronization](NPM-RELEASE-AND-BRANCH-SYNC.md) for the allowlist, release gates, and branch behavior.
 
 ## 8. Integration model
 
@@ -106,12 +113,14 @@ Cross-repository integration tests should verify supported version combinations.
 
 1. Inventory the current monorepo, active PRs, package graph, runtimes, and release workflows.
 2. Document repository ownership and candidate boundaries.
-3. Stabilize contracts and compatibility expectations.
-4. Prepare the candidate component for standalone build and test.
-5. Extract one component while preserving history where practical.
-6. Integrate it through a versioned interface and validate the full ecosystem.
-7. Introduce automated dependency-update PRs.
-8. Evaluate further extractions only after the first one is operationally stable.
+3. Define the initial npm publication allowlist and close the gap between the allowlist and the current all-workspace publisher.
+4. Verify npm ownership/trusted publishing and publish the first beta only after all release gates pass.
+5. Stabilize contracts and compatibility expectations.
+6. Prepare the candidate component for standalone build and test.
+7. Extract one component while preserving history where practical.
+8. Integrate it through a versioned interface and validate the full ecosystem.
+9. Introduce branch-preview and release-based dependency-update PRs.
+10. Evaluate further extractions only after the first one is operationally stable.
 
 ## 10. Safety and rollback
 
@@ -121,11 +130,15 @@ Cross-repository integration tests should verify supported version combinations.
 - Breaking contract releases require explicit review from affected owners.
 - Keep the previous known-good dependency version available for rollback.
 - Do not delete the in-monorepo implementation until the extracted implementation passes acceptance checks and the cutover is approved.
+- npm publication is immutable; a failed partial release must resume by verifying each package/version, not by attempting to overwrite an existing version.
+- Branch preview versions use a separate prerelease identifier and dist-tag from the stable beta channel.
 
 ## 11. Acceptance criteria for this architecture phase
 
 - The core monorepo's current workspace and release model are explicitly preserved.
 - Candidate repositories and their responsibilities are documented as proposals.
 - The first extraction candidate is identified without moving code.
-- Contract and synchronization principles are documented.
+- Contract, npm publication, branch-preview, and synchronization principles are documented.
+- Only explicitly approved packages can enter the initial npm publication.
+- Changes to core or eligible branches can be traced to the affected consumer repositories and produce reviewable PRs.
 - No active PR scope or merged work is modified by this documentation-only change.
