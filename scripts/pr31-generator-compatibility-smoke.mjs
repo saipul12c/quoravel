@@ -37,6 +37,10 @@ if (runtimePackages.length !== 135) {
 // include this foundation artifact explicitly in the isolated consumer install.
 const packageDirectories = [
   'packages/create-quoravel',
+  // This separate published installer is intentionally excluded from the
+  // create-quoravel-* generator loop below, but its executable is smoke-tested
+  // later and therefore must be installed from its own packed artifact.
+  'packages/create-quoravel-cli',
   ...runtimePackages.map(({ directory }) => directory),
 ];
 const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
@@ -267,7 +271,10 @@ try {
   }
 
   // create-quoravel-cli is an installer for an existing project, not a
-  // project generator. Verify its distinct behavior separately.
+  // project generator. Verify its distinct packed artifact and behavior separately.
+  if (!tarballs.has('create-quoravel-cli')) {
+    throw new Error('Artefak create-quoravel-cli tidak ikut dipack dan dipasang dari tarball lokal.');
+  }
   const cliInstallTarget = 'cli-installer-smoke';
   const cliInstaller = join(toolsDir, 'node_modules', '.bin', 'create-quoravel-cli');
   await run(cliInstaller, [cliInstallTarget], temp);

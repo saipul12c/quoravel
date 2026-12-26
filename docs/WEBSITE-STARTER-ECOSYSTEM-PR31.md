@@ -651,3 +651,14 @@ The 135-runtime-package closure and module-entrypoint probes now pass on both Ub
 **Correction:** explicitly pack and install `packages/create-quoravel` alongside all 135 discovered public `@quoravel/*` runtime packages and all 109 generator artifacts. Keep the 135 inventory assertion scoped to the `@quoravel/*` namespace; do not miscount the separate unscoped scaffolding foundation. This is a real runtime dependency of every generator, not a test-only stub.
 
 **Verification:** CI run [51957108460](https://github.com/saipul12c/quoravel/actions/runs/51957108460) confirms all standard CI jobs and E2E passed; staging run [51957108435](https://github.com/saipul12c/quoravel/actions/runs/51957108435) passed. Both packed-generator matrix jobs passed artifact packing, local installation, and 136 public ESM entrypoint imports/10 supported CommonJS loads, then failed when the first generator executed because `create-quoravel` was absent. Fresh matrix verification is pending.
+
+
+### Packed generator runner: include the separate CLI installer artifact (2026-12-26)
+
+The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer smoke after successfully installing the 135 public runtime packages, importing all 136 public ESM entrypoints, loading the 10 explicitly synchronous CommonJS entrypoints, and scaffolding all 109 generators. Both platforms then failed at the separate create-quoravel-cli installer invocation: the runner executed node_modules/.bin/create-quoravel-cli, but the package itself had not been included in the local tarball install. It is deliberately excluded from the 109 create-quoravel-* project-generator loop, and the prior dependency closure included only create-quoravel plus @quoravel/* runtime packages.
+
+**Root cause:** the smoke runner tested the installer executable without packing/installing its owning package. Linux reported ENOENT; Windows reported the missing command/batch executable. These are the same missing-artifact defect, not separate platform-specific source defects.
+
+**Correction:** add packages/create-quoravel-cli explicitly to the local package artifact set, retain its exclusion from the 109 project-generator inventory, and assert that its tarball is present before executing the installer smoke. Keep the 135 runtime inventory scoped to @quoravel/*; the two unscoped packages (create-quoravel and create-quoravel-cli) are separate required artifacts.
+
+**Verification:** CI run [51962931160](https://github.com/saipul12c/quoravel/actions/runs/51962931160) passed all standard CI jobs and staging smoke checks; the Ubuntu Node 20 and Windows Node 22 packed-generator jobs failed only at this missing installer executable. Fresh matrix verification is required after this correction. PR #31 remains Draft and unmerged.

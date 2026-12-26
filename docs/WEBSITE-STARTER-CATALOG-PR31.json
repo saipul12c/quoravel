@@ -3928,6 +3928,18 @@
       ],
       "decision": "Pack packages/create-quoravel explicitly as a scaffolding foundation artifact in addition to the 135 @quoravel/* runtime packages and all 109 generators. Keep the 135 count scoped to @quoravel/* packages.",
       "remainingGap": "Fresh Ubuntu Node 20 and Windows Node 22 runs must execute all 109 generators after installing the full artifact closure."
+    },
+    {
+      "id": "packed-generator-cli-installer-artifact-closure",
+      "status": "root-cause-confirmed-fix-implemented-awaiting-ci",
+      "finding": "Both Ubuntu Node 20 and Windows Node 22 packed-generator jobs successfully installed the 135 @quoravel/* runtime artifacts, verified 136 ESM and 10 supported CommonJS entrypoints, and executed all 109 project generators. They then failed because the runner invoked the separate create-quoravel-cli installer executable although its owning package had not been packed or installed. Linux reported ENOENT; Windows reported the missing command/batch executable.",
+      "evidence": [
+        "CI run 51962931160, packed generator jobs 160660097551 (Ubuntu Node 20) and 160660097428 (Windows Node 22)",
+        "scripts/pr31-generator-compatibility-smoke.mjs: packageDirectories omitted packages/create-quoravel-cli while the later installer smoke invoked node_modules/.bin/create-quoravel-cli",
+        "packages/create-quoravel-cli/package.json: package name and bin mapping create-quoravel-cli -> ./bin/index.js"
+      ],
+      "decision": "Explicitly pack/install packages/create-quoravel-cli as a separate local artifact. Keep it outside the 109 create-quoravel-* project-generator inventory and assert its tarball is present before invoking its installer smoke.",
+      "remainingGap": "Fresh Ubuntu Node 20 and Windows Node 22 packed-generator matrix must pass; do not mark Phase 1b compatibility complete before both pass."
     }
   ]
 }
