@@ -439,3 +439,11 @@ Verified coverage:
 **Decision:** source starter build/typecheck/runtime coverage is verified. Keep the nine dedicated-starter generator wrappers unclassified until their packed generated outputs pass isolated installation/build/typecheck and relevant domain assertions. Do not duplicate the existing source starter E2E matrix or all-109 scaffold loop.
 
 **Next implementation target:** extend the existing packed release-smoke incrementally for the nine dedicated starter-backed outputs. Group by actual template/dependency families, include peer/optional dependency handling (especially optional Tailwind CSS peer behavior), and assert routes/workflows already promised by each source starter. Keep the 100 metadata-only generic presets out of domain-starter quality claims.
+
+
+
+### Phase 1b packed dedicated-template archive parity gate — implemented, awaiting CI (2026-12-26)
+
+A separate `scripts/starter-template-parity-smoke.mjs` is invoked by the existing CI release-smoke job after the established all-109 generator smoke. It packs the nine dedicated-starter generator packages using their real `prepack` hooks, extracts each resulting npm archive, and recursively compares every copied regular file under the archive's `package/template/` with its corresponding `starters/<name>/` source file. A missing or byte-different file fails the gate. The check excludes `package.json` (rewritten by the pack/scaffold process) and the known scaffold-ignored runtime artifacts (`node_modules`, `dist`, `.quoravel`, `.env`, `database.sqlite`).
+
+This avoids editing `scripts/release-smoke.mjs`, which is also changed by PR #28, and keeps PR #31 file isolation intact. The existing all-109 scaffold matrix remains unchanged. This is a packed archive integrity gate only—not generated-app dependency installation, build/typecheck, peer/optional dependency validation, or domain-workflow verification. The nine dedicated generators remain unclassified until those further gates pass.

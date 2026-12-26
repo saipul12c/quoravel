@@ -161,3 +161,5 @@ jobs:
       - run: pnpm build
       - name: Pack, install and boot a fresh scaffold using local release artifacts
         run: pnpm test:release-smoke
+      - name: Verify dedicated packed starter template contents
+        run: node scripts/starter-template-parity-smoke.mjs

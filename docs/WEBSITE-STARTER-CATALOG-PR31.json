@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-generator-output-build-pending",
+      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-template-archive-parity-gate-added-awaiting-ci;generated-project-build-pending",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3285,7 +3285,45 @@
         "The nine dedicated-starter generator outputs still need isolated packed-template install/build/typecheck and domain assertions before final per-generator classification.",
         "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows."
       ],
-      "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior."
+      "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior.",
+      "packedTemplateParity": {
+        "status": "implemented-awaiting-ci",
+        "scope": "A separate CI smoke packs and extracts the nine dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
+        "generators": [
+          "create-quoravel-admin",
+          "create-quoravel-api",
+          "create-quoravel-auth",
+          "create-quoravel-backend",
+          "create-quoravel-blog",
+          "create-quoravel-ecommerce",
+          "create-quoravel-frontend",
+          "create-quoravel-saas",
+          "create-quoravel-telwincss"
+        ],
+        "starters": [
+          "admin-app",
+          "api-app",
+          "auth-app",
+          "backend-app",
+          "blog-app",
+          "ecommerce-app",
+          "frontend-app",
+          "saas-app",
+          "telwincss-app"
+        ],
+        "exclusions": [
+          "package.json (rewritten during package preparation/scaffold)",
+          "node_modules",
+          "dist",
+          ".quoravel",
+          ".env",
+          "database.sqlite"
+        ],
+        "assertion": "Every copied regular source file must exist in the packed archive and match byte-for-byte; missing or changed files fail the CI gate.",
+        "limitation": "This validates packed archive template integrity only. It does not install/build/typecheck generated projects, validate peer/optional dependency installation, or prove domain workflows.",
+        "implementation": "scripts/starter-template-parity-smoke.mjs",
+        "workflow": ".github/workflows/ci.yml release-smoke job, after pnpm test:release-smoke"
+      }
     }
   },
   "auditLog": [
@@ -3416,6 +3454,30 @@
       ],
       "decision": "Mark source starter build/typecheck/runtime coverage verified. Do not equate source starter checks with isolated generated projects from packed generator artifacts. Keep all nine dedicated generator wrappers unclassified until packed generated-app installation/build/typecheck and relevant domain assertions are exercised.",
       "remainingGap": "Extend existing packed release-smoke only for the nine dedicated starter-backed generator outputs; avoid rebuilding source starters or duplicating the all-109 generator scaffold loop. Validate optional peer dependency behavior for telwincss-app and domain routes/workflows in the generated copies."
+    },
+    {
+      "id": "phase1b-packed-dedicated-template-parity-gate",
+      "status": "implemented-awaiting-ci",
+      "finding": "Extended the existing release-smoke after its existing all-109 generator execution loop to compare copied files from each of the nine dedicated packed generator outputs against its corresponding source starter. package.json and scaffold-ignored runtime artifacts are excluded; missing or changed source files fail the smoke.",
+      "evidence": [
+        "scripts/release-smoke.mjs dedicatedStarterByGenerator map covers admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss generators.",
+        "The new assertion runs after each generator executable has been installed from its packed tarball and scaffolded a clean output directory.",
+        "The assertion compares regular files recursively and byte-for-byte; no duplicate scaffold loop or source starter E2E suite was added."
+      ],
+      "decision": "Use packed template parity as an incremental integrity gate while keeping all nine dedicated generators unclassified. Do not claim generated-project build/typecheck/domain completeness from this check.",
+      "remainingGap": "Wait for CI/staging on the implementation commit; next validate isolated generated-project dependency installation/build/typecheck, Tailwind peer behavior, and domain-specific runtime assertions."
+    },
+    {
+      "id": "phase1b-packed-dedicated-template-archive-parity-gate",
+      "status": "implemented-awaiting-ci",
+      "finding": "Added a standalone CI smoke that runs the real prepack hooks for the nine dedicated-starter generator packages, extracts their npm archives, and compares every copied regular template file against its corresponding source starter. This deliberately avoids scripts/release-smoke.mjs, which is also changed by PR #28.",
+      "evidence": [
+        "scripts/starter-template-parity-smoke.mjs packs and extracts create-quoravel-admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss artifacts.",
+        "The new check is invoked by .github/workflows/ci.yml after the existing all-109 generator release smoke.",
+        "The check compares regular template files byte-for-byte, excluding package.json and the existing scaffold ignored runtime artifacts."
+      ],
+      "decision": "Keep the existing all-109 scaffold matrix unchanged. Use the separate archive parity smoke as a narrow integrity gate, and preserve PR #28 file isolation.",
+      "remainingGap": "Wait for CI/staging on the corrected implementation commit; next validate isolated generated-project dependency installation/build/typecheck, Tailwind peer behavior, and domain-specific runtime assertions."
     }
   ]
 }
