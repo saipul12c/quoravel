@@ -486,6 +486,15 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
       throw new Error('api-app tidak menyimpan perubahan post.');
     }
 
+    const hiddenDraft = await fetch(baseUrl + '/api/posts/' + id);
+    await expectStatus(hiddenDraft, 404, 'GET unpublished draft');
+    const publicListing = await fetch(baseUrl + '/api/posts');
+    await expectStatus(publicListing, 200, 'GET public posts');
+    const publicData = await publicListing.json();
+    if (publicData.data?.some((post) => post.id === id)) {
+      throw new Error('api-app membocorkan draft melalui daftar post publik.');
+    }
+
     const deleteResponse = await fetch(baseUrl + '/api/posts/' + id, { method: 'DELETE', headers });
     await expectStatus(deleteResponse, 204, 'DELETE authenticated');
     await expectStatus(await fetch(baseUrl + '/api/posts/' + id), 404, 'GET deleted post');

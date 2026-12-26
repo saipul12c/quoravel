@@ -4123,18 +4123,18 @@
     },
     {
       "id": "phase1b-blog-unpublished-post-authorization",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Source review found the blog public post route allowed any authenticated user to view unpublished posts. It checked only whether a visitor was logged in, not whether that user authored the post or had administrator role.",
       "evidence": [
         "starters/blog-app/routes/web.ts: GET /posts/:slug previously rejected unpublished posts only when no user was authenticated.",
         "Existing generated blog workflow tested cross-owner edit/update/delete denial but did not test cross-owner read access to unpublished drafts."
       ],
       "decision": "Require canManage(user, post) for unpublished posts; return 404 for anonymous visitors and authenticated non-owners. Extend generated-project smoke to create a draft, assert anonymous and non-owner 404, and confirm owner read access before existing CRUD/ownership checks.",
-      "remainingGap": "Fresh CI and staging must pass with draft visibility regression assertions. Continue route-level security review of all dedicated starters; this focused correction is not a full security signoff."
+      "remainingGap": "The focused regression passed CI run 52007459194 (11/11 jobs) and staging run 52007459218. Continue the broader security review and generated-output quality review; this evidence is not a full security signoff."
     },
     {
       "id": "phase1b-ecommerce-cart-integer-quantity",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "ecommerce-app POST /cart converted the quantity input to Number and clamped it but did not require an integer. Fractional values such as 1.5 entered the session cart, while readCart intentionally skipped non-integer quantities, causing cart count and checkout contents to disagree.",
       "evidence": [
         "starters/ecommerce-app/routes/web.ts: POST /cart previously used Math.max(1, Math.min(10, Number(input.quantity) || 1)) without integer validation.",
@@ -4142,11 +4142,11 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs: existing ecommerce workflow already verifies concurrent checkout, atomic stock decrement, order persistence, and failed-cart retention."
       ],
       "decision": "Require Number.isSafeInteger(quantity) and quantity > 0 before mutating the cart; preserve the existing maximum of 10 units per add request. Add a generated-project regression that submits a fractional quantity and verifies the cart remains empty.",
-      "remainingGap": "Fresh CI and staging must pass the fractional-quantity regression together with existing ecommerce concurrent checkout tests. Continue route-level security and generated-output quality review for all nine dedicated starters."
+      "remainingGap": "The focused regression passed CI run 52007459194 (11/11 jobs) and staging run 52007459218. Continue the broader security review and generated-output quality review; this evidence is not a full security signoff."
     },
     {
       "id": "phase1b-blog-admin-listing-author-scope",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "After draft detail access was restricted, the shared blog GET /admin listing still queried all posts for every authenticated user. AdminPostsPage renders each post title, status, and public link, so non-owner authors could still discover unpublished draft metadata.",
       "evidence": [
         "starters/blog-app/routes/web.ts: GET /admin previously selected all posts without role/author filtering.",
@@ -4154,11 +4154,11 @@
         "starters/blog-app/database/migrations/0001_init.ts: seeded administrator and separate author accounts support regression coverage."
       ],
       "decision": "Administrators may see all posts; non-admin authors see only posts where author_id equals their authenticated user ID. Keep existing author/admin canManage checks for direct edit/update/delete and draft detail access.",
-      "remainingGap": "Fresh CI and staging must pass a generated-project regression proving a second author cannot see another author's draft in the admin listing while administrators can. Continue the broader security review of the remaining dedicated starters."
+      "remainingGap": "The focused regression passed CI run 52007459194 (11/11 jobs) and staging run 52007459218. Continue the broader security review and generated-output quality review; this evidence is not a full security signoff."
     },
     {
       "id": "phase1b-admin-dashboard-role-authorization",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "admin-app GET / dashboard checked only that a user was authenticated. A regular member could view administrator aggregate metrics and latest user information despite /admin/users being admin-only.",
       "evidence": [
         "starters/admin-app/routes/web.ts: root dashboard loaded aggregate user/admin counts and latest user records after only checking auth(ctx).user().",
@@ -4166,7 +4166,19 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs: admin workflow authenticated a member and checked /admin/users denial, but did not check root dashboard access."
       ],
       "decision": "Keep anonymous visitors redirected to /login; return HTTP 403 for authenticated non-admin users on the root dashboard; allow admin users. Extend generated-project smoke to assert admin dashboard success and member dashboard denial while retaining the /admin/users authorization assertion.",
-      "remainingGap": "Fresh CI and staging must pass the generated admin-project role regression. Continue the remaining dedicated-starter security audit and generated-output quality review."
+      "remainingGap": "The focused regression passed CI run 52007459194 (11/11 jobs) and staging run 52007459218. Continue the broader security review and generated-output quality review; this evidence is not a full security signoff."
+    },
+    {
+      "id": "phase1b-api-public-draft-visibility",
+      "status": "implemented-awaiting-ci",
+      "finding": "Unauthenticated GET /api/posts and GET /api/posts/:id exposed unpublished records even though the API supports published=false writes. Drafts created or unpublished through bearer-protected mutations were therefore publicly readable.",
+      "evidence": [
+        "starters/api-app/app/Models/Post.ts: page(), count(), and find() queried posts without a published=1 predicate.",
+        "starters/api-app/app/Http/Controllers/PostController.ts: public index/show handlers use those repository methods without bearer-token middleware.",
+        "scripts/dedicated-starter-generated-project-smoke.mjs: API workflow already toggles a post to published=false but previously did not assert public read denial."
+      ],
+      "decision": "Filter public repository page/count/find methods to published=1. Extend generated-project smoke to assert unpublished detail returns 404 and the draft is absent from public collection results.",
+      "remainingGap": "Fresh CI and staging must pass the new generated API draft-visibility regression. Continue security review of all dedicated starters; this is not a full security signoff."
     }
   ]
 }

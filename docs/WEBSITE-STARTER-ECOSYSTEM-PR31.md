@@ -696,3 +696,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The root dashboard now redirects anonymous visitors to /login, returns HTTP 403 to authenticated non-admin users, and renders only for users with the admin role. Existing user-management routes retain their dedicated requireAdmin guard.
 - Extended the generated admin-project workflow smoke: the seeded administrator must receive HTTP 200 and dashboard content; a seeded member can still authenticate but must receive HTTP 403 from / and the existing redirect denial from /admin/users.
 - Status: implementation and regression added; fresh CI/staging verification pending. Continue the remaining dedicated-starter security audit; this focused correction is not a complete security signoff.
+
+
+## Phase 1b security review — hide unpublished API posts (2026-12-27)
+- Audit of the dedicated API starter found that unauthenticated public list and detail routes exposed records with published=0. The API supports creating/updating posts with a published flag, so a writer could intentionally save a draft that was still publicly readable.
+- The public repository read methods now filter to published=1; pagination totals use the same filter so page metadata does not count hidden drafts. Drafts remain writable through the bearer-protected mutation endpoints but are not exposed by public read routes.
+- Extended the generated API workflow smoke to unpublish a previously public post, assert its detail endpoint returns 404, and verify it is absent from the public collection while preserving authenticated update/delete checks.
+- Status: implementation and regression added; fresh CI/staging verification pending. This is a focused API privacy correction, not a complete security signoff for every starter.
