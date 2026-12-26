@@ -143,3 +143,74 @@ def test_fused_qkv_projection_matches_independent_linears_and_gradients() -> Non
             assert fused_parameter.grad.data == pytest.approx(
                 reference_parameter.grad.data
             )
+
+
+
+def test_batched_attention_matches_independent_sequences_and_gradients() -> None:
+    batched_layer = MultiHeadSelfAttention(4, 2, seed=71)
+    independent_layers = (
+        MultiHeadSelfAttention(4, 2, seed=71),
+        MultiHeadSelfAttention(4, 2, seed=71),
+    )
+    data = [
+        [0.2, 0.1, -0.3, 0.4],
+        [0.5, -0.2, 0.7, 0.1],
+        [-0.1, 0.6, 0.2, -0.4],
+        [0.3, -0.5, 0.8, 0.2],
+        [0.9, 0.1, -0.2, 0.3],
+        [-0.4, 0.7, 0.1, 0.5],
+    ]
+    masks = [[1, 1, 0], [1, 1, 1]]
+    batched_input = TensorValue(Tensor.from_nested(data))
+    batched_output = batched_layer(
+        batched_input, batch_size=2, sequence_length=3, attention_mask=masks
+    )
+    independent_outputs = []
+    independent_inputs = []
+    for index, layer in enumerate(independent_layers):
+        sample_input = TensorValue(
+            Tensor.from_nested(data[index * 3 : (index + 1) * 3])
+        )
+        independent_inputs.append(sample_input)
+        independent_outputs.append(
+            layer(
+                sample_input,
+                batch_size=1,
+                sequence_length=3,
+                attention_mask=[masks[index]],
+            )
+        )
+    expected = tuple(
+        value
+        for output in independent_outputs
+        for value in output.data.data
+    )
+    assert batched_output.data.data == pytest.approx(expected)
+
+    batched_output.sum().backward()
+    for output in independent_outputs:
+        output.sum().backward()
+    expected_input_gradient = tuple(
+        value
+        for sample in independent_inputs
+        for value in sample.grad.data
+    )
+    assert batched_input.grad.data == pytest.approx(expected_input_gradient)
+    batched_parameters = batched_layer.parameters()
+    first_parameters = independent_layers[0].parameters()
+    second_parameters = independent_layers[1].parameters()
+    for batched_parameter, first_parameter, second_parameter in zip(
+        batched_parameters,
+        first_parameters,
+        second_parameters,
+        strict=True,
+    ):
+        expected_gradient = tuple(
+            first + second
+            for first, second in zip(
+                first_parameter.grad.data,
+                second_parameter.grad.data,
+                strict=True,
+            )
+        )
+        assert batched_parameter.grad.data == pytest.approx(expected_gradient)

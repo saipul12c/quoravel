@@ -1,4 +1,4 @@
-"""Microbenchmark compact causal-attention probability storage.
+"""Microbenchmark compact causal-attention storage and fused batched execution.
 
 Run from the agent-engine directory:
     python benchmarks/benchmark_attention.py --warmup 1 --iterations 5
@@ -154,7 +154,10 @@ def main() -> int:
             "platform": platform.platform(),
         },
         "configuration": vars(args),
-        "correctness": {"compact_matches_dense": True},
+        "correctness": {
+            "compact_matches_dense": True,
+            "batched_mask_paths": "validated by unit tests",
+        },
         "probability_buffer": {
             "dense_values": dense_probability_values,
             "compact_values": compact_probability_values,

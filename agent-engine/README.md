@@ -543,3 +543,15 @@ Its custom backward pass is tested against three independent Linear
 projections for both outputs and gradients. Incremental KV-cache decoding uses
 the same fused projection. This reduces projection matrix-multiply dispatches
 from three to one; actual wall-clock gains remain host- and shape-dependent.
+
+
+### Batched causal-attention execution
+
+The reference CPU attention kernel now precomputes compact causal source
+windows once per batch item and reuses them in forward and backward execution.
+The inner loops avoid per-query score tuple construction and use reusable
+numeric score buffers. Batch items remain isolated, and mask/causal semantics
+are unchanged. The batched-versus-independent output and input-gradient
+equivalence test guards this path. This is a Python reference-kernel
+optimization; benchmark results, not operation counts alone, determine
+whether it improves wall-clock performance.

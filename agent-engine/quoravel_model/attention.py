@@ -168,8 +168,14 @@ def _attention(
     probabilities = [0.0] * (batch_size * num_heads * triangular_size)
     output = [0.0] * (rows * model_dim)
     scale = 1.0 / math.sqrt(head_dim)
-    valid_sources = [
-        tuple(source for source, is_valid in enumerate(row) if is_valid)
+    # Precompute each batch item's causal source windows once. Reusing these
+    # compact windows avoids allocating/filtering a source list per query row
+    # in both the forward and backward passes.
+    causal_sources = [
+        [
+            tuple(source for source in range(target + 1) if row[source])
+            for target in range(sequence_length)
+        ]
         for row in valid_keys
     ]
 
@@ -184,30 +190,40 @@ def _attention(
                 target_row = batch * sequence_length + target
                 if not valid_keys[batch][target]:
                     continue
-                sources = [
-                    source for source in valid_sources[batch] if source <= target
-                ]
+                sources = causal_sources[batch][target]
                 if not sources:
                     continue
-                scores: list[tuple[int, float]] = []
-                for source in sources:
+                scores = [0.0] * len(sources)
+                maximum = -math.inf
+                for source_index, source in enumerate(sources):
                     source_row = batch * sequence_length + source
-                    score = sum(
-                        query.data.data[target_row * model_dim + offset + dim]
-                        * key.data.data[source_row * model_dim + offset + dim]
-                        for dim in range(head_dim)
-                    ) * scale
-                    scores.append((source, score))
-                maximum = max(score for _, score in scores)
-                exponentials = [(source, math.exp(score - maximum)) for source, score in scores]
-                denominator = sum(item for _, item in exponentials)
-                for source, exponential in exponentials:
-                    probability = exponential / denominator
-                    probabilities[probability_index(batch, head, target, source)] = probability
-                    source_row = batch * sequence_length + source
+                    score = 0.0
+                    query_offset = target_row * model_dim + offset
+                    key_offset = source_row * model_dim + offset
                     for dim in range(head_dim):
-                        output[target_row * model_dim + offset + dim] += (
-                            probability * value.data.data[source_row * model_dim + offset + dim]
+                        score += (
+                            query.data.data[query_offset + dim]
+                            * key.data.data[key_offset + dim]
+                        )
+                    score *= scale
+                    scores[source_index] = score
+                    if score > maximum:
+                        maximum = score
+                denominator = 0.0
+                for index, score in enumerate(scores):
+                    scores[index] = math.exp(score - maximum)
+                    denominator += scores[index]
+                inverse_denominator = 1.0 / denominator
+                output_offset = target_row * model_dim + offset
+                for source_index, source in enumerate(sources):
+                    probability = scores[source_index] * inverse_denominator
+                    probabilities[
+                        probability_index(batch, head, target, source)
+                    ] = probability
+                    value_offset = (batch * sequence_length + source) * model_dim + offset
+                    for dim in range(head_dim):
+                        output[output_offset + dim] += (
+                            probability * value.data.data[value_offset + dim]
                         )
 
     result = TensorValue(
@@ -226,37 +242,49 @@ def _attention(
                     target_row = batch * sequence_length + target
                     if not valid_keys[batch][target]:
                         continue
-                    sources = [
-                        source for source in valid_sources[batch] if source <= target
-                    ]
+                    sources = causal_sources[batch][target]
                     if not sources:
                         continue
-                    p_values = [
-                        probabilities[probability_index(batch, head, target, source)]
+                    probabilities_for_row = [
+                        probabilities[
+                            probability_index(batch, head, target, source)
+                        ]
                         for source in sources
                     ]
-                    d_probability: list[float] = []
-                    for source in sources:
-                        source_row = batch * sequence_length + source
-                        d_probability.append(sum(
-                            result.grad.data[target_row * model_dim + offset + dim]
-                            * value.data.data[source_row * model_dim + offset + dim]
-                            for dim in range(head_dim)
-                        ))
-                    weighted = sum(p * dp for p, dp in zip(p_values, d_probability, strict=True))
-                    for source, probability, dp in zip(
-                        sources, p_values, d_probability, strict=True
-                    ):
-                        source_row = batch * sequence_length + source
-                        d_score = probability * (dp - weighted) * scale
+                    d_probabilities = [0.0] * len(sources)
+                    weighted = 0.0
+                    for source_index, source in enumerate(sources):
+                        value_offset = (
+                            (batch * sequence_length + source) * model_dim + offset
+                        )
+                        dot = 0.0
                         for dim in range(head_dim):
-                            q_index = target_row * model_dim + offset + dim
-                            k_index = source_row * model_dim + offset + dim
-                            v_index = source_row * model_dim + offset + dim
-                            upstream = result.grad.data[q_index]
-                            value_gradient[v_index] += probability * upstream
-                            query_gradient[q_index] += d_score * key.data.data[k_index]
-                            key_gradient[k_index] += d_score * query.data.data[q_index]
+                            output_gradient = result.grad.data[
+                                target_row * model_dim + offset + dim
+                            ]
+                            dot += output_gradient * value.data.data[value_offset + dim]
+                        d_probabilities[source_index] = dot
+                        weighted += probabilities_for_row[source_index] * dot
+                    query_offset = target_row * model_dim + offset
+                    for source_index, source in enumerate(sources):
+                        source_offset = (
+                            (batch * sequence_length + source) * model_dim + offset
+                        )
+                        probability = probabilities_for_row[source_index]
+                        d_score = (
+                            probability * (d_probabilities[source_index] - weighted) * scale
+                        )
+                        for dim in range(head_dim):
+                            query_index = query_offset + dim
+                            source_index_flat = source_offset + dim
+                            upstream = result.grad.data[query_index]
+                            value_gradient[source_index_flat] += probability * upstream
+                            query_gradient[query_index] += (
+                                d_score * key.data.data[source_index_flat]
+                            )
+                            key_gradient[source_index_flat] += (
+                                d_score * query.data.data[query_index]
+                            )
         query._accumulate(Tensor.from_data(query_gradient, query.data.shape))
         key._accumulate(Tensor.from_data(key_gradient, key.data.shape))
         value._accumulate(Tensor.from_data(value_gradient, value.data.shape))
