@@ -81,3 +81,17 @@ def test_language_model_rejects_context_and_input_shape_errors() -> None:
         model([[1, 2, 3]])
     with pytest.raises(TransformerError, match="equal lengths"):
         model([[1, 2], [3]])
+
+
+def test_attention_all_padding_sequence_produces_zero_attention_output() -> None:
+    layer = MultiHeadSelfAttention(2, 1, seed=5)
+    inputs = TensorValue(Tensor.from_nested([[1.0, 0.0], [0.0, 1.0]]))
+    output = layer(
+        inputs,
+        batch_size=1,
+        sequence_length=2,
+        attention_mask=[[0, 0]],
+    )
+    assert output.data.data == pytest.approx((0.0, 0.0, 0.0, 0.0))
+    output.sum().backward()
+    assert all(value == pytest.approx(0.0) for value in inputs.grad.data)

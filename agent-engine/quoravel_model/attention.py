@@ -57,13 +57,20 @@ def _attention(
                 raise AttentionError("attention_mask values must be integer 0 or 1")
             valid_keys.append(list(row))
 
-    probabilities = [0.0] * (batch_size * num_heads * sequence_length * sequence_length)
+    # Causal attention needs only the lower triangle, so avoid storing the
+    # unused upper half of the B*H*S*S probability matrix.
+    triangular_size = sequence_length * (sequence_length + 1) // 2
+    probabilities = [0.0] * (batch_size * num_heads * triangular_size)
     output = [0.0] * (rows * model_dim)
     scale = 1.0 / math.sqrt(head_dim)
+    valid_sources = [
+        tuple(source for source, is_valid in enumerate(row) if is_valid)
+        for row in valid_keys
+    ]
 
     def probability_index(batch: int, head: int, target: int, source: int) -> int:
-        return (((batch * num_heads + head) * sequence_length + target)
-                * sequence_length + source)
+        triangle_offset = target * (target + 1) // 2 + source
+        return (batch * num_heads + head) * triangular_size + triangle_offset
 
     for batch in range(batch_size):
         for head in range(num_heads):
@@ -72,10 +79,13 @@ def _attention(
                 target_row = batch * sequence_length + target
                 if not valid_keys[batch][target]:
                     continue
+                sources = [
+                    source for source in valid_sources[batch] if source <= target
+                ]
+                if not sources:
+                    continue
                 scores: list[tuple[int, float]] = []
-                for source in range(target + 1):
-                    if not valid_keys[batch][source]:
-                        continue
+                for source in sources:
                     source_row = batch * sequence_length + source
                     score = sum(
                         query.data.data[target_row * model_dim + offset + dim]
@@ -112,8 +122,7 @@ def _attention(
                     if not valid_keys[batch][target]:
                         continue
                     sources = [
-                        source for source in range(target + 1)
-                        if valid_keys[batch][source]
+                        source for source in valid_sources[batch] if source <= target
                     ]
                     if not sources:
                         continue

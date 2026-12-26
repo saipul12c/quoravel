@@ -315,9 +315,21 @@ The report compares cached decoding with a full-prefix reference decoder, and
 serial multi-request generation with the continuous scheduler. It checks token
 output equivalence before measuring and reports median, minimum, p90, and
 generated tokens per second as JSON. Use `--output benchmark-results/run.json`
-to save a report. Timings are host-specific measurements, not CI thresholds or
-claims about production serving throughput; compare runs only with matching
-model settings and environments.
+to save a report.
+
+Causal attention also has a focused memory/latency benchmark:
+
+~~~bash
+python benchmarks/benchmark_attention.py --batch-size 2 --sequence-length 32
+~~~
+
+It compares compact lower-triangular probability storage with the previous
+dense reference and verifies output equivalence before timing. The compact
+buffer stores `B * H * S * (S + 1) / 2` values instead of `B * H * S * S`,
+reducing probability-buffer storage by nearly half for long sequences. This is
+a memory optimization, not a claim of faster execution on every host. Both
+benchmarks report host-specific measurements rather than CI performance
+thresholds; compare runs only with matching model settings and environments.
 
 ### Model checkpoints
 
