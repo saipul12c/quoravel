@@ -18,7 +18,7 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 2. Package contracts dan lifecycle foundation.
 3. Hardening paket yang ada: ai-core (tanpa adapter QAE), ai-memory, embeddings, ai-tools, ai-workflows, ai-evaluation, ai-prompts, guardrails, semantic-cache, ai-models.
 4. Paket opsional baru bila audit membuktikan belum ada: ai-rag, ai-vector-stores, dan ai-connectors. Observability memakai telemetry/tracing yang sudah tersedia; testing memakai paket testing yang sudah tersedia.
-5. Provider adapter modular: OpenAI-compatible sebagai jalur lintas vendor (OpenAI, DeepSeek, Qwen, Kimi, GLM, Grok, Mistral, MiniMax, dan local serving), lalu adapter protokol khusus Anthropic/Claude dan Google/Gemini serta integrasi Ollama. Katalog model tidak dibekukan di adapter; model baru dapat dikonfigurasi selama endpoint mendukung protokolnya. Connector data-source tetap dipisahkan dari adapter model provider.
+5. Provider adapter modular: OpenAI-compatible sebagai jalur lintas vendor (OpenAI, DeepSeek, Qwen, Kimi, GLM, Grok, Mistral, MiniMax, OpenRouter, Groq, Together AI, Fireworks, Cerebras, dan local serving), adapter native Anthropic/Claude, Google Gemini, serta Ollama /api/chat. Katalog model tidak dibekukan di adapter; model baru dapat dikonfigurasi selama endpoint mendukung protokolnya. Connector data-source tetap dipisahkan dari adapter model provider.
 6. Integrasi lintas paket dan compatibility.
 7. Release readiness: clean install, lint, typecheck, build, unit/integration tests, package integrity, starter smoke.
 
@@ -37,6 +37,9 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - `@quoravel/ai-connectors`: kontrak sumber data provider-agnostic, capability registry, lifecycle manager, health check, pagination, cancellation, dan disconnect-all.
 - `@quoravel/ai-models`: validasi metadata model/kapabilitas/harga, defensive copy registry, dan validasi estimasi biaya.
 - `@quoravel/provider-openai-compatible`: adapter Fetch tanpa SDK wajib untuk Chat Completions/SSE, AbortSignal, dan endpoint cloud/local yang kompatibel.
+- `@quoravel/provider-anthropic`: adapter native Messages API Claude, SSE, token usage, dan AbortSignal.
+- `@quoravel/provider-google`: adapter native Gemini generateContent/streamGenerateContent, system instruction, SSE, dan AbortSignal.
+- `@quoravel/provider-ollama`: adapter native Ollama /api/chat dengan NDJSON streaming untuk model lokal.
 
 ## Definition of Done
 - [x] Inventory memastikan tidak ada duplikasi paket/API sebelum penambahan vector store, RAG, dan data connector.
@@ -47,6 +50,7 @@ Paket yang sudah ada: `ai-core`, `ai-memory`, `embeddings`, `ai-tools`, `ai-work
 - [ ] Tidak ada arbitrary shell execution.
 - [ ] Provider eksternal opsional; tidak ada API cloud berbayar wajib.
 - [ ] Adapter lintas vendor tidak mengunci katalog model; Claude/Anthropic dan Gemini/Google memakai protokol khusus.
+- [ ] Model lokal melalui Ollama tidak mewajibkan API key cloud atau SDK eksternal.
 - [ ] Public API, README, contoh, dan changelog sesuai implementasi.
 - [ ] Clean install, lint, typecheck, build, tests, package integrity, starter smoke lulus.
 - [ ] Tidak ada perubahan scope PR #28.

@@ -42,6 +42,12 @@ Adapter tidak memelihara katalog model yang dibekukan. Isi `models` dengan ID ya
 | xAI | Grok | Gunakan endpoint API yang kompatibel. |
 | Mistral AI | Mistral Large, Small, Codestral | Gunakan endpoint kompatibel yang tersedia. |
 | MiniMax | MiniMax model family | Pastikan produk/endpoint mendukung format Chat Completions. |
+| OpenRouter | Multi-provider model catalog | Gunakan endpoint OpenAI-compatible dan model slug yang tersedia. |
+| Groq | Hosted Llama/Qwen/Mistral families | Pastikan model tersedia pada akun/region. |
+| Together AI | Llama, Qwen, DeepSeek, dan model open-weight lain | Gunakan endpoint kompatibel yang tersedia. |
+| Fireworks AI | Model open-weight dan hosted frontier models | Gunakan endpoint kompatibel yang tersedia. |
+| Cerebras | Hosted open-weight models | Gunakan endpoint kompatibel yang tersedia. |
+| Open-weight ecosystem | Meta Llama, Google Gemma, NVIDIA Nemotron, Microsoft Phi | Jalankan melalui vLLM/SGLang/LM Studio atau gateway kompatibel.
 | Local serving | vLLM, SGLang, LM Studio, Ollama OpenAI-compatible | Arahkan ke server lokal dan model yang telah dimuat. |
 
 Keluarga di atas adalah contoh target integrasi, bukan klaim bahwa semua nama model atau endpoint selalu aktif. Model baru dapat digunakan tanpa rilis adapter baru selama endpoint mengikuti kontrak request/response ini. Claude/Anthropic dan Gemini/Google memakai protokol native berbeda dan akan ditangani adapter khusus.
