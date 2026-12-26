@@ -75,4 +75,57 @@ describe('InMemoryMemory', () => {
     expect(() => memory.search('hello', { limit: -1 })).toThrow(/Limit pencarian/);
     expect(() => memory.search('hello', { minScore: Number.NaN })).toThrow(/MinScore/);
   });
+
+  it('persists, reloads, removes and clears memory through real filesystem storage', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'quoravel-ai-memory-'));
+    const adapter: MemoryPersistenceAdapter = {
+      load: async () => {
+        await mkdir(directory, { recursive: true });
+        const files = (await readdir(directory)).filter((file) => file.endsWith('.json'));
+        return Promise.all(files.map(async (file) =>
+          JSON.parse(await readFile(join(directory, file), 'utf8')) as MemoryEntry));
+      },
+      save: async (entry) => {
+        await mkdir(directory, { recursive: true });
+        await writeFile(join(directory, encodeURIComponent(entry.id) + '.json'), JSON.stringify(entry), 'utf8');
+      },
+      remove: async (id) => {
+        try { await unlink(join(directory, encodeURIComponent(id) + '.json')); }
+        catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+      },
+      clear: async () => {
+        await mkdir(directory, { recursive: true });
+        await Promise.all((await readdir(directory)).map((file) => unlink(join(directory, file))));
+      },
+    };
+
+    try {
+      const memory = createMemory();
+      const entry = memory.add({
+        role: 'user',
+        content: 'filesystem persisted memory',
+        tags: ['integration'],
+        scope: { tenantId: 'tenant-real' },
+      });
+      await adapter.save(entry);
+
+      const restored = await createMemoryFromPersistence(adapter);
+      expect(restored.search('filesystem', {
+        tags: ['integration'],
+        scope: { tenantId: 'tenant-real' },
+      })).toHaveLength(1);
+
+      await adapter.remove(entry.id);
+      expect((await createMemoryFromPersistence(adapter)).all()).toHaveLength(0);
+
+      await adapter.save(entry);
+      await adapter.clear();
+      expect((await createMemoryFromPersistence(adapter)).all()).toHaveLength(0);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
 });
