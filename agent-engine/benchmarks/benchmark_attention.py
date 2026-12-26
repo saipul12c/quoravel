@@ -22,7 +22,8 @@ if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
 
 from quoravel_model import Tensor, TensorValue  # noqa: E402
-from quoravel_model.attention import _attention  # noqa: E402
+from quoravel_model.attention import _attention, _fused_qkv_projection  # noqa: E402
+from quoravel_model.nn import Linear  # noqa: E402
 
 
 def dense_reference(
@@ -88,6 +89,61 @@ def measure(operation, warmup: int, iterations: int) -> dict[str, float]:
     }
 
 
+
+def independent_attention(
+    query: TensorValue,
+    key: TensorValue,
+    value: TensorValue,
+    *,
+    batch_size: int,
+    sequence_length: int,
+    num_heads: int,
+) -> TensorValue:
+    """Run the same attention kernel independently for each batch item."""
+    model_dim = query.data.shape[1]
+    outputs = []
+    for batch in range(batch_size):
+        start = batch * sequence_length * model_dim
+        end = start + sequence_length * model_dim
+        sample_query = TensorValue(
+            Tensor.from_data(query.data.data[start:end], (sequence_length, model_dim))
+        )
+        sample_key = TensorValue(
+            Tensor.from_data(key.data.data[start:end], (sequence_length, model_dim))
+        )
+        sample_value = TensorValue(
+            Tensor.from_data(value.data.data[start:end], (sequence_length, model_dim))
+        )
+        outputs.append(
+            _attention(
+                sample_query,
+                sample_key,
+                sample_value,
+                batch_size=1,
+                sequence_length=sequence_length,
+                num_heads=num_heads,
+                attention_mask=None,
+            )
+        )
+    return TensorValue(
+        Tensor.from_data(
+            (item for output in outputs for item in output.data.data),
+            (batch_size * sequence_length, model_dim),
+        )
+    )
+
+
+def outputs_match(left, right, *, tolerance: float = 1e-12) -> bool:
+    """Compare one tensor or a sequence of tensors element by element."""
+    if len(left) != len(right):
+        return False
+    return all(
+        abs(a - b) <= tolerance
+        for left_item, right_item in zip(left, right, strict=True)
+        for a, b in zip(left_item, right_item, strict=True)
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-size", type=int, default=2)
@@ -136,11 +192,38 @@ def main() -> int:
     )
     compact_output = compact().data.data
     dense_output = dense().data.data
-    if any(
-        abs(left - right) > 1e-12
-        for left, right in zip(compact_output, dense_output, strict=True)
-    ):
+    if not outputs_match((compact_output,), (dense_output,)):
         raise RuntimeError("compact attention output differs from dense reference")
+
+    independent = lambda: independent_attention(  # noqa: E731
+        query, key, value,
+        batch_size=args.batch_size,
+        sequence_length=args.sequence_length,
+        num_heads=args.num_heads,
+    )
+    independent_output = independent().data.data
+    if not outputs_match((compact_output,), (independent_output,)):
+        raise RuntimeError("batched attention differs from independent sequence execution")
+
+    qkv_input = TensorValue(values)
+    fused_layers = (
+        Linear(args.model_dim, args.model_dim, seed=101),
+        Linear(args.model_dim, args.model_dim, seed=102),
+        Linear(args.model_dim, args.model_dim, seed=103),
+    )
+    reference_layers = (
+        Linear(args.model_dim, args.model_dim, seed=101),
+        Linear(args.model_dim, args.model_dim, seed=102),
+        Linear(args.model_dim, args.model_dim, seed=103),
+    )
+    fused_qkv = lambda: _fused_qkv_projection(qkv_input, *fused_layers)  # noqa: E731
+    reference_qkv = lambda: tuple(  # noqa: E731
+        layer(qkv_input) for layer in reference_layers
+    )
+    fused_outputs = tuple(output.data.data for output in fused_qkv())
+    reference_outputs = tuple(output.data.data for output in reference_qkv())
+    if not outputs_match(fused_outputs, reference_outputs):
+        raise RuntimeError("fused Q/K/V projection differs from independent Linear layers")
 
     dense_probability_values = (
         args.batch_size * args.num_heads * args.sequence_length * args.sequence_length
@@ -156,6 +239,8 @@ def main() -> int:
         "configuration": vars(args),
         "correctness": {
             "compact_matches_dense": True,
+            "batched_matches_independent_sequences": True,
+            "fused_qkv_matches_three_linear_layers": True,
             "batched_mask_paths": "validated by unit tests",
         },
         "probability_buffer": {
@@ -168,7 +253,26 @@ def main() -> int:
         "benchmarks": {
             "dense_reference_forward": measure(dense, args.warmup, args.iterations),
             "compact_causal_forward": measure(compact, args.warmup, args.iterations),
+            "batched_attention_execution": measure(
+                compact, args.warmup, args.iterations
+            ),
+            "independent_sequence_attention_execution": measure(
+                independent, args.warmup, args.iterations
+            ),
+            "fused_qkv_projection": measure(
+                fused_qkv, args.warmup, args.iterations
+            ),
+            "three_independent_linear_projections": measure(
+                reference_qkv, args.warmup, args.iterations
+            ),
         },
+        "notes": [
+            "Fused Q/K/V timing includes construction of the combined weight and bias tensors.",
+            "Independent attention timing includes per-sequence input slicing and tensor setup.",
+            "Timings are local Python reference-kernel microbenchmarks, "
+            "not GPU or production throughput.",
+            "Compare reports only when dimensions and execution environment match.",
+        ],
     }
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
