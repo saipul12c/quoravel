@@ -47,28 +47,29 @@ def _fused_qkv_projection(
     combined_width = output_width * 3
     weights = tuple(layer.weight for layer in layers)
     biases = tuple(layer.bias for layer in layers)
-    combined_weight = Tensor.from_data(
-        (
-            weights[part].data.data[row * output_width + column]
-            for row in range(input_width)
-            for part in range(3)
-            for column in range(output_width)
-        ),
-        (input_width, combined_width),
-    )
-    combined_bias = tuple(
+    projected_data = [
         biases[part].data.data[column]
+        for _row in range(rows)
         for part in range(3)
         for column in range(output_width)
-    )
-    projected = inputs.data.matmul(combined_weight)
-    projected_data = Tensor.from_data(
-        (
-            projected.data[row * combined_width + column] + combined_bias[column]
-            for row in range(rows)
-            for column in range(combined_width)
-        ),
-        (rows, combined_width),
+    ]
+    # Compute all three projections in one row/input traversal. This avoids
+    # materializing a concatenated weight matrix on every forward pass.
+    for row in range(rows):
+        input_offset = row * input_width
+        output_offset = row * combined_width
+        for index in range(input_width):
+            input_value = inputs.data.data[input_offset + index]
+            for part in range(3):
+                weight_offset = index * output_width
+                part_offset = output_offset + part * output_width
+                weight_data = weights[part].data.data
+                for column in range(output_width):
+                    projected_data[part_offset + column] += (
+                        input_value * weight_data[weight_offset + column]
+                    )
+    projected_data_tensor = Tensor.from_data(
+        projected_data, (rows, combined_width)
     )
     fused = TensorValue(projected_data, _children=(inputs, *weights, *biases))
 
