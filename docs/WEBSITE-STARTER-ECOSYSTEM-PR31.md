@@ -261,9 +261,17 @@ Implement in coherent milestones on this isolated branch. Keep commits minimal. 
 
 This is a **static source classification**, not a production-readiness result. The nine dedicated-starter generators are not automatically classified A: their generated projects still need clean scaffold, install, typecheck/build, tests, smoke tests, and domain-behavior validation. The 100 generic preset wrappers must either gain genuine domain behavior or be clearly retained as generic presets; they must not be counted as complete domain starters.
 
-### Concrete documentation/contract defect found
+### Verification correction: preset status inference is already implemented
 
-The shared scaffold runner writes `quoravel.preset.json` and appends a README status sentence. When a preset omits `implementationStatus`, the current fallback text claims it uses an existing Quoravel domain starter. The 100 generic wrappers pass preset objects without that field while selecting `default-app`. This can misrepresent generated functionality. Fix the fallback to be conservative and explicit, and require each generator to declare its implementation status. Do not silently infer a completed domain implementation from a preset name or feature list.
+An earlier static-audit note incorrectly described the README status fallback as a live defect. Follow-up inspection of `packages/create-quoravel/lib/scaffold.js` shows that `scaffold()` derives `implementationStatus` from the effective starter before calling `writePreset()`:
+
+- `default-app` becomes `preset-metadata-only`.
+- A dedicated non-default starter becomes `starter-backed`.
+- Explicit frontend/backend stack selection becomes `stack-template-only`.
+
+The shared test file `packages/create-quoravel/test/scaffold.test.ts` already asserts both the generic `default-app` and dedicated `blog-app` cases, including generated metadata and README wording. Therefore **do not implement the previously proposed fallback fix or duplicate these tests**. The earlier defect claim is superseded and must not be treated as an open issue.
+
+The 100 generic wrappers remain correctly classified as preliminary C because their effective full-stack starter is `default-app`; the status label is already generated conservatively. This does not make their domain feature lists functional. Remaining work is to verify the actual generated files and behavior, then improve those wrappers or convert them into honest generic presets.
 
 ### Remaining Phase 1 work
 
@@ -272,8 +280,21 @@ The shared scaffold runner writes `quoravel.preset.json` and appends a README st
 - [x] Record preliminary generic-vs-dedicated starter mapping in the machine-readable catalog.
 - [ ] Validate every generated output in a clean workspace and record file/route/model/workflow inventory.
 - [ ] Inspect README/package metadata, package scripts, dependency ranges, and compatibility for every generator.
+- [x] Verify shared scaffold implementation-status inference and existing regression tests; record correction to prevent duplicate work.
 - [ ] Run scaffold, install, typecheck, build, test, and smoke checks; record actual results and logs.
 - [ ] Identify duplicates/overlaps and choose keep, complete, convert-to-generic, consolidate, repair, or deprecate disposition.
 - [ ] Reconcile the 30-new-starter roadmap against verified generated behavior, not generator names.
 
 **Phase 1 status: partial.** Static inventory and preliminary source classification are complete; dynamic verification is pending. The catalog deliberately records pending tests rather than claiming success.
+
+
+### Audit log and repeat-work prevention
+
+| Finding / decision | Evidence | Required future action |
+| --- | --- | --- |
+| 109 generator wrappers are not 109 domain-complete applications | Static entry-point mapping: 100 use `default-app`; 9 use dedicated starters | Validate generated output before any production/domain-complete claim |
+| Generic preset status is already conservative | Shared scaffold derives `implementationStatus` from effective starter; `scaffold.test.ts` covers default and dedicated starter | Do not reimplement or duplicate this fix/test |
+| Static mapping is not dynamic validation | No clean generated-output matrix has yet been run for all 109 | Run and record scaffold/install/build/test/smoke evidence per generator |
+| CI and staging smoke passed for commit `42a60aff75e67a4e279f13123f8bb324fd00607f` | GitHub Actions runs for that commit: CI and Staging smoke both concluded success | Treat this as baseline CI evidence only; recheck CI after every code change |
+
+Update this log whenever a material finding changes the plan, implementation, classification, or acceptance criteria. Supersede incorrect findings explicitly; never leave contradictory active instructions.

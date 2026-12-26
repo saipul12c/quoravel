@@ -2797,7 +2797,7 @@
         "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
       }
     ],
-    "note": "All 109 generator identities and static entry-point dispositions are now enumerated. The 100 generic default-app preset wrappers are preliminarily classified C based on shared scaffold source. The 9 dedicated-starter wrappers remain unclassified until generated output and quality gates are verified. No dynamic test results are claimed.",
+    "note": "All 109 generator identities and static entry-point dispositions are now enumerated. The 100 generic default-app preset wrappers are preliminarily classified C based on shared scaffold source. The 9 dedicated-starter wrappers remain unclassified until generated output and quality gates are verified. No dynamic test results are claimed. Correction logged: implementationStatus inference is already computed from effective starter and covered by shared scaffold tests; do not duplicate this work. Dynamic output validation and per-package metadata/dependency audit remain pending.",
     "staticAuditRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d",
     "preliminaryFindings": {
       "totalEnumerated": 109,
@@ -2814,7 +2814,47 @@
         "The remaining 9 call the runner with an existing dedicated starter: admin-app, api-app, auth-app, backend-app, blog-app, ecommerce-app, frontend-app, saas-app, telwincss-app.",
         "Shared scaffold implementation writes preset metadata and README claims; domain feature generation is not implemented by the 100 generic preset wrappers."
       ],
-      "limitations": "Static source inventory only. No clean-workspace scaffold, dependency installation, build, typecheck, test, or runtime smoke test has yet been performed for all 109 generators."
+      "limitations": "Static source inventory only. No clean-workspace scaffold, dependency installation, build, typecheck, test, or runtime smoke test has yet been performed for all 109 generators.",
+      "supersededClaim": {
+        "claim": "The shared scaffold fallback may label generic preset wrappers as domain-starter-backed.",
+        "resolution": "False as an active implementation defect: scaffold() computes implementationStatus from the effective starter before writePreset().",
+        "evidence": [
+          "packages/create-quoravel/lib/scaffold.js",
+          "packages/create-quoravel/test/scaffold.test.ts"
+        ],
+        "action": "No code fix required; preserve existing tests and avoid duplicate work."
+      },
+      "dynamicValidationStatus": "pending-for-all-109",
+      "packageMetadataAuditStatus": "pending-for-all-109"
+    },
+    "statusInferenceVerification": {
+      "status": "verified-existing",
+      "source": "packages/create-quoravel/lib/scaffold.js",
+      "testSource": "packages/create-quoravel/test/scaffold.test.ts",
+      "behavior": {
+        "defaultApp": "preset-metadata-only",
+        "dedicatedStarter": "starter-backed",
+        "frontendOrBackendStack": "stack-template-only"
+      },
+      "testCoverage": [
+        "default-app metadata-only preset metadata and README wording",
+        "blog-app starter-backed preset metadata and README wording"
+      ],
+      "decision": "Do not add a duplicate implementation-status fallback fix or duplicate these tests. The earlier audit claim of a live fallback defect was incorrect and is superseded.",
+      "limitation": "These tests verify shared status inference only; they do not prove all 109 generated projects contain their advertised domain features."
     }
-  }
+  },
+  "auditLog": [
+    {
+      "id": "generator-status-inference-verified",
+      "status": "verified-existing",
+      "finding": "Shared scaffold derives accurate implementationStatus from effective starter; tests cover default-app and blog-app.",
+      "evidence": [
+        "packages/create-quoravel/lib/scaffold.js",
+        "packages/create-quoravel/test/scaffold.test.ts"
+      ],
+      "decision": "No duplicate code fix or duplicate tests. Earlier defect note is superseded.",
+      "remainingGap": "No all-109 generated-output/domain-behavior verification."
+    }
+  ]
 }
