@@ -339,7 +339,7 @@
   "generatorModernization": {
     "scope": "All 109 existing project generators are included in PR #31 modernization.",
     "totalProjectGenerators": 109,
-    "auditStatus": "static-source-audit-complete;dedicated-generated-project-runtime-smoke-verified;domain-workflow-audit-pending",
+    "auditStatus": "static-source-audit-complete;all-nine-dedicated-generated-project-install-build-runtime-and-domain-workflow-smokes-ci-verified;compatibility-and-final-disposition-audit-pending",
     "classificationCounts": {
       "A-production-ready": null,
       "B-partially-implemented": null,
@@ -439,12 +439,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -559,12 +559,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -607,12 +607,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -655,12 +655,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -703,12 +703,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -1231,12 +1231,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -1519,12 +1519,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -2527,12 +2527,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -2695,12 +2695,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
-        "generatedOutputTests": "scaffold-smoke-passed",
+        "auditStatus": "generated-project-install-build-runtime-domain-workflow-ci-verified",
+        "generatedOutputTests": "scaffold-install-typecheck-build-migrate-runtime-domain-workflows-ci-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-admin-auth-blog-ecommerce-workflows-partially-ci-verified;saas-authorization-assertion-needs-correction",
+      "status": "source-starter-quality-verified;packed-template-parity-verified;all-nine-generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflows-ci-verified",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3280,13 +3280,13 @@
         "notes": "All CI jobs completed successfully, including Node 20/22 Ubuntu, Node 22 Windows, package integrity, E2E, build, PostgreSQL integration, coverage, and packed 109-generator release smoke."
       },
       "importantLimitations": [
-        "Existing source starter E2E validates UI responsiveness, keyboard focus, and axe serious/critical violations; generated-project smoke does not repeat browser-based checks for all generated apps.",
-        "Generated-project runtime smoke checks health and expected route availability; it does not perform authenticated write operations or prove complete business-domain workflows.",
-        "Nine dedicated generator classifications remain unfinalized until their domain workflows, data operations, and security behavior are audited.",
+        "Generated-project checks cover the listed real HTTP/session workflows, not every README claim or all production threat scenarios.",
+        "Frontend-only starter workflows are limited to install/typecheck/build/runtime route and existing accessibility coverage.",
+        "Nine dedicated generator classifications remain unfinalized pending compatibility and final disposition review.",
         "The 100 generic default-app presets remain preliminary classification C and are not domain-complete starters.",
         "At least 30 genuinely new domain-specific starters remain a later roadmap target."
       ],
-      "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior.",
+      "decision": "Keep verified source-starter, packed-template, and generated-project gates; do not duplicate them. Continue Node 20 and Windows packed-generator execution plus compatibility/disposition review for all 109 generators. Keep nine dedicated generators unclassified until remaining evidence is reviewed.",
       "packedTemplateParity": {
         "status": "ci-verified",
         "scope": "A separate CI smoke packs and extracts the nine dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
@@ -3380,7 +3380,7 @@
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
       },
       "domainWorkflowSmoke": {
-        "status": "partial-ci-failure-isolated-to-saas-team-id-or-redirect-assertion",
+        "status": "ci-verified",
         "scope": [
           "api-app",
           "backend-app",
@@ -3436,10 +3436,9 @@
           "The nine dedicated generator classifications remain unfinalized until all relevant domain/security gates and compatibility audits are complete."
         ],
         "next": [
-          "Run fresh CI and staging against the expanded generated-project domain smoke.",
-          "Resolve any workflow failures and repeat the full generated-project matrix.",
-          "Complete remaining dependency/runtime compatibility checks for Node 20 and Windows generator execution.",
-          "Reassess all nine dedicated generator dispositions only after evidence review."
+          "Complete Node 20 and Windows packed generator execution audit.",
+          "Review final dispositions of the nine dedicated generators after compatibility and security evidence review.",
+          "Continue individual compatibility/disposition work across all 109 generators without duplicating existing scaffold and generated-project gates."
         ],
         "scopes": {
           "admin-app": {
@@ -3495,24 +3494,42 @@
           }
         },
         "remaining": [
-          "Complete fresh CI/staging verification of the expanded generated-project workflow gate.",
           "Complete Node 20 and Windows packed generator execution audit.",
-          "Review final dispositions of the nine dedicated generators after all quality evidence is available."
+          "Review final dispositions of the nine dedicated generators after compatibility and security evidence review."
         ],
         "lastAttempt": {
-          "commit": "72047e05e0ef9bf5fe358c8a12bcd39b3ce44349",
-          "ciRunId": 51927575123,
-          "ciConclusion": "failure",
-          "failedJobId": 160549093499,
-          "stagingRunId": 51927575182,
+          "commit": "d1b26d0507c103c35676768bfc18467fcc39e069",
+          "ciRunId": 51929244249,
+          "ciConclusion": "success",
+          "stagingRunId": 51929244254,
           "stagingConclusion": "success",
           "findings": [
-            "Admin/auth and blog generated workflows passed before the failure.",
-            "Blog author ownership and cross-owner denial passed.",
-            "E-commerce concurrent checkout, order persistence and stock assertion passed.",
-            "SaaS failed at the non-member team access assertion; investigate exact team link extraction and redirect normalization before changing application authorization."
+            "All nine CI jobs passed, including clean install/generated-project smoke, Ubuntu Node 20/22, Windows Node 22, E2E, coverage, PostgreSQL integration, package integrity, and build.",
+            "Generated admin, API, auth, backend, blog, e-commerce and SaaS workflow assertions passed.",
+            "Generated frontend and telwincss install/typecheck/build/runtime route assertions passed.",
+            "The SaaS team-link extraction and redirect-normalization correction passed; no SaaS authorization source change was made.",
+            "Production-mode staging smoke passed."
           ]
+        },
+        "verifiedRun": {
+          "workflowRunId": 51929244249,
+          "ciConclusion": "success",
+          "stagingRunId": 51929244254,
+          "stagingConclusion": "success",
+          "head": "d1b26d0507c103c35676768bfc18467fcc39e069",
+          "ciJobs": 9,
+          "stagingJobs": 1
         }
+      },
+      "domainWorkflowVerifiedRun": {
+        "workflowRunId": 51929244249,
+        "ciConclusion": "success",
+        "stagingRunId": 51929244254,
+        "stagingConclusion": "success",
+        "head": "d1b26d0507c103c35676768bfc18467fcc39e069",
+        "ciJobs": 9,
+        "stagingJobs": 1,
+        "notes": "Generated admin, API, auth, backend, blog, e-commerce and SaaS workflows passed; frontend and telwincss install/typecheck/build/runtime route checks passed."
       }
     }
   },
@@ -3744,7 +3761,7 @@
     },
     {
       "id": "phase1b-generated-api-backend-authenticated-domain-smoke",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Generated-project runtime checks previously proved health and route availability only. Source review confirmed api-app and backend-app expose protected create/update/delete operations that were not exercised by generated output smoke.",
       "evidence": [
         "starters/api-app/routes/api.ts",
@@ -3755,11 +3772,12 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs"
       ],
       "decision": "Extend the existing generated-project runtime gate with unauthorized-write rejection, authenticated create/read/update/delete or create/read/delete, and read-after-write/delete persistence assertions using isolated SQLite.",
-      "remainingGap": "Await CI/staging. UI/session-based authenticated workflows for admin, auth, blog, ecommerce and SaaS remain pending; no final A/B classification for the nine dedicated generators."
+      "remainingGap": "The listed generated-project workflows passed CI and staging. Remaining work is Node 20/Windows packed-generator compatibility and final disposition/security review; this does not complete all 109 generator audits.",
+      "verification": "CI run 51929244249 and staging run 51929244254 passed for d1b26d0507c103c35676768bfc18467fcc39e069."
     },
     {
       "id": "phase1b-generated-admin-auth-session-domain-smoke",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Generated route smoke did not exercise cookie-backed sessions, CSRF forms, role authorization, registration, profile/password changes or logout.",
       "evidence": [
         "starters/admin-app/routes/web.ts",
@@ -3769,11 +3787,12 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs"
       ],
       "decision": "Extend existing generated-project HTTP smoke with isolated cookie jars and CSRF-aware form submissions; verify admin user create/delete persistence and member denial plus auth registration/profile/password/logout/relogin.",
-      "remainingGap": "Await CI/staging. Blog ownership/CRUD, e-commerce checkout/inventory and SaaS team/owner workflows remain pending. Nine dedicated generator classifications remain unfinalized."
+      "remainingGap": "The listed generated-project workflows passed CI and staging. Remaining work is Node 20/Windows packed-generator compatibility and final disposition/security review; this does not complete all 109 generator audits.",
+      "verification": "CI run 51929244249 and staging run 51929244254 passed for d1b26d0507c103c35676768bfc18467fcc39e069."
     },
     {
       "id": "phase1b-generated-blog-ecommerce-saas-domain-smoke",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Extended the packed generated-project smoke to cover blog author ownership/CRUD, concurrent e-commerce checkout and stock/order atomicity, and SaaS team membership plus owner-only plan changes.",
       "evidence": [
         "starters/blog-app/routes/web.ts",
@@ -3785,11 +3804,12 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs"
       ],
       "decision": "Use isolated generated-project SQLite databases and real HTTP routes with independent cookie sessions. Add two development-only blog author fixtures so cross-owner authorization can be tested without privileged admin bypass. Race two authenticated carts against finite seeded stock to verify only one transaction commits.",
-      "remainingGap": "Fresh CI/staging verification is required. This gate does not complete all 109 generator validations or finalize the nine dedicated generator classifications."
+      "remainingGap": "The listed generated-project workflows passed CI and staging. Remaining work is Node 20/Windows packed-generator compatibility and final disposition/security review; this does not complete all 109 generator audits.",
+      "verification": "CI run 51929244249 and staging run 51929244254 passed for d1b26d0507c103c35676768bfc18467fcc39e069."
     },
     {
       "id": "phase1b-saas-generated-smoke-diagnostic",
-      "status": "test-correction-awaiting-ci",
+      "status": "ci-verified",
       "finding": "CI run 51927575123 failed only in the SaaS non-member team-access assertion after blog and e-commerce workflow assertions passed. Source middleware explicitly denies users without a matching team_members row and redirects GET requests to /dashboard. The test previously extracted a team ID by searching forward from the team label, which could bind a neighboring link; it also compared Location as a raw string.",
       "evidence": [
         "starters/saas-app/resources/ui/pages/dashboard.ts",
@@ -3798,7 +3818,21 @@
         "scripts/dedicated-starter-generated-project-smoke.mjs"
       ],
       "correction": "Resolve the newly-created team ID by matching the rendered anchor label to the exact team name, and normalize redirect Location to its URL pathname. Add diagnostic output for rendered team links and actual status/location.",
-      "remainingGap": "Fresh CI and staging verification are required; do not claim SaaS access-control workflow verified until the assertion passes."
+      "remainingGap": "The listed generated-project workflows passed CI and staging. Remaining work is Node 20/Windows packed-generator compatibility and final disposition/security review; this does not complete all 109 generator audits.",
+      "verification": "CI run 51929244249 and staging run 51929244254 passed for d1b26d0507c103c35676768bfc18467fcc39e069."
+    },
+    {
+      "id": "phase1b-generated-domain-workflows-ci-verification",
+      "status": "ci-verified",
+      "finding": "The combined packed generated-project gate passed after correcting SaaS team-link ID extraction and redirect normalization; no SaaS authorization source change was made for this correction.",
+      "evidence": [
+        "PR #31 head d1b26d0507c103c35676768bfc18467fcc39e069",
+        "CI run 51929244249 passed all nine jobs (https://github.com/saipul12c/quoravel/actions/runs/51929244249)",
+        "Staging run 51929244254 passed (https://github.com/saipul12c/quoravel/actions/runs/51929244254)",
+        "Logs confirm admin, API, auth, backend, blog, e-commerce and SaaS workflows passed; frontend and telwincss standalone build/runtime route checks passed."
+      ],
+      "decision": "Mark the implemented generated-project workflow gate CI-verified. Keep all nine dedicated generator classifications unfinalized pending remaining compatibility and security/disposition review. Preserve 100 generic presets as preliminary C.",
+      "remainingGap": "Node 20 and Windows packed generator execution plus final per-generator compatibility/disposition review remain open; the 30-new-starter roadmap remains outstanding."
     }
   ]
 }

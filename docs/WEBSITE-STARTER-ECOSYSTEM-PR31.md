@@ -576,3 +576,22 @@ The expanded head `72047e05e0ef9bf5fe358c8a12bcd39b3ce44349` passed generated ad
 Source review confirms `requireTeamMember` checks the exact `team_members(team_id, user_id)` pair and redirects unaffiliated GET requests to `/dashboard`. The smoke test's team ID extraction searched forward from the visible team label rather than matching the anchor that contains that label, and its redirect assertion compared the raw Location header.
 
 The test is corrected to resolve the ID from the exact dashboard anchor label and normalize Location through URL pathname. Diagnostic output now includes the rendered team links or actual status/location. This is a test precision correction, not a change to SaaS application authorization. **Fresh CI/staging verification remains mandatory.**
+
+
+### Phase 1b generated dedicated-project domain workflows — CI and staging verified (2026-12-26)
+
+Commit `d1b26d0507c103c35676768bfc18467fcc39e069` passed [CI run 51929244249](https://github.com/saipul12c/quoravel/actions/runs/51929244249) with all nine jobs and [production-mode staging run 51929244254](https://github.com/saipul12c/quoravel/actions/runs/51929244254) with its job successful.
+
+The clean-install/release-smoke job confirms all nine dedicated packed generator outputs independently install, typecheck, build, run applicable migrations, boot, and serve expected health/routes. Real HTTP/session workflow assertions also passed:
+- **admin-app:** seeded admin login, CSRF-protected user creation, persisted read-after-write, deletion, and member denial of admin-only access.
+- **api-app:** unauthenticated write rejection and authenticated create/read/update/delete with persistence checks.
+- **auth-app:** registration, session, profile/password update, logout, protected-route denial, and relogin.
+- **backend-app:** unauthenticated write rejection and authenticated create/read/delete with persistence checks.
+- **blog-app:** author create/update/delete and cross-author edit/update/delete denial; original content remains intact after denied attempts.
+- **ecommerce-app:** concurrent checkouts against finite stock; exactly one order commits, stock is atomically reduced, and failed cart remains intact.
+- **saas-app:** owner membership creation, non-member private-team denial, member plan-change denial, and owner plan update with read-after-write.
+- **frontend-app** and **telwincss-app:** standalone install/typecheck/build/runtime route checks; no backend write workflow is claimed for these frontend-only starters.
+
+The SaaS failure on commit `72047e0` was isolated to test-side team-link ID extraction/redirect normalization. The corrected exact-anchor matching and normalized pathname assertion passed on `d1b26d0`; no SaaS authorization source change was made for this correction.
+
+**Boundary:** These checks verify the listed generated-project workflows, not every README claim, every production threat scenario, or final A/B dispositions. Keep the nine dedicated generator classifications unfinalized pending compatibility and security review. The 100 generic default-app metadata presets remain preliminary C and are not counted as domain starters. Phase 1b is not complete for all 109 generators; Node 20/Windows packed-generator execution and broader per-generator compatibility/disposition work remain open. PR remains Draft; no merge or publish.
