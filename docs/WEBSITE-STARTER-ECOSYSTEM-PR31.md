@@ -633,3 +633,12 @@ Both Ubuntu Node 20 and Windows Node 22 packed-runner jobs reached temporary too
 **Correction:** the runner discovers and packs every publishable `@quoravel/*` runtime package plus all 109 project generators, so internal dependencies resolve from local tarballs. The first implementation incorrectly hard-coded 128, a stale historical Phase 0 count. The current repository baseline and `scripts/audit-module-compatibility.mjs` both establish **135** public runtime packages. The runner assertion and this audit record are corrected to 135.
 
 **Verification:** CI run `51951570443` — all standard jobs succeeded, staging run `51951570436` succeeded, but both packed-generator matrix jobs failed before npm installation because the stale assertion expected 128 while discovering 135. Re-run both matrix entries after this correction. Do not claim packed generator compatibility complete until both platforms pass.
+
+
+### Packed generator runner: Node 20-compatible module entrypoint probe (2026-12-26)
+
+After correcting the current runtime package inventory to 135, CI run [51954431136](https://github.com/saipul12c/quoravel/actions/runs/51954431136) reached the new consumer probe on both Ubuntu Node 20 and Windows Node 22. The probe then failed because it called CommonJS `require()` for every ESM public entrypoint. Many Quoravel packages intentionally publish only an `import` condition; Node 20 cannot synchronously require those ESM-only exports. This was a test assumption, not evidence that their ESM exports were broken.
+
+**Correction:** keep ESM `import()` coverage for every discovered public runtime entrypoint, but run CommonJS `require()` only for export paths that explicitly declare a `require` or `module-sync` condition. This matches the repository's existing module compatibility audit contract and supports Node 20 without weakening checks for packages that promise synchronous require compatibility.
+
+**Verification:** staging run [51954431127](https://github.com/saipul12c/quoravel/actions/runs/51954431127) passed; standard CI jobs passed, while both packed-generator jobs failed at the overly broad require probe. Fresh matrix verification is pending.

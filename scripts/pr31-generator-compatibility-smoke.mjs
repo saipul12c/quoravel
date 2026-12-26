@@ -119,40 +119,69 @@ try {
       : manifest.name + subpath.slice(1));
   }
 
-  const consumerSpecifiers = [...packageManifests.values()]
-    .filter((manifest) => !manifest.name.startsWith('create-quoravel'))
-    .flatMap(publicEntryPoints)
-    .sort();
+  function supportsSynchronousRequire(value) {
+    if (Array.isArray(value)) return value.some(supportsSynchronousRequire);
+    if (!value || typeof value !== 'object') return false;
+    return Object.entries(value).some(([condition, target]) =>
+      condition === 'require' || condition === 'module-sync'
+      || (!condition.startsWith('types') && supportsSynchronousRequire(target)));
+  }
+
+  function publicRequireEntryPoints(manifest) {
+    const exportsField = manifest.exports;
+    if (typeof exportsField === 'string' || Array.isArray(exportsField)) return [];
+    if (!exportsField || typeof exportsField !== 'object') return [];
+    const keys = Object.keys(exportsField);
+    const paths = keys.some((key) => key.startsWith('.'))
+      ? keys.filter((key) => key !== './package.json' && supportsSynchronousRequire(exportsField[key]))
+      : supportsSynchronousRequire(exportsField) ? ['.'] : [];
+    return paths.map((subpath) => subpath === '.'
+      ? manifest.name
+      : manifest.name + subpath.slice(1));
+  }
+
+  const runtimeManifests = [...packageManifests.values()]
+    .filter((manifest) => !manifest.name.startsWith('create-quoravel'));
+  const consumerSpecifiers = runtimeManifests.flatMap(publicEntryPoints).sort();
+  const requireSpecifiers = runtimeManifests.flatMap(publicRequireEntryPoints).sort();
   if (consumerSpecifiers.length === 0) {
-    throw new Error('Tidak ditemukan entrypoint publik runtime untuk pengujian CommonJS.');
+    throw new Error('Tidak ditemukan entrypoint publik runtime untuk pengujian ESM import.');
   }
   const consumerProbe = join(toolsDir, 'consumer-smoke.cjs');
   await writeFile(consumerProbe, [
-    `const specifiers = ${JSON.stringify(consumerSpecifiers)};`,
+    `const importSpecifiers = ${JSON.stringify(consumerSpecifiers)};`,
+    `const requireSpecifiers = ${JSON.stringify(requireSpecifiers)};`,
     'const failures = [];',
     '(async () => {',
-    '  for (const specifier of specifiers) {',
+    '  for (const specifier of importSpecifiers) {',
+    '    try {',
+    '      const namespace = await import(specifier);',
+    '      if (!namespace || typeof namespace !== "object") throw new Error("import() returned an invalid namespace");',
+    '    } catch (error) {',
+    '      failures.push({ specifier, operation: "import()", message: error instanceof Error ? error.message : String(error) });',
+    '    }',
+    '  }',
+    '  for (const specifier of requireSpecifiers) {',
     '    try {',
     '      const required = require(specifier);',
     '      if (!required || (typeof required !== "object" && typeof required !== "function")) {',
     '        throw new Error("require() returned an invalid value");',
     '      }',
-    '      const namespace = await import(specifier);',
-    '      if (!namespace || typeof namespace !== "object") throw new Error("import() returned an invalid namespace");',
     '    } catch (error) {',
-    '      failures.push({ specifier, message: error instanceof Error ? error.message : String(error) });',
+    '      failures.push({ specifier, operation: "require()", message: error instanceof Error ? error.message : String(error) });',
     '    }',
     '  }',
     '  if (failures.length) {',
-    '    for (const failure of failures) console.error(`✘ ${failure.specifier}: ${failure.message}`);',
+    '    for (const failure of failures) console.error(`✘ ${failure.operation} ${failure.specifier}: ${failure.message}`);',
     '    process.exitCode = 1;',
     '  } else {',
-    '    console.log(`✔ CommonJS require() + ESM import() passed for ${specifiers.length} public entrypoints across ${new Set(specifiers.map((item) => item.split("/").slice(0, 2).join("/"))).size} runtime packages.`);',
+    '    console.log(`✔ ESM import() passed for ${importSpecifiers.length} public entrypoints; CommonJS require() passed for ${requireSpecifiers.length} explicitly synchronous entrypoints.`);',
     '  }',
     '})().catch((error) => { console.error(error); process.exitCode = 1; });',
     '',
   ].join('\n'));
   await run(process.execPath, [consumerProbe], toolsDir);
+
   const creator = join(toolsDir, 'node_modules', '.bin', 'create-quoravel');
   await run(creator, ['consumer-app'], temp);
 
