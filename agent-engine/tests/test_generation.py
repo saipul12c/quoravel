@@ -136,3 +136,17 @@ def test_continuous_batch_validates_duplicate_ids_and_returns_copies() -> None:
     result = scheduler.results()
     result["request"].append(99)
     assert scheduler.results()["request"] == [1]
+
+
+def test_benchmark_full_prefix_reference_matches_cached_generation() -> None:
+    benchmark_path = (
+        __import__("pathlib").Path(__file__).resolve().parents[1]
+        / "benchmarks"
+        / "benchmark_generation.py"
+    )
+    benchmark = __import__("runpy").run_path(str(benchmark_path))
+    model = make_model()
+    prompt = [1, 2, 3]
+    expected = generate(model, prompt, max_new_tokens=6, do_sample=False)
+    actual = benchmark["full_prefix_generate"](model, prompt, max_new_tokens=6)
+    assert actual == expected

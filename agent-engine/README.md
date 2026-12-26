@@ -279,7 +279,7 @@ output_ids = generate(
 )
 print(tokenizer.decode(output_ids, skip_special_tokens=True))
 
-# Throughput-oriented decoding for equal-length prompts.
+# Cache-aware decoding for prompts with different lengths.
 batch_output_ids = generate_batch(
     model,
     [prompt_ids, prompt_ids],
@@ -302,6 +302,22 @@ correctness-oriented continuous-batching foundation, not a high-throughput
 serving engine. Sliding-window rollover rebuilds only the affected request's
 cache. The CPU matrix multiplication kernel uses row-major-friendly i-k-j
 traversal. Fused batched attention kernels and high-throughput serving remain future performance milestones.
+
+### Reproducible inference benchmarks
+
+Run the dependency-free microbenchmark from the `agent-engine` directory:
+
+~~~bash
+python benchmarks/benchmark_generation.py --warmup 2 --iterations 7
+~~~
+
+The report compares cached decoding with a full-prefix reference decoder, and
+serial multi-request generation with the continuous scheduler. It checks token
+output equivalence before measuring and reports median, minimum, p90, and
+generated tokens per second as JSON. Use `--output benchmark-results/run.json`
+to save a report. Timings are host-specific measurements, not CI thresholds or
+claims about production serving throughput; compare runs only with matching
+model settings and environments.
 
 ### Model checkpoints
 
