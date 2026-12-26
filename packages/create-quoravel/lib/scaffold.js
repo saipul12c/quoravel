@@ -119,7 +119,7 @@ async function ensureNodeTypesDependency(target, manifest) {
   // TypeScript projects that explicitly request Node ambient types must carry
   // @types/node themselves; the monorepo root dependency is not installed in
   // projects generated from a published starter package.
-  if (!/"types"\\s*:\\s*\\[[^\\]]*"node"/s.test(tsconfig)) return;
+  if (!/"types"\s*:\s*\[[^\]]*"node"/s.test(tsconfig)) return;
   manifest.devDependencies ??= {};
   manifest.devDependencies['@types/node'] ??= '^22.10.2';
 }
