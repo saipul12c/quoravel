@@ -393,3 +393,31 @@ All 27 manifests use Node.js >=20, a matching CLI bin, create-quoravel: workspac
 **Source `package.json` metadata review is now complete for all 109/109 generators.** This is a narrow completion milestone only; it does not complete Phase 1b. Nine wrappers use dedicated existing starters; the remaining 100 are generic default-app preset wrappers. Entry-point/README reconciliation beyond representative samples, dependency/runtime compatibility, packed artifact metadata review beyond the existing release-smoke assertions, and per-generated-project build/typecheck/unit/integration/domain validation remain open.
 
 Next: finish README and entrypoint claim reconciliation across all 109, audit dependency/runtime compatibility, then establish independent generated-project quality gates. Do not create duplicate all-109 scaffold smoke coverage.
+
+
+### Phase 1b README claim-to-entrypoint reconciliation — complete (2026-12-26)
+
+Reviewed the opening descriptive paragraph in each of the **109 generator READMEs** and compared it with the corresponding executable `bin/index.js` starter selection and preset behavior.
+
+Verified results:
+- **100/109** wrappers select `default-app` and write preset metadata. Their README opening descriptions advertise a named domain, platform, or capability (examples include agriculture, browser extensions, clinic, CRM, ERP, hospital, hotel, inventory, restaurant, real estate, school, vector search, and workflow), but the executable does not generate those domain workflows.
+- **9/109** wrappers select existing dedicated starters: `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, and `telwincss-app`. Their broad README descriptions match the selected starter categories, but these generators remain unclassified until generated applications pass their own quality gates.
+- This audit covers each README's opening descriptive paragraph and its corresponding entrypoint. It is not a line-by-line audit of every README section, nor does it establish generated-app domain completeness.
+
+**Disposition:** Keep the 100 generic wrappers at preliminary classification C. Treat their README capability lists as intended preset scope, not as implemented generated functionality. Do not count them toward the 30 new domain-starter target. Keep the nine dedicated-starter wrappers unclassified pending typecheck, build, unit/integration tests, runtime smoke, and domain-specific assertions.
+
+### Phase 1b dependency/runtime compatibility review — partial (2026-12-26)
+
+Source manifests for all 109 generators were reviewed in the preceding batches. Additional inspection of root CI and compatibility scripts establishes:
+- Root CI quality jobs cover Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs workspace build and `check:module-compat`.
+- Package-integrity and packed release-smoke jobs currently run on Node 22.
+- `scripts/audit-module-compatibility.mjs` inventories 135 public `@quoravel/*` runtime packages; it does not directly include the unscoped `create-quoravel-*` generator CLI packages in that runtime entrypoint audit.
+- `scripts/release-smoke.mjs` packs and executes all 109 generator binaries and validates generated package manifests/preset status, but the CI job runs on Node 22 and does not install/build/test 109 independent generated applications.
+- `prepare-package.mjs` handles supported workspace protocols in dependencies, devDependencies, optionalDependencies, and peerDependencies. Dedicated starter template synchronization separately rewrites dependency ranges in copied starter manifests.
+
+Remaining work:
+- Run the packed 109-generator smoke on Node 20 as well as Node 22, and verify Windows generator execution before claiming full platform compatibility.
+- Validate external, peer, and optional dependency installation in generated projects.
+- Add per-generated-app build/typecheck/tests/domain assertions by template family, without duplicating the existing scaffold matrix.
+
+**Phase 1 status remains partial.** README opening-description reconciliation is complete for 109/109. Source package manifest review is complete for 109/109. Dependency/runtime compatibility is only partially reviewed; generated-app quality and domain behavior remain pending.

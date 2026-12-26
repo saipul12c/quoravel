@@ -3018,7 +3018,7 @@
         "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
       }
     ],
-    "note": "All 109 generator identities and static entry-point dispositions are enumerated. 100 generic default-app wrappers remain preliminary C based on static source. All 109 executables have now passed the existing packed-artifact scaffold smoke in CI (see auditLog); the 9 dedicated-starter wrappers remain unclassified for domain completeness. Per-generator generated-app build/typecheck/tests and domain behavior remain pending. Correction logged: implementationStatus inference already derives from effective starter and is covered by shared scaffold tests; do not duplicate this work. Do not duplicate the existing all-109 scaffold loop.",
+    "note": "All 109 generator identities and static entry-point dispositions are enumerated. 100 generic default-app wrappers remain preliminary C based on static source. All 109 executables have now passed the existing packed-artifact scaffold smoke in CI (see auditLog); the 9 dedicated-starter wrappers remain unclassified for domain completeness. Per-generator generated-app build/typecheck/tests and domain behavior remain pending. Correction logged: implementationStatus inference already derives from effective starter and is covered by shared scaffold tests; do not duplicate this work. Do not duplicate the existing all-109 scaffold loop. README opening-description reconciliation is complete for all 109: 100 generic default-app wrappers advertise domain/platform capabilities but generate only generic starter + preset metadata; nine dedicated-starter wrappers remain unclassified pending app-level quality gates. Dependency compatibility review is partial: root CI has Node 20/22 and Windows 22 workspace coverage, but the packed generator smoke currently runs only on Node 22 and the 135-package module compatibility audit targets @quoravel/* runtime packages.",
     "staticAuditRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d",
     "preliminaryFindings": {
       "totalEnumerated": 109,
@@ -3195,6 +3195,59 @@
         "Representative PWA, restaurant, real-estate, school, vector-search, video-conference, and workflow entrypoints all select default-app and write preset metadata only; their README descriptions of offline service workers, restaurant operations, property transactions, school administration, vector indexing, conferencing, and workflow execution are not generated domain behavior."
       ],
       "remaining": "Source package.json metadata review is complete for all 109 generators. Remaining Phase 1b work: full entrypoint/README claim reconciliation where not sampled, dependency/runtime compatibility audit, packed artifact metadata checks beyond existing smoke, and generated application build/typecheck/tests/domain validation."
+    },
+    "readmeClaimAudit": {
+      "status": "complete-intro-description-and-entrypoint-reconciliation",
+      "reviewedCount": 109,
+      "totalCount": 109,
+      "genericPresetCount": 100,
+      "dedicatedStarterCount": 9,
+      "method": "Reviewed the opening descriptive paragraph in each generator README and matched it to that generator's bin/index.js starterName and preset selection. This is a source-level claim-to-scaffold comparison, not a line-by-line review of every README section or a generated-app domain test.",
+      "finding": "All 100 default-app wrappers advertise a named domain, platform, or capability in their README opening description while their executable selects default-app and writes preset metadata rather than generating those domain workflows. Nine wrappers select one of the existing dedicated starters; README descriptions identify those starter categories, but the underlying starter behavior still needs app-level quality verification.",
+      "disposition": "Treat the 100 generic wrappers as classification C and describe their advertised capabilities as intended preset scope, not implemented generated functionality. Keep the nine dedicated-starter wrappers unclassified pending generated-app typecheck, build, tests, runtime smoke, and domain assertions.",
+      "representativeMismatches": [
+        "agriculture",
+        "browser-extension",
+        "clinic",
+        "crm",
+        "erp",
+        "hospital",
+        "hotel",
+        "inventory",
+        "restaurant",
+        "real-estate",
+        "school",
+        "vector-search",
+        "workflow"
+      ],
+      "starterMappingCounts": {
+        "default-app": 100,
+        "admin-app": 1,
+        "api-app": 1,
+        "auth-app": 1,
+        "backend-app": 1,
+        "blog-app": 1,
+        "ecommerce-app": 1,
+        "frontend-app": 1,
+        "saas-app": 1,
+        "telwincss-app": 1
+      }
+    },
+    "dependencyCompatibilityAudit": {
+      "status": "partial-source-and-ci-matrix-review",
+      "findings": [
+        "All 109 generator source manifests were previously reviewed: Node >=20, one CLI bin, create-quoravel workspace:* dependency, and the expected prepack pattern; generic wrappers run prepare-package, while nine dedicated-starter wrappers also synchronize their starter template.",
+        "Root CI runs workspace quality checks on Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs build and check:module-compat; package-integrity and release-smoke jobs run on Node 22.",
+        "scripts/audit-module-compatibility.mjs explicitly inventories 135 public @quoravel/* runtime packages and rejects a count mismatch. It does not directly audit the unscoped create-quoravel-* generator executables as part of that 135-package module-compatibility set.",
+        "scripts/release-smoke.mjs packs and installs all 109 generator artifacts, executes their CLI binaries, and checks generated package manifests and preset status; its CI job currently runs on Node 22.",
+        "prepare-package.mjs rewrites workspace:*, workspace:^, and workspace:~ in dependencies, devDependencies, optionalDependencies, and peerDependencies; dedicated starter template synchronization rewrites workspace ranges in dependencies, devDependencies, and optionalDependencies."
+      ],
+      "remaining": [
+        "Run the packed generator release-smoke matrix on Node 20 as well as Node 22, or explicitly document why generator CLI support is narrower than the workspace engines field.",
+        "Verify Windows generator execution and packed artifact behavior; current Windows CI covers workspace quality but not release-smoke.",
+        "Check actual external dependency installation and peer/optional dependency resolution for each generated app; current generator smoke validates manifest structure and executes scaffolding but does not install and build all 109 generated applications.",
+        "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix."
+      ]
     }
   },
   "auditLog": [
@@ -3297,6 +3350,20 @@
       ],
       "decision": "Mark source manifest metadata review complete, but do not mark Phase 1b complete. Keep generic wrappers preliminary C; README/domain behavior, dependency compatibility and per-generated-project quality gates remain pending.",
       "remainingGap": "Complete README and entrypoint claim reconciliation, audit dependencies/runtime compatibility, then run independent generated-project build/typecheck/unit/integration/domain checks."
+    },
+    {
+      "id": "phase1b-readme-claim-and-dependency-compatibility-audit",
+      "status": "readme-entrypoint-reconciliation-complete;dependency-compatibility-partial",
+      "finding": "Reviewed the opening descriptive paragraph of all 109 generator READMEs against each executable bin/index.js starter mapping. All 100 generic default-app wrappers advertise domain/platform capabilities but only scaffold the generic starter and preset metadata. Nine wrappers use dedicated existing starters. Dependency/runtime review found that root CI covers Node 20/22 and Windows Node 22, while the 109-generator packed release smoke runs on Node 22; the module compatibility script inventories 135 @quoravel/* runtime packages rather than the unscoped generator CLIs.",
+      "evidence": [
+        "All 109 packages/create-quoravel-*/README.md opening descriptions compared with corresponding packages/create-quoravel-*/bin/index.js entrypoints on main.",
+        "100 entrypoints select default-app and write preset metadata; 9 select dedicated starters (admin-app, api-app, auth-app, backend-app, blog-app, ecommerce-app, frontend-app, saas-app, telwincss-app).",
+        ".github/workflows/ci.yml Node matrix: Ubuntu Node 20/22 and Windows Node 22; release-smoke job uses Node 22.",
+        "scripts/release-smoke.mjs packs and executes all 109 generator binaries and checks generated manifests/status metadata; it does not build/test all 109 generated applications.",
+        "scripts/audit-module-compatibility.mjs enumerates 135 public @quoravel/* runtime packages, not unscoped create-quoravel-* generator packages."
+      ],
+      "decision": "Keep all 100 generic wrappers preliminary C; README capability statements are intent/preset descriptions, not generated domain behavior. Keep nine dedicated-starter wrappers unclassified until app-level quality gates pass. Do not claim generator runtime compatibility across Node 20 or Windows until the packed generator smoke is exercised on those environments.",
+      "remainingGap": "Run packed generator smoke across the supported Node/OS matrix, validate external/peer/optional dependency installation, and add generated-app build/typecheck/tests/domain assertions without duplicating the existing 109-generator scaffold matrix."
     }
   ]
 }
