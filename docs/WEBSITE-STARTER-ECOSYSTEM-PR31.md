@@ -298,3 +298,18 @@ The 100 generic wrappers remain correctly classified as preliminary C because th
 | CI and staging smoke passed for commit `42a60aff75e67a4e279f13123f8bb324fd00607f` | GitHub Actions runs for that commit: CI and Staging smoke both concluded success | Treat this as baseline CI evidence only; recheck CI after every code change |
 
 Update this log whenever a material finding changes the plan, implementation, classification, or acceptance criteria. Supersede incorrect findings explicitly; never leave contradictory active instructions.
+
+## Post-PR #30 merge baseline refresh (2026-12-26)
+
+PR #30 was merged into `main` at `f41d49d2b2236c2e70da09d435281bb0e9d375fd`. This is the current baseline for subsequent PR #31 work. The earlier Phase 0 figures remain a historical snapshot from `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d`; they are not the current package totals.
+
+Verified against the merged `main` tree:
+- `packages/`: **246 directories** — **135 implementation packages** and **111 creator/generator-family packages** (109 project generators, one umbrella creator, one CLI installer).
+- `starters/`: **10 directories**, unchanged.
+- PR #30 added seven implementation package directories: `ai-connectors`, `ai-rag`, `ai-vector-stores`, `provider-anthropic`, `provider-google`, `provider-ollama`, and `provider-openai-compatible`.
+- The PR #31 changed-file list remains exactly the two PR #31 documentation files. Filename intersection with PR #30's 105 changed files and PR #28's 61 changed files is empty in both cases.
+- PR #31 remains open, Draft, and reported mergeable by GitHub. Its CI and staging smoke workflows for head `ec116f0bbd646d7f01667e5d90856fda929ad818` both completed successfully; these are historical head checks, not a substitute for rerunning checks after future changes.
+
+**Isolation decision:** do not cherry-pick or modify PR #30. Its merged packages are now part of the shared `main` baseline, but PR #31 must consume them only where a stable public contract is relevant. The seven AI package additions are outside PR #31's website-starter scope; do not duplicate their implementation or add AI-package files to PR #31. Continue to check filename ownership and semantic scope before each milestone.
+
+**Count correction:** the historical 128 implementation / 239 total package figures are superseded for current planning by 135 / 246. Generator counts remain unchanged at 109 (111 creator/generator-family directories).

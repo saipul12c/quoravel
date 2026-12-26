@@ -5,16 +5,18 @@
     "repository": "saipul12c/quoravel",
     "branch": "main",
     "commit": "9ba9ee437eb6b7848ebc42e15243e7baef8dd42d",
-    "auditedAt": "2026-12-26"
+    "auditedAt": "2026-12-26",
+    "currentMainRevision": "f41d49d2b2236c2e70da09d435281bb0e9d375fd",
+    "currentMainBaselineRefreshedAt": "2026-12-26"
   },
   "inventory": {
     "applicationStarterDirectories": 10,
-    "implementationPackageDirectories": 128,
+    "implementationPackageDirectories": 135,
     "creatorGeneratorFamilyDirectories": 111,
     "projectGenerators": 109,
     "umbrellaCreatorPackages": 1,
     "cliInstallerPackages": 1,
-    "allPackageDirectories": 239,
+    "allPackageDirectories": 246,
     "packageManager": "pnpm@9.15.4",
     "nodeEngine": ">=20",
     "workspaceGlobs": [
@@ -331,7 +333,8 @@
   "notes": [
     "The 109 project generators are not equivalent to 109 complete domain starters.",
     "Prior ecosystem audit reports metadata-only preset behavior for many generators; verify actual output before counting.",
-    "This catalog is a point-in-time inventory and must be regenerated/updated as starter manifests change."
+    "This catalog is a point-in-time inventory and must be regenerated/updated as starter manifests change.",
+    "Post-PR #30 merge baseline refresh: current main is f41d49d2b2236c2e70da09d435281bb0e9d375fd; packages/ has 246 directories (135 implementation + 111 creator/generator family), starters/ remains 10. Historical Phase 0 counts 128/239 are superseded for current planning. PR #31 changed files have zero filename overlap with PR #30 (105 files) and PR #28 (61 files). PR #30's seven added AI package directories are outside PR #31 scope and must not be duplicated."
   ],
   "generatorModernization": {
     "scope": "All 109 existing project generators are included in PR #31 modernization.",
@@ -2855,6 +2858,18 @@
       ],
       "decision": "No duplicate code fix or duplicate tests. Earlier defect note is superseded.",
       "remainingGap": "No all-109 generated-output/domain-behavior verification."
+    },
+    {
+      "id": "post-pr30-merge-baseline-refresh",
+      "status": "verified",
+      "finding": "PR #30 merged to main at f41d49d2b2236c2e70da09d435281bb0e9d375fd. Current tree has 246 packages directories: 135 implementation and 111 creator/generator-family; 10 starters unchanged.",
+      "evidence": [
+        "GitHub PR #30 merged metadata",
+        "main git tree at f41d49d2b2236c2e70da09d435281bb0e9d375fd",
+        "PR #31 changed filenames (2) compared with PR #30 (105) and PR #28 (61)"
+      ],
+      "decision": "Use merged main as PR #31 baseline. Do not cherry-pick or duplicate PR #30; AI package directories are outside PR #31 scope.",
+      "remainingGap": "Re-audit public contracts only if PR #31 needs a concrete integration; continue dynamic validation of 109 generators."
     }
   ]
 }
