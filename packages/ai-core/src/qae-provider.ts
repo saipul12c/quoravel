@@ -36,7 +36,7 @@ export class QAEProvider implements AIProvider {
 
   constructor(options: QAEProviderOptions) {
     if (!Array.isArray(options.models) || options.models.length === 0
-      || options.models.some((model) => typeof model !== 'string' || !model.trim()
+      || [...options.models].some((model) => typeof model !== 'string' || !model.trim()
         || model !== model.trim())) {
       throw new TypeError('QAEProvider membutuhkan daftar model berupa string non-empty yang valid.');
     }
@@ -59,7 +59,7 @@ export class QAEProvider implements AIProvider {
       && (typeof options.apiKey !== 'string' || !options.apiKey.trim())) {
       throw new TypeError('QAEProvider apiKey harus berupa string non-empty jika disediakan.');
     }
-    const fetchImpl = options.fetch ?? globalThis.fetch;
+    const fetchImpl = options.fetch === undefined ? globalThis.fetch : options.fetch;
     if (typeof fetchImpl !== 'function') {
       throw new TypeError('QAEProvider fetch harus berupa fungsi.');
     }

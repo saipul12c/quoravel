@@ -64,7 +64,7 @@ describe('QAEProvider', () => {
 
   it('rejects malformed runtime configuration before issuing requests', () => {
     const fetch = vi.fn();
-    for (const models of [null, [], ['  '], [' local-model '], [1]]) {
+    for (const models of [null, [], ['  '], [' local-model '], [1], Array(1)]) {
       expect(() => new QAEProvider({ models: models as unknown as string[], fetch }))
         .toThrow('daftar model');
     }
