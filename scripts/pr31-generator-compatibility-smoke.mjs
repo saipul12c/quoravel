@@ -11,7 +11,7 @@ const toolsDir = join(temp, 'scaffolder-tools');
 const appDir = join(temp, 'consumer-app');
 // Install every publishable runtime package locally, not only the
 // small scaffold subset. Generated applications may depend on any of the
-// 128 public @quoravel/* packages (for example, @quoravel/ai-core).
+// 135 public @quoravel/* packages (for example, @quoravel/ai-core).
 const runtimePackages = [];
 for (const entry of await readdir(join(root, 'packages'), { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
@@ -28,8 +28,8 @@ for (const entry of await readdir(join(root, 'packages'), { withFileTypes: true 
   }
 }
 runtimePackages.sort((a, b) => a.name.localeCompare(b.name));
-if (runtimePackages.length !== 128) {
-  throw new Error(`Inventaris runtime berubah: ditemukan ${runtimePackages.length} paket @quoravel/*; baseline smoke yang diharapkan 128.`);
+if (runtimePackages.length !== 135) {
+  throw new Error(`Inventaris runtime berubah: ditemukan ${runtimePackages.length} paket @quoravel/*; baseline smoke yang diharapkan 135.`);
 }
 const packageDirectories = runtimePackages.map(({ directory }) => directory);
 const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
