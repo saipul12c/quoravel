@@ -356,3 +356,16 @@ All 18 manifests share this contract: Node.js >=20; one matching CLI bin; create
 Metadata audit coverage is now **28/109** source manifests (nine dedicated-starter wrappers, portfolio as a generic control, and 18 additional generic wrappers); **81 remain pending**. The 18 reviewed wrappers remain preliminary C. No generated-project build/typecheck/test/domain quality gate is satisfied by this source audit.
 
 Next: review the remaining 81 package manifests/entrypoints, reconcile README feature claims with generated files, and preserve the existing all-109 packed scaffold matrix rather than duplicating it.
+
+
+### Phase 1b package metadata audit — batch 3 (2026-12-26)
+
+Reviewed 24 additional generic preset manifests: cron, dashboard-analytics, data-pipeline, data-visualization, data-warehouse, deployment, desktop, directory, distributed, document-ai, documentation, edge, elearning, embedded, erp, etl, event-driven, examination, feedback, file-processing, flashcards, forum, headless, and healthcare.
+
+All 24 package manifests use Node.js >=20, a matching CLI executable, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG (no dedicated template), and a prepack script that runs prepare-package.mjs only. Representative entrypoints (cron, ERP, desktop, forum, healthcare) all select default-app with templatePackage create-quoravel and add preset metadata only.
+
+A significant documentation gap is now evidenced: representative README files describe concrete domain features such as scheduled-job history, ERP finance/purchasing/sales modules, forum moderation, patient records/appointments/diagnoses, and native desktop integration, but their generator entrypoints still scaffold the generic default-app. Until real domain behavior exists, these README feature lists must be treated as intended preset descriptions, not implemented features; these generators remain preliminary C and must not count toward the 30 new domain starter target.
+
+Source metadata audit coverage is now **52/109** (28 previously reviewed + 24 in this batch); **57 remain pending**. No app-level build/typecheck/test/domain validation is implied by this metadata review.
+
+Next: review the remaining 57 manifests and entrypoints, reconcile README claims, and validate actual generated outputs without duplicating the existing packed-artifact smoke matrix.
