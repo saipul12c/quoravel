@@ -595,3 +595,14 @@ The clean-install/release-smoke job confirms all nine dedicated packed generator
 The SaaS failure on commit `72047e0` was isolated to test-side team-link ID extraction/redirect normalization. The corrected exact-anchor matching and normalized pathname assertion passed on `d1b26d0`; no SaaS authorization source change was made for this correction.
 
 **Boundary:** These checks verify the listed generated-project workflows, not every README claim, every production threat scenario, or final A/B dispositions. Keep the nine dedicated generator classifications unfinalized pending compatibility and security review. The 100 generic default-app metadata presets remain preliminary C and are not counted as domain starters. Phase 1b is not complete for all 109 generators; Node 20/Windows packed-generator execution and broader per-generator compatibility/disposition work remain open. PR remains Draft; no merge or publish.
+
+
+### Packed generator runtime compatibility matrix — added, awaiting CI (2026-12-26)
+
+The existing all-109 packed generator release smoke previously ran only in the Node 22 Ubuntu release-smoke job. Added a dedicated CI matrix that executes the same `pnpm test:release-smoke` against:
+- Ubuntu + Node 20, to verify the published generator CLIs at the declared minimum Node major.
+- Windows + Node 22, to verify packed generator execution and generated manifest/preset checks on the supported Windows CI platform.
+
+The job performs frozen workspace installation and build before packing and executing all 109 published generator CLIs. It deliberately reuses the existing release-smoke implementation instead of introducing another generator loop. The full generated dedicated-project HTTP/domain workflow gate remains in the existing Ubuntu Node 22 release-smoke job; this matrix is specifically the all-109 CLI compatibility check.
+
+**Status:** CI matrix added; results pending. Node 20 Windows is not claimed by this matrix. Final generator dispositions remain open until compatibility evidence is reviewed.

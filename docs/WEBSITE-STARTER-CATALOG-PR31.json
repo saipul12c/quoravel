@@ -3234,19 +3234,19 @@
       }
     },
     "dependencyCompatibilityAudit": {
-      "status": "partial-source-and-ci-matrix-review",
+      "status": "partial-source-review;packed-generator-node20-ubuntu-and-windows-node22-matrix-added-awaiting-ci",
       "findings": [
         "All 109 generator source manifests were previously reviewed: Node >=20, one CLI bin, create-quoravel workspace:* dependency, and the expected prepack pattern; generic wrappers run prepare-package, while nine dedicated-starter wrappers also synchronize their starter template.",
         "Root CI runs workspace quality checks on Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs build and check:module-compat; package-integrity and release-smoke jobs run on Node 22.",
         "scripts/audit-module-compatibility.mjs explicitly inventories 135 public @quoravel/* runtime packages and rejects a count mismatch. It does not directly audit the unscoped create-quoravel-* generator executables as part of that 135-package module-compatibility set.",
         "scripts/release-smoke.mjs packs and installs all 109 generator artifacts, executes their CLI binaries, and checks generated package manifests and preset status; its CI job currently runs on Node 22.",
-        "prepare-package.mjs rewrites workspace:*, workspace:^, and workspace:~ in dependencies, devDependencies, optionalDependencies, and peerDependencies; dedicated starter template synchronization rewrites workspace ranges in dependencies, devDependencies, and optionalDependencies."
+        "prepare-package.mjs rewrites workspace:*, workspace:^, and workspace:~ in dependencies, devDependencies, optionalDependencies, and peerDependencies; dedicated starter template synchronization rewrites workspace ranges in dependencies, devDependencies, and optionalDependencies.",
+        "Added a dedicated CI matrix to run the existing packed all-109 generator release smoke on Ubuntu Node 20 and Windows Node 22; this extends generator executable coverage beyond the prior Ubuntu Node 22-only release-smoke job without duplicating the smoke implementation."
       ],
       "remaining": [
-        "Run the packed generator release-smoke matrix on Node 20 as well as Node 22, or explicitly document why generator CLI support is narrower than the workspace engines field.",
-        "Verify Windows generator execution and packed artifact behavior; current Windows CI covers workspace quality but not release-smoke.",
         "Check actual external dependency installation and peer/optional dependency resolution for each generated app; current generator smoke validates manifest structure and executes scaffolding but does not install and build all 109 generated applications.",
-        "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix."
+        "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix.",
+        "Await the new Ubuntu Node 20 and Windows Node 22 packed all-109 generator smoke matrix; Node 20 Windows is not covered by this matrix."
       ]
     },
     "starterQualityCoverage": {
@@ -3833,6 +3833,17 @@
       ],
       "decision": "Mark the implemented generated-project workflow gate CI-verified. Keep all nine dedicated generator classifications unfinalized pending remaining compatibility and security/disposition review. Preserve 100 generic presets as preliminary C.",
       "remainingGap": "Node 20 and Windows packed generator execution plus final per-generator compatibility/disposition review remain open; the 30-new-starter roadmap remains outstanding."
+    },
+    {
+      "id": "phase1b-packed-generator-runtime-compatibility-matrix",
+      "status": "implemented-awaiting-ci",
+      "finding": "The all-109 packed generator release smoke previously ran only on Ubuntu Node 22, leaving minimum Node 20 and Windows CLI execution unverified.",
+      "evidence": [
+        "Existing scripts/release-smoke.mjs packs and executes all 109 generator CLIs.",
+        "Existing quality matrix already covers Ubuntu Node 20/22 and Windows Node 22 workspace tests, but not packed generator execution."
+      ],
+      "decision": "Add a dedicated matrix reusing pnpm test:release-smoke on Ubuntu Node 20 and Windows Node 22 after frozen install/build; do not duplicate the generator smoke implementation.",
+      "remainingGap": "Await both matrix entries. This does not test Node 20 Windows or run all nine dedicated generated-project domain workflows on Windows/Node 20."
     }
   ]
 }

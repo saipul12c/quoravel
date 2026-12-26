@@ -165,3 +165,26 @@ jobs:
         run: node scripts/starter-template-parity-smoke.mjs
       - name: Install, typecheck and build generated dedicated starter projects
         run: node scripts/dedicated-starter-generated-project-smoke.mjs
+
+  generator-compatibility:
+    name: Packed generator CLI smoke (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: 20
+          - os: windows-latest
+            node: 22
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install pinned pnpm 9.15.4
+        run: npm install --global pnpm@9.15.4 --no-audit --no-fund
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Pack and execute all 109 published generator CLIs
+        run: pnpm test:release-smoke
