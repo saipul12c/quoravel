@@ -278,14 +278,14 @@ The 100 generic wrappers remain correctly classified as preliminary C because th
 - [x] Enumerate all 109 package identities and entry-point paths.
 - [x] Inspect shared scaffold implementation and representative/all wrapper structure.
 - [x] Record preliminary generic-vs-dedicated starter mapping in the machine-readable catalog.
-- [ ] Validate every generated output in a clean workspace and record file/route/model/workflow inventory.
+- [x] Run packed-artifact scaffold smoke for all 109 generator executables through the existing release-smoke CI; [ ] record complete per-generator file/route/model/workflow inventory and validate domain behavior.
 - [ ] Inspect README/package metadata, package scripts, dependency ranges, and compatibility for every generator.
 - [x] Verify shared scaffold implementation-status inference and existing regression tests; record correction to prevent duplicate work.
 - [ ] Run scaffold, install, typecheck, build, test, and smoke checks; record actual results and logs.
 - [ ] Identify duplicates/overlaps and choose keep, complete, convert-to-generic, consolidate, repair, or deprecate disposition.
 - [ ] Reconcile the 30-new-starter roadmap against verified generated behavior, not generator names.
 
-**Phase 1 status: partial.** Static inventory and preliminary source classification are complete; dynamic verification is pending. The catalog deliberately records pending tests rather than claiming success.
+**Phase 1 status: partial.** Static inventory and preliminary source classification are complete. The existing release-smoke CI has dynamically scaffolded all 109 published generator executables and verified generated manifests/dependency versions (see the 2026-12-26 evidence below). Per-generator build/typecheck/unit tests and advertised domain-behavior verification remain pending; the scaffold smoke must not be overstated as full domain validation.
 
 
 ### Audit log and repeat-work prevention
@@ -294,7 +294,7 @@ The 100 generic wrappers remain correctly classified as preliminary C because th
 | --- | --- | --- |
 | 109 generator wrappers are not 109 domain-complete applications | Static entry-point mapping: 100 use `default-app`; 9 use dedicated starters | Validate generated output before any production/domain-complete claim |
 | Generic preset status is already conservative | Shared scaffold derives `implementationStatus` from effective starter; `scaffold.test.ts` covers default and dedicated starter | Do not reimplement or duplicate this fix/test |
-| Static mapping is not dynamic validation | No clean generated-output matrix has yet been run for all 109 | Run and record scaffold/install/build/test/smoke evidence per generator |
+| Static mapping is not full domain validation | Existing release-smoke dynamically scaffolds all 109 packed executables and validates manifests/dependency metadata; it does not independently build/test all 109 generated apps or verify all advertised domain features | Reuse the existing matrix; add only missing domain assertions and keep per-generator build/typecheck/test/domain checks pending |
 | CI and staging smoke passed for commit `42a60aff75e67a4e279f13123f8bb324fd00607f` | GitHub Actions runs for that commit: CI and Staging smoke both concluded success | Treat this as baseline CI evidence only; recheck CI after every code change |
 
 Update this log whenever a material finding changes the plan, implementation, classification, or acceptance criteria. Supersede incorrect findings explicitly; never leave contradictory active instructions.
@@ -313,3 +313,20 @@ Verified against the merged `main` tree:
 **Isolation decision:** do not cherry-pick or modify PR #30. Its merged packages are now part of the shared `main` baseline, but PR #31 must consume them only where a stable public contract is relevant. The seven AI package additions are outside PR #31's website-starter scope; do not duplicate their implementation or add AI-package files to PR #31. Continue to check filename ownership and semantic scope before each milestone.
 
 **Count correction:** the historical 128 implementation / 239 total package figures are superseded for current planning by 135 / 246. Generator counts remain unchanged at 109 (111 creator/generator-family directories).
+
+
+### Dynamic scaffold verification discovered in existing CI (2026-12-26)
+
+A source audit of `scripts/release-smoke.mjs` found that the repository already runs a real packed-artifact matrix for every project generator. This is not merely a static inventory check:
+
+- It packs every `create-quoravel-*` generator package, installs the resulting local tarballs, and executes every published generator binary.
+- It creates one generated project per generator in a clean temporary directory.
+- It verifies generated package manifests contain no unresolved `workspace:` dependency ranges and that internal Quoravel dependency versions match the release version.
+- For wrappers that write preset metadata, it checks the implementation status is one of the supported honest labels and that the generated README explains implementation status.
+- It separately exercises the umbrella creator, CLI installer, and a full consumer-app build/migration/HTTP health/SSR smoke.
+
+**Evidence:** GitHub Actions CI run [51890541873](https://github.com/saipul12c/quoravel/actions/runs/51890541873), job **Clean install & scaffold release smoke test** (job ID `160430804088`), completed successfully on PR #30 head `83e7d10e906c97b3ff61cc05bac6214d5cce37f3`. Its log ends with: `Release smoke test berhasil: 109 preset generator + create-quoravel umbrella + create-quoravel-cli installer...`. The same CI run's E2E job also passed. The E2E source covers eight UI starters plus API/backend smoke, i.e. all ten actual starter directories. PR #30's 105 changed files contain no changes under `packages/create-quoravel*`, `starters/`, or `scripts/release-smoke.mjs`; therefore this evidence applies to the generator/starter source now on merged `main`.
+
+**Scope of this evidence (important):** all 109 executable wrappers have passed packed-artifact scaffold smoke and basic generated-manifest/dependency checks. This does **not** mean each generated project has passed its own typecheck, build, unit/integration suite, runtime smoke, or full domain-feature audit. The release-smoke builds/tests the umbrella consumer app, not 109 independent consumer projects. Keep those quality gates pending per generator.
+
+**Repeat-work prevention:** do not create a second all-109 scaffold loop that duplicates `scripts/release-smoke.mjs`. Extend that existing matrix only if a concrete missing assertion is identified (e.g. route/model/workflow/domain behavior), and preserve its clean packed-artifact execution model.

@@ -415,13 +415,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-admin",
@@ -437,13 +437,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-agriculture",
@@ -459,13 +459,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-ai",
@@ -481,13 +481,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-ai-agent",
@@ -503,13 +503,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-analytics",
@@ -525,13 +525,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-api",
@@ -547,13 +547,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-api-gateway",
@@ -569,13 +569,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-auth",
@@ -591,13 +591,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-automation",
@@ -613,13 +613,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-backend",
@@ -635,13 +635,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-bi",
@@ -657,13 +657,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-blog",
@@ -679,13 +679,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-booking",
@@ -701,13 +701,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-browser-extension",
@@ -723,13 +723,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-chat",
@@ -745,13 +745,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-clinic",
@@ -767,13 +767,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-cloud-native",
@@ -789,13 +789,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-collaboration",
@@ -811,13 +811,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-community",
@@ -833,13 +833,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-computer-vision",
@@ -855,13 +855,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-course-platform",
@@ -877,13 +877,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-crm",
@@ -899,13 +899,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-cron",
@@ -921,13 +921,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-dashboard-analytics",
@@ -943,13 +943,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-data-pipeline",
@@ -965,13 +965,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-data-visualization",
@@ -987,13 +987,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-data-warehouse",
@@ -1009,13 +1009,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-deployment",
@@ -1031,13 +1031,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-desktop",
@@ -1053,13 +1053,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-directory",
@@ -1075,13 +1075,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-distributed",
@@ -1097,13 +1097,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-document-ai",
@@ -1119,13 +1119,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-documentation",
@@ -1141,13 +1141,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-ecommerce",
@@ -1163,13 +1163,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-edge",
@@ -1185,13 +1185,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-elearning",
@@ -1207,13 +1207,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-embedded",
@@ -1229,13 +1229,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-erp",
@@ -1251,13 +1251,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-etl",
@@ -1273,13 +1273,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-event-driven",
@@ -1295,13 +1295,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-examination",
@@ -1317,13 +1317,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-feedback",
@@ -1339,13 +1339,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-file-processing",
@@ -1361,13 +1361,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-flashcards",
@@ -1383,13 +1383,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-forum",
@@ -1405,13 +1405,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-frontend",
@@ -1427,13 +1427,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-headless",
@@ -1449,13 +1449,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-healthcare",
@@ -1471,13 +1471,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-helpdesk",
@@ -1493,13 +1493,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-hospital",
@@ -1515,13 +1515,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-hotel",
@@ -1537,13 +1537,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-hrm",
@@ -1559,13 +1559,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-integration-hub",
@@ -1581,13 +1581,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-inventory",
@@ -1603,13 +1603,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-invoicing",
@@ -1625,13 +1625,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-iot",
@@ -1647,13 +1647,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-kiosk",
@@ -1669,13 +1669,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-knowledge-base",
@@ -1691,13 +1691,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-landing",
@@ -1713,13 +1713,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-llm",
@@ -1735,13 +1735,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-lms",
@@ -1757,13 +1757,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-logistics",
@@ -1779,13 +1779,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-marketplace",
@@ -1801,13 +1801,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-media-processing",
@@ -1823,13 +1823,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-membership",
@@ -1845,13 +1845,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-message-broker",
@@ -1867,13 +1867,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-messaging",
@@ -1889,13 +1889,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-ml",
@@ -1911,13 +1911,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-modular",
@@ -1933,13 +1933,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-monolith",
@@ -1955,13 +1955,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-multilingual",
@@ -1977,13 +1977,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-multitenant",
@@ -1999,13 +1999,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-news-portal",
@@ -2021,13 +2021,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-performance",
@@ -2043,13 +2043,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-plugin-platform",
@@ -2065,13 +2065,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-polling",
@@ -2087,13 +2087,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-portfolio",
@@ -2109,13 +2109,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-pos",
@@ -2131,13 +2131,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-project-management",
@@ -2153,13 +2153,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-pwa",
@@ -2175,13 +2175,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-quiz",
@@ -2197,13 +2197,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-rag",
@@ -2219,13 +2219,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-real-estate",
@@ -2241,13 +2241,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-recommendation",
@@ -2263,13 +2263,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-reporting",
@@ -2285,13 +2285,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-research",
@@ -2307,13 +2307,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-restaurant",
@@ -2329,13 +2329,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-saas",
@@ -2351,13 +2351,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-school",
@@ -2373,13 +2373,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-search-engine",
@@ -2395,13 +2395,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-serverless",
@@ -2417,13 +2417,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-support-center",
@@ -2439,13 +2439,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-survey",
@@ -2461,13 +2461,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-task-management",
@@ -2483,13 +2483,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-telwincss",
@@ -2505,13 +2505,13 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-testing-platform",
@@ -2527,13 +2527,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-translation",
@@ -2549,13 +2549,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-transportation",
@@ -2571,13 +2571,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-travel",
@@ -2593,13 +2593,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-tutoring",
@@ -2615,13 +2615,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-university",
@@ -2637,13 +2637,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-vector-search",
@@ -2659,13 +2659,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-video-conference",
@@ -2681,13 +2681,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-voice",
@@ -2703,13 +2703,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-webhook",
@@ -2725,13 +2725,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-whiteboard",
@@ -2747,13 +2747,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-worker",
@@ -2769,13 +2769,13 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       },
       {
         "stableId": "create-quoravel-workflow",
@@ -2791,16 +2791,16 @@
         "preliminaryFinding": "Uses the generic default-app template and writes preset metadata; domain behavior is not independently scaffolded by this generator.",
         "preliminaryClassification": "C",
         "classificationConfidence": "high-static-source",
-        "auditStatus": "static-source-reviewed",
-        "generatedOutputTests": "pending",
+        "auditStatus": "scaffold-smoke-verified",
+        "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "pending",
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
       }
     ],
-    "note": "All 109 generator identities and static entry-point dispositions are now enumerated. The 100 generic default-app preset wrappers are preliminarily classified C based on shared scaffold source. The 9 dedicated-starter wrappers remain unclassified until generated output and quality gates are verified. No dynamic test results are claimed. Correction logged: implementationStatus inference is already computed from effective starter and covered by shared scaffold tests; do not duplicate this work. Dynamic output validation and per-package metadata/dependency audit remain pending.",
+    "note": "All 109 generator identities and static entry-point dispositions are enumerated. 100 generic default-app wrappers remain preliminary C based on static source. All 109 executables have now passed the existing packed-artifact scaffold smoke in CI (see auditLog); the 9 dedicated-starter wrappers remain unclassified for domain completeness. Per-generator generated-app build/typecheck/tests and domain behavior remain pending. Correction logged: implementationStatus inference already derives from effective starter and is covered by shared scaffold tests; do not duplicate this work. Do not duplicate the existing all-109 scaffold loop.",
     "staticAuditRevision": "main:9ba9ee437eb6b7848ebc42e15243e7baef8dd42d",
     "preliminaryFindings": {
       "totalEnumerated": 109,
@@ -2817,7 +2817,7 @@
         "The remaining 9 call the runner with an existing dedicated starter: admin-app, api-app, auth-app, backend-app, blog-app, ecommerce-app, frontend-app, saas-app, telwincss-app.",
         "Shared scaffold implementation writes preset metadata and README claims; domain feature generation is not implemented by the 100 generic preset wrappers."
       ],
-      "limitations": "Static source inventory only. No clean-workspace scaffold, dependency installation, build, typecheck, test, or runtime smoke test has yet been performed for all 109 generators.",
+      "limitations": "All 109 published generator executables passed the existing packed-artifact release-smoke: each created a clean generated project; generated manifests were checked for unresolved workspace protocols and internal dependency version consistency; preset wrappers were checked for honest implementation status and README wording. This does not prove independent build, typecheck, unit/integration tests, runtime smoke, or advertised domain feature completeness for each generated project.",
       "supersededClaim": {
         "claim": "The shared scaffold fallback may label generic preset wrappers as domain-starter-backed.",
         "resolution": "False as an active implementation defect: scaffold() computes implementationStatus from the effective starter before writePreset().",
@@ -2827,7 +2827,7 @@
         ],
         "action": "No code fix required; preserve existing tests and avoid duplicate work."
       },
-      "dynamicValidationStatus": "pending-for-all-109",
+      "dynamicValidationStatus": "scaffold-smoke-passed-for-all-109; per-generator build/typecheck/unit-integration/domain-behavior validation pending",
       "packageMetadataAuditStatus": "pending-for-all-109"
     },
     "statusInferenceVerification": {
@@ -2870,6 +2870,20 @@
       ],
       "decision": "Use merged main as PR #31 baseline. Do not cherry-pick or duplicate PR #30; AI package directories are outside PR #31 scope.",
       "remainingGap": "Re-audit public contracts only if PR #31 needs a concrete integration; continue dynamic validation of 109 generators."
+    },
+    {
+      "id": "all-109-packed-generator-scaffold-smoke-verified",
+      "status": "verified-scaffold-smoke",
+      "finding": "Existing scripts/release-smoke.mjs packs and executes all 109 published generator binaries in a clean temporary workspace; checks generated manifest workspace protocols and internal dependency versions, plus preset status/README where applicable.",
+      "evidence": [
+        "CI run 51890541873",
+        "CI job 160430804088: Clean install & scaffold release smoke test",
+        "CI log final line reports 109 generator executables succeeded",
+        "scripts/release-smoke.mjs on main",
+        "PR30 changed-file list contains no generator/starter/release-smoke source changes"
+      ],
+      "decision": "Mark generatedOutputTests as scaffold-smoke-passed for all 109; do not implement a duplicate scaffold matrix. Use the existing matrix as the foundation for additional assertions.",
+      "remainingGap": "No individual generated-project typecheck/build/unit-integration/runtime tests or comprehensive domain-feature verification for all 109. Existing consumer app build/migration/HTTP SSR smoke is for the umbrella creator, not each generator output."
     }
   ]
 }
