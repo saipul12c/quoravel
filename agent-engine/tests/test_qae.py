@@ -1,5 +1,9 @@
+import asyncio
+import threading
+
 import pytest
 
+import qae as qae_module
 from qae import (
     AgentError,
     AgentOrchestrator,
@@ -248,3 +252,36 @@ async def test_model_router_forwards_native_streaming() -> None:
         )
     ]
     assert chunks == ["A", "A"]
+
+
+@pytest.mark.asyncio
+async def test_native_provider_closes_generator_after_cancellation_during_next_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entered = threading.Event()
+    release = threading.Event()
+    closed = threading.Event()
+
+    def blocking_tokens(*_args, **_kwargs):
+        try:
+            yield ord("A")
+            entered.set()
+            release.wait(timeout=2)
+            yield ord("B")
+        finally:
+            closed.set()
+
+    monkeypatch.setattr(qae_module, "generate_tokens", blocking_tokens)
+    provider = make_native_provider()
+    stream = provider.stream_complete(
+        model="quoravel-native", system="Be concise.", prompt="Say hello"
+    )
+    assert await stream.__anext__() == "A"
+
+    pending = asyncio.create_task(stream.__anext__())
+    assert await asyncio.to_thread(entered.wait, 1)
+    asyncio.get_running_loop().call_later(0.05, release.set)
+    pending.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending
+    assert await asyncio.to_thread(closed.wait, 1)

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import threading
 import urllib.error
 import urllib.request
 from collections.abc import AsyncIterator
@@ -317,11 +318,18 @@ class NativeModelProvider:
             seed=self.seed,
         )
 
+        iterator_lock = threading.Lock()
+
         def next_token() -> tuple[bool, int | None]:
-            try:
-                return True, next(iterator)
-            except StopIteration:
-                return False, None
+            with iterator_lock:
+                try:
+                    return True, next(iterator)
+                except StopIteration:
+                    return False, None
+
+        def close_iterator() -> None:
+            with iterator_lock:
+                iterator.close()
 
         try:
             while True:
@@ -346,6 +354,10 @@ class NativeModelProvider:
                 previous_text = final_text
         except (GenerationError, TokenizerError) as error:
             raise ModelError(f"Native model inference failed: {error}") from error
+        finally:
+            # to_thread work cannot be stopped by task cancellation. Serialize
+            # close() behind next() so the generator is never closed while executing.
+            await asyncio.to_thread(close_iterator)
         if not previous_text.strip():
             raise ModelError("Native model returned an empty response")
 
