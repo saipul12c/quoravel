@@ -31,12 +31,18 @@ def create_server(
 ) -> ThreadingHTTPServer:
     if not isinstance(default_model, str) or not default_model.strip():
         raise ValueError("default_model must not be empty")
-    if isinstance(max_concurrent_requests, bool) or max_concurrent_requests < 1:
-        raise ValueError("max_concurrent_requests must be at least 1")
-    if not 0 <= port <= 65535:
-        raise ValueError("port must be between 0 and 65535")
-    if api_key is not None and not api_key.strip():
-        raise ValueError("api_key must not be empty")
+    if (
+        isinstance(max_concurrent_requests, bool)
+        or not isinstance(max_concurrent_requests, int)
+        or max_concurrent_requests < 1
+    ):
+        raise ValueError("max_concurrent_requests must be a positive integer")
+    if isinstance(port, bool) or not isinstance(port, int) or not 0 <= port <= 65535:
+        raise ValueError("port must be an integer between 0 and 65535")
+    if not isinstance(host, str) or not host.strip():
+        raise ValueError("host must be a non-empty string")
+    if api_key is not None and (not isinstance(api_key, str) or not api_key.strip()):
+        raise ValueError("api_key must be a non-empty string")
     if host not in LOOPBACK_HOSTS and api_key is None:
         raise ValueError("api_key is required when binding outside loopback")
 

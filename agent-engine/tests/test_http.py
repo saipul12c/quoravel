@@ -180,9 +180,25 @@ def test_chat_completion_limits_concurrent_inference() -> None:
     assert first_result == [200]
 
 
-def test_server_rejects_invalid_concurrency_limit() -> None:
+@pytest.mark.parametrize("limit", [0, -1, 1.5, True, "2"])
+def test_server_rejects_invalid_concurrency_limit(limit) -> None:
     with pytest.raises(ValueError, match="max_concurrent_requests"):
-        create_server(FakeProvider(), default_model="local-test", max_concurrent_requests=0)
+        create_server(
+            FakeProvider(), default_model="local-test", max_concurrent_requests=limit
+        )
+
+
+@pytest.mark.parametrize("port", [-1, 65536, 1.5, True, "8765"])
+def test_server_rejects_invalid_port(port) -> None:
+    with pytest.raises(ValueError, match="port"):
+        create_server(FakeProvider(), default_model="local-test", port=port)
+
+
+def test_server_rejects_invalid_host_and_api_key_types() -> None:
+    with pytest.raises(ValueError, match="host"):
+        create_server(FakeProvider(), default_model="local-test", host="")
+    with pytest.raises(ValueError, match="api_key"):
+        create_server(FakeProvider(), default_model="local-test", api_key=123)
 
 
 def test_chat_completion_streams_server_sent_events(server: str) -> None:
