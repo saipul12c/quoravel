@@ -1007,6 +1007,12 @@ importers:
 
   packages/profiler: {}
 
+  packages/provider-openai-compatible:
+    dependencies:
+      '@quoravel/ai-core':
+        specifier: workspace:*
+        version: link:../ai-core
+
   packages/providers: {}
 
   packages/proxy: {}

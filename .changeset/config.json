@@ -95,6 +95,7 @@
       "@quoravel/pdf",
       "@quoravel/policy",
       "@quoravel/profiler",
+      "@quoravel/provider-openai-compatible",
       "@quoravel/providers",
       "@quoravel/proxy",
       "@quoravel/query-builder",

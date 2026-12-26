@@ -1,0 +1,17 @@
+{
+  "name": "@quoravel/provider-openai-compatible",
+  "version": "0.2.0-beta.3",
+  "description": "OpenAI-compatible chat completion provider adapter for Quoravel AI",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md", "CHANGELOG.md"],
+  "publishConfig": { "access": "public", "tag": "beta" },
+  "repository": { "type": "git", "url": "git+https://github.com/saipul12c/quoravel.git", "directory": "packages/provider-openai-compatible" },
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "tsup src/index.ts --format esm --dts --sourcemap --clean", "clean": "node ../../scripts/clean.mjs", "prepack": "node ../../scripts/prepare-package.mjs" },
+  "dependencies": { "@quoravel/ai-core": "workspace:*" },
+  "license": "MIT",
+  "sideEffects": false
+}
