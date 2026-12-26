@@ -40,6 +40,19 @@ export interface ExtensionRuntimeStatus {
   readonly state: 'running' | 'stopped';
 }
 
+function cloneRecord(record: ExtensionRecord): ExtensionRecord {
+  return {
+    ...record,
+    manifest: {
+      ...record.manifest,
+      ...(record.manifest.dependsOn ? { dependsOn: [...record.manifest.dependsOn] } : {}),
+      ...(record.manifest.optionalDependencies ? { optionalDependencies: [...record.manifest.optionalDependencies] } : {}),
+      ...(record.manifest.conflictsWith ? { conflictsWith: [...record.manifest.conflictsWith] } : {}),
+      ...(record.manifest.capabilities ? { capabilities: [...record.manifest.capabilities] } : {}),
+    },
+  };
+}
+
 export class ExtensionManager {
   private readonly extensions = new Map<string, ExtensionRecord>();
 
@@ -72,7 +85,7 @@ export class ExtensionManager {
     };
     const record: ExtensionRecord = { manifest: normalized, state: 'disabled', installedAt: Date.now() };
     this.extensions.set(name, record);
-    return record;
+    return cloneRecord(record);
   }
 
   enable(name: string): ExtensionRecord {
@@ -116,13 +129,16 @@ export class ExtensionManager {
     return this.extensions.delete(name);
   }
 
-  get(name: string): ExtensionRecord | undefined { return this.extensions.get(name); }
+  get(name: string): ExtensionRecord | undefined {
+    const record = this.extensions.get(name);
+    return record ? cloneRecord(record) : undefined;
+  }
   has(name: string): boolean { return this.extensions.has(name); }
   isEnabled(name: string): boolean { return this.extensions.get(name)?.state === 'enabled'; }
 
   list(state?: ExtensionState): ExtensionRecord[] {
     const records = [...this.extensions.values()];
-    return state ? records.filter((record) => record.state === state) : records;
+    return (state ? records.filter((record) => record.state === state) : records).map(cloneRecord);
   }
 
   findByCapability(capability: string): ExtensionRecord[] {
@@ -148,7 +164,7 @@ export class ExtensionManager {
       resolved.push(record);
     };
     for (const record of this.extensions.values()) if (record.state === 'enabled') visit(record.manifest.name);
-    return resolved;
+    return resolved.map(cloneRecord);
   }
 
   get size(): number { return this.extensions.size; }
@@ -174,7 +190,7 @@ export class ExtensionManager {
     const record = this.require(name);
     const next: ExtensionRecord = { ...record, state };
     this.extensions.set(name, next);
-    return next;
+    return cloneRecord(next);
   }
 }
 

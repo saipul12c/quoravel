@@ -16,6 +16,24 @@ describe('ExtensionManager', () => {
     expect(manager.uninstall('feature')).toBe(true);
   });
 
+  it('defensively copies extension manifests on input and output', () => {
+    const manager = new ExtensionManager();
+    const capabilities = ['memory.store'];
+    const installed = manager.install({ name: 'memory', capabilities });
+
+    capabilities.push('external.mutation');
+    (installed.manifest.capabilities as string[]).push('returned.mutation');
+    const listed = manager.list()[0];
+    if (!listed) throw new Error('Expected installed extension');
+    (listed.manifest.capabilities as string[]).push('listed.mutation');
+
+    expect(manager.findByCapability('memory.store')).toHaveLength(1);
+    expect(manager.findByCapability('external.mutation')).toHaveLength(0);
+    expect(manager.findByCapability('returned.mutation')).toHaveLength(0);
+    expect(manager.findByCapability('listed.mutation')).toHaveLength(0);
+    expect(manager.get('memory')?.manifest.capabilities).toEqual(['memory.store']);
+  });
+
   it('rejects duplicate installs and exposes list state', () => {
     const manager = new ExtensionManager();
     manager.install({ name: 'one' });
