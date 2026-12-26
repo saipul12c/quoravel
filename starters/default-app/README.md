@@ -83,3 +83,15 @@ Dashboard dan perubahan Todo memerlukan session dengan user yang benar-benar ada
 ## Memperbarui aplikasi starter yang sudah ada
 
 Hentikan server, perbarui paket Quoravel, lalu jalankan `npx quora migrate` sebelum menyalakan server kembali. Migrasi `0004_hash_session_ids` mengubah kunci session database menjadi digest SHA-256 sambil mempertahankan nilai cookie yang sedang dipakai. Migrasi ini tidak dapat di-rollback; jangan downgrade paket security ke versi yang masih mencari ID session mentah.
+
+
+## Integrasi AI lokal (QAE)
+
+Starter menyediakan endpoint server-side `POST /api/ai/chat` yang memakai `@quoravel/ai-core` dan adapter `QAEProvider`. Endpoint memerlukan session login, mengikuti rate limit, dan tidak mengirim API key QAE ke browser.
+
+1. Jalankan Ollama dan unduh model lokal, misalnya `ollama pull qwen2.5:7b`.
+2. Jalankan QAE dari folder `agent-engine`: `QAE_MODEL=qwen2.5:7b QAE_API_KEY=rahasia-lokal python -m qae_http`.
+3. Isi `QAE_BASE_URL`, `QAE_MODEL`, dan `QAE_API_KEY` pada environment server starter.
+4. Kirim request JSON `{ "prompt": "Jelaskan arsitektur Quoravel" }` ke `/api/ai/chat` dari UI terautentikasi. Respons sukses berbentuk `{ "ok": true, "data": { "content": "..." } }`.
+
+QAE berjalan sebagai proses Python terpisah; website Quoravel tetap berjalan di Node.js. Endpoint AI tidak mengaktifkan akses publik tanpa autentikasi aplikasi.

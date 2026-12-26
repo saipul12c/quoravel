@@ -1,3 +1,6 @@
+export { QAEProvider } from './qae-provider.js';
+export type { QAEProviderOptions } from './qae-provider.js';
+
 /**
  * @quoravel/ai-core
  *
