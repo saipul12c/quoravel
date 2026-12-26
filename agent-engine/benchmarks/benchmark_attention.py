@@ -267,7 +267,7 @@ def main() -> int:
             ),
         },
         "notes": [
-            "Fused Q/K/V timing includes construction of the combined weight and bias tensors.",
+            "Fused Q/K/V timing includes allocation and splitting of the combined output tensor.",
             "Independent attention timing includes per-sequence input slicing and tensor setup.",
             "Timings are local Python reference-kernel microbenchmarks, "
             "not GPU or production throughput.",

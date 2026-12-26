@@ -31,7 +31,7 @@ def _fused_qkv_projection(
     key_layer: Linear,
     value_layer: Linear,
 ) -> tuple[TensorValue, TensorValue, TensorValue]:
-    """Project Q/K/V with one wide matrix multiply while retaining legacy parameters."""
+    """Project Q/K/V in one fused traversal while retaining legacy parameters."""
     layers = (query_layer, key_layer, value_layer)
     if any(layer.in_features != query_layer.in_features for layer in layers):
         raise AttentionError("Q/K/V projection input dimensions must match")

@@ -364,12 +364,14 @@ python benchmarks/benchmark_attention.py --batch-size 2 --sequence-length 32
 ~~~
 
 It compares compact lower-triangular probability storage with the previous
-dense reference and verifies output equivalence before timing. The compact
-buffer stores `B * H * S * (S + 1) / 2` values instead of `B * H * S * S`,
-reducing probability-buffer storage by nearly half for long sequences. This is
-a memory optimization, not a claim of faster execution on every host. Both
-benchmarks report host-specific measurements rather than CI performance
-thresholds; compare runs only with matching model settings and environments.
+dense reference, batched execution with independent per-sequence execution,
+and fused Q/K/V projection with three independent Linear layers. Output
+correctness is checked before timing. The compact buffer stores
+`B * H * S * (S + 1) / 2` values instead of `B * H * S * S`, reducing
+probability-buffer storage by nearly half for long sequences. The benchmark
+also reports median/min/max timings for each comparison. CI runs a small
+smoke configuration on Ubuntu/Python 3.13 and prints the JSON report; it does
+not enforce host-dependent performance thresholds.
 
 ### Model checkpoints
 
@@ -577,12 +579,14 @@ provider = NativeModelProvider.from_artifact(
 
 ### Fused query/key/value projection
 
-The attention module computes Q/K/V with one fused wide projection while
+The attention module computes Q/K/V in one fused Python traversal while
 retaining the three legacy Linear parameter objects and checkpoint layout.
 Its custom backward pass is tested against three independent Linear
 projections for both outputs and gradients. Incremental KV-cache decoding uses
-the same fused projection. This reduces projection matrix-multiply dispatches
-from three to one; actual wall-clock gains remain host- and shape-dependent.
+the same fused projection. This reduces repeated projection traversal and
+intermediate dispatch overhead, but it is not a low-level fused GEMM kernel.
+The benchmark compares its wall-clock cost with three independent Linear
+calls; no speedup is claimed without measurements on the target host.
 
 
 ### Batched causal-attention execution
