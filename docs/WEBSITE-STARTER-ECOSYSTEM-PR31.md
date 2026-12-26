@@ -536,3 +536,16 @@ The first bounded slice covers the two API-oriented generated projects:
 This is an authenticated write/persistence gate for the API and backend starter outputs, not proof of all domain workflows or production readiness. Admin user management, auth registration/profile/password flows, blog post ownership/CRUD, e-commerce checkout/order/stocks, and SaaS team/membership/plan permissions still need dedicated generated-project workflow assertions. Frontend-only starters have no backend write workflow to assert.
 
 **Status:** implementation added to `scripts/dedicated-starter-generated-project-smoke.mjs`; fresh CI/staging verification is pending. Keep all nine dedicated generator classifications unfinalized until their relevant domain/security checks are complete.
+
+
+### Phase 1b generated admin/auth session workflow smoke — implemented, awaiting CI (2026-12-26)
+
+Source review confirmed that admin and authentication starters use session-backed routes protected by CSRF and role middleware. Existing source E2E checks route availability/accessibility but does not prove these workflows against each packed generated output.
+
+The existing `scripts/dedicated-starter-generated-project-smoke.mjs` now verifies:
+- `admin-app`: CSRF-backed login with the development-only seeded admin account, create a user, confirm database-backed read-after-write, delete it and confirm removal, then verify a logged-in member cannot access the admin user page.
+- `auth-app`: register a user, verify authenticated session and persisted account, update profile, change password, logout, verify protected-route denial, and relogin with the new password.
+
+The smoke uses isolated cookie jars, reads CSRF tokens from rendered forms, and submits URL-encoded forms through real generated HTTP routes. Data stays in temporary generated-project SQLite databases; no repository secrets or generated source files are changed.
+
+**Status:** implemented; fresh CI/staging verification pending. Blog ownership/CRUD, e-commerce checkout/inventory, and SaaS team/owner authorization remain pending. Keep all nine dedicated generator classifications unfinalized until relevant domain/security gates are complete.

@@ -170,6 +170,80 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
   }
 }
 
+function createSessionClient(baseUrl) {
+  const cookies = new Map();
+  async function request(path, options = {}) {
+    const headers = new Headers(options.headers ?? {});
+    if (cookies.size) headers.set('cookie', [...cookies].map(([k, v]) => k + '=' + v).join('; '));
+    const response = await fetch(baseUrl + path, { ...options, headers, redirect: 'manual' });
+    const setCookies = response.headers.getSetCookie?.() ?? (response.headers.get('set-cookie') ? [response.headers.get('set-cookie')] : []);
+    for (const cookie of setCookies) {
+      const pair = cookie.split(';', 1)[0], i = pair.indexOf('=');
+      if (i > 0) cookies.set(pair.slice(0, i).trim(), pair.slice(i + 1).trim());
+    }
+    return response;
+  }
+  return { request };
+}
+async function readCsrfToken(response, label) {
+  const html = await response.text();
+  const match = /name=["']_token["'][^>]*value=["']([^"']+)["']|value=["']([^"']+)["'][^>]*name=["']_token["']/.exec(html);
+  const token = match?.[1] ?? match?.[2];
+  if (!token) throw new Error(label + ' tidak merender token CSRF.');
+  return { html, token };
+}
+async function postForm(client, path, values) {
+  return client.request(path, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(values) });
+}
+async function verifyAdminSessionWorkflow(baseUrl) {
+  const admin = createSessionClient(baseUrl);
+  const login = await readCsrfToken(await admin.request('/login'), 'admin-app login');
+  const signedIn = await postForm(admin, '/login', { _token: login.token, email: 'admin@quoravel.dev', password: 'password' });
+  if (signedIn.status !== 302) throw new Error('admin-app login admin tidak berhasil.');
+  const users = await readCsrfToken(await admin.request('/admin/users'), 'admin-app users');
+  const email = 'generated-admin-smoke@example.test';
+  const created = await postForm(admin, '/admin/users', { _token: users.token, name: 'Generated Smoke User', email, password: 'generated-password-123', role: 'member' });
+  if (created.status !== 302) throw new Error('admin-app gagal membuat pengguna.');
+  const listing = await readCsrfToken(await admin.request('/admin/users'), 'admin-app users after create');
+  if (!listing.html.includes(email)) throw new Error('admin-app tidak menyimpan pengguna hasil create.');
+  const index = listing.html.indexOf(email);
+  const id = /action=["']\/admin\/users\/(\d+)\/delete["']/.exec(listing.html.slice(index))?.[1];
+  if (!id) throw new Error('admin-app tidak merender aksi hapus pengguna hasil smoke.');
+  const deleted = await postForm(admin, '/admin/users/' + id + '/delete', { _token: listing.token });
+  if (deleted.status !== 302) throw new Error('admin-app gagal menghapus pengguna.');
+  const afterDelete = await admin.request('/admin/users');
+  if (afterDelete.status !== 200 || (await afterDelete.text()).includes(email)) throw new Error('admin-app tidak menghapus pengguna dari database.');
+  const member = createSessionClient(baseUrl);
+  const memberLogin = await readCsrfToken(await member.request('/login'), 'admin-app member login');
+  const memberSignedIn = await postForm(member, '/login', { _token: memberLogin.token, email: 'member@quoravel.dev', password: 'password' });
+  if (memberSignedIn.status !== 302) throw new Error('admin-app login member gagal.');
+  if ((await member.request('/admin/users')).status !== 302) throw new Error('admin-app tidak membatasi route admin untuk member.');
+  console.log('✔ admin-app: session login, role access, create/delete user dan persistence lulus.');
+}
+async function verifyAuthSessionWorkflow(baseUrl) {
+  const client = createSessionClient(baseUrl);
+  const register = await readCsrfToken(await client.request('/register'), 'auth-app register');
+  const originalEmail = 'generated-auth-smoke@example.test';
+  const registered = await postForm(client, '/register', { _token: register.token, name: 'Generated Auth User', email: originalEmail, password: 'initial-password-123' });
+  if (registered.status !== 302) throw new Error('auth-app gagal mendaftarkan pengguna.');
+  const account = await readCsrfToken(await client.request('/account'), 'auth-app account');
+  if (!account.html.includes(originalEmail)) throw new Error('auth-app tidak menyimpan akun hasil registrasi.');
+  const updatedEmail = 'generated-auth-updated@example.test';
+  const profile = await postForm(client, '/account', { _token: account.token, name: 'Generated Auth Updated', email: updatedEmail });
+  if (profile.status !== 302) throw new Error('auth-app gagal memperbarui profil.');
+  const updated = await readCsrfToken(await client.request('/account'), 'auth-app updated account');
+  if (!updated.html.includes(updatedEmail) || !updated.html.includes('Generated Auth Updated')) throw new Error('auth-app tidak menyimpan perubahan profil.');
+  const password = await postForm(client, '/account/password', { _token: updated.token, current_password: 'initial-password-123', password: 'updated-password-456' });
+  if (password.status !== 302) throw new Error('auth-app gagal memperbarui password.');
+  if ((await postForm(client, '/logout', { _token: updated.token })).status !== 302) throw new Error('auth-app gagal logout.');
+  if ((await client.request('/account')).status !== 302) throw new Error('auth-app masih mengizinkan akses setelah logout.');
+  const login = await readCsrfToken(await client.request('/login'), 'auth-app relogin');
+  const relogged = await postForm(client, '/login', { _token: login.token, email: updatedEmail, password: 'updated-password-456' });
+  if (relogged.status !== 302) throw new Error('auth-app tidak menerima password baru untuk login.');
+  const finalAccount = await client.request('/account');
+  if (finalAccount.status !== 200 || !(await finalAccount.text()).includes(updatedEmail)) throw new Error('auth-app gagal memulihkan sesi dengan kredensial baru.');
+  console.log('✔ auth-app: registration, session, profile/password update, logout dan relogin lulus.');
+}
 async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
   async function expectStatus(response, expected, label) {
     if (response.status !== expected) {
@@ -177,6 +251,9 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
         + ', seharusnya ' + expected + '.');
     }
   }
+
+  if (entry.starter === 'admin-app') await verifyAdminSessionWorkflow(baseUrl);
+  if (entry.starter === 'auth-app') await verifyAuthSessionWorkflow(baseUrl);
 
   if (entry.starter === 'api-app') {
     const unauthorized = await fetch(baseUrl + '/api/posts', {

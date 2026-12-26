@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-smoke-ci-verified;api-backend-authenticated-write-smoke-awaiting-ci;remaining-ui-domain-workflows-pending",
+      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-authenticated-workflows-awaiting-ci;admin-auth-session-workflows-awaiting-ci;blog-ecommerce-saas-domain-workflows-pending",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3380,7 +3380,7 @@
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
       },
       "domainWorkflowSmoke": {
-        "status": "implemented-awaiting-ci",
+        "status": "expanded-awaiting-ci",
         "scope": [
           "api-app",
           "backend-app"
@@ -3413,6 +3413,34 @@
           "Add ownership/CRUD assertions for blog-app.",
           "Add transactional checkout, stock and order persistence assertions for ecommerce-app.",
           "Add team membership and owner-only plan change assertions for saas-app."
+        ],
+        "scopes": {
+          "admin-app": {
+            "checks": [
+              "CSRF-backed seeded admin login",
+              "protected user creation",
+              "database read-after-write",
+              "delete created user and verify removal",
+              "member denied admin-only route"
+            ],
+            "cleanup": "Test user deleted from isolated generated-project SQLite database."
+          },
+          "auth-app": {
+            "checks": [
+              "CSRF-backed registration",
+              "authenticated session and persisted account",
+              "profile update and read-after-write",
+              "password change",
+              "logout and protected-route denial",
+              "relogin with updated password"
+            ],
+            "cleanup": "Unique test email and isolated generated-project SQLite database."
+          }
+        },
+        "remaining": [
+          "blog-app post ownership and CRUD",
+          "ecommerce-app cart, checkout transaction, stock and order persistence",
+          "saas-app team membership and owner-only plan changes"
         ]
       }
     }
@@ -3657,6 +3685,20 @@
       ],
       "decision": "Extend the existing generated-project runtime gate with unauthorized-write rejection, authenticated create/read/update/delete or create/read/delete, and read-after-write/delete persistence assertions using isolated SQLite.",
       "remainingGap": "Await CI/staging. UI/session-based authenticated workflows for admin, auth, blog, ecommerce and SaaS remain pending; no final A/B classification for the nine dedicated generators."
+    },
+    {
+      "id": "phase1b-generated-admin-auth-session-domain-smoke",
+      "status": "implemented-awaiting-ci",
+      "finding": "Generated route smoke did not exercise cookie-backed sessions, CSRF forms, role authorization, registration, profile/password changes or logout.",
+      "evidence": [
+        "starters/admin-app/routes/web.ts",
+        "starters/admin-app/database/migrations/0001_init.ts",
+        "starters/auth-app/routes/web.ts",
+        "starters/auth-app/database/migrations/0001_init.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs"
+      ],
+      "decision": "Extend existing generated-project HTTP smoke with isolated cookie jars and CSRF-aware form submissions; verify admin user create/delete persistence and member denial plus auth registration/profile/password/logout/relogin.",
+      "remainingGap": "Await CI/staging. Blog ownership/CRUD, e-commerce checkout/inventory and SaaS team/owner workflows remain pending. Nine dedicated generator classifications remain unfinalized."
     }
   ]
 }
