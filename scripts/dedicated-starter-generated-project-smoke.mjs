@@ -313,6 +313,21 @@ async function verifyBlogOwnershipWorkflow(baseUrl) {
 }
 
 async function verifyEcommerceCheckoutWorkflow(baseUrl) {
+  const invalidQuantityShopper = createSessionClient(baseUrl);
+  const invalidQuantityProduct = await readCsrfToken(
+    await invalidQuantityShopper.request('/products/1'),
+    'ecommerce-app fractional quantity product',
+  );
+  const fractionalQuantity = await postForm(invalidQuantityShopper, '/cart', {
+    _token: invalidQuantityProduct.token, product_id: '1', quantity: '1.5',
+  });
+  if (fractionalQuantity.status !== 302) throw new Error('ecommerce-app harus menolak kuantitas pecahan dengan redirect aman.');
+  const invalidQuantityCart = await invalidQuantityShopper.request('/cart');
+  const invalidQuantityHtml = await invalidQuantityCart.text();
+  if (invalidQuantityCart.status !== 200 || invalidQuantityHtml.includes('Kaos Quoravel')) {
+    throw new Error('ecommerce-app memasukkan kuantitas pecahan ke keranjang; keranjang harus tetap kosong.');
+  }
+
   const shoppers = [createSessionClient(baseUrl), createSessionClient(baseUrl)];
   const csrfTokens = [];
   for (const [index, shopper] of shoppers.entries()) {

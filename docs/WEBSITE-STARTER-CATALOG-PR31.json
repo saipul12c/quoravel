@@ -4131,6 +4131,18 @@
       ],
       "decision": "Require canManage(user, post) for unpublished posts; return 404 for anonymous visitors and authenticated non-owners. Extend generated-project smoke to create a draft, assert anonymous and non-owner 404, and confirm owner read access before existing CRUD/ownership checks.",
       "remainingGap": "Fresh CI and staging must pass with draft visibility regression assertions. Continue route-level security review of all dedicated starters; this focused correction is not a full security signoff."
+    },
+    {
+      "id": "phase1b-ecommerce-cart-integer-quantity",
+      "status": "implemented-awaiting-ci",
+      "finding": "ecommerce-app POST /cart converted the quantity input to Number and clamped it but did not require an integer. Fractional values such as 1.5 entered the session cart, while readCart intentionally skipped non-integer quantities, causing cart count and checkout contents to disagree.",
+      "evidence": [
+        "starters/ecommerce-app/routes/web.ts: POST /cart previously used Math.max(1, Math.min(10, Number(input.quantity) || 1)) without integer validation.",
+        "starters/ecommerce-app/app/Support/app.ts: readCart skips quantities that are not integers.",
+        "scripts/dedicated-starter-generated-project-smoke.mjs: existing ecommerce workflow already verifies concurrent checkout, atomic stock decrement, order persistence, and failed-cart retention."
+      ],
+      "decision": "Require Number.isSafeInteger(quantity) and quantity > 0 before mutating the cart; preserve the existing maximum of 10 units per add request. Add a generated-project regression that submits a fractional quantity and verifies the cart remains empty.",
+      "remainingGap": "Fresh CI and staging must pass the fractional-quantity regression together with existing ecommerce concurrent checkout tests. Continue route-level security and generated-output quality review for all nine dedicated starters."
     }
   ]
 }

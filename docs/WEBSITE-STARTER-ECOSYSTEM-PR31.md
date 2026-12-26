@@ -675,3 +675,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Extended the existing generated-project workflow smoke: create a draft, assert anonymous and authenticated non-owner requests both receive 404, assert the owner can read the draft, then continue existing cross-owner edit/update/delete denial and owner CRUD/persistence checks.
 - This is an authorization correction, not a test-only assertion. Fresh CI/staging is required before calling it verified. Broader security review and final classification of all nine dedicated generators remain open.
 - Initial middleware/config inspection: session-backed admin/auth/blog/ecommerce/SaaS starters register security headers, body limits, session and CSRF middleware; production configuration requires database sessions and secure cookies. API/backend use bearer-token protection for writes and security headers/body limits. Frontend/Tailwind presentation-only servers have a narrower middleware stack and remain in the broader hardening review.
+
+
+## Phase 1b security review — reject fractional ecommerce quantities (2026-12-27)
+- Review of `ecommerce-app` found the cart POST accepted any numeric quantity and clamped it to 1–10 without requiring an integer. A crafted value such as `1.5` was stored in the session, while `readCart()` intentionally ignores non-integer quantities. This produced a misleading cart count and a cart line that disappeared from cart/checkout calculations.
+- The cart route now accepts only safe positive integers, keeps the existing maximum of 10 units per add request, and rejects fractional, non-finite, zero, and negative quantities without mutating the cart.
+- The generated ecommerce workflow smoke now submits `1.5` and asserts the request is safely redirected and the cart remains empty before running the existing concurrent stock/checkout regression.
+- This is a focused input-validation correction. Fresh CI/staging is pending; full nine-starter security review and 109-generator final disposition remain open.

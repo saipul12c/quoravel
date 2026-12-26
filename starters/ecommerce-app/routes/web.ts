@@ -97,7 +97,12 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const db = ctx.container.resolve<Connection>(TOKEN.Database);
     const input = (await ctx.input()) as Record<string, unknown>;
     const productId = Number(input.product_id);
-    const quantity = Math.max(1, Math.min(10, Number(input.quantity) || 1));
+    const requestedQuantity = input.quantity === undefined ? 1 : Number(input.quantity);
+    if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity < 1) {
+      ctx.session!.flash('error', 'Jumlah produk harus berupa bilangan bulat positif.');
+      return ctx.redirect('/cart');
+    }
+    const quantity = Math.min(10, requestedQuantity);
 
     const product = await db.table<ProductRow>('products').where('id', productId).first();
     if (!product) {
