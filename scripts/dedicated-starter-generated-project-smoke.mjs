@@ -200,6 +200,10 @@ async function verifyAdminSessionWorkflow(baseUrl) {
   const login = await readCsrfToken(await admin.request('/login'), 'admin-app login');
   const signedIn = await postForm(admin, '/login', { _token: login.token, email: 'admin@quoravel.dev', password: 'password' });
   if (signedIn.status !== 302) throw new Error('admin-app login admin tidak berhasil.');
+  const dashboard = await admin.request('/');
+  if (dashboard.status !== 200 || !(await dashboard.text()).includes('Dashboard')) {
+    throw new Error('admin-app harus mengizinkan administrator melihat dashboard.');
+  }
   const users = await readCsrfToken(await admin.request('/admin/users'), 'admin-app users');
   const email = 'generated-admin-smoke@example.test';
   const created = await postForm(admin, '/admin/users', { _token: users.token, name: 'Generated Smoke User', email, password: 'generated-password-123', role: 'member' });
@@ -217,6 +221,9 @@ async function verifyAdminSessionWorkflow(baseUrl) {
   const memberLogin = await readCsrfToken(await member.request('/login'), 'admin-app member login');
   const memberSignedIn = await postForm(member, '/login', { _token: memberLogin.token, email: 'member@quoravel.dev', password: 'password' });
   if (memberSignedIn.status !== 302) throw new Error('admin-app login member gagal.');
+  if ((await member.request('/')).status !== 403) {
+    throw new Error('admin-app membocorkan dashboard admin kepada member yang sudah login.');
+  }
   if ((await member.request('/admin/users')).status !== 302) throw new Error('admin-app tidak membatasi route admin untuk member.');
   console.log('✔ admin-app: session login, role access, create/delete user dan persistence lulus.');
 }

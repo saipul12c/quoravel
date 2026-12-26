@@ -4155,6 +4155,18 @@
       ],
       "decision": "Administrators may see all posts; non-admin authors see only posts where author_id equals their authenticated user ID. Keep existing author/admin canManage checks for direct edit/update/delete and draft detail access.",
       "remainingGap": "Fresh CI and staging must pass a generated-project regression proving a second author cannot see another author's draft in the admin listing while administrators can. Continue the broader security review of the remaining dedicated starters."
+    },
+    {
+      "id": "phase1b-admin-dashboard-role-authorization",
+      "status": "implemented-awaiting-ci",
+      "finding": "admin-app GET / dashboard checked only that a user was authenticated. A regular member could view administrator aggregate metrics and latest user information despite /admin/users being admin-only.",
+      "evidence": [
+        "starters/admin-app/routes/web.ts: root dashboard loaded aggregate user/admin counts and latest user records after only checking auth(ctx).user().",
+        "starters/admin-app/app/Support/app.ts: requireAdmin already defines the admin-role authorization contract used by user-management routes.",
+        "scripts/dedicated-starter-generated-project-smoke.mjs: admin workflow authenticated a member and checked /admin/users denial, but did not check root dashboard access."
+      ],
+      "decision": "Keep anonymous visitors redirected to /login; return HTTP 403 for authenticated non-admin users on the root dashboard; allow admin users. Extend generated-project smoke to assert admin dashboard success and member dashboard denial while retaining the /admin/users authorization assertion.",
+      "remainingGap": "Fresh CI and staging must pass the generated admin-project role regression. Continue the remaining dedicated-starter security audit and generated-output quality review."
     }
   ]
 }

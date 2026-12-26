@@ -689,3 +689,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The listing now returns all posts only to administrators; non-admin authors receive only their own posts. Existing ownership checks on edit/update/delete remain in place.
 - Extended the generated blog workflow smoke to assert a second author cannot see another author's draft in `/admin`, while an administrator can see it. This complements anonymous/non-owner draft detail denial and existing CRUD ownership checks.
 - Fresh CI/staging verification is pending. This remains a focused authorization hardening change, not a full security signoff for all dedicated starters.
+
+
+## Phase 1b security review — protect admin dashboard from member access (2026-12-27)
+- Source review found the admin-app root dashboard checked only for an authenticated user. A regular member could therefore view administrator aggregate metrics and the latest user listing even though /admin/users itself correctly required the admin role.
+- The root dashboard now redirects anonymous visitors to /login, returns HTTP 403 to authenticated non-admin users, and renders only for users with the admin role. Existing user-management routes retain their dedicated requireAdmin guard.
+- Extended the generated admin-project workflow smoke: the seeded administrator must receive HTTP 200 and dashboard content; a seeded member can still authenticate but must receive HTTP 403 from / and the existing redirect denial from /admin/users.
+- Status: implementation and regression added; fresh CI/staging verification pending. Continue the remaining dedicated-starter security audit; this focused correction is not a complete security signoff.
