@@ -147,3 +147,33 @@ def test_transformer_checkpoint_rejects_architecture_mismatch_without_mutation(t
     with pytest.raises(CheckpointError, match="architecture"):
         load_checkpoint(path, target, SGD(target.parameters(), 0.01))
     assert tuple(parameter.data for parameter in target.parameters()) == before
+
+def test_checkpoint_rejects_boolean_format_version_even_with_valid_checksum(tmp_path) -> None:
+    import hashlib
+
+    model, optimizer = make_model()
+    path = tmp_path / "boolean-version.qvc"
+    save_checkpoint(path, model, optimizer)
+    document = json.loads(path.read_text(encoding="utf-8"))
+    document["version"] = True
+    payload = json.dumps(
+        {key: value for key, value in document.items() if key != "sha256"},
+        ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")
+    document["sha256"] = hashlib.sha256(payload).hexdigest()
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(CheckpointError, match="format or version"):
+        load_checkpoint(path, model, optimizer)
+
+
+def test_checkpoint_read_is_bounded_to_safety_limit(tmp_path, monkeypatch) -> None:
+    import quoravel_model.checkpoint as checkpoint_module
+
+    model, optimizer = make_model()
+    path = tmp_path / "oversized.qvc"
+    path.write_bytes(b"x" * 33)
+    monkeypatch.setattr(checkpoint_module, "_MAX_CHECKPOINT_BYTES", 32)
+
+    with pytest.raises(CheckpointError, match="safety limit"):
+        load_checkpoint(path, model, optimizer)

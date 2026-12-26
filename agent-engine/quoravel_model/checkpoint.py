@@ -189,9 +189,10 @@ def load_checkpoint(
         raise TypeError("checkpoint currently supports SGD optimizers")
     try:
         source = Path(path)
-        if source.stat().st_size > _MAX_CHECKPOINT_BYTES:
+        with source.open("rb") as checkpoint_file:
+            raw = checkpoint_file.read(_MAX_CHECKPOINT_BYTES + 1)
+        if len(raw) > _MAX_CHECKPOINT_BYTES:
             raise CheckpointError("checkpoint exceeds the 256 MiB safety limit")
-        raw = source.read_bytes()
     except OSError as error:
         raise CheckpointError(f"could not read checkpoint: {error}") from error
 
@@ -207,7 +208,13 @@ def load_checkpoint(
     actual = hashlib.sha256(_canonical_json(document)).hexdigest()
     if not hmac.compare_digest(checksum, actual):
         raise CheckpointError("checkpoint checksum mismatch")
-    if document.get("format") != _FORMAT or document.get("version") != _VERSION:
+    version = document.get("version")
+    if (
+        document.get("format") != _FORMAT
+        or isinstance(version, bool)
+        or not isinstance(version, int)
+        or version != _VERSION
+    ):
         raise CheckpointError("unsupported checkpoint format or version")
 
     expected = _payload(model, optimizer, {})
