@@ -439,12 +439,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -559,12 +559,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -607,12 +607,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -655,12 +655,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;authenticated-domain-workflow-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -703,12 +703,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -1231,12 +1231,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -2527,12 +2527,12 @@
         "preliminaryFinding": "Uses an existing dedicated starter template; generated behavior and quality gates still require verification.",
         "preliminaryClassification": "unclassified",
         "classificationConfidence": "pending-generated-output-review",
-        "auditStatus": "generated-project-install-build-runtime-route-smoke-verified",
+        "auditStatus": "generated-project-domain-workflow-smoke-implemented-awaiting-ci",
         "generatedOutputTests": "scaffold-smoke-passed",
         "typecheck": "generated-project-typecheck-ci-passed",
         "build": "generated-project-build-ci-passed",
         "unitIntegrationTests": "pending",
-        "smokeTest": "install-typecheck-build-migrate-runtime-route-smoke-ci-passed;authenticated-domain-workflows-pending",
+        "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;domain-workflow-smoke-implemented-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-authenticated-workflows-awaiting-ci;admin-auth-session-workflows-awaiting-ci;blog-ecommerce-saas-domain-workflows-pending",
+      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-admin-auth-session-workflows-ci-verified;blog-ecommerce-saas-domain-workflows-awaiting-ci",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3383,7 +3383,12 @@
         "status": "expanded-awaiting-ci",
         "scope": [
           "api-app",
-          "backend-app"
+          "backend-app",
+          "admin-app",
+          "auth-app",
+          "blog-app",
+          "ecommerce-app",
+          "saas-app"
         ],
         "checks": {
           "api-app": [
@@ -3400,19 +3405,41 @@
             "GET reads the created post from SQLite",
             "authenticated DELETE removes the post",
             "GET after DELETE returns 404"
+          ],
+          "blog-app": [
+            "two seeded author sessions authenticate independently",
+            "author creates a post and reads it back from the generated database",
+            "different author is denied edit page and update/delete operations",
+            "original author can update and delete the post",
+            "read-after-write and deletion are verified in the generated database"
+          ],
+          "ecommerce-app": [
+            "two independent authenticated buyer sessions each add 20 units to cart",
+            "two checkout requests race against 25 units of seeded stock",
+            "exactly one checkout succeeds and the other is redirected back to its cart",
+            "one persisted order and 20-unit order item are verified",
+            "stock is exactly 5 after the accepted checkout and failed cart remains intact"
+          ],
+          "saas-app": [
+            "owner creates a team and receives owner membership",
+            "new team and owner role are persisted and rendered",
+            "non-member is denied access to the private team",
+            "existing member cannot change team plan and plan remains unchanged",
+            "owner can change plan and read-after-write verifies persistence"
           ]
         },
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
         "isolation": "Uses the generated project's isolated SQLite database and a temporary process environment token; no generated source/config files or repository secrets are changed.",
         "limitations": [
-          "Does not yet exercise admin/auth/blog/ecommerce/saas authenticated UI workflows.",
-          "Does not establish full production readiness or complete security review."
+          "The generated-project checks cover the implemented starter workflows listed above, not every README claim or all production threat scenarios.",
+          "Frontend-only starter workflows are limited to their existing route/accessibility checks.",
+          "The nine dedicated generator classifications remain unfinalized until all relevant domain/security gates and compatibility audits are complete."
         ],
         "next": [
-          "Add generated-project session/CSRF workflows for admin-app and auth-app.",
-          "Add ownership/CRUD assertions for blog-app.",
-          "Add transactional checkout, stock and order persistence assertions for ecommerce-app.",
-          "Add team membership and owner-only plan change assertions for saas-app."
+          "Run fresh CI and staging against the expanded generated-project domain smoke.",
+          "Resolve any workflow failures and repeat the full generated-project matrix.",
+          "Complete remaining dependency/runtime compatibility checks for Node 20 and Windows generator execution.",
+          "Reassess all nine dedicated generator dispositions only after evidence review."
         ],
         "scopes": {
           "admin-app": {
@@ -3435,12 +3462,42 @@
               "relogin with updated password"
             ],
             "cleanup": "Unique test email and isolated generated-project SQLite database."
+          },
+          "blog-app": {
+            "checks": [
+              "two seeded author sessions authenticate independently",
+              "author creates a post and reads it back from the generated database",
+              "different author is denied edit page and update/delete operations",
+              "original author can update and delete the post",
+              "read-after-write and deletion are verified in the generated database"
+            ],
+            "fixtures": "Development-only author@quoravel.dev and other-author@quoravel.dev accounts; isolated generated SQLite database."
+          },
+          "ecommerce-app": {
+            "checks": [
+              "two independent authenticated buyer sessions each add 20 units to cart",
+              "two checkout requests race against 25 units of seeded stock",
+              "exactly one checkout succeeds and the other is redirected back to its cart",
+              "one persisted order and 20-unit order item are verified",
+              "stock is exactly 5 after the accepted checkout and failed cart remains intact"
+            ],
+            "fixtures": "Development-only buyer@quoravel.dev account; two independent cookie sessions and isolated generated SQLite database."
+          },
+          "saas-app": {
+            "checks": [
+              "owner creates a team and receives owner membership",
+              "new team and owner role are persisted and rendered",
+              "non-member is denied access to the private team",
+              "existing member cannot change team plan and plan remains unchanged",
+              "owner can change plan and read-after-write verifies persistence"
+            ],
+            "fixtures": "Development-only owner/member accounts and seeded team; isolated generated SQLite database."
           }
         },
         "remaining": [
-          "blog-app post ownership and CRUD",
-          "ecommerce-app cart, checkout transaction, stock and order persistence",
-          "saas-app team membership and owner-only plan changes"
+          "Complete fresh CI/staging verification of the expanded generated-project workflow gate.",
+          "Complete Node 20 and Windows packed generator execution audit.",
+          "Review final dispositions of the nine dedicated generators after all quality evidence is available."
         ]
       }
     }
@@ -3699,6 +3756,22 @@
       ],
       "decision": "Extend existing generated-project HTTP smoke with isolated cookie jars and CSRF-aware form submissions; verify admin user create/delete persistence and member denial plus auth registration/profile/password/logout/relogin.",
       "remainingGap": "Await CI/staging. Blog ownership/CRUD, e-commerce checkout/inventory and SaaS team/owner workflows remain pending. Nine dedicated generator classifications remain unfinalized."
+    },
+    {
+      "id": "phase1b-generated-blog-ecommerce-saas-domain-smoke",
+      "status": "implemented-awaiting-ci",
+      "finding": "Extended the packed generated-project smoke to cover blog author ownership/CRUD, concurrent e-commerce checkout and stock/order atomicity, and SaaS team membership plus owner-only plan changes.",
+      "evidence": [
+        "starters/blog-app/routes/web.ts",
+        "starters/blog-app/database/migrations/0001_init.ts",
+        "starters/ecommerce-app/routes/web.ts",
+        "starters/ecommerce-app/database/migrations/0001_init.ts",
+        "starters/saas-app/routes/web.ts",
+        "starters/saas-app/database/migrations/0001_init.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs"
+      ],
+      "decision": "Use isolated generated-project SQLite databases and real HTTP routes with independent cookie sessions. Add two development-only blog author fixtures so cross-owner authorization can be tested without privileged admin bypass. Race two authenticated carts against finite seeded stock to verify only one transaction commits.",
+      "remainingGap": "Fresh CI/staging verification is required. This gate does not complete all 109 generator validations or finalize the nine dedicated generator classifications."
     }
   ]
 }

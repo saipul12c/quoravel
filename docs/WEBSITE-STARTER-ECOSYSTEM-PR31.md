@@ -524,7 +524,7 @@ The generated-project smoke now completes the full current gate for all nine ded
 **Next phase:** add narrowly scoped authenticated workflow assertions using the existing starter test fixtures and routes, including database persistence and cleanup. Avoid duplicating the source browser E2E matrix or changing PR #28-owned `scripts/release-smoke.mjs` / `pnpm-lock.yaml`.
 
 
-### Phase 1b authenticated API/backend domain smoke — implemented, awaiting CI (2026-12-26)
+### Phase 1b authenticated API/backend domain smoke — implemented; later CI verification pending on expanded head (2026-12-26)
 
 A source audit of the nine dedicated starters found real write-capable behavior in multiple domains, but the generated-project smoke only checked server startup, health endpoints, and route availability. The next gate is being added incrementally rather than trying to automate every browser/session flow in one large change.
 
@@ -538,7 +538,7 @@ This is an authenticated write/persistence gate for the API and backend starter 
 **Status:** implementation added to `scripts/dedicated-starter-generated-project-smoke.mjs`; fresh CI/staging verification is pending. Keep all nine dedicated generator classifications unfinalized until their relevant domain/security checks are complete.
 
 
-### Phase 1b generated admin/auth session workflow smoke — implemented, awaiting CI (2026-12-26)
+### Phase 1b generated admin/auth session workflow smoke — implemented; later CI verification pending on expanded head (2026-12-26)
 
 Source review confirmed that admin and authentication starters use session-backed routes protected by CSRF and role middleware. Existing source E2E checks route availability/accessibility but does not prove these workflows against each packed generated output.
 
@@ -549,3 +549,21 @@ The existing `scripts/dedicated-starter-generated-project-smoke.mjs` now verifie
 The smoke uses isolated cookie jars, reads CSRF tokens from rendered forms, and submits URL-encoded forms through real generated HTTP routes. Data stays in temporary generated-project SQLite databases; no repository secrets or generated source files are changed.
 
 **Status:** implemented; fresh CI/staging verification pending. Blog ownership/CRUD, e-commerce checkout/inventory, and SaaS team/owner authorization remain pending. Keep all nine dedicated generator classifications unfinalized until relevant domain/security gates are complete.
+
+
+### Phase 1b generated blog/e-commerce/SaaS domain workflow gate — implemented, awaiting CI (2026-12-26)
+
+Source-route and migration review identified the actual generated workflows and seeded fixtures. The existing packed generated-project smoke now exercises the following over real HTTP sessions against isolated SQLite databases:
+
+- **blog-app:** added two development-only member author fixtures alongside the existing admin fixture. One author creates, updates, and deletes a post; a second author is denied the edit page and cross-owner update/delete attempts. The original post is checked after the denied requests to prove it was not modified or removed.
+- **ecommerce-app:** two independent authenticated buyer sessions each add 20 units of the seeded product to their carts while only 25 units exist. Their checkout requests run concurrently. Exactly one checkout must commit; the other must return to its cart. The generated order and 20-unit order item are verified, stock must be exactly five, and the failed cart must remain intact.
+- **saas-app:** the owner creates a team and receives owner membership; a non-member is denied access to that private team; a member cannot change the seeded team's plan; and the owner can change the plan with read-after-write verification.
+
+The test reuses the existing CSRF/session helpers and generated-project runner; it does not add a second scaffold/install/build matrix. Blog author fixtures are development-only migration seed data and are excluded in production, like the existing demo account.
+
+**Status:** implementation added; fresh CI/staging verification pending. The prior API/backend and admin/auth workflow checks remain in the same generated-project gate and are now covered by the latest known passing CI/staging baseline, but the new combined head must pass again before these records are marked verified.
+
+**Boundary:** passing these assertions will verify the tested starter workflows, not every README claim, every production security scenario, all 109 generator application builds, or the full 30-starter roadmap. Keep the nine dedicated generator classifications unfinalized until the remaining compatibility and evidence review is complete.
+
+
+**Verification update:** commit `b5b436ff15b3b6efb126846606727e9a6104c242` passed CI run `51926031554` (9/9 jobs) and staging run `51926031570` (1/1 job). This verifies the API/backend and admin/auth workflows present on that commit. The expanded blog/e-commerce/SaaS gate above is a new change and remains unverified until fresh runs complete.

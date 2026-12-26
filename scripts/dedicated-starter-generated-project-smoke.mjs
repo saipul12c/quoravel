@@ -244,6 +244,156 @@ async function verifyAuthSessionWorkflow(baseUrl) {
   if (finalAccount.status !== 200 || !(await finalAccount.text()).includes(updatedEmail)) throw new Error('auth-app gagal memulihkan sesi dengan kredensial baru.');
   console.log('✔ auth-app: registration, session, profile/password update, logout dan relogin lulus.');
 }
+
+async function loginSession(client, email, password, label) {
+  const login = await readCsrfToken(await client.request('/login'), label + ' login');
+  const response = await postForm(client, '/login', { _token: login.token, email, password });
+  if (response.status !== 302) throw new Error(label + ' gagal login sebagai ' + email + '.');
+  return response;
+}
+
+async function verifyBlogOwnershipWorkflow(baseUrl) {
+  const author = createSessionClient(baseUrl);
+  await loginSession(author, 'author@quoravel.dev', 'password', 'blog-app author');
+  const editor = await readCsrfToken(await author.request('/admin/posts/new'), 'blog-app new post');
+  const title = 'Generated Blog Ownership Smoke';
+  const created = await postForm(author, '/admin/posts', {
+    _token: editor.token, title, excerpt: 'Generated project workflow', body: 'Original body', published: 'on',
+  });
+  if (created.status !== 302) throw new Error('blog-app gagal membuat post milik author.');
+
+  const listing = await readCsrfToken(await author.request('/admin'), 'blog-app author listing');
+  const titleIndex = listing.html.indexOf(title);
+  const postId = /href=["']\/admin\/posts\/(\d+)\/edit["']/.exec(listing.html.slice(titleIndex))?.[1];
+  if (titleIndex < 0 || !postId) throw new Error('blog-app tidak menampilkan post hasil create beserta tautan edit.');
+
+  const otherAuthor = createSessionClient(baseUrl);
+  await loginSession(otherAuthor, 'other-author@quoravel.dev', 'password', 'blog-app other author');
+  const deniedEdit = await otherAuthor.request('/admin/posts/' + postId + '/edit');
+  if (deniedEdit.status !== 302 || deniedEdit.headers.get('location') !== '/admin') {
+    throw new Error('blog-app tidak menolak halaman edit post milik penulis lain.');
+  }
+  const otherListing = await readCsrfToken(await otherAuthor.request('/admin'), 'blog-app other author listing');
+  const deniedUpdate = await postForm(otherAuthor, '/admin/posts/' + postId, {
+    _token: otherListing.token, title: 'Unauthorized Blog Edit', excerpt: '', body: 'tampered body', published: 'on',
+  });
+  if (deniedUpdate.status !== 302) throw new Error('blog-app gagal menolak POST update lintas pemilik.');
+  const deniedDelete = await postForm(otherAuthor, '/admin/posts/' + postId + '/delete', { _token: otherListing.token });
+  if (deniedDelete.status !== 302) throw new Error('blog-app gagal menolak POST delete lintas pemilik.');
+
+  const authorListing = await readCsrfToken(await author.request('/admin'), 'blog-app verify ownership');
+  if (!authorListing.html.includes(title) || authorListing.html.includes('Unauthorized Blog Edit')) {
+    throw new Error('blog-app mengubah atau menghapus post setelah percobaan akses lintas pemilik.');
+  }
+  const updated = await postForm(author, '/admin/posts/' + postId, {
+    _token: authorListing.token, title: 'Generated Blog Ownership Updated', excerpt: 'Updated', body: 'Updated body', published: 'on',
+  });
+  if (updated.status !== 302) throw new Error('blog-app gagal mengizinkan author mengubah post miliknya.');
+  const afterUpdate = await readCsrfToken(await author.request('/admin'), 'blog-app after update');
+  if (!afterUpdate.html.includes('Generated Blog Ownership Updated')) {
+    throw new Error('blog-app tidak menyimpan perubahan post milik author.');
+  }
+  const deleted = await postForm(author, '/admin/posts/' + postId + '/delete', { _token: afterUpdate.token });
+  if (deleted.status !== 302) throw new Error('blog-app gagal mengizinkan author menghapus post miliknya.');
+  const afterDelete = await author.request('/admin');
+  if ((await afterDelete.text()).includes('Generated Blog Ownership Updated')) {
+    throw new Error('blog-app tidak menghapus post milik author dari database.');
+  }
+  console.log('✔ blog-app: author create/update/delete, cross-owner edit/delete denial dan persistence lulus.');
+}
+
+async function verifyEcommerceCheckoutWorkflow(baseUrl) {
+  const shoppers = [createSessionClient(baseUrl), createSessionClient(baseUrl)];
+  const csrfTokens = [];
+  for (const [index, shopper] of shoppers.entries()) {
+    await loginSession(shopper, 'buyer@quoravel.dev', 'password', 'ecommerce-app shopper ' + index);
+    const product = await readCsrfToken(await shopper.request('/products/1'), 'ecommerce-app product');
+    csrfTokens.push(product.token);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const added = await postForm(shopper, '/cart', {
+        _token: product.token, product_id: '1', quantity: '10',
+      });
+      if (added.status !== 302) throw new Error('ecommerce-app gagal menambahkan produk ke keranjang.');
+    }
+    const cart = await shopper.request('/cart');
+    const cartHtml = await cart.text();
+    if (cart.status !== 200 || !cartHtml.includes('Kaos Quoravel') || !cartHtml.includes('2.400.000')) {
+      throw new Error('ecommerce-app tidak menghitung keranjang 20 unit dengan total yang benar.');
+    }
+  }
+
+  const checkouts = await Promise.all(shoppers.map((shopper, index) =>
+    postForm(shopper, '/checkout', { _token: csrfTokens[index] }),
+  ));
+  if (checkouts.some((response) => response.status !== 302)) {
+    throw new Error('ecommerce-app checkout mengembalikan status yang tidak diharapkan.');
+  }
+  const destinations = checkouts.map((response) => response.headers.get('location'));
+  if (destinations.filter((value) => value === '/orders').length !== 1
+    || destinations.filter((value) => value === '/cart').length !== 1) {
+    throw new Error('ecommerce-app harus menerima tepat satu checkout dan menolak checkout yang kehabisan stok; hasil: ' + destinations.join(', '));
+  }
+
+  const orders = await shoppers[0].request('/orders');
+  const ordersHtml = await orders.text();
+  const orderIds = [...ordersHtml.matchAll(/<h2>#(\d+)<\/h2>/g)].map((match) => match[1]);
+  if (orders.status !== 200 || orderIds.length !== 1 || !ordersHtml.includes('Kaos Quoravel × 20')) {
+    throw new Error('ecommerce-app harus menyimpan tepat satu order beserta item dan kuantitasnya.');
+  }
+  const productAfter = await shoppers[0].request('/products/1');
+  const productHtml = await productAfter.text();
+  if (!productHtml.includes('Stok tersedia: 5')) {
+    throw new Error('ecommerce-app tidak menjaga stok akhir 5 setelah satu checkout 20 unit.');
+  }
+  const failedIndex = destinations.indexOf('/cart');
+  const failedCart = await shoppers[failedIndex].request('/cart');
+  if (!(await failedCart.text()).includes('Kaos Quoravel')) {
+    throw new Error('ecommerce-app menghapus cart dari checkout yang gagal.');
+  }
+  console.log('✔ ecommerce-app: cart, checkout bersamaan, satu order persisten, stok atomik dan cart gagal dipertahankan lulus.');
+}
+
+async function verifySaasTeamWorkflow(baseUrl) {
+  const owner = createSessionClient(baseUrl);
+  await loginSession(owner, 'owner@quoravel.dev', 'password', 'saas-app owner');
+  const dashboard = await readCsrfToken(await owner.request('/dashboard'), 'saas-app dashboard');
+  const teamName = 'Generated SaaS Smoke Team';
+  const created = await postForm(owner, '/teams', { _token: dashboard.token, name: teamName });
+  if (created.status !== 302) throw new Error('saas-app gagal membuat tim baru.');
+  const ownerDashboard = await readCsrfToken(await owner.request('/dashboard'), 'saas-app owner dashboard');
+  const teamIndex = ownerDashboard.html.indexOf(teamName);
+  const teamId = /href=["']\/teams\/(\d+)["']/.exec(ownerDashboard.html.slice(teamIndex))?.[1];
+  if (teamIndex < 0 || !teamId) throw new Error('saas-app tidak menyimpan tim baru di dashboard owner.');
+  const teamPage = await owner.request('/teams/' + teamId);
+  if (teamPage.status !== 200 || !(await teamPage.text()).includes('peran Anda: owner')) {
+    throw new Error('saas-app tidak menetapkan pembuat tim sebagai owner.');
+  }
+
+  const member = createSessionClient(baseUrl);
+  await loginSession(member, 'member@quoravel.dev', 'password', 'saas-app member');
+  const memberTeam = await member.request('/teams/' + teamId);
+  if (memberTeam.status !== 302 || memberTeam.headers.get('location') !== '/dashboard') {
+    throw new Error('saas-app mengizinkan member non-anggota membuka tim privat.');
+  }
+
+  const memberBilling = await readCsrfToken(await member.request('/billing'), 'saas-app member billing');
+  const deniedPlan = await postForm(member, '/billing/1/plan', { _token: memberBilling.token, plan: 'free' });
+  if (deniedPlan.status !== 302 || deniedPlan.headers.get('location') !== '/billing') {
+    throw new Error('saas-app tidak menolak perubahan paket oleh member.');
+  }
+  const ownerBilling = await readCsrfToken(await owner.request('/billing'), 'saas-app owner billing');
+  if (!ownerBilling.html.includes('Paket aktif: pro')) {
+    throw new Error('saas-app mengubah paket setelah percobaan perubahan oleh member.');
+  }
+  const ownerPlan = await postForm(owner, '/billing/1/plan', { _token: ownerBilling.token, plan: 'enterprise' });
+  if (ownerPlan.status !== 302) throw new Error('saas-app gagal mengizinkan owner mengubah paket.');
+  const updatedBilling = await owner.request('/billing');
+  if (!(await updatedBilling.text()).includes('Paket aktif: enterprise')) {
+    throw new Error('saas-app tidak menyimpan perubahan paket oleh owner.');
+  }
+  console.log('✔ saas-app: create team, owner membership, private-team denial dan owner-only plan update lulus.');
+}
+
 async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
   async function expectStatus(response, expected, label) {
     if (response.status !== expected) {
@@ -253,6 +403,9 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
   }
 
   if (entry.starter === 'admin-app') await verifyAdminSessionWorkflow(baseUrl);
+  if (entry.starter === 'blog-app') await verifyBlogOwnershipWorkflow(baseUrl);
+  if (entry.starter === 'ecommerce-app') await verifyEcommerceCheckoutWorkflow(baseUrl);
+  if (entry.starter === 'saas-app') await verifySaasTeamWorkflow(baseUrl);
   if (entry.starter === 'auth-app') await verifyAuthSessionWorkflow(baseUrl);
 
   if (entry.starter === 'api-app') {
