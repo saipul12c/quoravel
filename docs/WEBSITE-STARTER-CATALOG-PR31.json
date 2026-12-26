@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-template-archive-parity-gate-added-awaiting-ci;generated-project-build-pending",
+      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-template-archive-parity-gate-ci-verified;standalone-cli-script-correction-added-awaiting-ci;generated-project-build-pending",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3283,7 +3283,8 @@
         "The starter build/typecheck/E2E tests exercise workspace source directories, not each generated project copied from a packed generator tarball.",
         "release-smoke executes all 109 packed generator CLIs and validates generated manifests and preset status, but only installs/builds/migrates/boots the umbrella create-quoravel consumer app.",
         "The nine dedicated-starter generator outputs still need isolated packed-template install/build/typecheck and domain assertions before final per-generator classification.",
-        "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows."
+        "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows.",
+        "The nine dedicated starter manifests previously contained monorepo-relative CLI script paths that break in standalone generated projects; the PR #31 correction is awaiting CI verification."
       ],
       "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior.",
       "packedTemplateParity": {
@@ -3323,6 +3324,24 @@
         "limitation": "This validates packed archive template integrity only. It does not install/build/typecheck generated projects, validate peer/optional dependency installation, or prove domain workflows.",
         "implementation": "scripts/starter-template-parity-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job, after pnpm test:release-smoke"
+      },
+      "standaloneCliScripts": {
+        "status": "corrected-awaiting-ci",
+        "starters": [
+          "admin-app",
+          "api-app",
+          "auth-app",
+          "backend-app",
+          "blog-app",
+          "ecommerce-app",
+          "frontend-app",
+          "saas-app",
+          "telwincss-app"
+        ],
+        "finding": "All nine dedicated starter package manifests previously invoked node ../../packages/cli/dist/bin.js, a path that only exists in the monorepo and is invalid in generated standalone projects. Shared scaffold does not rewrite scripts.",
+        "correction": "dev/build and applicable migrate/migrate:rollback scripts now invoke the installed quora binary provided by @quoravel/cli.",
+        "verification": "scripts/starter-template-parity-smoke.mjs validates the packed template package.json script contract before comparing template files.",
+        "limitation": "Static packed-manifest contract assertion only; isolated generated-project install/build/typecheck/runtime and domain checks remain pending."
       }
     }
   },
@@ -3478,6 +3497,25 @@
       ],
       "decision": "Keep the existing all-109 scaffold matrix unchanged. Use the separate archive parity smoke as a narrow integrity gate, and preserve PR #28 file isolation.",
       "remainingGap": "Wait for CI/staging on the corrected implementation commit; next validate isolated generated-project dependency installation/build/typecheck, Tailwind peer behavior, and domain-specific runtime assertions."
+    },
+    {
+      "id": "phase1b-dedicated-starter-standalone-cli-scripts",
+      "status": "corrected-awaiting-ci",
+      "finding": "All nine dedicated starter manifests used node ../../packages/cli/dist/bin.js for dev/build and applicable migration scripts. That path is absent after scaffolding a standalone generated project; shared scaffold does not rewrite scripts.",
+      "evidence": [
+        "starters/admin-app/package.json",
+        "starters/api-app/package.json",
+        "starters/auth-app/package.json",
+        "starters/backend-app/package.json",
+        "starters/blog-app/package.json",
+        "starters/ecommerce-app/package.json",
+        "starters/frontend-app/package.json",
+        "starters/saas-app/package.json",
+        "starters/telwincss-app/package.json",
+        "packages/create-quoravel/lib/scaffold.js"
+      ],
+      "decision": "Use the existing @quoravel/cli devDependency's quora binary for dev/build/migrate scripts. Extend the packed template parity smoke to reject monorepo-relative CLI paths.",
+      "remainingGap": "Await CI/staging; then validate isolated generated-project dependency installation, build/typecheck, optional Tailwind peer behavior, and domain routes/workflows."
     }
   ]
 }

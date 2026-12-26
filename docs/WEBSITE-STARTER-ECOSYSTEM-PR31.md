@@ -447,3 +447,16 @@ Verified coverage:
 A separate `scripts/starter-template-parity-smoke.mjs` is invoked by the existing CI release-smoke job after the established all-109 generator smoke. It packs the nine dedicated-starter generator packages using their real `prepack` hooks, extracts each resulting npm archive, and recursively compares every copied regular file under the archive's `package/template/` with its corresponding `starters/<name>/` source file. A missing or byte-different file fails the gate. The check excludes `package.json` (rewritten by the pack/scaffold process) and the known scaffold-ignored runtime artifacts (`node_modules`, `dist`, `.quoravel`, `.env`, `database.sqlite`).
 
 This avoids editing `scripts/release-smoke.mjs`, which is also changed by PR #28, and keeps PR #31 file isolation intact. The existing all-109 scaffold matrix remains unchanged. This is a packed archive integrity gate only—not generated-app dependency installation, build/typecheck, peer/optional dependency validation, or domain-workflow verification. The nine dedicated generators remain unclassified until those further gates pass.
+
+
+### Phase 1b standalone generated-project CLI script correction (2026-12-26)
+
+A focused review of the nine dedicated starter manifests found that their `dev`, `build`, and (where present) migration scripts invoked `node ../../packages/cli/dist/bin.js`. That relative path is valid only inside the Quoravel monorepo and breaks after a generator copies the starter into an independent project. The shared scaffold rewrites dependency versions and the project name, but does not rewrite these script paths.
+
+Corrected the nine dedicated starter manifests to invoke the installed `quora` executable supplied by their existing `@quoravel/cli` devDependency. The packed-template parity smoke now explicitly checks the packed template's standalone `dev`/`build` and applicable migration commands before accepting the archive. This reuses the existing CLI dependency and does not add a new package or duplicate generator loop.
+
+Evidence and boundary:
+- Source manifests for admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss all declared the monorepo-relative CLI path.
+- `packages/create-quoravel/lib/scaffold.js` copies the template and rewrites package name/workspace dependency ranges; it does not rewrite scripts.
+- The correction is limited to the nine existing dedicated starter manifests and the PR #31 parity smoke.
+- The parity assertion verifies script contract in packed templates. It does not yet prove isolated npm dependency installation, build/typecheck, runtime/domain workflows, or optional Tailwind peer behavior. Keep all nine generator classifications unfinalized until those gates pass.

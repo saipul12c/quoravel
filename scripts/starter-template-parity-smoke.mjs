@@ -36,6 +36,21 @@ async function run(command, args, cwd) {
   });
 }
 
+async function validateStandaloneScripts(starter, packedTemplate) {
+  const manifest = JSON.parse(await readFile(join(packedTemplate, 'package.json'), 'utf8'));
+  const expected = { dev: 'quora dev', build: 'quora build' };
+  if (manifest.scripts?.migrate) expected.migrate = 'quora migrate';
+  if (manifest.scripts?.['migrate:rollback']) expected['migrate:rollback'] = 'quora migrate:rollback';
+
+  for (const [name, command] of Object.entries(expected)) {
+    if (manifest.scripts?.[name] !== command) {
+      throw new Error(
+        `Starter ${starter} memiliki script ${name} yang tidak standalone: ${String(manifest.scripts?.[name])}; seharusnya ${command}.`,
+      );
+    }
+  }
+}
+
 async function compareTemplate(starter, packedTemplate) {
   let checkedFiles = 0;
 
@@ -89,6 +104,7 @@ try {
     await mkdir(packageExtract, { recursive: true });
     await run('tar', ['-xzf', join(tarballDir, created[0]), '-C', packageExtract], root);
     const packedTemplate = join(packageExtract, 'package', 'template');
+    await validateStandaloneScripts(starter, packedTemplate);
     const checkedFiles = await compareTemplate(starter, packedTemplate);
     console.log(`✔ ${generator} → ${starter}: ${checkedFiles} file template cocok dengan arsip packed.`);
   }
