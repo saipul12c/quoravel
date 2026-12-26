@@ -3234,19 +3234,22 @@
       }
     },
     "dependencyCompatibilityAudit": {
-      "status": "partial-source-review;packed-generator-node20-ubuntu-and-windows-node22-matrix-added-awaiting-ci",
+      "status": "partial-source-review;ubuntu-node20-packed-generator-smoke-passed;windows-node22-path-validation-fixed-awaiting-rerun",
       "findings": [
         "All 109 generator source manifests were previously reviewed: Node >=20, one CLI bin, create-quoravel workspace:* dependency, and the expected prepack pattern; generic wrappers run prepare-package, while nine dedicated-starter wrappers also synchronize their starter template.",
         "Root CI runs workspace quality checks on Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs build and check:module-compat; package-integrity and release-smoke jobs run on Node 22.",
         "scripts/audit-module-compatibility.mjs explicitly inventories 135 public @quoravel/* runtime packages and rejects a count mismatch. It does not directly audit the unscoped create-quoravel-* generator executables as part of that 135-package module-compatibility set.",
         "scripts/release-smoke.mjs packs and installs all 109 generator artifacts, executes their CLI binaries, and checks generated package manifests and preset status; its CI job currently runs on Node 22.",
         "prepare-package.mjs rewrites workspace:*, workspace:^, and workspace:~ in dependencies, devDependencies, optionalDependencies, and peerDependencies; dedicated starter template synchronization rewrites workspace ranges in dependencies, devDependencies, and optionalDependencies.",
-        "Added a dedicated CI matrix to run the existing packed all-109 generator release smoke on Ubuntu Node 20 and Windows Node 22; this extends generator executable coverage beyond the prior Ubuntu Node 22-only release-smoke job without duplicating the smoke implementation."
+        "Added a dedicated CI matrix to run the existing packed all-109 generator release smoke on Ubuntu Node 20 and Windows Node 22; this extends generator executable coverage beyond the prior Ubuntu Node 22-only release-smoke job without duplicating the smoke implementation.",
+        "The first Windows Node 22 packed generator smoke failed before packing the first package: prepare-package.mjs compared a Windows backslash path suffix against a POSIX-only packages/ prefix. This was a cross-platform path validation defect, not a generator failure.",
+        "Fixed prepare-package.mjs to use path.relative(root, packageDirectory) and normalize path.sep to '/' before validating the packages/ prefix; this preserves the directory boundary guard across Windows and POSIX."
       ],
       "remaining": [
         "Check actual external dependency installation and peer/optional dependency resolution for each generated app; current generator smoke validates manifest structure and executes scaffolding but does not install and build all 109 generated applications.",
         "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix.",
-        "Await the new Ubuntu Node 20 and Windows Node 22 packed all-109 generator smoke matrix; Node 20 Windows is not covered by this matrix."
+        "Await the new Ubuntu Node 20 and Windows Node 22 packed all-109 generator smoke matrix; Node 20 Windows is not covered by this matrix.",
+        "Rerun the packed all-109 generator smoke on Windows Node 22 after the path validation fix; Ubuntu Node 20 passed on the previous head."
       ]
     },
     "starterQualityCoverage": {
@@ -3844,6 +3847,18 @@
       ],
       "decision": "Add a dedicated matrix reusing pnpm test:release-smoke on Ubuntu Node 20 and Windows Node 22 after frozen install/build; do not duplicate the generator smoke implementation.",
       "remainingGap": "Await both matrix entries. This does not test Node 20 Windows or run all nine dedicated generated-project domain workflows on Windows/Node 20."
+    },
+    {
+      "id": "phase1b-windows-packed-generator-path-separator-fix",
+      "status": "fixed-awaiting-ci",
+      "finding": "Windows Node 22 packed generator smoke failed at the first packages/contracts prepack hook because prepare-package.mjs compared a Windows backslash relative path to the POSIX-only packages/ prefix.",
+      "evidence": [
+        "Workflow run 51935153572: Ubuntu Node 20 packed all-109 generator CLI smoke passed.",
+        "Workflow run 51935153572: Windows Node 22 packed generator CLI smoke failed at scripts/prepare-package.mjs before the first package was packed.",
+        "Windows log reports received path D:\\\\a\\\\quoravel\\\\quoravel\\\\packages\\\\contracts; build and frozen install passed."
+      ],
+      "decision": "Use path.relative(root, packageDirectory) and normalize platform separators via split(sep).join('/') before checking the packages/ prefix. Preserve the guard and avoid modifying generator packages.",
+      "remainingGap": "Await Windows Node 22 rerun; this is the only failed job in the new compatibility matrix."
     }
   ]
 }

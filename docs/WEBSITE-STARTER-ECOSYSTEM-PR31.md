@@ -606,3 +606,12 @@ The existing all-109 packed generator release smoke previously ran only in the N
 The job performs frozen workspace installation and build before packing and executing all 109 published generator CLIs. It deliberately reuses the existing release-smoke implementation instead of introducing another generator loop. The full generated dedicated-project HTTP/domain workflow gate remains in the existing Ubuntu Node 22 release-smoke job; this matrix is specifically the all-109 CLI compatibility check.
 
 **Status:** CI matrix added; results pending. Node 20 Windows is not claimed by this matrix. Final generator dispositions remain open until compatibility evidence is reviewed.
+
+
+### Windows packed-generator smoke failure — root cause and correction (2026-12-26)
+
+The first compatibility-matrix run exposed a real cross-platform path bug in `scripts/prepare-package.mjs`, not a generator package failure. On Windows, `process.cwd()` produced a path whose relative suffix used backslashes (for example `packages\\contracts`), while the guard checked only the POSIX prefix `packages/`. Consequently the first `pnpm pack` prepack hook rejected a valid workspace package directory before any of the 109 generator archives were packed.
+
+**Correction:** derive the package path with Node's `path.relative(root, packageDirectory)`, then normalize platform separators using `split(sep).join('/')` before applying the existing `packages/` boundary check. This retains the guard against running the script outside a package directory while supporting both Windows and POSIX paths. No generator implementation or package metadata was changed.
+
+**Verification status:** the Ubuntu Node 20 packed all-109 generator smoke passed on the failing commit; the Windows Node 22 job failed at the first package prepack hook due to this path check. The path correction is committed and awaiting the Windows + Node 22 and Ubuntu + Node 20 matrix rerun. Do not mark Windows compatibility complete until the rerun passes.

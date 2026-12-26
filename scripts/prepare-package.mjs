@@ -1,11 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const packageDirectory = resolve(process.cwd());
-const relative = packageDirectory.slice(root.length).replace(/^[/\\\\]+/, '');
-if (!relative.startsWith('packages/')) {
+const packageRelativePath = relative(root, packageDirectory).split(sep).join('/');
+if (!packageRelativePath.startsWith('packages/')) {
   throw new Error(`prepare-package harus dijalankan dari direktori packages/*, menerima: ${packageDirectory}`);
 }
 
