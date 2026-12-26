@@ -441,10 +441,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -561,10 +561,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -609,10 +609,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -657,10 +657,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -705,10 +705,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -1233,10 +1233,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -1521,10 +1521,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -2529,10 +2529,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -2697,10 +2697,10 @@
         "classificationConfidence": "pending-generated-output-review",
         "auditStatus": "scaffold-smoke-verified",
         "generatedOutputTests": "scaffold-smoke-passed",
-        "typecheck": "pending",
-        "build": "pending",
+        "typecheck": "generated-project-smoke-added-awaiting-ci",
+        "build": "generated-project-smoke-added-awaiting-ci",
         "unitIntegrationTests": "pending",
-        "smokeTest": "pending",
+        "smokeTest": "install-typecheck-build-migrate-smoke-added-awaiting-ci",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-template-archive-parity-gate-ci-verified;standalone-cli-script-correction-added-awaiting-ci;generated-project-build-pending",
+      "status": "generated-project-install-typecheck-build-migration-smoke-added-awaiting-ci",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3284,11 +3284,12 @@
         "release-smoke executes all 109 packed generator CLIs and validates generated manifests and preset status, but only installs/builds/migrates/boots the umbrella create-quoravel consumer app.",
         "The nine dedicated-starter generator outputs still need isolated packed-template install/build/typecheck and domain assertions before final per-generator classification.",
         "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows.",
-        "The nine dedicated starter manifests previously contained monorepo-relative CLI script paths that break in standalone generated projects; the PR #31 correction is awaiting CI verification."
+        "The nine dedicated starter manifests previously contained monorepo-relative CLI script paths that break in standalone generated projects; the PR #31 correction is awaiting CI verification.",
+        "The new isolated generated-project smoke is implemented but awaits CI; it covers local internal package closure installation, TypeScript typecheck, production build, and migrations where available, not complete HTTP/domain workflows."
       ],
       "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior.",
       "packedTemplateParity": {
-        "status": "implemented-awaiting-ci",
+        "status": "ci-verified",
         "scope": "A separate CI smoke packs and extracts the nine dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
         "generators": [
           "create-quoravel-admin",
@@ -3323,10 +3324,11 @@
         "assertion": "Every copied regular source file must exist in the packed archive and match byte-for-byte; missing or changed files fail the CI gate.",
         "limitation": "This validates packed archive template integrity only. It does not install/build/typecheck generated projects, validate peer/optional dependency installation, or prove domain workflows.",
         "implementation": "scripts/starter-template-parity-smoke.mjs",
-        "workflow": ".github/workflows/ci.yml release-smoke job, after pnpm test:release-smoke"
+        "workflow": ".github/workflows/ci.yml release-smoke job, after pnpm test:release-smoke",
+        "verification": "CI run 51911725492 completed successfully for PR #31 head 5709ddf9e401dd45615117d804212b9fab9bd0ab; staging run 51911725558 also succeeded."
       },
       "standaloneCliScripts": {
-        "status": "corrected-awaiting-ci",
+        "status": "ci-verified",
         "starters": [
           "admin-app",
           "api-app",
@@ -3340,8 +3342,26 @@
         ],
         "finding": "All nine dedicated starter package manifests previously invoked node ../../packages/cli/dist/bin.js, a path that only exists in the monorepo and is invalid in generated standalone projects. Shared scaffold does not rewrite scripts.",
         "correction": "dev/build and applicable migrate/migrate:rollback scripts now invoke the installed quora binary provided by @quoravel/cli.",
-        "verification": "scripts/starter-template-parity-smoke.mjs validates the packed template package.json script contract before comparing template files.",
+        "verification": "scripts/starter-template-parity-smoke.mjs validates the packed template package.json script contract before comparing template files. CI run 51911725492 and staging run 51911725558 completed successfully for commit 5709ddf9e401dd45615117d804212b9fab9bd0ab.",
         "limitation": "Static packed-manifest contract assertion only; isolated generated-project install/build/typecheck/runtime and domain checks remain pending."
+      },
+      "generatedProjectSmoke": {
+        "status": "implemented-awaiting-ci",
+        "scope": "Nine dedicated starter-backed generator outputs: admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss.",
+        "finding": "All nine generated-project tsconfig files request Node ambient types, but their starter package manifests did not declare @types/node. The root workspace's @types/node devDependency can mask this omission during monorepo typecheck.",
+        "correction": "Added @types/node ^22.10.2 to the devDependencies of all nine dedicated starter manifests.",
+        "dependencyResolution": "The smoke discovers the transitive @quoravel/* package closure from source manifests, packs local release tarballs, and installs those artifacts into each clean generated app while external dependencies resolve through npm.",
+        "checks": [
+          "Execute each packed dedicated generator",
+          "Install standalone dependencies against local Quoravel package tarballs",
+          "Run TypeScript tsc --noEmit",
+          "Run npm run build through the generated quora binary",
+          "Run npm run migrate where the starter declares it",
+          "Verify telwincss-app keeps tailwindcss 4.3.0 as an optional peer"
+        ],
+        "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
+        "limitation": "CI is pending. This does not yet validate complete HTTP/domain workflows or finalize the nine dedicated generator classifications."
       }
     }
   },
@@ -3500,7 +3520,7 @@
     },
     {
       "id": "phase1b-dedicated-starter-standalone-cli-scripts",
-      "status": "corrected-awaiting-ci",
+      "status": "ci-verified",
       "finding": "All nine dedicated starter manifests used node ../../packages/cli/dist/bin.js for dev/build and applicable migration scripts. That path is absent after scaffolding a standalone generated project; shared scaffold does not rewrite scripts.",
       "evidence": [
         "starters/admin-app/package.json",
@@ -3512,10 +3532,24 @@
         "starters/frontend-app/package.json",
         "starters/saas-app/package.json",
         "starters/telwincss-app/package.json",
-        "packages/create-quoravel/lib/scaffold.js"
+        "packages/create-quoravel/lib/scaffold.js",
+        "CI run 51911725492 and staging run 51911725558 completed successfully for commit 5709ddf9e401dd45615117d804212b9fab9bd0ab."
       ],
       "decision": "Use the existing @quoravel/cli devDependency's quora binary for dev/build/migrate scripts. Extend the packed template parity smoke to reject monorepo-relative CLI paths.",
-      "remainingGap": "Await CI/staging; then validate isolated generated-project dependency installation, build/typecheck, optional Tailwind peer behavior, and domain routes/workflows."
+      "remainingGap": "The standalone CLI script contract is verified; isolated generated-project dependency installation, typecheck, build, migrations, and domain/runtime checks remain in progress."
+    },
+    {
+      "id": "phase1b-dedicated-generated-project-install-typecheck-build",
+      "status": "implemented-awaiting-ci",
+      "finding": "The nine dedicated starters explicitly request Node ambient types in tsconfig.json but omitted @types/node from their own devDependencies. Root workspace @types/node can mask this in source-only monorepo typecheck. The standalone generated-project gate now installs packed local Quoravel dependency artifacts and runs typecheck/build/migrate.",
+      "evidence": [
+        "All nine dedicated starter tsconfig.json files specify types: [node].",
+        "Root package.json declares @types/node ^22.10.2; the nine starter package manifests did not declare it before this change.",
+        "The transitive internal package closure required by the nine starters includes @quoravel/cli, contracts, core, http, orm, security, ui, api, auth, and validation.",
+        "The new smoke packs those local package artifacts plus create-quoravel and the nine dedicated generators, then scaffolds and validates clean generated projects."
+      ],
+      "decision": "Declare @types/node ^22.10.2 directly in each dedicated starter and validate generated outputs with local Quoravel package tarballs, standalone npm install, TypeScript noEmit, production build, and migration commands where applicable. Keep this separate from PR #28's release-smoke source.",
+      "remainingGap": "Await CI. After install/typecheck/build/migrate passes, add generated runtime/domain workflow assertions and verify optional Tailwind peer behavior before final generator classification."
     }
   ]
 }

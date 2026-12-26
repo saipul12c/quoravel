@@ -163,3 +163,5 @@ jobs:
         run: pnpm test:release-smoke
       - name: Verify dedicated packed starter template contents
         run: node scripts/starter-template-parity-smoke.mjs
+      - name: Install, typecheck and build generated dedicated starter projects
+        run: node scripts/dedicated-starter-generated-project-smoke.mjs

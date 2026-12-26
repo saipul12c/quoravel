@@ -460,3 +460,26 @@ Evidence and boundary:
 - `packages/create-quoravel/lib/scaffold.js` copies the template and rewrites package name/workspace dependency ranges; it does not rewrite scripts.
 - The correction is limited to the nine existing dedicated starter manifests and the PR #31 parity smoke.
 - The parity assertion verifies script contract in packed templates. It does not yet prove isolated npm dependency installation, build/typecheck, runtime/domain workflows, or optional Tailwind peer behavior. Keep all nine generator classifications unfinalized until those gates pass.
+
+
+### Phase 1b dedicated generated-project install/typecheck/build gate (2026-12-26)
+
+The previous PR #31 head passed CI and staging (CI run 51911725492; staging run 51911725558). The baseline now includes PR #28 merged into `main` at `5c1318d38a5823438caf07e24683a3973c407dd1`. PR #31 deliberately leaves PR #28's `scripts/release-smoke.mjs` untouched and adds a separate generated-project gate in its own workflow.
+
+A package-boundary audit found a standalone typecheck dependency gap:
+- All nine dedicated starters' `tsconfig.json` files explicitly request Node ambient types through `types: ["node"]`.
+- Their package manifests did not declare `@types/node`; the root workspace manifest does declare it as a root devDependency, which can mask the omission while typechecking source starters inside the monorepo.
+- Added the same compatible `@types/node@^22.10.2` devDependency to each of the nine dedicated starter manifests so copied projects can typecheck independently.
+
+Added `scripts/dedicated-starter-generated-project-smoke.mjs`. It discovers each starter's transitive internal `@quoravel/*` dependency closure from package manifests, packs those local packages plus `create-quoravel` and the nine dedicated generator artifacts, executes each packed generator into a clean temporary directory, installs external dependencies while resolving Quoravel packages from local release tarballs, runs TypeScript `--noEmit`, runs the generated `quora build` script, and runs `quora migrate` where the starter exposes it. The Tailwind starter's optional peer declaration is checked without promoting it to a required dependency.
+
+The new gate is called from the PR #31-owned `.github/workflows/ci.yml` after the existing archive parity check. It does not edit or duplicate `scripts/release-smoke.mjs`, the all-109 scaffold matrix, or the source starter E2E suite.
+
+**Status:** implementation added; CI verification pending. The nine dedicated generators remain unclassified until CI and domain/runtime checks are complete. This gate validates isolated dependency installation, typecheck, build, and migration entrypoints; it does not yet prove complete HTTP/domain workflows or finalize the 100 generic preset dispositions.
+
+
+## PR #28 merged baseline and PR #31 isolation (2026-12-26)
+- PR #28 is merged into `main`; current main head is `5c1318d38a5823438caf07e24683a3973c407dd1`.
+- PR #31's latest pre-extension head `5709ddf9e401dd45615117d804212b9fab9bd0ab` was tested against that main baseline by GitHub Actions. CI run [51911725492](https://github.com/saipul12c/quoravel/actions/runs/51911725492) passed all nine jobs; staging run [51911725558](https://github.com/saipul12c/quoravel/actions/runs/51911725558) passed.
+- PR #31 has zero changed-file overlap with merged PR #28's 61 files. PR #31 deliberately leaves `scripts/release-smoke.mjs`, `packages/ai-core`, and PR #28-owned starter files untouched.
+- The new generated-project gate is isolated in `scripts/dedicated-starter-generated-project-smoke.mjs` and the PR #31-owned CI workflow.
