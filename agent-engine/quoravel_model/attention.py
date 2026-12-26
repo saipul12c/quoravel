@@ -71,7 +71,7 @@ def _fused_qkv_projection(
     projected_data_tensor = Tensor.from_data(
         projected_data, (rows, combined_width)
     )
-    fused = TensorValue(projected_data, _children=(inputs, *weights, *biases))
+    fused = TensorValue(projected_data_tensor, _children=(inputs, *weights, *biases))
 
     def backward() -> None:
         input_gradient = [0.0] * inputs.data.size
