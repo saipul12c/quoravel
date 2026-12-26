@@ -642,3 +642,12 @@ After correcting the current runtime package inventory to 135, CI run [519544311
 **Correction:** keep ESM `import()` coverage for every discovered public runtime entrypoint, but run CommonJS `require()` only for export paths that explicitly declare a `require` or `module-sync` condition. This matches the repository's existing module compatibility audit contract and supports Node 20 without weakening checks for packages that promise synchronous require compatibility.
 
 **Verification:** staging run [51954431127](https://github.com/saipul12c/quoravel/actions/runs/51954431127) passed; standard CI jobs passed, while both packed-generator jobs failed at the overly broad require probe. Fresh matrix verification is pending.
+
+
+### Packed generator runner: include unscoped scaffolding foundation (2026-12-26)
+
+The 135-runtime-package closure and module-entrypoint probes now pass on both Ubuntu Node 20 and Windows Node 22. The next stage exposed a missing artifact in the isolated consumer install: every `create-quoravel-*` generator imports `create-quoravel/scaffold`, but the umbrella scaffolder package is named `create-quoravel` (unscoped), so the runner's `@quoravel/*` discovery did not include it. The first generator therefore failed with `ERR_MODULE_NOT_FOUND: create-quoravel/scaffold` on both operating systems.
+
+**Correction:** explicitly pack and install `packages/create-quoravel` alongside all 135 discovered public `@quoravel/*` runtime packages and all 109 generator artifacts. Keep the 135 inventory assertion scoped to the `@quoravel/*` namespace; do not miscount the separate unscoped scaffolding foundation. This is a real runtime dependency of every generator, not a test-only stub.
+
+**Verification:** CI run [51957108460](https://github.com/saipul12c/quoravel/actions/runs/51957108460) confirms all standard CI jobs and E2E passed; staging run [51957108435](https://github.com/saipul12c/quoravel/actions/runs/51957108435) passed. Both packed-generator matrix jobs passed artifact packing, local installation, and 136 public ESM entrypoint imports/10 supported CommonJS loads, then failed when the first generator executed because `create-quoravel` was absent. Fresh matrix verification is pending.

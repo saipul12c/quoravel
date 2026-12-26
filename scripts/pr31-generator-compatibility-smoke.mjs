@@ -31,7 +31,14 @@ runtimePackages.sort((a, b) => a.name.localeCompare(b.name));
 if (runtimePackages.length !== 135) {
   throw new Error(`Inventaris runtime berubah: ditemukan ${runtimePackages.length} paket @quoravel/*; baseline smoke yang diharapkan 135.`);
 }
-const packageDirectories = runtimePackages.map(({ directory }) => directory);
+// The umbrella scaffolder is published as `create-quoravel` (unscoped),
+// so it is not part of the @quoravel/* runtime inventory above. Every
+// create-quoravel-* generator imports its public ./scaffold subpath at runtime;
+// include this foundation artifact explicitly in the isolated consumer install.
+const packageDirectories = [
+  'packages/create-quoravel',
+  ...runtimePackages.map(({ directory }) => directory),
+];
 const generatorDirectories = (await readdir(join(root, 'packages'), { withFileTypes: true }))
   .filter((entry) => entry.isDirectory() && entry.name.startsWith('create-quoravel-') && entry.name !== 'create-quoravel-cli')
   .map((entry) => join('packages', entry.name))
