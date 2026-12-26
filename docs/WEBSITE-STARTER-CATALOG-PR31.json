@@ -1,0 +1,336 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedFor": "PR #31 — Composable Website Starter Ecosystem",
+  "source": {
+    "repository": "saipul12c/quoravel",
+    "branch": "main",
+    "commit": "9ba9ee437eb6b7848ebc42e15243e7baef8dd42d",
+    "auditedAt": "2026-12-26"
+  },
+  "inventory": {
+    "applicationStarterDirectories": 10,
+    "implementationPackageDirectories": 128,
+    "creatorGeneratorFamilyDirectories": 111,
+    "projectGenerators": 109,
+    "umbrellaCreatorPackages": 1,
+    "cliInstallerPackages": 1,
+    "allPackageDirectories": 239,
+    "packageManager": "pnpm@9.15.4",
+    "nodeEngine": ">=20",
+    "workspaceGlobs": [
+      "packages/*",
+      "starters/*"
+    ],
+    "workspaceVersion": "0.2.0-beta.3"
+  },
+  "countingPolicy": "Only count a starter as a complete domain starter after generated output is verified to contain domain-specific routes, data models, workflows, UI, validation, tests and a clean scaffold/build. Generator names and preset metadata alone do not qualify.",
+  "starters": [
+    {
+      "id": "admin-app",
+      "path": "starters/admin-app",
+      "role": "Admin dashboard",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "api-app",
+      "path": "starters/api-app",
+      "role": "REST API with bearer tokens, validation and pagination",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/api",
+        "@quoravel/auth",
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/validation",
+        "@quoravel/security",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "auth-app",
+      "path": "starters/auth-app",
+      "role": "Authentication: registration, login, account and password change",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "backend-app",
+      "path": "starters/backend-app",
+      "role": "Backend-only JSON API, ORM and migrations",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "blog-app",
+      "path": "starters/blog-app",
+      "role": "Full-stack blog with public pages and admin editor",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "default-app",
+      "path": "starters/default-app",
+      "role": "General-purpose Quoravel application template",
+      "kind": "foundation-template",
+      "domainSpecific": false,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/bridge",
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "ecommerce-app",
+      "path": "starters/ecommerce-app",
+      "role": "E-commerce catalog, cart, checkout and orders",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "frontend-app",
+      "path": "starters/frontend-app",
+      "role": "Frontend-only SSR shell and hydrated signal islands",
+      "kind": "foundation-template",
+      "domainSpecific": false,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/ui"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start"
+      ]
+    },
+    {
+      "id": "saas-app",
+      "path": "starters/saas-app",
+      "role": "SaaS teams, members, plans and billing pages",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ]
+    },
+    {
+      "id": "telwincss-app",
+      "path": "starters/telwincss-app",
+      "role": "Frontend starter integrated with Tailwind CSS 4.3.0",
+      "kind": "styling-variant",
+      "domainSpecific": false,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/ui"
+      ],
+      "peerDependencies": {
+        "tailwindcss": "4.3.0"
+      },
+      "peerDependenciesMeta": {
+        "tailwindcss": {
+          "optional": true
+        }
+      },
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start"
+      ]
+    }
+  ],
+  "existingRelevantContracts": {
+    "@quoravel/manifest": "Application manifest validation for name/version/description/providers/modules/extensions/metadata; not yet starter dependency/lifecycle manifest.",
+    "@quoravel/registry": "Generic in-memory keyed value/factory registry; not a remote catalog or semver resolver.",
+    "@quoravel/scaffolding": "Template registration and variable interpolation into in-memory file outputs.",
+    "@quoravel/schematics": "In-memory file tree transformations and diffs; not a persistent filesystem transaction manager.",
+    "@quoravel/cli": "quora new/dev/build/migrate foundations; no verified starter add/remove/update/inspect/doctor lifecycle commands.",
+    "@quoravel/create-quoravel": "Shared template copy/scaffold runner with path containment and optional package installation."
+  },
+  "notes": [
+    "The 109 project generators are not equivalent to 109 complete domain starters.",
+    "Prior ecosystem audit reports metadata-only preset behavior for many generators; verify actual output before counting.",
+    "This catalog is a point-in-time inventory and must be regenerated/updated as starter manifests change."
+  ]
+}
