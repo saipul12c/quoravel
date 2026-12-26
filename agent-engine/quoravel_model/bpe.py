@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
@@ -11,7 +12,8 @@ from typing import Any
 from .tokenizer import TokenizerError
 
 _FORMAT = "quoravel-byte-bpe-tokenizer"
-_VERSION = 1
+_VERSION = 2
+_SUPPORTED_VERSIONS = (1, 2)
 _BYTE_VOCAB_SIZE = 256
 _DEFAULT_SPECIAL_TOKENS = (
     "<|qv_bos|>",
@@ -36,7 +38,14 @@ class BPETokenizer:
         self,
         merges: tuple[tuple[bytes, bytes], ...] = (),
         special_tokens: tuple[str, ...] = _DEFAULT_SPECIAL_TOKENS,
+        *,
+        normalization: str = "none",
+        pre_tokenizer: str = "none",
     ) -> None:
+        if normalization not in ("none", "NFC"):
+            raise TokenizerError("normalization must be 'none' or 'NFC'")
+        if pre_tokenizer not in ("none", "unicode"):
+            raise TokenizerError("pre_tokenizer must be 'none' or 'unicode'")
         if not isinstance(merges, tuple):
             raise TokenizerError("merges must be a tuple")
         if not isinstance(special_tokens, tuple):
@@ -76,6 +85,8 @@ class BPETokenizer:
             self._id_to_bytes[token_id] = merged
 
         self.special_tokens = special_tokens
+        self.normalization = normalization
+        self.pre_tokenizer = pre_tokenizer
         self._special_to_id = {
             token: _BYTE_VOCAB_SIZE + len(merges) + index
             for index, token in enumerate(special_tokens)
@@ -89,6 +100,49 @@ class BPETokenizer:
             if alternatives
             else None
         )
+
+    @staticmethod
+    def _validate_text_config(normalization: str, pre_tokenizer: str) -> None:
+        if normalization not in ("none", "NFC"):
+            raise TokenizerError("normalization must be 'none' or 'NFC'")
+        if pre_tokenizer not in ("none", "unicode"):
+            raise TokenizerError("pre_tokenizer must be 'none' or 'unicode'")
+
+    @staticmethod
+    def _unicode_category(character: str) -> str:
+        if character.isspace():
+            return "whitespace"
+        category = unicodedata.category(character)[0]
+        if category in ("L", "M"):
+            return "letters"
+        if category == "N":
+            return "numbers"
+        if category == "P":
+            return "punctuation"
+        if category == "S":
+            return "symbols"
+        return "other"
+
+    @classmethod
+    def _split_text(cls, text: str, pre_tokenizer: str) -> list[str]:
+        if pre_tokenizer == "none" or not text:
+            return [text] if text else []
+        segments: list[str] = []
+        start = 0
+        previous = cls._unicode_category(text[0])
+        for index in range(1, len(text)):
+            current = cls._unicode_category(text[index])
+            if current != previous:
+                segments.append(text[start:index])
+                start = index
+                previous = current
+        segments.append(text[start:])
+        return segments
+
+    def _normalize_text(self, text: str) -> str:
+        if self.normalization == "none":
+            return text
+        return unicodedata.normalize(self.normalization, text)
 
     @property
     def vocab_size(self) -> int:
@@ -127,8 +181,11 @@ class BPETokenizer:
         vocab_size: int = 512,
         min_frequency: int = 2,
         special_tokens: tuple[str, ...] = _DEFAULT_SPECIAL_TOKENS,
+        normalization: str = "NFC",
+        pre_tokenizer: str = "unicode",
     ) -> BPETokenizer:
-        """Learn BPE merges from text using deterministic frequency tie-breaking."""
+        """Learn deterministic byte-level merges inside normalized text segments."""
+        cls._validate_text_config(normalization, pre_tokenizer)
         if isinstance(texts, (str, bytes)):
             raise TypeError("texts must be an iterable of strings, not a single string")
         if isinstance(vocab_size, bool) or not isinstance(vocab_size, int):
@@ -151,7 +208,28 @@ class BPETokenizer:
         corpus = list(texts)
         if any(not isinstance(text, str) for text in corpus):
             raise TypeError("all training examples must be strings")
-        sequences = [[bytes([value]) for value in text.encode("utf-8")] for text in corpus]
+        sequences: list[list[bytes]] = []
+        special_pattern = re.compile(
+            "|".join(re.escape(token) for token in sorted(special_tokens, key=len, reverse=True))
+        ) if special_tokens else None
+        for text in corpus:
+            normalized = (
+                unicodedata.normalize(normalization, text)
+                if normalization != "none" else text
+            )
+            ordinary_segments: list[str] = []
+            if special_pattern is None:
+                ordinary_segments.append(normalized)
+            else:
+                cursor = 0
+                for match in special_pattern.finditer(normalized):
+                    ordinary_segments.append(normalized[cursor:match.start()])
+                    cursor = match.end()
+                ordinary_segments.append(normalized[cursor:])
+            for ordinary in ordinary_segments:
+                for segment in cls._split_text(ordinary, pre_tokenizer):
+                    if segment:
+                        sequences.append([bytes([value]) for value in segment.encode("utf-8")])
         vocabulary = {bytes([value]) for value in range(_BYTE_VOCAB_SIZE)}
         merges: list[tuple[bytes, bytes]] = []
 
@@ -194,7 +272,10 @@ class BPETokenizer:
             merges.append(best_pair)
             vocabulary.add(merged)
 
-        return cls(tuple(merges), special_tokens)
+        return cls(
+            tuple(merges), special_tokens,
+            normalization=normalization, pre_tokenizer=pre_tokenizer,
+        )
 
     def _encode_bytes(self, raw: bytes) -> list[int]:
         sequence = [bytes([value]) for value in raw]
@@ -230,15 +311,22 @@ class BPETokenizer:
         """Encode UTF-8 text, recognizing configured special tokens."""
         if not isinstance(text, str):
             raise TypeError("text must be a string")
-        if self._special_pattern is None:
-            return self._encode_bytes(text.encode("utf-8"))
         result: list[int] = []
+
+        def encode_ordinary(value: str) -> None:
+            normalized = self._normalize_text(value)
+            for segment in self._split_text(normalized, self.pre_tokenizer):
+                result.extend(self._encode_bytes(segment.encode("utf-8")))
+
+        if self._special_pattern is None:
+            encode_ordinary(text)
+            return result
         cursor = 0
         for match in self._special_pattern.finditer(text):
-            result.extend(self._encode_bytes(text[cursor:match.start()].encode("utf-8")))
+            encode_ordinary(text[cursor:match.start()])
             result.append(self._special_to_id[match.group()])
             cursor = match.end()
-        result.extend(self._encode_bytes(text[cursor:].encode("utf-8")))
+        encode_ordinary(text[cursor:])
         return result
 
     def decode(
@@ -285,6 +373,8 @@ class BPETokenizer:
             "base_vocab_size": _BYTE_VOCAB_SIZE,
             "merges": [[left.hex(), right.hex()] for left, right in self.merges],
             "special_tokens": list(self.special_tokens),
+            "normalization": self.normalization,
+            "pre_tokenizer": self.pre_tokenizer,
         }
 
     @classmethod
@@ -292,7 +382,12 @@ class BPETokenizer:
         """Load and validate a serialized BPE vocabulary."""
         if not isinstance(data, dict):
             raise TokenizerError("tokenizer data must be an object")
-        if data.get("format") != _FORMAT or data.get("version") != _VERSION:
+        version = data.get("version")
+        if (
+            data.get("format") != _FORMAT
+            or isinstance(version, bool)
+            or version not in _SUPPORTED_VERSIONS
+        ):
             raise TokenizerError("unsupported BPE tokenizer format or version")
         if data.get("base_vocab_size") != _BYTE_VOCAB_SIZE:
             raise TokenizerError("base vocabulary size does not match this implementation")
@@ -309,7 +404,16 @@ class BPETokenizer:
             ):
                 raise TokenizerError("each serialized merge must contain two hex strings")
             merges = tuple((bytes.fromhex(pair[0]), bytes.fromhex(pair[1])) for pair in raw_merges)
-            return cls(merges, tuple(raw_specials))
+            if version == 1:
+                normalization, pre_tokenizer = "none", "none"
+            else:
+                normalization = data.get("normalization")
+                pre_tokenizer = data.get("pre_tokenizer")
+                cls._validate_text_config(normalization, pre_tokenizer)
+            return cls(
+                merges, tuple(raw_specials),
+                normalization=normalization, pre_tokenizer=pre_tokenizer,
+            )
         except TokenizerError:
             raise
         except (ValueError, TypeError, IndexError) as exc:

@@ -5,7 +5,10 @@ from quoravel_model import BPETokenizer, ByteTokenizer, TokenizerError, prepare_
 
 @pytest.mark.parametrize("tokenizer", [ByteTokenizer(), BPETokenizer.train(["halo dunia"] * 3)])
 def test_prepare_batch_adds_special_tokens_and_attention_masks(tokenizer) -> None:
-    result = prepare_batch(tokenizer, ["halo", "dunia"], add_bos=True, add_eos=True)
+    result = prepare_batch(
+        tokenizer, ["halo", "dunia"], add_bos=True, add_eos=True,
+        padding=True, max_length=8,
+    )
     bos = tokenizer.special_token_ids["<|qv_bos|>"]
     eos = tokenizer.special_token_ids["<|qv_eos|>"]
     pad = tokenizer.special_token_ids["<|qv_pad|>"]
