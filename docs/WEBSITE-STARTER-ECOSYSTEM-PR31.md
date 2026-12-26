@@ -330,3 +330,18 @@ A source audit of `scripts/release-smoke.mjs` found that the repository already 
 **Scope of this evidence (important):** all 109 executable wrappers have passed packed-artifact scaffold smoke and basic generated-manifest/dependency checks. This does **not** mean each generated project has passed its own typecheck, build, unit/integration suite, runtime smoke, or full domain-feature audit. The release-smoke builds/tests the umbrella consumer app, not 109 independent consumer projects. Keep those quality gates pending per generator.
 
 **Repeat-work prevention:** do not create a second all-109 scaffold loop that duplicates `scripts/release-smoke.mjs`. Extend that existing matrix only if a concrete missing assertion is identified (e.g. route/model/workflow/domain behavior), and preserve its clean packed-artifact execution model.
+
+
+### Phase 1b package metadata audit — batch 1 (2026-12-26)
+
+Reviewed source package manifests and entry points for the nine generators mapped to dedicated existing starters (admin, api, auth, backend, blog, ecommerce, frontend, saas, telwincss) plus create-quoravel-portfolio as a generic-preset control.
+
+Verified findings:
+- All nine dedicated-starter generator manifests use Node.js >=20, an executable bin/index.js, create-quoravel: workspace:*, beta publish configuration, and a prepack sequence invoking both prepare-package.mjs and sync-template.mjs.
+- scripts/sync-template.mjs explicitly maps each of the nine dedicated starter directories to its matching generator package, copies the starter into the package template/, filters local runtime/data artifacts, and rewrites supported workspace dependency ranges in the copied manifest.
+- scripts/prepare-package.mjs rewrites supported workspace:*, workspace:^, and workspace:~ dependency ranges in the package manifest to the current workspace version and rejects unsupported protocols. Source manifests intentionally differ from packed manifests.
+- create-quoravel-portfolio is not a dedicated portfolio application: its entry point selects default-app and adds portfolio preset metadata. Its package manifest does not include a template/ file entry and its prepack does not run sync-template.mjs. It remains classification C and must not count toward the 30 new domain starter target.
+
+Audit coverage is 10/109 source manifests reviewed; the remaining 99 are pending. This batch does not establish generated-project build/typecheck/test/domain quality for any generator. Do not classify the nine dedicated-starter wrappers as A until their generated application outputs pass the required quality gates.
+
+Next: continue package metadata review in bounded batches, then reconcile README claims and packed manifests against actual generated output. Preserve the existing packed-artifact scaffold matrix; do not duplicate it.

@@ -421,7 +421,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-admin",
@@ -443,7 +444,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-agriculture",
@@ -465,7 +468,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-ai",
@@ -487,7 +491,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-ai-agent",
@@ -509,7 +514,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-analytics",
@@ -531,7 +537,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-api",
@@ -553,7 +560,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-api-gateway",
@@ -575,7 +584,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-auth",
@@ -597,7 +607,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-automation",
@@ -619,7 +631,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-backend",
@@ -641,7 +654,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-bi",
@@ -663,7 +678,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-blog",
@@ -685,7 +701,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-booking",
@@ -707,7 +725,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-browser-extension",
@@ -729,7 +748,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-chat",
@@ -751,7 +771,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-clinic",
@@ -773,7 +794,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-cloud-native",
@@ -795,7 +817,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-collaboration",
@@ -817,7 +840,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-community",
@@ -839,7 +863,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-computer-vision",
@@ -861,7 +886,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-course-platform",
@@ -883,7 +909,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-crm",
@@ -905,7 +932,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-cron",
@@ -927,7 +955,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-dashboard-analytics",
@@ -949,7 +978,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-data-pipeline",
@@ -971,7 +1001,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-data-visualization",
@@ -993,7 +1024,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-data-warehouse",
@@ -1015,7 +1047,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-deployment",
@@ -1037,7 +1070,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-desktop",
@@ -1059,7 +1093,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-directory",
@@ -1081,7 +1116,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-distributed",
@@ -1103,7 +1139,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-document-ai",
@@ -1125,7 +1162,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-documentation",
@@ -1147,7 +1185,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-ecommerce",
@@ -1169,7 +1208,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-edge",
@@ -1191,7 +1232,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-elearning",
@@ -1213,7 +1255,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-embedded",
@@ -1235,7 +1278,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-erp",
@@ -1257,7 +1301,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-etl",
@@ -1279,7 +1324,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-event-driven",
@@ -1301,7 +1347,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-examination",
@@ -1323,7 +1370,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-feedback",
@@ -1345,7 +1393,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-file-processing",
@@ -1367,7 +1416,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-flashcards",
@@ -1389,7 +1439,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-forum",
@@ -1411,7 +1462,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-frontend",
@@ -1433,7 +1485,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-headless",
@@ -1455,7 +1509,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-healthcare",
@@ -1477,7 +1532,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-helpdesk",
@@ -1499,7 +1555,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-hospital",
@@ -1521,7 +1578,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-hotel",
@@ -1543,7 +1601,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-hrm",
@@ -1565,7 +1624,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-integration-hub",
@@ -1587,7 +1647,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-inventory",
@@ -1609,7 +1670,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-invoicing",
@@ -1631,7 +1693,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-iot",
@@ -1653,7 +1716,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-kiosk",
@@ -1675,7 +1739,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-knowledge-base",
@@ -1697,7 +1762,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-landing",
@@ -1719,7 +1785,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-llm",
@@ -1741,7 +1808,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-lms",
@@ -1763,7 +1831,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-logistics",
@@ -1785,7 +1854,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-marketplace",
@@ -1807,7 +1877,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-media-processing",
@@ -1829,7 +1900,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-membership",
@@ -1851,7 +1923,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-message-broker",
@@ -1873,7 +1946,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-messaging",
@@ -1895,7 +1969,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-ml",
@@ -1917,7 +1992,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-modular",
@@ -1939,7 +2015,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-monolith",
@@ -1961,7 +2038,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-multilingual",
@@ -1983,7 +2061,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-multitenant",
@@ -2005,7 +2084,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-news-portal",
@@ -2027,7 +2107,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-performance",
@@ -2049,7 +2130,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-plugin-platform",
@@ -2071,7 +2153,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-polling",
@@ -2093,7 +2176,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-portfolio",
@@ -2115,7 +2199,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency and prepare-package prepack only; entry point uses default-app plus portfolio preset metadata; no dedicated template is bundled. Generic preset, not a domain starter."
       },
       {
         "stableId": "create-quoravel-pos",
@@ -2137,7 +2223,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-project-management",
@@ -2159,7 +2246,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-pwa",
@@ -2181,7 +2269,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-quiz",
@@ -2203,7 +2292,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-rag",
@@ -2225,7 +2315,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-real-estate",
@@ -2247,7 +2338,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-recommendation",
@@ -2269,7 +2361,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-reporting",
@@ -2291,7 +2384,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-research",
@@ -2313,7 +2407,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-restaurant",
@@ -2335,7 +2430,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-saas",
@@ -2357,7 +2453,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-school",
@@ -2379,7 +2477,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-search-engine",
@@ -2401,7 +2500,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-serverless",
@@ -2423,7 +2523,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-support-center",
@@ -2445,7 +2546,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-survey",
@@ -2467,7 +2569,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-task-management",
@@ -2489,7 +2592,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-telwincss",
@@ -2511,7 +2615,9 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
       },
       {
         "stableId": "create-quoravel-testing-platform",
@@ -2533,7 +2639,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-translation",
@@ -2555,7 +2662,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-transportation",
@@ -2577,7 +2685,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-travel",
@@ -2599,7 +2708,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-tutoring",
@@ -2621,7 +2731,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-university",
@@ -2643,7 +2754,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-vector-search",
@@ -2665,7 +2777,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-video-conference",
@@ -2687,7 +2800,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-voice",
@@ -2709,7 +2823,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-webhook",
@@ -2731,7 +2846,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-whiteboard",
@@ -2753,7 +2869,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-worker",
@@ -2775,7 +2892,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       },
       {
         "stableId": "create-quoravel-workflow",
@@ -2797,7 +2915,8 @@
         "build": "pending",
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
-        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)"
+        "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
+        "packageMetadataAudit": "pending"
       }
     ],
     "note": "All 109 generator identities and static entry-point dispositions are enumerated. 100 generic default-app wrappers remain preliminary C based on static source. All 109 executables have now passed the existing packed-artifact scaffold smoke in CI (see auditLog); the 9 dedicated-starter wrappers remain unclassified for domain completeness. Per-generator generated-app build/typecheck/tests and domain behavior remain pending. Correction logged: implementationStatus inference already derives from effective starter and is covered by shared scaffold tests; do not duplicate this work. Do not duplicate the existing all-109 scaffold loop.",
@@ -2845,6 +2964,31 @@
       ],
       "decision": "Do not add a duplicate implementation-status fallback fix or duplicate these tests. The earlier audit claim of a live fallback defect was incorrect and is superseded.",
       "limitation": "These tests verify shared status inference only; they do not prove all 109 generated projects contain their advertised domain features."
+    },
+    "packageMetadataAuditStatus": "partial-10-of-109-reviewed-source; 99-pending",
+    "packageMetadataAudit": {
+      "status": "partial",
+      "reviewedCount": 10,
+      "totalCount": 109,
+      "reviewedPackages": [
+        "create-quoravel-admin",
+        "create-quoravel-api",
+        "create-quoravel-auth",
+        "create-quoravel-backend",
+        "create-quoravel-blog",
+        "create-quoravel-ecommerce",
+        "create-quoravel-frontend",
+        "create-quoravel-saas",
+        "create-quoravel-telwincss",
+        "create-quoravel-portfolio"
+      ],
+      "findings": [
+        "All nine dedicated-starter generator manifests reviewed share the Node >=20, CLI bin, create-quoravel workspace dependency, beta publish configuration, and prepack prepare-package + sync-template contract.",
+        "scripts/sync-template.mjs explicitly maps the nine dedicated starters to their generator packages and rewrites workspace dependency ranges in copied templates.",
+        "create-quoravel-portfolio is a generic default-app preset: its entry point selects default-app and writes portfolio metadata; it does not bundle a dedicated starter template and must remain classified C.",
+        "prepare-package.mjs converts supported workspace:* ranges to the current workspace version before publication; source manifests and packed manifests are distinct audit layers."
+      ],
+      "remaining": "Review package metadata, README claims, prepack scripts and packed manifests for the remaining 99 generators. Then compare dependency compatibility and generated output behavior."
     }
   },
   "auditLog": [
@@ -2884,6 +3028,21 @@
       ],
       "decision": "Mark generatedOutputTests as scaffold-smoke-passed for all 109; do not implement a duplicate scaffold matrix. Use the existing matrix as the foundation for additional assertions.",
       "remainingGap": "No individual generated-project typecheck/build/unit-integration/runtime tests or comprehensive domain-feature verification for all 109. Existing consumer app build/migration/HTTP SSR smoke is for the umbrella creator, not each generator output."
+    },
+    {
+      "id": "phase1b-package-metadata-audit-batch-1",
+      "status": "partial-10-of-109-reviewed-source",
+      "finding": "Reviewed package manifests and entrypoint behavior for all nine dedicated-starter generators plus create-quoravel-portfolio as a generic-preset control. The nine dedicated wrappers share a consistent publication contract; portfolio remains default-app metadata-only.",
+      "evidence": [
+        "packages/create-quoravel-{admin,api,auth,backend,blog,ecommerce,frontend,saas,telwincss}/package.json",
+        "packages/create-quoravel-{admin,blog,saas,ecommerce}/bin/index.js",
+        "packages/create-quoravel-portfolio/package.json",
+        "packages/create-quoravel-portfolio/bin/index.js",
+        "scripts/prepare-package.mjs",
+        "scripts/sync-template.mjs"
+      ],
+      "decision": "Record a partial audit only; do not classify the nine dedicated wrappers A until generated app build/typecheck/tests/domain checks pass. Keep portfolio C and do not count it as a domain-complete starter.",
+      "remainingGap": "99 generator manifests and their README/prepack/dependency metadata remain to be reviewed; packed-manifest compatibility and per-generator app quality gates remain pending."
     }
   ]
 }
