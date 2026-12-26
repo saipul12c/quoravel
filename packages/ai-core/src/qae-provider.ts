@@ -35,13 +35,38 @@ export class QAEProvider implements AIProvider {
   private readonly timeoutMs: number;
 
   constructor(options: QAEProviderOptions) {
-    if (options.models.length === 0 || options.models.some((model) => !model.trim())) {
-      throw new TypeError('QAEProvider membutuhkan minimal satu model yang valid.');
+    if (!Array.isArray(options.models) || options.models.length === 0
+      || options.models.some((model) => typeof model !== 'string' || !model.trim()
+        || model !== model.trim())) {
+      throw new TypeError('QAEProvider membutuhkan daftar model berupa string non-empty yang valid.');
+    }
+    const baseUrl = options.baseUrl ?? 'http://127.0.0.1:8765';
+    if (typeof baseUrl !== 'string' || !baseUrl.trim()) {
+      throw new TypeError('QAEProvider baseUrl harus berupa URL HTTP(S) absolut.');
+    }
+    let parsedBaseUrl: URL;
+    try {
+      parsedBaseUrl = new URL(baseUrl);
+    } catch {
+      throw new TypeError('QAEProvider baseUrl harus berupa URL HTTP(S) absolut.');
+    }
+    if (!['http:', 'https:'].includes(parsedBaseUrl.protocol)
+      || parsedBaseUrl.username || parsedBaseUrl.password
+      || parsedBaseUrl.search || parsedBaseUrl.hash) {
+      throw new TypeError('QAEProvider baseUrl hanya boleh menggunakan URL HTTP(S) tanpa kredensial, query, atau fragment.');
+    }
+    if (options.apiKey !== undefined
+      && (typeof options.apiKey !== 'string' || !options.apiKey.trim())) {
+      throw new TypeError('QAEProvider apiKey harus berupa string non-empty jika disediakan.');
+    }
+    const fetchImpl = options.fetch ?? globalThis.fetch;
+    if (typeof fetchImpl !== 'function') {
+      throw new TypeError('QAEProvider fetch harus berupa fungsi.');
     }
     this.models = [...new Set(options.models)];
-    this.baseUrl = (options.baseUrl ?? 'http://127.0.0.1:8765').replace(/\/$/, '');
+    this.baseUrl = parsedBaseUrl.toString().replace(/\/+$/, '');
     this.apiKey = options.apiKey;
-    this.fetchImpl = options.fetch ?? globalThis.fetch;
+    this.fetchImpl = fetchImpl;
     this.timeoutMs = options.timeoutMs ?? 120_000;
     if (!Number.isSafeInteger(this.timeoutMs) || this.timeoutMs < 1) {
       throw new TypeError('QAEProvider timeoutMs harus berupa bilangan bulat positif.');

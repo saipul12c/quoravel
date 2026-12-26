@@ -43,8 +43,6 @@ describe('QAEProvider', () => {
     });
     await expect(provider.complete({ model: 'local-model', messages: [] })).rejects.toThrow('offline');
   });
-});
-
 
   it('aborts inference when the configured timeout expires', async () => {
     const fetch = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
@@ -63,3 +61,40 @@ describe('QAEProvider', () => {
     expect(() => new QAEProvider({ models: ['local-model'], timeoutMs: 0 }))
       .toThrow('timeoutMs');
   });
+
+  it('rejects malformed runtime configuration before issuing requests', () => {
+    const fetch = vi.fn();
+    for (const models of [null, [], ['  '], [' local-model '], [1]]) {
+      expect(() => new QAEProvider({ models: models as unknown as string[], fetch }))
+        .toThrow('daftar model');
+    }
+    for (const baseUrl of ['', 'not-a-url', 'file:///tmp/qae', 'https://user:pass@example.com',
+      'https://example.com?token=secret', 'https://example.com#fragment']) {
+      expect(() => new QAEProvider({ models: ['local-model'], baseUrl }))
+        .toThrow('baseUrl');
+    }
+    expect(() => new QAEProvider({
+      models: ['local-model'], apiKey: '   ',
+    })).toThrow('apiKey');
+    expect(() => new QAEProvider({
+      models: ['local-model'], fetch: null as unknown as typeof fetch,
+    })).toThrow('fetch');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('preserves a configured base path while normalizing trailing slashes', async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify({
+      choices: [{ message: { content: 'ok' } }],
+    }), { status: 200 }));
+    const provider = new QAEProvider({
+      models: ['local-model'],
+      baseUrl: 'https://localhost:8765/qae///',
+      fetch,
+    });
+    await provider.complete({ model: 'local-model', messages: [] });
+    expect(fetch).toHaveBeenCalledWith(
+      'https://localhost:8765/qae/v1/chat/completions',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+});
