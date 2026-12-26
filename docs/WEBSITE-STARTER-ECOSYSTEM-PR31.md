@@ -469,7 +469,7 @@ The previous PR #31 head passed CI and staging (CI run 51911725492; staging run 
 A package-boundary audit found a standalone typecheck dependency gap:
 - All nine dedicated starters' `tsconfig.json` files explicitly request Node ambient types through `types: ["node"]`.
 - Their package manifests did not declare `@types/node`; the root workspace manifest does declare it as a root devDependency, which can mask the omission while typechecking source starters inside the monorepo.
-- Added the same compatible `@types/node@^22.10.2` devDependency to each of the nine dedicated starter manifests so copied projects can typecheck independently.
+- The first implementation added `@types/node` directly to the nine starter manifests, but CI run 51915144412 exposed a frozen-lockfile mismatch. Because `pnpm-lock.yaml` is owned by merged PR #28, that approach was superseded without changing the lockfile. The corrected implementation injects `@types/node@^22.10.2` in the shared scaffold only when a copied `tsconfig.json` explicitly requests Node ambient types; source starter manifests remain unchanged.
 
 Added `scripts/dedicated-starter-generated-project-smoke.mjs`. It discovers each starter's transitive internal `@quoravel/*` dependency closure from package manifests, packs those local packages plus `create-quoravel` and the nine dedicated generator artifacts, executes each packed generator into a clean temporary directory, installs external dependencies while resolving Quoravel packages from local release tarballs, runs TypeScript `--noEmit`, runs the generated `quora build` script, and runs `quora migrate` where the starter exposes it. The Tailwind starter's optional peer declaration is checked without promoting it to a required dependency.
 
@@ -483,3 +483,12 @@ The new gate is called from the PR #31-owned `.github/workflows/ci.yml` after th
 - PR #31's latest pre-extension head `5709ddf9e401dd45615117d804212b9fab9bd0ab` was tested against that main baseline by GitHub Actions. CI run [51911725492](https://github.com/saipul12c/quoravel/actions/runs/51911725492) passed all nine jobs; staging run [51911725558](https://github.com/saipul12c/quoravel/actions/runs/51911725558) passed.
 - PR #31 has zero changed-file overlap with merged PR #28's 61 files. PR #31 deliberately leaves `scripts/release-smoke.mjs`, `packages/ai-core`, and PR #28-owned starter files untouched.
 - The new generated-project gate is isolated in `scripts/dedicated-starter-generated-project-smoke.mjs` and the PR #31-owned CI workflow.
+
+
+### Correction: generated Node types without touching the merged lockfile (2026-12-26)
+
+The first attempt to declare `@types/node` directly in the nine starter manifests caused `pnpm install --frozen-lockfile` to reject the workspace because `pnpm-lock.yaml` did not contain the new specifiers. This was confirmed in CI run [51915144412](https://github.com/saipul12c/quoravel/actions/runs/51915144412) and staging run [51915144414](https://github.com/saipul12c/quoravel/actions/runs/51915144414); the jobs stopped at workspace installation before the generated-project smoke executed.
+
+Because `pnpm-lock.yaml` is part of merged PR #28, PR #31 does not modify it. The direct manifest additions have been reverted. Instead, shared `packages/create-quoravel/lib/scaffold.js` now detects a generated `tsconfig.json` that explicitly requests Node ambient types and adds `@types/node@^22.10.2` to the generated app's devDependencies. This applies consistently to all generator outputs that use such a TypeScript configuration, including generic presets based on the shared default starter. A focused scaffold unit test covers both the injection case and the no-injection case.
+
+The isolated generated-project smoke continues to assert the dependency is present in the generated output, then performs local-artifact install, typecheck, build, and applicable migrations. **The corrected implementation awaits a fresh CI/staging run.** The merged lockfile and PR #28-owned files remain unchanged.

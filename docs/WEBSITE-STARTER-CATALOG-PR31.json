@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "generated-project-install-typecheck-build-migration-smoke-added-awaiting-ci",
+      "status": "generated-project-scaffold-node-types-correction-and-smoke-added-awaiting-ci",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3285,7 +3285,8 @@
         "The nine dedicated-starter generator outputs still need isolated packed-template install/build/typecheck and domain assertions before final per-generator classification.",
         "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows.",
         "The nine dedicated starter manifests previously contained monorepo-relative CLI script paths that break in standalone generated projects; the PR #31 correction is awaiting CI verification.",
-        "The new isolated generated-project smoke is implemented but awaits CI; it covers local internal package closure installation, TypeScript typecheck, production build, and migrations where available, not complete HTTP/domain workflows."
+        "The new isolated generated-project smoke is implemented but awaits CI; it covers local internal package closure installation, TypeScript typecheck, production build, and migrations where available, not complete HTTP/domain workflows.",
+        "The first generated-project gate commit failed before its tests ran because direct @types/node starter manifest additions made pnpm-lock.yaml stale; this lockfile is owned by merged PR #28. Those manifest additions were reverted and the correction moved into the shared scaffold without changing the lockfile; rerun pending."
       ],
       "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior.",
       "packedTemplateParity": {
@@ -3346,10 +3347,10 @@
         "limitation": "Static packed-manifest contract assertion only; isolated generated-project install/build/typecheck/runtime and domain checks remain pending."
       },
       "generatedProjectSmoke": {
-        "status": "implemented-awaiting-ci",
+        "status": "corrected-awaiting-ci",
         "scope": "Nine dedicated starter-backed generator outputs: admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss.",
-        "finding": "All nine generated-project tsconfig files request Node ambient types, but their starter package manifests did not declare @types/node. The root workspace's @types/node devDependency can mask this omission during monorepo typecheck.",
-        "correction": "Added @types/node ^22.10.2 to the devDependencies of all nine dedicated starter manifests.",
+        "finding": "All nine generated-project tsconfig files request Node ambient types, but their starter package manifests did not declare @types/node. The root workspace's @types/node devDependency can mask this omission during monorepo typecheck. The initial direct starter-manifest dependency change was rejected by frozen-lockfile CI; it was superseded by shared scaffold injection to preserve PR #28's lockfile ownership.",
+        "correction": "Shared scaffold detects tsconfig.json requesting Node ambient types and injects @types/node ^22.10.2 into the generated project's devDependencies. Source starter manifests and pnpm-lock.yaml remain unchanged.",
         "dependencyResolution": "The smoke discovers the transitive @quoravel/* package closure from source manifests, packs local release tarballs, and installs those artifacts into each clean generated app while external dependencies resolve through npm.",
         "checks": [
           "Execute each packed dedicated generator",
@@ -3540,16 +3541,29 @@
     },
     {
       "id": "phase1b-dedicated-generated-project-install-typecheck-build",
-      "status": "implemented-awaiting-ci",
-      "finding": "The nine dedicated starters explicitly request Node ambient types in tsconfig.json but omitted @types/node from their own devDependencies. Root workspace @types/node can mask this in source-only monorepo typecheck. The standalone generated-project gate now installs packed local Quoravel dependency artifacts and runs typecheck/build/migrate.",
+      "status": "superseded-by-shared-scaffold-node-types-injection",
+      "finding": "The nine dedicated starters explicitly request Node ambient types in tsconfig.json but omitted @types/node from their own devDependencies. Root workspace @types/node can mask this in source-only monorepo typecheck. The standalone generated-project gate now installs packed local Quoravel dependency artifacts and runs typecheck/build/migrate. The initial direct starter-manifest correction was superseded after frozen-lockfile CI failed.",
       "evidence": [
         "All nine dedicated starter tsconfig.json files specify types: [node].",
         "Root package.json declares @types/node ^22.10.2; the nine starter package manifests did not declare it before this change.",
         "The transitive internal package closure required by the nine starters includes @quoravel/cli, contracts, core, http, orm, security, ui, api, auth, and validation.",
         "The new smoke packs those local package artifacts plus create-quoravel and the nine dedicated generators, then scaffolds and validates clean generated projects."
       ],
-      "decision": "Declare @types/node ^22.10.2 directly in each dedicated starter and validate generated outputs with local Quoravel package tarballs, standalone npm install, TypeScript noEmit, production build, and migration commands where applicable. Keep this separate from PR #28's release-smoke source.",
-      "remainingGap": "Await CI. After install/typecheck/build/migrate passes, add generated runtime/domain workflow assertions and verify optional Tailwind peer behavior before final generator classification."
+      "decision": "Keep starter manifests and pnpm-lock.yaml unchanged; inject @types/node from shared scaffold only when tsconfig explicitly requests Node ambient types, with focused unit tests.",
+      "remainingGap": "Fresh CI/staging must verify the shared scaffold injection and nine generated-project install/typecheck/build/migrate smoke."
+    },
+    {
+      "id": "phase1b-generated-node-types-lockfile-safe-correction",
+      "status": "corrected-awaiting-ci",
+      "finding": "Direct @types/node additions to nine starter manifests caused ERR_PNPM_OUTDATED_LOCKFILE because pnpm-lock.yaml had no matching specifiers. CI run 51915144412 and staging run 51915144414 stopped at frozen workspace installation before any new generated-project smoke ran.",
+      "evidence": [
+        "The failing CI logs show pnpm-lock.yaml starter specifiers did not match starters/admin-app/package.json after @types/node was added.",
+        "pnpm-lock.yaml is a changed file in merged PR #28 and is deliberately not modified by PR #31.",
+        "The nine direct package.json additions were reverted to their prior contents.",
+        "Shared scaffold now injects @types/node ^22.10.2 only when generated tsconfig.json explicitly requests Node ambient types; scaffold tests cover both positive and negative cases."
+      ],
+      "decision": "Preserve PR #28's lockfile and use a shared scaffold-level generated-manifest correction instead of editing starter manifests or lockfile.",
+      "remainingGap": "Await fresh CI and staging; verify all nine standalone generated projects install, typecheck, build, and migrate where applicable."
     }
   ]
 }

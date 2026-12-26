@@ -107,6 +107,23 @@ async function findTemplate(
   return null;
 }
 
+async function ensureNodeTypesDependency(target, manifest) {
+  let tsconfig;
+  try {
+    tsconfig = await readFile(join(target, 'tsconfig.json'), 'utf8');
+  } catch (error) {
+    if (error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT') return;
+    throw error;
+  }
+
+  // TypeScript projects that explicitly request Node ambient types must carry
+  // @types/node themselves; the monorepo root dependency is not installed in
+  // projects generated from a published starter package.
+  if (!/"types"\\s*:\\s*\\[[^\\]]*"node"/s.test(tsconfig)) return;
+  manifest.devDependencies ??= {};
+  manifest.devDependencies['@types/node'] ??= '^22.10.2';
+}
+
 async function rewriteManifest(target, packageRoot) {
   const manifestPath = join(target, 'package.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
@@ -118,6 +135,8 @@ async function rewriteManifest(target, packageRoot) {
   }
 
   manifest.name = basename(target).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+
+  await ensureNodeTypesDependency(target, manifest);
 
   for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const [dependency, version] of Object.entries(manifest[section] ?? {})) {
