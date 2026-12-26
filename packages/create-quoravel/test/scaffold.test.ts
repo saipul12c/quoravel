@@ -36,7 +36,7 @@ async function generate(starterName: string, includeNodeTypes = false) {
   });
   const metadata = JSON.parse(await readFile(join(target, 'quoravel.preset.json'), 'utf8')) as Record<string, unknown>;
   const readme = await readFile(join(target, 'README.md'), 'utf8');
-  const packageManifest = JSON.parse(await readFile(join(target, 'package.json'), 'utf8')) as Record<string, any>;
+  const packageManifest = JSON.parse(await readFile(join(target, 'package.json'), 'utf8')) as { devDependencies?: Record<string, string> };
   return { metadata, readme, packageManifest };
 }
 
@@ -56,7 +56,7 @@ describe('generator preset implementation status', () => {
 
   it('adds Node ambient type definitions to standalone TypeScript projects', async () => {
     const result = await generate('blog-app', true);
-    expect(result.packageManifest.devDependencies['@types/node']).toBe('^22.10.2');
+    expect(result.packageManifest.devDependencies?.['@types/node']).toBe('^22.10.2');
   });
 
   it('does not add Node type definitions when a template does not request them', async () => {
