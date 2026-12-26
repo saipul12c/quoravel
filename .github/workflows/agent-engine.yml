@@ -44,6 +44,6 @@ jobs:
         run: python -m pytest
       - name: Run attention benchmark smoke (Ubuntu / Python 3.13)
         if: runner.os == 'Linux' && matrix.python-version == '3.13'
-        run: python benchmarks/benchmark_attention.py --batch-size 2 --sequence-length 32 --warmup 1 --iterations 3
+        run: python benchmarks/benchmark_attention.py --matrix --warmup 0 --iterations 1
       - name: Run lint
         run: python -m ruff check .

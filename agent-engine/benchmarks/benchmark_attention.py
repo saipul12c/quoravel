@@ -13,6 +13,7 @@ import json
 import math
 import platform
 import statistics
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -152,6 +153,10 @@ def main() -> int:
     parser.add_argument("--num-heads", type=int, default=4)
     parser.add_argument("--warmup", type=int, default=1)
     parser.add_argument("--iterations", type=int, default=5)
+    parser.add_argument(
+        "--matrix", action="store_true",
+        help="run a deterministic small/medium/long-sequence configuration matrix",
+    )
     args = parser.parse_args()
     if min(
         args.batch_size, args.sequence_length, args.model_dim, args.num_heads, args.iterations
@@ -161,6 +166,46 @@ def main() -> int:
         parser.error("--warmup must be non-negative")
     if args.model_dim % args.num_heads:
         parser.error("--model-dim must be divisible by --num-heads")
+
+    if args.matrix:
+        configurations = (
+            {"batch_size": 1, "sequence_length": 16, "model_dim": 16, "num_heads": 4},
+            {"batch_size": 2, "sequence_length": 32, "model_dim": 32, "num_heads": 4},
+            {"batch_size": 4, "sequence_length": 64, "model_dim": 64, "num_heads": 4},
+        )
+        cases = []
+        for configuration in configurations:
+            command = [
+                sys.executable, str(Path(__file__).resolve()),
+                "--warmup", str(args.warmup),
+                "--iterations", str(args.iterations),
+            ]
+            for name, value in configuration.items():
+                command.extend(["--" + name.replace("_", "-"), str(value)])
+            completed = subprocess.run(
+                command, check=True, capture_output=True, text=True
+            )
+            cases.append(json.loads(completed.stdout))
+        report = {
+            "schema_version": 1,
+            "matrix": True,
+            "environment": {
+                "python": platform.python_version(),
+                "platform": platform.platform(),
+            },
+            "cases": cases,
+            "notes": [
+                "Each case validates numerical equivalence before timing.",
+                "Cases cover small, medium, and longer sequences with increasing batch/model dimensions.",
+                "Times are local Python reference-kernel microbenchmarks, not production throughput.",
+            ],
+        }
+        rendered = json.dumps(report, indent=2, sort_keys=True)
+        if args.output is not None:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered + "\\n", encoding="utf-8")
+        print(rendered)
+        return 0
 
     rows = args.batch_size * args.sequence_length
     values = Tensor.from_data(
