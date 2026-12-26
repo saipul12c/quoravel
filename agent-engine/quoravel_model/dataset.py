@@ -1,9 +1,12 @@
 """Deterministic in-memory datasets and minibatch iteration for Quoravel."""
 from __future__ import annotations
 
+import hashlib
+import json
 import random
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 from .tensor import Tensor
 
@@ -108,3 +111,106 @@ class BatchIterator:
             if self.drop_last and len(selected) < self.batch_size:
                 break
             yield self.dataset._batch(selected)
+
+
+
+class JSONLTokenDataset:
+    """Re-iterable, file-backed token sequences stored as one JSON array per line.
+
+    The loader reads one bounded line at a time and never materializes the
+    complete corpus. Keep the source file immutable while training; its
+    SHA-256 fingerprint is checked before and after every epoch.
+    """
+
+    __slots__ = ("path", "vocab_size", "max_line_bytes", "max_sequence_length")
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        vocab_size: int,
+        max_line_bytes: int = 1_048_576,
+        max_sequence_length: int = 1_000_000,
+    ) -> None:
+        if isinstance(vocab_size, bool) or not isinstance(vocab_size, int) or vocab_size <= 0:
+            raise DatasetError("vocab_size must be a positive integer")
+        if (
+            isinstance(max_line_bytes, bool) or not isinstance(max_line_bytes, int)
+            or max_line_bytes <= 0
+        ):
+            raise DatasetError("max_line_bytes must be a positive integer")
+        if (
+            isinstance(max_sequence_length, bool)
+            or not isinstance(max_sequence_length, int)
+            or max_sequence_length < 2
+        ):
+            raise DatasetError("max_sequence_length must be an integer of at least two")
+        self.path = Path(path)
+        self.vocab_size = vocab_size
+        self.max_line_bytes = max_line_bytes
+        self.max_sequence_length = max_sequence_length
+        if not self.path.is_file():
+            raise DatasetError(f"token dataset file does not exist: {self.path}")
+
+    def fingerprint(self) -> str:
+        """Hash the exact source bytes using bounded-memory reads."""
+        digest = hashlib.sha256()
+        try:
+            with self.path.open("rb") as source:
+                while chunk := source.read(1024 * 1024):
+                    digest.update(chunk)
+        except OSError as error:
+            raise DatasetError(f"cannot read token dataset: {error}") from error
+        return digest.hexdigest()
+
+    def __iter__(self) -> Iterator[tuple[int, ...]]:
+        count = 0
+        try:
+            with self.path.open("rb") as source:
+                line_number = 0
+                while True:
+                    raw = source.readline(self.max_line_bytes + 1)
+                    if not raw:
+                        break
+                    line_number += 1
+                    if len(raw) > self.max_line_bytes and not raw.endswith(b"\n"):
+                        raise DatasetError(
+                            f"line {line_number} exceeds max_line_bytes "
+                            f"({self.max_line_bytes})"
+                        )
+                    if len(raw) > self.max_line_bytes:
+                        raise DatasetError(
+                            f"line {line_number} exceeds max_line_bytes "
+                            f"({self.max_line_bytes})"
+                        )
+                    if not raw.strip():
+                        continue
+                    try:
+                        value = json.loads(raw)
+                    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                        raise DatasetError(
+                            f"line {line_number} is not valid UTF-8 JSON"
+                        ) from error
+                    if not isinstance(value, list) or len(value) < 2:
+                        raise DatasetError(
+                            f"line {line_number} must be an array with at least two token IDs"
+                        )
+                    if len(value) > self.max_sequence_length:
+                        raise DatasetError(
+                            f"line {line_number} exceeds max_sequence_length "
+                            f"({self.max_sequence_length})"
+                        )
+                    if any(
+                        isinstance(token, bool) or not isinstance(token, int)
+                        or not 0 <= token < self.vocab_size
+                        for token in value
+                    ):
+                        raise DatasetError(
+                            f"line {line_number} contains a token outside the vocabulary"
+                        )
+                    count += 1
+                    yield tuple(value)
+        except OSError as error:
+            raise DatasetError(f"cannot read token dataset: {error}") from error
+        if count == 0:
+            raise DatasetError("token dataset must contain at least one non-empty sequence")

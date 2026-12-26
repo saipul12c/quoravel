@@ -123,9 +123,19 @@ batch = prepare_batch(
 )
 ~~~
 
-BPE is an initial transparent baseline. Production-grade normalization,
-pre-tokenization, streaming corpus training, and optimized tokenization are
-not implemented yet.
+Newly trained BPE tokenizers default to Unicode NFC normalization and a
+deterministic Unicode-category pre-tokenizer. It keeps contiguous letters and
+combining marks, numbers, whitespace, punctuation, symbols, and other
+characters in separate segments, so learned merges never cross those
+boundaries. Pass normalization="none" and pre_tokenizer="none" to retain
+legacy raw-text behavior. Direct construction also defaults to the legacy
+configuration.
+
+Tokenizer JSON version 2 stores both text-processing settings. Version 1
+artifacts remain loadable with their original none/none behavior and
+unchanged merge/special-token IDs. NFC tokenizers encode canonically equivalent
+Unicode text identically and decode to NFC-normalized text. Streaming BPE
+corpus training remains future work.
 
 ### Tensors, autograd, layers, and optimization
 
@@ -255,9 +265,39 @@ prevent accidentally continuing with different token data or settings. This
 reproduces epoch ordering and plain-SGD updates; it does not snapshot an
 external data source, tokenizer files, or arbitrary application state.
 
-This is an early in-memory trainer, not a complete large-scale pretraining
-system: streaming datasets, mixed precision, and
-distributed training are not implemented.
+For larger corpora, JSONLTokenDataset reads one token sequence per
+JSONL line without loading the complete corpus into memory. Each record is a
+JSON array of integer token IDs. The loader enforces line-size, sequence-length,
+and vocabulary bounds, supports repeated iteration, and fingerprints the
+source file with SHA-256. The trainer streams context windows into minibatches
+and uses a deterministic bounded shuffle buffer (configurable with
+shuffle_buffer_size) rather than allocating a full-corpus permutation.
+Training and validation can independently use file-backed streams. The source
+files must remain unchanged during a run; their fingerprints are checked
+between epochs and when evaluating. Resume state records the shuffle-buffer
+size and remains backward-compatible with training-state versions 1–3.
+
+~~~python
+from quoravel_model import JSONLTokenDataset, train_language_model
+
+training_data = JSONLTokenDataset(
+    "train.tokens.jsonl", vocab_size=tokenizer.vocab_size,
+)
+validation_data = JSONLTokenDataset(
+    "validation.tokens.jsonl", vocab_size=tokenizer.vocab_size,
+)
+history = train_language_model(
+    model, training_data, optimizer,
+    epochs=3, batch_size=8, block_size=128, pad_id=pad_id,
+    shuffle=True, shuffle_buffer_size=2048,
+    validation_sequences=validation_data,
+)
+~~~
+
+The in-memory sequence API remains supported. Streaming reduces corpus memory
+to a bounded shuffle buffer plus minibatches, but each individual sequence is
+still bounded by the configured loader limit. Mixed precision, distributed
+training, and streaming BPE vocabulary learning are not implemented.
 
 ### Generation
 
@@ -479,8 +519,8 @@ the native provider in \`create_server\`.
   production-grade LLM.
 - No pretrained Quoravel weights are bundled or distributed.
 - No GPU/native optimized kernels, fused batched KV-cache kernels, or distributed training. The continuous scheduler maintains request-local caches but currently executes each sequence separately.
-- No large-corpus streaming trainer, mixed precision, or distributed training.
-- BPE normalization and pre-tokenization are still basic.
+- JSONL token-sequence streaming is supported with bounded-buffer shuffling; mixed precision and distributed training are not implemented.
+- BPE uses deterministic Unicode NFC normalization and category-based pre-tokenization; it is not a GPT-style regex tokenizer.
 - Artifact storage is local and does not authenticate publishers or provide
   remote distribution/access control.
 - QAE orchestration is in-process; durable queues, persistent memory, a

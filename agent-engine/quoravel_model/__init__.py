@@ -12,7 +12,7 @@ from .autograd import AutogradError, Value
 from .batching import prepare_batch
 from .bpe import BPETokenizer
 from .checkpoint import CheckpointError, load_checkpoint, save_checkpoint
-from .dataset import BatchIterator, DatasetError, TensorBatch, TensorDataset
+from .dataset import BatchIterator, DatasetError, JSONLTokenDataset, TensorBatch, TensorDataset
 from .generation import (
     ContinuousBatchGenerator,
     GenerationError,
@@ -52,7 +52,7 @@ __all__ = [
     "ArtifactError", "AttentionError", "AutogradError", "BatchIterator",
     "BPETokenizer", "ByteTokenizer", "CausalLMBatch", "CheckpointError",
     "clip_grad_norm_", "ContinuousBatchGenerator", "generate_batch",
-    "DatasetError", "GenerationError", "generate_tokens", "LanguageModelError",
+    "DatasetError", "JSONLTokenDataset", "GenerationError", "generate_tokens", "LanguageModelError",
     "LanguageModelTrainingError", "LanguageModelTrainingHistory",
     "LanguageModelTrainingState", "LayerError",
     "LayerNorm", "Linear", "LoadedModelArtifact", "ModelRegistry",

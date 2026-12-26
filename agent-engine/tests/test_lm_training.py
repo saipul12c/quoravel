@@ -2,6 +2,7 @@ import pytest
 
 from quoravel_model import (
     SGD,
+    JSONLTokenDataset,
     LanguageModelTrainingError,
     LanguageModelTrainingState,
     TransformerLanguageModel,
@@ -255,4 +256,98 @@ def test_schedule_configuration_and_bounds_are_validated() -> None:
             batch_size=1, block_size=4, pad_id=0,
             learning_rate_schedule="linear", min_learning_rate=0.02,
             schedule_total_epochs=3,
+        )
+
+
+
+def test_streaming_training_matches_in_memory_without_shuffle(tmp_path) -> None:
+    sequences = [[1, 2, 3, 4, 5], [1, 2, 3, 4], [6, 7, 8]]
+    path = tmp_path / "train.jsonl"
+    path.write_text("".join(f"{sequence!r}".replace("'", '"') + "\n" for sequence in sequences),
+                    encoding="utf-8")
+    stream = JSONLTokenDataset(path, vocab_size=16)
+    in_memory = make_model()
+    stream_model = make_model()
+    memory_history = train_language_model(
+        in_memory, sequences, SGD(in_memory.parameters(), 0.01),
+        epochs=2, batch_size=2, block_size=4, pad_id=0, shuffle=False,
+    )
+    stream_history = train_language_model(
+        stream_model, stream, SGD(stream_model.parameters(), 0.01),
+        epochs=2, batch_size=2, block_size=4, pad_id=0, shuffle=False,
+    )
+    assert stream_history.epoch_losses == pytest.approx(memory_history.epoch_losses)
+    assert stream_history.tokens_seen == memory_history.tokens_seen
+    assert stream_history.optimizer_steps == memory_history.optimizer_steps
+    assert [p.data for p in stream_model.parameters()] == [
+        p.data for p in in_memory.parameters()
+    ]
+
+
+def test_streaming_training_supports_bounded_deterministic_shuffle_and_resume(tmp_path) -> None:
+    sequences = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11], [12, 13, 14]]
+    path = tmp_path / "shuffle.jsonl"
+    path.write_text("".join(str(sequence).replace(" ", "") + "\n" for sequence in sequences),
+                    encoding="utf-8")
+    dataset = JSONLTokenDataset(path, vocab_size=16)
+    kwargs = dict(
+        batch_size=1, block_size=4, pad_id=0, seed=29, shuffle=True,
+        shuffle_buffer_size=2,
+    )
+    full = make_model()
+    full_history = train_language_model(
+        full, dataset, SGD(full.parameters(), 0.01), epochs=3, **kwargs,
+    )
+    partial = make_model()
+    partial_optimizer = SGD(partial.parameters(), 0.01)
+    partial_history = train_language_model(
+        partial, dataset, partial_optimizer, epochs=1, **kwargs,
+    )
+    checkpoint = tmp_path / "stream-resume.qvc"
+    save_checkpoint(
+        checkpoint, partial, partial_optimizer,
+        metadata={"training_state": partial_history.state.to_dict()},
+    )
+    resumed = make_model()
+    resumed_optimizer = SGD(resumed.parameters(), 0.01)
+    metadata = load_checkpoint(checkpoint, resumed, resumed_optimizer)
+    state = LanguageModelTrainingState.from_dict(metadata["training_state"])
+    assert state.shuffle_buffer_size == 2
+    resumed_history = train_language_model(
+        resumed, dataset, resumed_optimizer, epochs=2, state=state, **kwargs,
+    )
+    assert resumed_history.epoch_losses == pytest.approx(full_history.epoch_losses)
+    assert [p.data for p in resumed.parameters()] == [p.data for p in full.parameters()]
+
+
+def test_streaming_evaluation_and_validation_dataset(tmp_path) -> None:
+    train_path = tmp_path / "train.jsonl"
+    valid_path = tmp_path / "valid.jsonl"
+    train_path.write_text("[1,2,3,4]\n[5,6,7]\n", encoding="utf-8")
+    valid_path.write_text("[8,9,10]\n[11,12,13]\n", encoding="utf-8")
+    train_stream = JSONLTokenDataset(train_path, vocab_size=16)
+    valid_stream = JSONLTokenDataset(valid_path, vocab_size=16)
+    model = make_model()
+    evaluation = evaluate_language_model(
+        model, valid_stream, block_size=4, pad_id=0,
+    )
+    history = train_language_model(
+        model, train_stream, SGD(model.parameters(), 0.01), epochs=2,
+        batch_size=1, block_size=4, pad_id=0, shuffle=False,
+        validation_sequences=valid_stream,
+    )
+    assert evaluation > 0
+    assert len(history.validation_losses) == 2
+    assert all(value > 0 for value in history.validation_losses)
+
+
+def test_streaming_training_rejects_vocabulary_mismatch(tmp_path) -> None:
+    path = tmp_path / "wrong-vocab.jsonl"
+    path.write_text("[1,2,3]\n", encoding="utf-8")
+    dataset = JSONLTokenDataset(path, vocab_size=15)
+    model = make_model()
+    with pytest.raises(LanguageModelTrainingError, match="vocab_size"):
+        train_language_model(
+            model, dataset, SGD(model.parameters(), 0.01), epochs=1,
+            batch_size=1, block_size=4, pad_id=0,
         )

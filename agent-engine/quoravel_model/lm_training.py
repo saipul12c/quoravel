@@ -5,15 +5,16 @@ import hashlib
 import json
 import math
 import random
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
+from .dataset import JSONLTokenDataset
 from .language_model import make_causal_lm_batch, masked_cross_entropy
 from .optim import SGD, clip_grad_norm_
 from .transformer import TransformerLanguageModel
 
 _STATE_FORMAT = "quoravel-language-model-training-state"
-_STATE_VERSION = 3
+_STATE_VERSION = 4
 
 
 class LanguageModelTrainingError(ValueError):
@@ -40,6 +41,7 @@ class LanguageModelTrainingState:
     base_learning_rate: float = 0.0
     min_learning_rate: float = 0.0
     schedule_total_epochs: int | None = None
+    shuffle_buffer_size: int = 1024
 
     def to_dict(self) -> dict[str, object]:
         """Return a JSON-compatible state suitable for checkpoint metadata."""
@@ -55,6 +57,7 @@ class LanguageModelTrainingState:
             "base_learning_rate": self.base_learning_rate,
             "min_learning_rate": self.min_learning_rate,
             "schedule_total_epochs": self.schedule_total_epochs,
+            "shuffle_buffer_size": self.shuffle_buffer_size,
         }
 
     @classmethod
@@ -72,11 +75,16 @@ class LanguageModelTrainingState:
             "learning_rate_schedule", "base_learning_rate", "min_learning_rate",
             "schedule_total_epochs",
         }
+        streaming = {"shuffle_buffer_size"}
         version = value.get("version")
         valid_fields = (
             (version == 1 and set(value) == common)
             or (version == 2 and set(value) == common | validation)
-            or (version == _STATE_VERSION and set(value) == common | validation | schedule)
+            or (version == 3 and set(value) == common | validation | schedule)
+            or (
+                version == _STATE_VERSION
+                and set(value) == common | validation | schedule | streaming
+            )
         )
         if (
             not valid_fields or isinstance(version, bool) or not isinstance(version, int)
@@ -135,6 +143,12 @@ class LanguageModelTrainingState:
                 not math.isfinite(rate) or rate < 0
             ):
                 raise LanguageModelTrainingError(f"training state {name} is invalid")
+        buffer_size = value.get("shuffle_buffer_size", 1024)
+        if (
+            isinstance(buffer_size, bool) or not isinstance(buffer_size, int)
+            or buffer_size <= 0
+        ):
+            raise LanguageModelTrainingError("training state shuffle_buffer_size is invalid")
         if total_epochs is not None and (
             isinstance(total_epochs, bool) or not isinstance(total_epochs, int) or total_epochs <= 0
         ):
@@ -149,7 +163,7 @@ class LanguageModelTrainingState:
             digest, tuple(float(loss) for loss in losses),
             integer("tokens_seen"), integer("optimizer_steps"), validation_digest,
             tuple(float(loss) for loss in validation_losses), schedule_name,
-            float(base_rate), float(minimum_rate), total_epochs,
+            float(base_rate), float(minimum_rate), total_epochs, buffer_size,
         )
 
 
@@ -196,6 +210,101 @@ def _prepare_sequences(
 
 def _dataset_fingerprint(sequences: tuple[tuple[int, ...], ...]) -> str:
     return hashlib.sha256(json.dumps(sequences, separators=(",", ":")).encode("ascii")).hexdigest()
+
+
+def _prepare_stream_sequence(
+    sequence: Sequence[int], *, block_size: int, vocab_size: int,
+) -> Iterator[tuple[int, ...]]:
+    if not isinstance(sequence, (list, tuple)) or len(sequence) < 2:
+        raise LanguageModelTrainingError("each sequence must contain at least two tokens")
+    if any(
+        isinstance(token, bool) or not isinstance(token, int) or not 0 <= token < vocab_size
+        for token in sequence
+    ):
+        raise LanguageModelTrainingError("sequence contains a token outside the vocabulary")
+    for start in range(0, len(sequence) - 1, block_size):
+        window = tuple(sequence[start : start + block_size + 1])
+        if len(window) >= 2:
+            yield window
+
+
+def _iter_prepared_stream(
+    dataset: JSONLTokenDataset, *, block_size: int, vocab_size: int,
+) -> Iterator[tuple[int, ...]]:
+    for sequence in dataset:
+        yield from _prepare_stream_sequence(
+            sequence, block_size=block_size, vocab_size=vocab_size,
+        )
+
+
+def _shuffle_stream(
+    sequences: Iterable[tuple[int, ...]], *, buffer_size: int, seed: int,
+) -> Iterator[tuple[int, ...]]:
+    """Deterministic bounded-buffer shuffle; memory is O(buffer_size * block_size)."""
+    rng = random.Random(seed)
+    buffer: list[tuple[int, ...]] = []
+    for sequence in sequences:
+        if len(buffer) < buffer_size:
+            buffer.append(sequence)
+            continue
+        selected = rng.randrange(len(buffer))
+        yield buffer[selected]
+        buffer[selected] = sequence
+    while buffer:
+        yield buffer.pop(rng.randrange(len(buffer)))
+
+
+def _run_stream_batches(
+    model: TransformerLanguageModel, dataset: JSONLTokenDataset, *,
+    optimizer: SGD | None, batch_size: int, block_size: int, pad_id: int,
+    shuffle: bool, seed: int, shuffle_buffer_size: int,
+    max_grad_norm: float | None = None,
+) -> tuple[float, int, int]:
+    source = _iter_prepared_stream(
+        dataset, block_size=block_size, vocab_size=model.vocab_size,
+    )
+    if shuffle:
+        source = _shuffle_stream(source, buffer_size=shuffle_buffer_size, seed=seed)
+    total_loss = 0.0
+    tokens_seen = 0
+    steps = 0
+    batch_sequences: list[tuple[int, ...]] = []
+
+    def run_batch(selected: list[tuple[int, ...]]) -> tuple[float, int]:
+        batch = make_causal_lm_batch(
+            selected, block_size=block_size, pad_id=pad_id, truncation=True,
+        )
+        valid_tokens = sum(sum(row) for row in batch.loss_mask)
+        if optimizer is not None:
+            optimizer.zero_grad()
+        logits = model(batch.input_ids, attention_mask=batch.loss_mask)
+        loss = masked_cross_entropy(logits, batch.target_ids, batch.loss_mask)
+        value = loss.data.data[0]
+        if not math.isfinite(value):
+            raise LanguageModelTrainingError("language-model loss is not finite")
+        if optimizer is not None:
+            loss.backward()
+            if max_grad_norm is not None:
+                clip_grad_norm_(optimizer.parameters, max_grad_norm)
+            optimizer.step()
+        return value * valid_tokens, valid_tokens
+
+    for sequence in source:
+        batch_sequences.append(sequence)
+        if len(batch_sequences) == batch_size:
+            batch_loss, batch_tokens = run_batch(batch_sequences)
+            total_loss += batch_loss
+            tokens_seen += batch_tokens
+            steps += int(optimizer is not None)
+            batch_sequences = []
+    if batch_sequences:
+        batch_loss, batch_tokens = run_batch(batch_sequences)
+        total_loss += batch_loss
+        tokens_seen += batch_tokens
+        steps += int(optimizer is not None)
+    if tokens_seen == 0:
+        raise LanguageModelTrainingError("training batch contains no valid target tokens")
+    return total_loss / tokens_seen, tokens_seen, steps
 
 
 def _scheduled_learning_rate(
@@ -276,13 +385,24 @@ def _run_batches(
 
 
 def evaluate_language_model(
-    model: TransformerLanguageModel, sequences: Sequence[Sequence[int]], *,
+    model: TransformerLanguageModel,
+    sequences: Sequence[Sequence[int]] | JSONLTokenDataset, *,
     batch_size: int = 8, block_size: int, pad_id: int,
 ) -> float:
     """Return token-weighted next-token cross entropy without updating model parameters."""
     _validate(model, SGD(model.parameters(), 1.0), pad_id, block_size)
     if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size <= 0:
         raise LanguageModelTrainingError("batch_size must be a positive integer")
+    if isinstance(sequences, JSONLTokenDataset):
+        fingerprint = sequences.fingerprint()
+        loss, _, _ = _run_stream_batches(
+            model, sequences, optimizer=None, batch_size=batch_size,
+            block_size=block_size, pad_id=pad_id, shuffle=False, seed=0,
+            shuffle_buffer_size=1,
+        )
+        if sequences.fingerprint() != fingerprint:
+            raise LanguageModelTrainingError("streaming dataset changed during evaluation")
+        return loss
     prepared = _prepare_sequences(sequences, block_size=block_size, vocab_size=model.vocab_size)
     loss, _, _ = _run_batches(
         model, prepared, optimizer=None, batch_size=batch_size, block_size=block_size,
@@ -292,15 +412,17 @@ def evaluate_language_model(
 
 
 def train_language_model(
-    model: TransformerLanguageModel, sequences: Sequence[Sequence[int]], optimizer: SGD, *,
+    model: TransformerLanguageModel,
+    sequences: Sequence[Sequence[int]] | JSONLTokenDataset, optimizer: SGD, *,
     epochs: int, batch_size: int, block_size: int, pad_id: int,
     shuffle: bool = True, seed: int = 0,
     state: LanguageModelTrainingState | None = None,
     max_grad_norm: float | None = None,
-    validation_sequences: Sequence[Sequence[int]] | None = None,
+    validation_sequences: Sequence[Sequence[int]] | JSONLTokenDataset | None = None,
     learning_rate_schedule: str = "constant",
     min_learning_rate: float = 0.0,
     schedule_total_epochs: int | None = None,
+    shuffle_buffer_size: int = 1024,
 ) -> LanguageModelTrainingHistory:
     """Train a decoder-only model, optionally resuming a deterministic prior run.
 
@@ -317,15 +439,32 @@ def train_language_model(
         raise TypeError("shuffle must be a boolean")
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise TypeError("seed must be an integer")
-    prepared = _prepare_sequences(sequences, block_size=block_size, vocab_size=model.vocab_size)
-    fingerprint = _dataset_fingerprint(prepared)
+    streaming = isinstance(sequences, JSONLTokenDataset)
+    if isinstance(shuffle_buffer_size, bool) or not isinstance(shuffle_buffer_size, int) or (
+        shuffle_buffer_size <= 0
+    ):
+        raise LanguageModelTrainingError("shuffle_buffer_size must be a positive integer")
+    prepared = None if streaming else _prepare_sequences(
+        sequences, block_size=block_size, vocab_size=model.vocab_size,
+    )
+    if streaming and sequences.vocab_size != model.vocab_size:
+        raise LanguageModelTrainingError("streaming dataset vocab_size must match the model")
+    fingerprint = sequences.fingerprint() if streaming else _dataset_fingerprint(prepared)
     prepared_validation = None
+    validation_streaming = isinstance(validation_sequences, JSONLTokenDataset)
     validation_fingerprint = None
     if validation_sequences is not None:
-        prepared_validation = _prepare_sequences(
-            validation_sequences, block_size=block_size, vocab_size=model.vocab_size
-        )
-        validation_fingerprint = _dataset_fingerprint(prepared_validation)
+        if validation_streaming:
+            if validation_sequences.vocab_size != model.vocab_size:
+                raise LanguageModelTrainingError(
+                    "validation streaming dataset vocab_size must match the model"
+                )
+            validation_fingerprint = validation_sequences.fingerprint()
+        else:
+            prepared_validation = _prepare_sequences(
+                validation_sequences, block_size=block_size, vocab_size=model.vocab_size
+            )
+            validation_fingerprint = _dataset_fingerprint(prepared_validation)
         if validation_fingerprint == fingerprint:
             raise LanguageModelTrainingError(
                 "training and validation datasets must not be identical"
@@ -367,6 +506,7 @@ def train_language_model(
             base_learning_rate=base_rate,
             min_learning_rate=minimum_rate,
             schedule_total_epochs=schedule_total_epochs,
+            shuffle_buffer_size=shuffle_buffer_size,
         )
     else:
         if not isinstance(state, LanguageModelTrainingState):
@@ -380,6 +520,7 @@ def train_language_model(
             state.learning_rate_schedule == learning_rate_schedule,
             state.min_learning_rate == minimum_rate,
             state.schedule_total_epochs == schedule_total_epochs,
+            state.shuffle_buffer_size == shuffle_buffer_size,
         )
         if not all(expected):
             raise LanguageModelTrainingError(
@@ -412,16 +553,41 @@ def train_language_model(
         optimizer.learning_rate = _scheduled_learning_rate(
             learning_rate_schedule, base_rate, minimum_rate, schedule_total_epochs, epoch,
         )
-        order = list(range(len(prepared)))
-        if shuffle:
-            random.Random(seed + epoch).shuffle(order)
-        loss, epoch_tokens, epoch_steps = _run_batches(
-            model, prepared, optimizer=optimizer, batch_size=batch_size,
-            block_size=block_size, pad_id=pad_id, order=order,
-            max_grad_norm=max_grad_norm,
-        )
+        order: list[int] = []
+        if not streaming:
+            order = list(range(len(prepared)))
+            if shuffle:
+                random.Random(seed + epoch).shuffle(order)
+        if streaming:
+            loss, epoch_tokens, epoch_steps = _run_stream_batches(
+                model, sequences, optimizer=optimizer, batch_size=batch_size,
+                block_size=block_size, pad_id=pad_id, shuffle=shuffle,
+                seed=seed + epoch, shuffle_buffer_size=shuffle_buffer_size,
+                max_grad_norm=max_grad_norm,
+            )
+            if sequences.fingerprint() != fingerprint:
+                raise LanguageModelTrainingError(
+                    "streaming training dataset changed during an epoch"
+                )
+        else:
+            loss, epoch_tokens, epoch_steps = _run_batches(
+                model, prepared, optimizer=optimizer, batch_size=batch_size,
+                block_size=block_size, pad_id=pad_id, order=order,
+                max_grad_norm=max_grad_norm,
+            )
         epoch_losses.append(loss)
-        if prepared_validation is not None:
+        if validation_streaming:
+            validation_loss, _, _ = _run_stream_batches(
+                model, validation_sequences, optimizer=None, batch_size=batch_size,
+                block_size=block_size, pad_id=pad_id, shuffle=False, seed=0,
+                shuffle_buffer_size=shuffle_buffer_size,
+            )
+            if validation_sequences.fingerprint() != validation_fingerprint:
+                raise LanguageModelTrainingError(
+                    "streaming validation dataset changed during an epoch"
+                )
+            validation_losses.append(validation_loss)
+        elif prepared_validation is not None:
             validation_loss, _, _ = _run_batches(
                 model, prepared_validation, optimizer=None, batch_size=batch_size,
                 block_size=block_size, pad_id=pad_id,
@@ -435,7 +601,7 @@ def train_language_model(
         current.next_epoch + epochs, seed, shuffle, batch_size, block_size, pad_id,
         fingerprint, tuple(epoch_losses), tokens_seen, optimizer_steps,
         validation_fingerprint, tuple(validation_losses), learning_rate_schedule,
-        base_rate, minimum_rate, schedule_total_epochs,
+        base_rate, minimum_rate, schedule_total_epochs, shuffle_buffer_size,
     )
     return LanguageModelTrainingHistory(
         tuple(epoch_losses), tokens_seen, optimizer_steps, next_state,
