@@ -382,3 +382,14 @@ These are therefore preliminary C metadata presets, not domain-complete starters
 Source metadata audit coverage is now **82/109** (52 previous + 30 in this batch); **27 remain pending**. No app-level build/typecheck/test/domain validation is implied.
 
 Next: finish the remaining 27 source manifest/entrypoint reviews, then reconcile all README claims and define a shared truthful preset capability/status contract before implementation changes.
+
+
+### Phase 1b package metadata audit — batch 5 (2026-12-26)
+
+Reviewed the final 27 generic preset package manifests: pwa, quiz, rag, real-estate, recommendation, reporting, research, restaurant, school, search-engine, serverless, support-center, survey, task-management, testing-platform, translation, transportation, travel, tutoring, university, vector-search, video-conference, voice, webhook, whiteboard, worker, and workflow.
+
+All 27 manifests use Node.js >=20, a matching CLI bin, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, and prepare-package-only prepack. Representative entrypoints for PWA, restaurant, real-estate, school, vector-search, video-conference, and workflow all select default-app and write preset metadata only. Their README descriptions of service workers/offline support, restaurant operations, property transactions, school administration, vector indexing, video conferencing, and workflow execution are not evidence that those domain workflows are scaffolded.
+
+**Source `package.json` metadata review is now complete for all 109/109 generators.** This is a narrow completion milestone only; it does not complete Phase 1b. Nine wrappers use dedicated existing starters; the remaining 100 are generic default-app preset wrappers. Entry-point/README reconciliation beyond representative samples, dependency/runtime compatibility, packed artifact metadata review beyond the existing release-smoke assertions, and per-generated-project build/typecheck/unit/integration/domain validation remain open.
+
+Next: finish README and entrypoint claim reconciliation across all 109, audit dependency/runtime compatibility, then establish independent generated-project quality gates. Do not create duplicate all-109 scaffold smoke coverage.
