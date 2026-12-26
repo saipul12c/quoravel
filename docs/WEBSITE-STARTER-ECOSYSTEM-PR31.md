@@ -505,3 +505,20 @@ The isolated install/typecheck/build/migration gate is verified:
 The next extension to the same dedicated generated-project smoke boots each generated `dist/server/server.js` process with an isolated SQLite database, waits for the appropriate health endpoint, and requests the UI route matrix already exercised by the source starter E2E suite. API and backend outputs additionally request `GET /api/posts`. Missing routes and server errors fail the gate; expected redirects/auth responses remain acceptable for protected routes. The server is terminated and the temporary project removed after each check.
 
 **Status:** runtime-route smoke implementation added; fresh CI/staging verification pending. This remains a route-availability smoke, not a replacement for browser-based authenticated domain workflows. The nine dedicated generators remain unclassified pending the broader domain/runtime evidence.
+
+
+### Phase 1b dedicated generated-project runtime and route smoke — CI verified (2026-12-26)
+
+The generated-project smoke now completes the full current gate for all nine dedicated generator outputs:
+- Each packed generator creates a clean standalone project.
+- Dependencies install using local Quoravel release tarballs and external npm dependencies.
+- TypeScript `tsc --noEmit`, production `quora build`, and applicable `quora migrate` commands pass.
+- Each generated production server boots with an isolated SQLite database and responds successfully on its expected health endpoint.
+- The smoke requests the established UI route matrix for admin, auth, blog, ecommerce, frontend, SaaS, and TelwinCSS; API and backend additionally return HTTP 200 from `GET /api/posts`.
+- Temporary server processes and generated directories are cleaned up after each check.
+
+**Verification:** PR #31 head `8fcadbd8ba1909feec6d6af7cde146d4b5949d87`; [CI run 51916439942](https://github.com/saipul12c/quoravel/actions/runs/51916439942) passed all nine jobs and [staging run 51916439971](https://github.com/saipul12c/quoravel/actions/runs/51916439971) passed. The CI release-smoke job includes both packed-template parity and this generated-project gate.
+
+**Boundary:** this verifies generated install/build/migration/runtime route availability. It does not yet verify authenticated create/update/delete operations, persistence across requests/restarts, full domain workflows, or every README feature claim. The nine dedicated generators therefore remain unclassified pending domain and security review; the 100 generic metadata presets remain preliminary C and are not domain-complete starters.
+
+**Next phase:** add narrowly scoped authenticated workflow assertions using the existing starter test fixtures and routes, including database persistence and cleanup. Avoid duplicating the source browser E2E matrix or changing PR #28-owned `scripts/release-smoke.mjs` / `pnpm-lock.yaml`.
