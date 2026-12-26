@@ -19,6 +19,84 @@ describe('authentication guards', () => {
     await expect(guard.loginUsingId(8)).resolves.toBeNull();
   });
 
+  it('clears previous identity after failed credential and ID lookups', async () => {
+    const user = { id: 7 };
+    const guard = new Guard({
+      findById: async (id: string | number) => id === 7 ? user : null,
+      validate: async (credentials: Record<string, unknown>) =>
+        credentials.password === 'correct' ? user : null,
+    });
+
+    guard.login(user);
+    await expect(guard.attempt({ password: 'wrong' })).resolves.toBeNull();
+    expect(guard.guest()).toBe(true);
+
+    guard.login(user);
+    await expect(guard.loginUsingId(404)).resolves.toBeNull();
+    expect(guard.guest()).toBe(true);
+  });
+
+  it('fails closed when credential or token verification throws', async () => {
+    const user = { id: 1 };
+    const guard = new Guard({
+      findById: async () => user,
+      validate: async () => { throw new Error('provider unavailable'); },
+    });
+    guard.login(user);
+    await expect(guard.attempt({ password: 'correct' })).rejects.toThrow('provider unavailable');
+    expect(guard.guest()).toBe(true);
+
+    const tokenGuard = new TokenGuard(async (token) => {
+      if (token === 'valid') return { sub: 'user-1' };
+      throw new Error('verifier unavailable');
+    });
+    await expect(tokenGuard.fromToken('valid')).resolves.toEqual({ sub: 'user-1' });
+    await expect(tokenGuard.fromToken('unavailable')).rejects.toThrow('verifier unavailable');
+    expect(tokenGuard.guest()).toBe(true);
+  });
+
+
+  it('prevents stale asynchronous authentication from overwriting newer state', async () => {
+    let resolveOld!: (user: { id: number } | null) => void;
+    let resolveNew!: (user: { id: number } | null) => void;
+    const guard = new Guard<{ id: number }>({
+      findById: async () => null,
+      validate: (credentials) => new Promise((resolve) => {
+        if (credentials.request === 'old') resolveOld = resolve;
+        else resolveNew = resolve;
+      }),
+    });
+
+    const oldAttempt = guard.attempt({ request: 'old' });
+    const newAttempt = guard.attempt({ request: 'new' });
+    resolveNew({ id: 2 });
+    await expect(newAttempt).resolves.toEqual({ id: 2 });
+    resolveOld({ id: 1 });
+    await expect(oldAttempt).resolves.toEqual({ id: 1 });
+    expect(guard.user()).toEqual({ id: 2 });
+
+    let resolvePending!: (user: { id: number } | null) => void;
+    const pendingGuard = new Guard<{ id: number }>({
+      findById: async () => null,
+      validate: () => new Promise((resolve) => { resolvePending = resolve; }),
+    });
+    const pending = pendingGuard.attempt({});
+    pendingGuard.login({ id: 3 });
+    resolvePending({ id: 4 });
+    await pending;
+    expect(pendingGuard.user()).toEqual({ id: 3 });
+  });
+
+  it('prevents pending token verification from overwriting a newer login', async () => {
+    let resolveToken!: (payload: { sub: string } | null) => void;
+    const guard = new TokenGuard(() => new Promise((resolve) => { resolveToken = resolve; }));
+    const pending = guard.fromToken('slow-token');
+    guard.login({ sub: 'manual-user' });
+    resolveToken({ sub: 'token-user' });
+    await pending;
+    expect(guard.user()).toEqual({ sub: 'manual-user' });
+  });
+
   it('routes default and named guards through AuthManager', async () => {
     const manager = createAuthManager<{ id: number }>();
     const apiGuard = new Guard<{ id: number }>();

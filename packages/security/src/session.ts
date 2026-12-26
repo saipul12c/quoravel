@@ -101,6 +101,16 @@ export class Session implements SessionContract {
   takePreviousIds(): string[] {
     return this.previousIds.splice(0);
   }
+
+  /** IDs awaiting deletion; retained until each store deletion succeeds. */
+  previousIdsToDestroy(): string[] {
+    return [...this.previousIds];
+  }
+
+  acknowledgePreviousId(id: string): void {
+    const index = this.previousIds.indexOf(id);
+    if (index !== -1) this.previousIds.splice(index, 1);
+  }
 }
 
 export class MemorySessionStore implements SessionStoreContract {
@@ -199,15 +209,40 @@ export class DatabaseSessionStore implements SessionStoreContract {
       return null;
     }
 
-    if (Number(row.expires_at) <= Date.now()) {
+    const expiresAt = Number(row.expires_at);
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
       await this.destroy(id);
       return null;
     }
 
     try {
-      return JSON.parse(row.payload) as SessionData;
-    } catch {
-      return null;
+      const data: unknown = JSON.parse(row.payload);
+      if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+        await this.destroy(id);
+        return null;
+      }
+
+      const candidate = data as Record<string, unknown>;
+      if (
+        candidate.values === null ||
+        typeof candidate.values !== 'object' ||
+        Array.isArray(candidate.values) ||
+        typeof candidate.createdAt !== 'number' ||
+        !Number.isFinite(candidate.createdAt) ||
+        typeof candidate.lastActivity !== 'number' ||
+        !Number.isFinite(candidate.lastActivity)
+      ) {
+        await this.destroy(id);
+        return null;
+      }
+
+      return candidate as unknown as SessionData;
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        await this.destroy(id);
+        return null;
+      }
+      throw error;
     }
   }
 
@@ -243,9 +278,15 @@ export class DatabaseSessionStore implements SessionStoreContract {
         expires_at: expiresAt,
       });
     } catch (error) {
-      const raced = await table()
-        .where('id', key)
-        .first<{ id: string }>();
+      let raced: { id: string } | null;
+      try {
+        raced = await table()
+          .where('id', key)
+          .first<{ id: string }>();
+      } catch {
+        // Preserve the original insert failure if the race check is unavailable.
+        throw error;
+      }
 
       if (!raced) {
         throw error;
@@ -327,14 +368,14 @@ export class SessionManager {
   }
 
   async commit(session: Session): Promise<string> {
-    for (const previous of session.takePreviousIds()) {
-      await this.store.destroy(previous);
-    }
-
     const secure = this.options.secure ?? false;
     const sameSite = this.options.sameSite ?? 'Lax';
 
     if (session.destroyed) {
+      for (const previous of session.previousIdsToDestroy()) {
+        await this.store.destroy(previous);
+        session.acknowledgePreviousId(previous);
+      }
       await this.store.destroy(session.id);
 
       return serializeCookie(this.cookieName(), '', {
@@ -347,6 +388,8 @@ export class SessionManager {
       });
     }
 
+    // Persist the replacement before deleting the previous ID. If the write
+    // fails, the existing session remains usable and the rotation can retry.
     await this.store.write(
       session.id,
       {
@@ -356,6 +399,12 @@ export class SessionManager {
       },
       Date.now() + this.lifetimeMs,
     );
+
+    for (const previous of session.previousIdsToDestroy()) {
+      await this.store.destroy(previous);
+      // Acknowledge only after durable deletion so a failed commit can retry.
+      session.acknowledgePreviousId(previous);
+    }
 
     return serializeCookie(
       this.cookieName(),

@@ -1,6 +1,6 @@
 # @quoravel/ai-memory
 
-Manajemen memori percakapan untuk Quoravel: penyimpanan entri dengan peran, tingkat kepentingan, metadata, pencarian berbasis kata kunci, dan kapasitas terbatas. Implementasikan `MemoryStore` untuk memakai database atau vector store lain.
+Memori percakapan modular untuk Quoravel dengan pencarian kata kunci, importance weighting, tag, expiration, isolasi tenant/user/agent, snapshot import/export, dan kontrak adapter persistence. Penyimpanan bawaan tetap in-memory dan tidak membutuhkan layanan eksternal.
 
 ## Instalasi
 
@@ -11,28 +11,41 @@ npm install @quoravel/ai-memory@beta
 ## Contoh
 
 ```ts
-import { createMemory } from '@quoravel/ai-memory';
+import { createMemory, exportMemory, importMemory } from '@quoravel/ai-memory';
 
-const memory = createMemory(50);
+const memory = createMemory(100);
+memory.add({
+  role: 'user',
+  content: 'Saya sedang mengembangkan proyek Quoravel.',
+  importance: 0.8,
+  tags: ['project'],
+  scope: { tenantId: 'tenant-1', userId: 'user-1', agentId: 'assistant' },
+  ttlMs: 24 * 60 * 60 * 1000,
+});
 
-memory.add({ role: 'user', content: 'Nama saya Sari dan saya suka kopi.' });
-memory.add({ role: 'assistant', content: 'Halo Sari, senang bertemu!' });
-memory.add({ role: 'user', content: 'Saya sedang belajar TypeScript.', importance: 0.8 });
+const relevant = memory.search('proyek Quoravel', {
+  limit: 5,
+  tags: ['project'],
+  scope: { tenantId: 'tenant-1', userId: 'user-1' },
+});
 
-const relevan = memory.search('kopi', { limit: 3 });
-for (const { entry, score } of relevan) {
-  console.log(score.toFixed(2), entry.role, entry.content);
-}
+// Snapshot portable untuk backup atau migrasi.
+const snapshot = exportMemory(memory);
+const restored = importMemory(snapshot);
 ```
 
-- Skor pencarian menggabungkan kemiripan kata kunci (70%) dengan `importance` (30%).
-- `search` mendukung `limit`, `minScore`, dan filter `role`.
-- Saat kapasitas terlampaui, entri berprioritas terendah dibuang lebih dulu.
+## Persistence adapter
 
-## Dokumentasi
+Implementasikan `MemoryPersistenceAdapter` untuk menghubungkan database atau storage pilihan. Pulihkan data dengan `createMemoryFromPersistence(adapter)`. Operasi penyimpanan tetap eksplisit melalui adapter (`save`, `remove`, dan `clear`); paket tidak memilih database atau menjalankan perintah sistem secara diam-diam.
 
-- [README ekosistem](https://github.com/saipul12c/quoravel#readme)
-- [Dokumentasi & arsitektur](https://github.com/saipul12c/quoravel/tree/main/docs)
+## Perilaku
+
+- Scope yang diberikan pada pencarian harus cocok pada semua field scope yang ditentukan.
+- Semua tag pada filter harus tersedia pada entri.
+- Entri kedaluwarsa otomatis diabaikan dan dibersihkan ketika dibaca; gunakan `purgeExpired()` untuk pembersihan terjadwal.
+- Metadata, tag, dan scope diklon saat masuk/keluar agar mutasi pemanggil tidak mengubah state internal.
+- Snapshot memakai versi skema agar format yang tidak dikenal ditolak dengan jelas.
+- Kapasitas terbatas; entri dengan importance terendah dikeluarkan lebih dahulu.
 
 ## Lisensi
 

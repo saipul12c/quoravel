@@ -1,6 +1,7 @@
 # Changelog
 
-## 0.2.0-beta.3
+## Unreleased
 
-- Rilis awal `@quoravel/ai-models`: registry model dengan kapabilitas, filter, dan estimasi biaya berbasis harga token.
-- Status: disiapkan di repository; belum dipublikasikan ke npm.
+- Memperkuat validasi metadata model, kapabilitas, batas token, dan harga.
+- Menambahkan defensive copy pada registry serta validasi estimasi biaya.
+- Memperluas regression tests dan dokumentasi kontrak.

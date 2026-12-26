@@ -26,6 +26,8 @@ export interface CompletionOptions {
   temperature?: number;
   maxTokens?: number;
   stop?: readonly string[];
+  /** Cancels the provider request or stream when supported by the adapter. */
+  signal?: AbortSignal;
 }
 
 export interface TokenUsage {

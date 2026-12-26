@@ -7,7 +7,7 @@ interface PgResult {
 
 interface PgClientLike {
   query(text: string, values?: unknown[]): Promise<PgResult>;
-  release(): void;
+  release(error?: Error): void;
 }
 
 interface PgPoolLike {
@@ -21,51 +21,91 @@ interface PgModule {
   default?: { Pool: new (config: { connectionString: string }) => PgPoolLike };
 }
 
+function asError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 class PgClientDriver implements DatabaseDriver {
   readonly dialect = 'postgres' as const;
-  // The owning PostgresDriver has already issued BEGIN before exposing this
-  // transaction-scoped driver. Nested Connection.transaction() calls must
-  // therefore use SAVEPOINT, not issue a second BEGIN on the same client.
   private depth = 1;
+  private failure: Error | undefined;
 
   constructor(private readonly client: PgClientLike) {}
+
+  assertHealthy(): void {
+    if (this.failure) {
+      throw new Error('Transaksi PostgreSQL tidak dapat dilanjutkan setelah kegagalan savepoint.', {
+        cause: this.failure,
+      });
+    }
+  }
 
   placeholder(index: number): string {
     return `$${index}`;
   }
 
   async query<T = Record<string, unknown>>(sql: string, params: readonly unknown[] = []): Promise<T[]> {
-    const result = await this.client.query(sql, [...params]);
-    return result.rows as T[];
-  }
-
-  async execute(sql: string, params: readonly unknown[] = []): Promise<number> {
-    const result = await this.client.query(sql, [...params]);
-    return result.rowCount ?? 0;
-  }
-
-  async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
-    const savepoint = `q_sp_${this.depth}`;
-    if (this.depth === 0) await this.client.query('BEGIN');
-    else await this.client.query(`SAVEPOINT ${savepoint}`);
-    this.depth++;
-
+    this.assertHealthy();
     try {
-      const result = await fn(this);
-      this.depth--;
-      if (this.depth === 0) await this.client.query('COMMIT');
-      else await this.client.query(`RELEASE SAVEPOINT ${savepoint}`);
-      return result;
+      const result = await this.client.query(sql, [...params]);
+      return result.rows as T[];
     } catch (error) {
-      this.depth--;
-      if (this.depth === 0) await this.client.query('ROLLBACK');
-      else await this.client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+      this.failure ??= asError(error);
       throw error;
     }
   }
 
+  async execute(sql: string, params: readonly unknown[] = []): Promise<number> {
+    this.assertHealthy();
+    try {
+      const result = await this.client.query(sql, [...params]);
+      return result.rowCount ?? 0;
+    } catch (error) {
+      this.failure ??= asError(error);
+      throw error;
+    }
+  }
+
+  async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
+    this.assertHealthy();
+    const parentDepth = this.depth;
+    const previousFailure = this.failure;
+    const savepoint = `q_sp_${parentDepth}`;
+    try {
+      if (parentDepth === 0) await this.client.query('BEGIN');
+      else await this.client.query(`SAVEPOINT ${savepoint}`);
+    } catch (error) {
+      this.failure ??= asError(error);
+      throw error;
+    }
+    this.depth = parentDepth + 1;
+
+    try {
+      const result = await fn(this);
+      this.assertHealthy();
+      if (parentDepth === 0) await this.client.query('COMMIT');
+      else await this.client.query(`RELEASE SAVEPOINT ${savepoint}`);
+      return result;
+    } catch (error) {
+      try {
+        if (parentDepth === 0) {
+          await this.client.query('ROLLBACK');
+        } else {
+          await this.client.query(`ROLLBACK TO SAVEPOINT ${savepoint}`);
+          await this.client.query(`RELEASE SAVEPOINT ${savepoint}`);
+        }
+        this.failure = previousFailure;
+      } catch (rollbackError) {
+        this.failure = asError(rollbackError);
+      }
+      throw error;
+    } finally {
+      this.depth = parentDepth;
+    }
+  }
+
   async close(): Promise<void> {
-    this.client.release();
+    // PostgresDriver owns and releases the pooled client after the callback.
   }
 }
 
@@ -107,34 +147,62 @@ export class PostgresDriver implements DatabaseDriver {
   async transaction<T>(fn: (driver: DatabaseDriver) => Promise<T>): Promise<T> {
     const client = await this.pool.connect();
     const driver = new PgClientDriver(client);
+    let releaseError: Error | undefined;
     try {
       await client.query('BEGIN');
       const result = await fn(driver);
-      await client.query('COMMIT');
+      driver.assertHealthy();
+      try {
+        await client.query('COMMIT');
+      } catch (commitError) {
+        // A failed COMMIT can have an ambiguous outcome (for example, the
+        // server may have committed before the connection was interrupted).
+        // Never return this client to the pool as healthy.
+        releaseError = asError(commitError);
+        throw commitError;
+      }
       return result;
     } catch (error) {
-      await client.query('ROLLBACK');
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        releaseError = asError(rollbackError);
+      }
       throw error;
     } finally {
-      client.release();
+      client.release(releaseError);
     }
   }
 
   /**
-   * Holds a session-level advisory lock on a dedicated pooled client while
-   * `fn` runs (used by the migrator to serialize concurrent runs).
+   * Runs the callback on the same pooled client that owns the transaction-
+   * scoped advisory lock. This avoids pool starvation/deadlock when max=1.
    */
-  async withAdvisoryLock<T>(key: number, fn: () => Promise<T>): Promise<T> {
+  async withAdvisoryLock<T>(
+    key: number,
+    fn: (driver: DatabaseDriver) => Promise<T>,
+  ): Promise<T> {
     const client = await this.pool.connect();
+    let releaseError: Error | undefined;
     try {
-      await client.query('select pg_advisory_lock($1)', [key]);
+      await client.query('BEGIN');
+      await client.query('select pg_advisory_xact_lock($1)', [key]);
+      const driver = new PgClientDriver(client);
+      const result = await fn(driver);
+      // A callback may catch a nested transaction error. Do not commit if its
+      // savepoint rollback failed and left the transaction unusable.
+      driver.assertHealthy();
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
       try {
-        return await fn();
-      } finally {
-        await client.query('select pg_advisory_unlock($1)', [key]);
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        releaseError = asError(rollbackError);
       }
+      throw error;
     } finally {
-      client.release();
+      client.release(releaseError);
     }
   }
 
