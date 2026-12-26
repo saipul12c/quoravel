@@ -20,9 +20,9 @@ const starters = [
   { generator: 'create-quoravel-telwincss', starter: 'telwincss-app' },
 ];
 
-async function run(command, args, cwd) {
+async function run(command, args, cwd, env = process.env) {
   await new Promise((resolvePromise, reject) => {
-    const child = spawn(command, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' });
+    const child = spawn(command, args, { cwd, env, stdio: 'inherit', shell: process.platform === 'win32' });
     child.once('error', reject);
     child.once('exit', (code, signal) => {
       if (code === 0) resolvePromise();
@@ -93,7 +93,83 @@ async function collectInternalPackages(starter) {
   return { names: [...names], directories: orderedDirectories };
 }
 
-async function verifyGeneratedProject(entry, closure, tarballs) {
+
+async function verifyGeneratedRuntime(entry, projectDir, env, port) {
+  const server = spawn(process.execPath, [join(projectDir, 'dist', 'server', 'server.js')], {
+    cwd: projectDir,
+    env,
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let stderr = '';
+  let spawnError;
+  server.stderr?.on('data', (chunk) => { stderr += chunk.toString(); });
+  server.once('error', (error) => { spawnError = error; });
+
+  const baseUrl = 'http://127.0.0.1:' + port;
+  const healthPath = entry.starter === 'backend-app' ? '/api/health' : '/_quoravel/health';
+  let routeCount = 0;
+
+  try {
+    let healthy = false;
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline) {
+      if (spawnError) throw spawnError;
+      if (server.exitCode !== null || server.signalCode !== null) {
+        throw new Error(entry.starter + ' server berhenti sebelum siap: ' + stderr);
+      }
+      try {
+        const response = await fetch(baseUrl + healthPath);
+        if (response.ok) {
+          healthy = true;
+          break;
+        }
+      } catch {
+        // Server belum siap menerima koneksi.
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    if (!healthy) throw new Error(entry.starter + ' health endpoint tidak siap: ' + stderr);
+
+    const routesByStarter = {
+      'admin-app': ['/login', '/', '/admin/users'],
+      'auth-app': ['/', '/login', '/register', '/account'],
+      'blog-app': ['/', '/posts/selamat-datang-di-quoravel-blog', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
+      'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
+      'frontend-app': ['/'],
+      'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
+      'telwincss-app': ['/'],
+    };
+
+    for (const route of routesByStarter[entry.starter] ?? []) {
+      const response = await fetch(baseUrl + route, { redirect: 'manual' });
+      if (![200, 301, 302, 303, 307, 308, 401, 403].includes(response.status)) {
+        throw new Error(entry.starter + ' route ' + route + ' mengembalikan HTTP ' + response.status + '.');
+      }
+      routeCount += 1;
+    }
+
+    if (entry.starter === 'api-app' || entry.starter === 'backend-app') {
+      const response = await fetch(baseUrl + '/api/posts', { redirect: 'manual' });
+      if (response.status !== 200) {
+        throw new Error(entry.starter + ' GET /api/posts mengembalikan HTTP ' + response.status + '.');
+      }
+      routeCount += 1;
+    }
+
+    console.log('✔ ' + entry.starter + ': runtime health dan ' + routeCount + ' route lulus.');
+  } finally {
+    if (server.exitCode === null && server.signalCode === null) {
+      server.kill('SIGTERM');
+      await Promise.race([
+        new Promise((resolve) => server.once('exit', resolve)),
+        new Promise((resolve) => setTimeout(resolve, 5_000)),
+      ]);
+      if (server.exitCode === null && server.signalCode === null) server.kill('SIGKILL');
+    }
+  }
+}
+
+async function verifyGeneratedProject(entry, closure, tarballs, index) {
   const projectName = 'generated-' + entry.starter;
   await run(join(toolsDir, 'node_modules', '.bin', entry.generator), [projectName], temp);
   const projectDir = join(temp, projectName);
@@ -151,10 +227,22 @@ async function verifyGeneratedProject(entry, closure, tarballs) {
   await access(typeScriptCli);
   await run(process.execPath, [typeScriptCli, '--noEmit'], projectDir);
   await run('npm', ['run', 'build'], projectDir);
-  if (typeof manifest.scripts?.migrate === 'string') await run('npm', ['run', 'migrate'], projectDir);
+
+  const port = 3410 + index;
+  const runtimeEnv = {
+    ...process.env,
+    APP_ENV: 'test',
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(projectDir, 'database', 'generated-smoke.sqlite'),
+    PORT: String(port),
+  };
+  if (typeof manifest.scripts?.migrate === 'string') {
+    await run('npm', ['run', 'migrate'], projectDir, runtimeEnv);
+  }
+  await verifyGeneratedRuntime(entry, projectDir, runtimeEnv, port);
 
   console.log('✔ ' + entry.generator + ' → ' + entry.starter + ': install, typecheck, build'
-    + (manifest.scripts?.migrate ? ', migrate' : '') + ' lulus.');
+    + (manifest.scripts?.migrate ? ', migrate' : '') + ', runtime route smoke lulus.');
 }
 
 try {
@@ -186,9 +274,11 @@ try {
   await writeFile(join(toolsDir, 'package.json'), JSON.stringify({ private: true, type: 'module' }, null, 2));
   await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock', ...tarballs.values()], toolsDir);
 
-  for (const entry of starters) await verifyGeneratedProject(entry, closures.get(entry.starter), tarballs);
+  for (const [index, entry] of starters.entries()) {
+    await verifyGeneratedProject(entry, closures.get(entry.starter), tarballs, index);
+  }
 
-  console.log('\n✔ Install, typecheck, production build, dan migrasi (jika tersedia) lulus untuk '
+  console.log('\n✔ Install, typecheck, production build, migrasi, dan runtime route smoke lulus untuk '
     + starters.length + ' generated dedicated starter projects.');
 } finally {
   await rm(temp, { recursive: true, force: true });

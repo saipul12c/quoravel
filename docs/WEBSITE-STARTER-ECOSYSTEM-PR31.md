@@ -475,7 +475,7 @@ Added `scripts/dedicated-starter-generated-project-smoke.mjs`. It discovers each
 
 The new gate is called from the PR #31-owned `.github/workflows/ci.yml` after the existing archive parity check. It does not edit or duplicate `scripts/release-smoke.mjs`, the all-109 scaffold matrix, or the source starter E2E suite.
 
-**Status:** implementation added; CI verification pending. The nine dedicated generators remain unclassified until CI and domain/runtime checks are complete. This gate validates isolated dependency installation, typecheck, build, and migration entrypoints; it does not yet prove complete HTTP/domain workflows or finalize the 100 generic preset dispositions.
+**Status:** install/typecheck/build/migrate verification passed in CI run 51915472292 and staging run 51915472297. The nine dedicated generators remain unclassified until generated runtime/domain checks are complete. This gate validates isolated dependency installation, typecheck, build, and migration entrypoints; it does not yet prove complete HTTP/domain workflows or finalize the 100 generic preset dispositions.
 
 
 ## PR #28 merged baseline and PR #31 isolation (2026-12-26)
@@ -492,3 +492,16 @@ The first attempt to declare `@types/node` directly in the nine starter manifest
 Because `pnpm-lock.yaml` is part of merged PR #28, PR #31 does not modify it. The direct manifest additions have been reverted. Instead, shared `packages/create-quoravel/lib/scaffold.js` now detects a generated `tsconfig.json` that explicitly requests Node ambient types and adds `@types/node@^22.10.2` to the generated app's devDependencies. This applies consistently to all generator outputs that use such a TypeScript configuration, including generic presets based on the shared default starter. A focused scaffold unit test covers both the injection case and the no-injection case.
 
 The isolated generated-project smoke continues to assert the dependency is present in the generated output, then performs local-artifact install, typecheck, build, and applicable migrations. **The corrected implementation awaits a fresh CI/staging run.** The merged lockfile and PR #28-owned files remain unchanged.
+
+
+### Generated-project runtime and route smoke (2026-12-26)
+
+The isolated install/typecheck/build/migration gate is verified:
+- CI run [51915472292](https://github.com/saipul12c/quoravel/actions/runs/51915472292) passed all nine jobs.
+- Staging run [51915472297](https://github.com/saipul12c/quoravel/actions/runs/51915472297) passed.
+- The release-smoke job confirmed all nine packed dedicated generator outputs could install dependencies, typecheck, build, and run migrations where declared.
+- The shared scaffold Node-types correction and its positive/negative unit tests passed. The lockfile remained unchanged.
+
+The next extension to the same dedicated generated-project smoke boots each generated `dist/server/server.js` process with an isolated SQLite database, waits for the appropriate health endpoint, and requests the UI route matrix already exercised by the source starter E2E suite. API and backend outputs additionally request `GET /api/posts`. Missing routes and server errors fail the gate; expected redirects/auth responses remain acceptable for protected routes. The server is terminated and the temporary project removed after each check.
+
+**Status:** runtime-route smoke implementation added; fresh CI/staging verification pending. This remains a route-availability smoke, not a replacement for browser-based authenticated domain workflows. The nine dedicated generators remain unclassified pending the broader domain/runtime evidence.
