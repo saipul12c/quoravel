@@ -615,3 +615,12 @@ The first compatibility-matrix run exposed a real cross-platform path bug in `sc
 **Correction:** derive the package path with Node's `path.relative(root, packageDirectory)`, then normalize platform separators using `split(sep).join('/')` before applying the existing `packages/` boundary check. This retains the guard against running the script outside a package directory while supporting both Windows and POSIX paths. No generator implementation or package metadata was changed.
 
 **Verification status:** the Ubuntu Node 20 packed all-109 generator smoke passed on the failing commit; the Windows Node 22 job failed at the first package prepack hook due to this path check. The path correction is committed and awaiting the Windows + Node 22 and Ubuntu + Node 20 matrix rerun. Do not mark Windows compatibility complete until the rerun passes.
+
+
+### Windows packed-generator install command-length correction (2026-12-26)
+
+The path-separator correction allowed Windows to pack all artifacts and reach the clean installer, where the next failure was `The command line is too long.` The release smoke passed more than 100 absolute tarball paths as positional arguments to one `npm install` process; Windows command-line limits rejected that invocation before dependency installation. This is a test-harness portability issue, not a generator or package failure.
+
+**Correction:** use the PR #31-isolated runner and write the local tarball dependency map into the temporary `scaffolder-tools/package.json` using relative `file:../tarballs/<archive>.tgz` specifications, then invoke `npm install` without the long positional argument list. The temporary workspace remains isolated and is removed by the existing `finally` cleanup. This preserves installation of every packed local artifact while avoiding Windows command-line length limits.
+
+**Verification:** CI run `51936541637` confirmed Ubuntu Node 20 packed-generator smoke passed and the Windows path guard/build/install setup passed, then failed specifically at the oversized npm install command. The new manifest-based install correction is awaiting a fresh matrix run. Do not mark Windows compatibility complete until that run passes.

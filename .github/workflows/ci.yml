@@ -186,5 +186,5 @@ jobs:
         run: npm install --global pnpm@9.15.4 --no-audit --no-fund
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - name: Pack and execute all 109 published generator CLIs
-        run: pnpm test:release-smoke
+      - name: Pack and execute all 109 published generator CLIs (PR #31 isolated runner)
+        run: node scripts/pr31-generator-compatibility-smoke.mjs

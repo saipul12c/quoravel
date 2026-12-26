@@ -3234,7 +3234,7 @@
       }
     },
     "dependencyCompatibilityAudit": {
-      "status": "partial-source-review;ubuntu-node20-packed-generator-smoke-passed;windows-node22-path-validation-fixed-awaiting-rerun",
+      "status": "partial-source-review;ubuntu-node20-packed-generator-smoke-passed;windows-node22-path-fix-verified;pr31-isolated-windows-install-fix-awaiting-rerun",
       "findings": [
         "All 109 generator source manifests were previously reviewed: Node >=20, one CLI bin, create-quoravel workspace:* dependency, and the expected prepack pattern; generic wrappers run prepare-package, while nine dedicated-starter wrappers also synchronize their starter template.",
         "Root CI runs workspace quality checks on Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs build and check:module-compat; package-integrity and release-smoke jobs run on Node 22.",
@@ -3243,13 +3243,17 @@
         "prepare-package.mjs rewrites workspace:*, workspace:^, and workspace:~ in dependencies, devDependencies, optionalDependencies, and peerDependencies; dedicated starter template synchronization rewrites workspace ranges in dependencies, devDependencies, and optionalDependencies.",
         "Added a dedicated CI matrix to run the existing packed all-109 generator release smoke on Ubuntu Node 20 and Windows Node 22; this extends generator executable coverage beyond the prior Ubuntu Node 22-only release-smoke job without duplicating the smoke implementation.",
         "The first Windows Node 22 packed generator smoke failed before packing the first package: prepare-package.mjs compared a Windows backslash path suffix against a POSIX-only packages/ prefix. This was a cross-platform path validation defect, not a generator failure.",
-        "Fixed prepare-package.mjs to use path.relative(root, packageDirectory) and normalize path.sep to '/' before validating the packages/ prefix; this preserves the directory boundary guard across Windows and POSIX."
+        "Fixed prepare-package.mjs to use path.relative(root, packageDirectory) and normalize path.sep to '/' before validating the packages/ prefix; this preserves the directory boundary guard across Windows and POSIX.",
+        "CI run 51936541637: Windows Node 22 passed frozen install, build, and all 109 package prepack operations after the path-separator fix, then failed before installing tarballs because Windows reported 'The command line is too long.' The smoke passed more than 100 absolute tarball paths as npm install positional arguments.",
+        "CI run 51936541637: Windows Node 22 passed frozen install, build, and all 109 package prepack operations after the path-separator fix, then failed before installing tarballs because Windows reported 'The command line is too long.' The smoke passed more than 100 absolute tarball paths as npm install positional arguments.",
+        "Added PR #31-owned scripts/pr31-generator-compatibility-smoke.mjs and routed only the new compatibility matrix through it. The runner installs packed local artifacts through relative file: dependencies in a temporary package.json, avoiding Windows command-line limits while preserving the all-109 install and execution checks. The pre-existing scripts/release-smoke.mjs remains unchanged."
       ],
       "remaining": [
         "Check actual external dependency installation and peer/optional dependency resolution for each generated app; current generator smoke validates manifest structure and executes scaffolding but does not install and build all 109 generated applications.",
         "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix.",
         "Await the new Ubuntu Node 20 and Windows Node 22 packed all-109 generator smoke matrix; Node 20 Windows is not covered by this matrix.",
-        "Rerun the packed all-109 generator smoke on Windows Node 22 after the path validation fix; Ubuntu Node 20 passed on the previous head."
+        "Rerun the packed all-109 generator smoke on Windows Node 22 after the path validation fix; Ubuntu Node 20 passed on the previous head.",
+        "Rerun Windows Node 22 and Ubuntu Node 20 packed all-109 generator smoke using the PR #31-isolated runner; the historical release-smoke implementation remains unchanged."
       ]
     },
     "starterQualityCoverage": {
@@ -3859,6 +3863,19 @@
       ],
       "decision": "Use path.relative(root, packageDirectory) and normalize platform separators via split(sep).join('/') before checking the packages/ prefix. Preserve the guard and avoid modifying generator packages.",
       "remainingGap": "Await Windows Node 22 rerun; this is the only failed job in the new compatibility matrix."
+    },
+    {
+      "id": "phase1b-windows-npm-command-length-fix",
+      "status": "implemented-awaiting-ci",
+      "finding": "After the Windows path guard was corrected, the Windows Node 22 packed generator job successfully packed all artifacts but failed at the single npm install invocation because passing more than 100 absolute tarball paths exceeded the Windows command-line length limit.",
+      "evidence": [
+        "CI run 51936541637: Ubuntu Node 20 packed all-109 generator smoke passed.",
+        "CI run 51936541637: Windows Node 22 frozen install and build passed; all 109 generator packages completed prepack/pack.",
+        "Windows runner emitted 'The command line is too long.' immediately after npm install was invoked with the complete list of local tarball paths.",
+        "scripts/release-smoke.mjs is shared with merged PR #28 and is intentionally left unchanged; the compatibility fix is isolated in scripts/pr31-generator-compatibility-smoke.mjs."
+      ],
+      "decision": "Use a PR #31-owned copy of the packed-generator smoke runner for the new compatibility matrix. Write the complete local tarball map as relative file: dependencies in its temporary scaffolder-tools/package.json, then invoke npm install without positional tarball arguments. Keep the established release-smoke.mjs untouched.",
+      "remainingGap": "Await fresh Ubuntu Node 20 and Windows Node 22 packed all-109 generator matrix results. Do not claim Windows compatibility complete until both matrix entries pass."
     }
   ]
 }
