@@ -339,7 +339,7 @@
   "generatorModernization": {
     "scope": "All 109 existing project generators are included in PR #31 modernization.",
     "totalProjectGenerators": 109,
-    "auditStatus": "static-source-audit-complete;all-nine-dedicated-generated-project-install-build-runtime-and-domain-workflow-smokes-ci-verified;compatibility-and-final-disposition-audit-pending",
+    "auditStatus": "static-source-audit-complete;all-109-packed-cli-compatibility-ci-verified-ubuntu-node20-and-windows-node22;nine-dedicated-generated-project-install-build-runtime-domain-smokes-ci-verified;security-review-in-progress;final-disposition-pending",
     "classificationCounts": {
       "A-production-ready": null,
       "B-partially-implemented": null,
@@ -423,7 +423,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-admin",
@@ -447,7 +448,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-agriculture",
@@ -471,7 +473,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-ai",
@@ -495,7 +498,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-ai-agent",
@@ -519,7 +523,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-analytics",
@@ -543,7 +548,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-api",
@@ -567,7 +573,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-api-gateway",
@@ -591,7 +598,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-auth",
@@ -615,7 +623,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-automation",
@@ -639,7 +648,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-backend",
@@ -663,7 +673,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-bi",
@@ -687,7 +698,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-blog",
@@ -711,7 +723,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-booking",
@@ -735,7 +748,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-browser-extension",
@@ -759,7 +773,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-chat",
@@ -783,7 +798,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-clinic",
@@ -807,7 +823,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-cloud-native",
@@ -831,7 +848,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-collaboration",
@@ -855,7 +873,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-community",
@@ -879,7 +898,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-computer-vision",
@@ -903,7 +923,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-course-platform",
@@ -927,7 +948,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-crm",
@@ -951,7 +973,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-cron",
@@ -975,7 +998,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-dashboard-analytics",
@@ -999,7 +1023,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-data-pipeline",
@@ -1023,7 +1048,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-data-visualization",
@@ -1047,7 +1073,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-data-warehouse",
@@ -1071,7 +1098,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-deployment",
@@ -1095,7 +1123,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-desktop",
@@ -1119,7 +1148,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-directory",
@@ -1143,7 +1173,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-distributed",
@@ -1167,7 +1198,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-document-ai",
@@ -1191,7 +1223,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-documentation",
@@ -1215,7 +1248,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-ecommerce",
@@ -1239,7 +1273,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-edge",
@@ -1263,7 +1298,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-elearning",
@@ -1287,7 +1323,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-embedded",
@@ -1311,7 +1348,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-erp",
@@ -1335,7 +1373,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-etl",
@@ -1359,7 +1398,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-event-driven",
@@ -1383,7 +1423,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-examination",
@@ -1407,7 +1448,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-feedback",
@@ -1431,7 +1473,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-file-processing",
@@ -1455,7 +1498,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-flashcards",
@@ -1479,7 +1523,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-forum",
@@ -1503,7 +1548,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-frontend",
@@ -1527,7 +1573,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-headless",
@@ -1551,7 +1598,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-healthcare",
@@ -1575,7 +1623,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, files limited to bin/README/CHANGELOG (no dedicated template), prepack runs prepare-package.mjs only. Representative entrypoints use default-app and create-quoravel template with preset metadata; domain implementation not established.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-helpdesk",
@@ -1599,7 +1648,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-hospital",
@@ -1623,7 +1673,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-hotel",
@@ -1647,7 +1698,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-hrm",
@@ -1671,7 +1723,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-integration-hub",
@@ -1695,7 +1748,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-inventory",
@@ -1719,7 +1773,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-invoicing",
@@ -1743,7 +1798,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-iot",
@@ -1767,7 +1823,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-kiosk",
@@ -1791,7 +1848,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-knowledge-base",
@@ -1815,7 +1873,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-landing",
@@ -1839,7 +1898,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-llm",
@@ -1863,7 +1923,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-lms",
@@ -1887,7 +1948,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-logistics",
@@ -1911,7 +1973,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-marketplace",
@@ -1935,7 +1998,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-media-processing",
@@ -1959,7 +2023,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-membership",
@@ -1983,7 +2048,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-message-broker",
@@ -2007,7 +2073,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-messaging",
@@ -2031,7 +2098,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-ml",
@@ -2055,7 +2123,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-modular",
@@ -2079,7 +2148,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-monolith",
@@ -2103,7 +2173,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-multilingual",
@@ -2127,7 +2198,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-multitenant",
@@ -2151,7 +2223,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-news-portal",
@@ -2175,7 +2248,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-performance",
@@ -2199,7 +2273,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-plugin-platform",
@@ -2223,7 +2298,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-polling",
@@ -2247,7 +2323,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-portfolio",
@@ -2271,7 +2348,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency and prepare-package prepack only; entry point uses default-app plus portfolio preset metadata; no dedicated template is bundled. Generic preset, not a domain starter."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency and prepare-package prepack only; entry point uses default-app plus portfolio preset metadata; no dedicated template is bundled. Generic preset, not a domain starter.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-pos",
@@ -2295,7 +2373,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-project-management",
@@ -2319,7 +2398,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-pwa",
@@ -2343,7 +2423,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-quiz",
@@ -2367,7 +2448,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-rag",
@@ -2391,7 +2473,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-real-estate",
@@ -2415,7 +2498,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-recommendation",
@@ -2439,7 +2523,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-reporting",
@@ -2463,7 +2548,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-research",
@@ -2487,7 +2573,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-restaurant",
@@ -2511,7 +2598,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-saas",
@@ -2535,7 +2623,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-school",
@@ -2559,7 +2648,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-search-engine",
@@ -2583,7 +2673,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-serverless",
@@ -2607,7 +2698,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-support-center",
@@ -2631,7 +2723,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-survey",
@@ -2655,7 +2748,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-task-management",
@@ -2679,7 +2773,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-telwincss",
@@ -2703,7 +2798,8 @@
         "smokeTest": "generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflow-ci-verified",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending."
+        "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-testing-platform",
@@ -2727,7 +2823,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-translation",
@@ -2751,7 +2848,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-transportation",
@@ -2775,7 +2873,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-travel",
@@ -2799,7 +2898,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-tutoring",
@@ -2823,7 +2923,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-university",
@@ -2847,7 +2948,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-vector-search",
@@ -2871,7 +2973,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-video-conference",
@@ -2895,7 +2998,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-voice",
@@ -2919,7 +3023,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-webhook",
@@ -2943,7 +3048,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-whiteboard",
@@ -2967,7 +3073,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-worker",
@@ -2991,7 +3098,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       },
       {
         "stableId": "create-quoravel-workflow",
@@ -3015,7 +3123,8 @@
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
         "packageMetadataAudit": "reviewed-source",
-        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only."
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, matching CLI bin, create-quoravel workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, prepack runs prepare-package only. Representative entrypoints use default-app + create-quoravel template + preset metadata only.",
+        "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415"
       }
     ],
     "note": "All 109 generator identities and static entry-point dispositions are enumerated. 100 generic default-app wrappers remain preliminary C based on static source. All 109 executables have now passed the existing packed-artifact scaffold smoke in CI (see auditLog); the 9 dedicated-starter wrappers remain unclassified for domain completeness. Per-generator generated-app build/typecheck/tests and domain behavior remain pending. Correction logged: implementationStatus inference already derives from effective starter and is covered by shared scaffold tests; do not duplicate this work. Do not duplicate the existing all-109 scaffold loop. README opening-description reconciliation is complete for all 109: 100 generic default-app wrappers advertise domain/platform capabilities but generate only generic starter + preset metadata; nine dedicated-starter wrappers remain unclassified pending app-level quality gates. Dependency compatibility review is partial: root CI has Node 20/22 and Windows 22 workspace coverage, but the packed generator smoke currently runs only on Node 22 and the 135-package module compatibility audit targets @quoravel/* runtime packages.",
@@ -3298,7 +3407,7 @@
         "The 100 generic default-app presets remain preliminary classification C and are not domain-complete starters.",
         "At least 30 genuinely new domain-specific starters remain a later roadmap target."
       ],
-      "decision": "Keep verified source-starter, packed-template, and generated-project gates; do not duplicate them. Continue Node 20 and Windows packed-generator execution plus compatibility/disposition review for all 109 generators. Keep nine dedicated generators unclassified until remaining evidence is reviewed.",
+      "decision": "Keep verified source-starter, packed-template, generated-project and all-109 packed CLI gates. Ubuntu Node 20 + Windows Node 22 packed CLI matrix is CI-verified. Continue security review and final disposition audit for all 109 generators; keep nine dedicated generators unclassified until evidence is reviewed. Keep 100 metadata-only presets out of domain-starter counts.",
       "packedTemplateParity": {
         "status": "ci-verified",
         "scope": "A separate CI smoke packs and extracts the nine dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
@@ -3448,9 +3557,10 @@
           "The nine dedicated generator classifications remain unfinalized until all relevant domain/security gates and compatibility audits are complete."
         ],
         "next": [
-          "Complete Node 20 and Windows packed generator execution audit.",
+          "Complete security review of the nine dedicated generated starter outputs, including authorization boundaries, CSRF/session handling, input validation, output escaping, secret handling and production configuration.",
           "Review final dispositions of the nine dedicated generators after compatibility and security evidence review.",
-          "Continue individual compatibility/disposition work across all 109 generators without duplicating existing scaffold and generated-project gates."
+          "Continue individual compatibility/disposition work across all 109 generators without duplicating existing scaffold and generated-project gates.",
+          "Keep the 30-new-domain-specific-starter target as a later roadmap phase."
         ],
         "scopes": {
           "admin-app": {
@@ -3506,20 +3616,19 @@
           }
         },
         "remaining": [
-          "Complete Node 20 and Windows packed generator execution audit.",
-          "Review final dispositions of the nine dedicated generators after compatibility and security evidence review."
+          "Security review and final dispositions for the nine dedicated generators.",
+          "Individual compatibility/disposition audit across the 100 generic presets, including truthful preset descriptions and dependency behavior."
         ],
         "lastAttempt": {
-          "commit": "d1b26d0507c103c35676768bfc18467fcc39e069",
-          "ciRunId": 51929244249,
+          "commit": "bfd1d52b2c4a7227a89676b175320d82ee4f0e7b",
+          "ciRunId": 51964713415,
           "ciConclusion": "success",
-          "stagingRunId": 51929244254,
+          "ciJobs": 11,
+          "stagingRunId": 51964713433,
           "stagingConclusion": "success",
           "findings": [
-            "All nine CI jobs passed, including clean install/generated-project smoke, Ubuntu Node 20/22, Windows Node 22, E2E, coverage, PostgreSQL integration, package integrity, and build.",
-            "Generated admin, API, auth, backend, blog, e-commerce and SaaS workflow assertions passed.",
-            "Generated frontend and telwincss install/typecheck/build/runtime route assertions passed.",
-            "The SaaS team-link extraction and redirect-normalization correction passed; no SaaS authorization source change was made.",
+            "All 11 CI jobs passed, including packed generator CLI smoke on Ubuntu Node 20 and Windows Node 22.",
+            "Both matrix jobs installed the local artifact closure, imported 136 ESM entrypoints, required 10 supported synchronous CommonJS entrypoints, executed all 109 generator CLIs and ran the separate create-quoravel-cli installer smoke.",
             "Production-mode staging smoke passed."
           ]
         },
@@ -3542,7 +3651,63 @@
         "ciJobs": 9,
         "stagingJobs": 1,
         "notes": "Generated admin, API, auth, backend, blog, e-commerce and SaaS workflows passed; frontend and telwincss install/typecheck/build/runtime route checks passed."
+      },
+      "packedCliCompatibility": {
+        "status": "ci-verified",
+        "workflowRunId": 51964713415,
+        "ciJobs": 11,
+        "stagingRunId": 51964713433,
+        "stagingConclusion": "success",
+        "platforms": [
+          "ubuntu-latest-node20",
+          "windows-latest-node22"
+        ],
+        "generatorCliCount": 109,
+        "runtimePackageCount": 135,
+        "esmEntrypointsImported": 136,
+        "synchronousCommonJsEntrypointsRequired": 10,
+        "unscopedArtifacts": [
+          "create-quoravel",
+          "create-quoravel-cli"
+        ],
+        "checks": [
+          "pack local artifacts",
+          "install isolated local dependency closure",
+          "import all public ESM runtime entrypoints",
+          "require only explicitly synchronous CommonJS entrypoints",
+          "execute all 109 project generator CLIs",
+          "execute separate create-quoravel-cli installer smoke"
+        ],
+        "limitation": "Packed CLI compatibility only for these two targets; does not establish generated app quality for every generic preset or final generator dispositions."
       }
+    },
+    "packedCliCompatibility": {
+      "status": "ci-verified",
+      "workflowRunId": 51964713415,
+      "ciJobs": 11,
+      "stagingRunId": 51964713433,
+      "stagingConclusion": "success",
+      "platforms": [
+        "ubuntu-latest-node20",
+        "windows-latest-node22"
+      ],
+      "generatorCliCount": 109,
+      "runtimePackageCount": 135,
+      "esmEntrypointsImported": 136,
+      "synchronousCommonJsEntrypointsRequired": 10,
+      "unscopedArtifacts": [
+        "create-quoravel",
+        "create-quoravel-cli"
+      ],
+      "checks": [
+        "pack local artifacts",
+        "install isolated local dependency closure",
+        "import all public ESM runtime entrypoints",
+        "require only explicitly synchronous CommonJS entrypoints",
+        "execute all 109 project generator CLIs",
+        "execute separate create-quoravel-cli installer smoke"
+      ],
+      "limitation": "Packed CLI compatibility only for these two targets; does not establish generated app quality for every generic preset or final generator dispositions."
     }
   },
   "auditLog": [
@@ -3848,18 +4013,19 @@
     },
     {
       "id": "phase1b-packed-generator-runtime-compatibility-matrix",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "The all-109 packed generator release smoke previously ran only on Ubuntu Node 22, leaving minimum Node 20 and Windows CLI execution unverified.",
       "evidence": [
         "Existing scripts/release-smoke.mjs packs and executes all 109 generator CLIs.",
-        "Existing quality matrix already covers Ubuntu Node 20/22 and Windows Node 22 workspace tests, but not packed generator execution."
+        "Existing quality matrix already covers Ubuntu Node 20/22 and Windows Node 22 workspace tests, but not packed generator execution.",
+        "CI run 51964713415: Ubuntu Node 20 and Windows Node 22 packed-generator jobs both passed; staging run 51964713433 passed."
       ],
       "decision": "Add a dedicated matrix reusing pnpm test:release-smoke on Ubuntu Node 20 and Windows Node 22 after frozen install/build; do not duplicate the generator smoke implementation.",
-      "remainingGap": "Await both matrix entries. This does not test Node 20 Windows or run all nine dedicated generated-project domain workflows on Windows/Node 20."
+      "remainingGap": "Packed CLI compatibility is verified on the two matrix targets. Generated-app quality and final per-generator security/disposition audits remain separate work."
     },
     {
       "id": "phase1b-windows-packed-generator-path-separator-fix",
-      "status": "fixed-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "Windows Node 22 packed generator smoke failed at the first packages/contracts prepack hook because prepare-package.mjs compared a Windows backslash relative path to the POSIX-only packages/ prefix.",
       "evidence": [
         "Workflow run 51935153572: Ubuntu Node 20 packed all-109 generator CLI smoke passed.",
@@ -3867,11 +4033,11 @@
         "Windows log reports received path D:\\\\a\\\\quoravel\\\\quoravel\\\\packages\\\\contracts; build and frozen install passed."
       ],
       "decision": "Use path.relative(root, packageDirectory) and normalize platform separators via split(sep).join('/') before checking the packages/ prefix. Preserve the guard and avoid modifying generator packages.",
-      "remainingGap": "Await Windows Node 22 rerun; this is the only failed job in the new compatibility matrix."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "phase1b-windows-npm-command-length-fix",
-      "status": "implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "After the Windows path guard was corrected, the Windows Node 22 packed generator job successfully packed all artifacts but failed at the single npm install invocation because passing more than 100 absolute tarball paths exceeded the Windows command-line length limit.",
       "evidence": [
         "CI run 51936541637: Ubuntu Node 20 packed all-109 generator smoke passed.",
@@ -3880,11 +4046,11 @@
         "scripts/release-smoke.mjs is shared with merged PR #28 and is intentionally left unchanged; the compatibility fix is isolated in scripts/pr31-generator-compatibility-smoke.mjs."
       ],
       "decision": "Use a PR #31-owned copy of the packed-generator smoke runner for the new compatibility matrix. Write the complete local tarball map as relative file: dependencies in its temporary scaffolder-tools/package.json, then invoke npm install without positional tarball arguments. Keep the established release-smoke.mjs untouched.",
-      "remainingGap": "Await fresh Ubuntu Node 20 and Windows Node 22 packed all-109 generator matrix results. Do not claim Windows compatibility complete until both matrix entries pass."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "phase1b-packed-generator-internal-dependency-closure",
-      "status": "implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "Both matrix jobs reached temporary npm installation but failed with E404 for @quoravel/ai-core@0.2.0-beta.3 because the local tools manifest omitted publishable runtime packages outside the original ten-package scaffold subset.",
       "evidence": [
         "CI run 51949879503: all standard CI jobs succeeded.",
@@ -3892,22 +4058,22 @@
         "Existing module compatibility audit establishes an inventory of 128 publishable @quoravel/* runtime packages."
       ],
       "decision": "Expand the PR #31-isolated runner to pack every publishable @quoravel/* runtime package, assert the audited inventory count remains 128, and include every runtime tarball in the local dependency manifest alongside the 109 generator artifacts.",
-      "remainingGap": "Await fresh Ubuntu Node 20 and Windows Node 22 runs; do not mark packed generator compatibility complete until both pass."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "phase1b-packed-generator-runtime-inventory-count-correction",
-      "status": "implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "The runner discovered 135 public @quoravel/* runtime packages, but both matrix jobs failed because its hard-coded assertion still expected the historical 128-package Phase 0 count.",
       "evidence": [
         "CI run 51951570443: Ubuntu Node 20 and Windows Node 22 both reported 135 discovered runtime packages versus the stale expected count of 128.",
         "Current repository inventory and scripts/audit-module-compatibility.mjs establish 135 public @quoravel/* runtime packages."
       ],
       "decision": "Update the PR #31-owned runner assertion and dependency-closure records to 135 while retaining an exact-count guard.",
-      "remainingGap": "Rerun both packed generator matrix jobs and inspect any subsequent install or execution failures before marking compatibility complete."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "phase1b-packed-generator-node20-esm-require-probe-correction",
-      "status": "implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "The runtime probe incorrectly called require() on every public ESM export, including packages that intentionally expose only the import condition. Node 20 cannot synchronously require ESM-only exports; this was an invalid test assumption.",
       "evidence": [
         "CI run 51954431136: both Ubuntu Node 20 and Windows Node 22 jobs completed packing/installing the 135 runtime packages and reached consumer-smoke.cjs.",
@@ -3915,11 +4081,11 @@
         "Existing scripts/audit-module-compatibility.mjs already distinguishes import targets from explicitly declared require/module-sync targets."
       ],
       "decision": "Exercise ESM import() for every public runtime entrypoint. Exercise CommonJS require() only for exports that explicitly declare require or module-sync, matching the existing module compatibility contract and Node 20 support.",
-      "remainingGap": "Fresh Ubuntu Node 20 and Windows Node 22 packed-generator matrix verification is pending."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "phase1b-packed-generator-unscoped-scaffolder-artifact",
-      "status": "implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "All generators import create-quoravel/scaffold from the unscoped umbrella package create-quoravel. The isolated consumer runner discovered only @quoravel/* packages, so it omitted this shared required runtime dependency.",
       "evidence": [
         "CI run 51957108460: both Ubuntu Node 20 and Windows Node 22 jobs passed package packing, local npm install, ESM import for 136 entrypoints, and require() for ten explicitly synchronous entrypoints.",
@@ -3927,11 +4093,11 @@
         "packages/create-quoravel/package.json publicly exports ./scaffold and is the runtime dependency declared by generator package manifests."
       ],
       "decision": "Pack packages/create-quoravel explicitly as a scaffolding foundation artifact in addition to the 135 @quoravel/* runtime packages and all 109 generators. Keep the 135 count scoped to @quoravel/* packages.",
-      "remainingGap": "Fresh Ubuntu Node 20 and Windows Node 22 runs must execute all 109 generators after installing the full artifact closure."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
     },
     {
       "id": "packed-generator-cli-installer-artifact-closure",
-      "status": "root-cause-confirmed-fix-implemented-awaiting-ci",
+      "status": "superseded-by-final-ci-verified-matrix",
       "finding": "Both Ubuntu Node 20 and Windows Node 22 packed-generator jobs successfully installed the 135 @quoravel/* runtime artifacts, verified 136 ESM and 10 supported CommonJS entrypoints, and executed all 109 project generators. They then failed because the runner invoked the separate create-quoravel-cli installer executable although its owning package had not been packed or installed. Linux reported ENOENT; Windows reported the missing command/batch executable.",
       "evidence": [
         "CI run 51962931160, packed generator jobs 160660097551 (Ubuntu Node 20) and 160660097428 (Windows Node 22)",
@@ -3939,7 +4105,32 @@
         "packages/create-quoravel-cli/package.json: package name and bin mapping create-quoravel-cli -> ./bin/index.js"
       ],
       "decision": "Explicitly pack/install packages/create-quoravel-cli as a separate local artifact. Keep it outside the 109 create-quoravel-* project-generator inventory and assert its tarball is present before invoking its installer smoke.",
-      "remainingGap": "Fresh Ubuntu Node 20 and Windows Node 22 packed-generator matrix must pass; do not mark Phase 1b compatibility complete before both pass."
+      "remainingGap": "Historical failure/correction record. The final packed generator compatibility matrix passed on Ubuntu Node 20 and Windows Node 22 in CI run 51964713415."
+    },
+    {
+      "id": "phase1b-packed-generator-matrix-final-verification",
+      "status": "ci-verified",
+      "finding": "Final packed generator runner includes all 135 @quoravel/* runtime packages, unscoped create-quoravel foundation, unscoped create-quoravel-cli installer, and all 109 project generator artifacts. Both matrix targets passed.",
+      "evidence": [
+        "CI run 51964713415: 11/11 jobs passed.",
+        "Ubuntu Node 20 packed generator job passed all 109 generator CLIs and separate installer smoke.",
+        "Windows Node 22 packed generator job passed all 109 generator CLIs and separate installer smoke.",
+        "136 public ESM entrypoints imported; 10 explicitly synchronous CommonJS entrypoints required.",
+        "Staging run 51964713433 passed production-mode deployment smoke."
+      ],
+      "decision": "Mark packed CLI compatibility complete for Ubuntu Node 20 and Windows Node 22. Keep 135 @quoravel/* runtime count and 109 generator count distinct from two unscoped support artifacts.",
+      "remainingGap": "Continue security review and final dispositions for nine dedicated generators, then 100 generic presets. Does not establish Node 20 Windows compatibility or every generated application's quality."
+    },
+    {
+      "id": "phase1b-blog-unpublished-post-authorization",
+      "status": "implemented-awaiting-ci",
+      "finding": "Source review found the blog public post route allowed any authenticated user to view unpublished posts. It checked only whether a visitor was logged in, not whether that user authored the post or had administrator role.",
+      "evidence": [
+        "starters/blog-app/routes/web.ts: GET /posts/:slug previously rejected unpublished posts only when no user was authenticated.",
+        "Existing generated blog workflow tested cross-owner edit/update/delete denial but did not test cross-owner read access to unpublished drafts."
+      ],
+      "decision": "Require canManage(user, post) for unpublished posts; return 404 for anonymous visitors and authenticated non-owners. Extend generated-project smoke to create a draft, assert anonymous and non-owner 404, and confirm owner read access before existing CRUD/ownership checks.",
+      "remainingGap": "Fresh CI and staging must pass with draft visibility regression assertions. Continue route-level security review of all dedicated starters; this focused correction is not a full security signoff."
     }
   ]
 }

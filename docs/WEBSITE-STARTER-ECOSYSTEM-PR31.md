@@ -662,3 +662,16 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 **Correction:** add packages/create-quoravel-cli explicitly to the local package artifact set, retain its exclusion from the 109 project-generator inventory, and assert that its tarball is present before executing the installer smoke. Keep the 135 runtime inventory scoped to @quoravel/*; the two unscoped packages (create-quoravel and create-quoravel-cli) are separate required artifacts.
 
 **Verification:** CI run [51962931160](https://github.com/saipul12c/quoravel/actions/runs/51962931160) passed all standard CI jobs and staging smoke checks; the Ubuntu Node 20 and Windows Node 22 packed-generator jobs failed only at this missing installer executable. Fresh matrix verification is required after this correction. PR #31 remains Draft and unmerged.
+
+
+## Packed generator compatibility matrix — verified (2026-12-27)
+- Commit `bfd1d52b2c4a7227a89676b175320d82ee4f0e7b` passed [CI run 51964713415](https://github.com/saipul12c/quoravel/actions/runs/51964713415): **11/11 jobs passed**, including packed generator CLI smoke on Ubuntu Node 20 and Windows Node 22. Production-mode staging smoke [51964713433](https://github.com/saipul12c/quoravel/actions/runs/51964713433) also passed.
+- Both packed matrix jobs installed the isolated local artifact closure, exercised all 136 ESM entrypoints and 10 explicitly synchronous CommonJS entrypoints, executed all 109 project generator CLIs, and exercised the separate `create-quoravel-cli` installer. Inventory remains 135 `@quoravel/*` runtime packages plus two unscoped support artifacts; generator count remains 109.
+- This closes the packed CLI compatibility gate only for Ubuntu Node 20 and Windows Node 22. It does not complete all 109 generated-app quality or final disposition audits.
+
+## Phase 1b security review — blog draft visibility defect found and corrected (2026-12-27)
+- Source review found `blog-app` allowed any authenticated user to read an unpublished post; the route checked login state but did not enforce author/admin ownership.
+- Corrected draft visibility: unpublished posts now return 404 unless the visitor is the post author or an administrator. Published posts remain public.
+- Extended the existing generated-project workflow smoke: create a draft, assert anonymous and authenticated non-owner requests both receive 404, assert the owner can read the draft, then continue existing cross-owner edit/update/delete denial and owner CRUD/persistence checks.
+- This is an authorization correction, not a test-only assertion. Fresh CI/staging is required before calling it verified. Broader security review and final classification of all nine dedicated generators remain open.
+- Initial middleware/config inspection: session-backed admin/auth/blog/ecommerce/SaaS starters register security headers, body limits, session and CSRF middleware; production configuration requires database sessions and secure cookies. API/backend use bearer-token protection for writes and security headers/body limits. Frontend/Tailwind presentation-only servers have a narrower middleware stack and remain in the broader hardening review.

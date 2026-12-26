@@ -258,7 +258,7 @@ async function verifyBlogOwnershipWorkflow(baseUrl) {
   const editor = await readCsrfToken(await author.request('/admin/posts/new'), 'blog-app new post');
   const title = 'Generated Blog Ownership Smoke';
   const created = await postForm(author, '/admin/posts', {
-    _token: editor.token, title, excerpt: 'Generated project workflow', body: 'Original body', published: 'on',
+    _token: editor.token, title, excerpt: 'Generated project workflow', body: 'Original body', published: '',
   });
   if (created.status !== 302) throw new Error('blog-app gagal membuat post milik author.');
 
@@ -266,9 +266,19 @@ async function verifyBlogOwnershipWorkflow(baseUrl) {
   const titleIndex = listing.html.indexOf(title);
   const postId = /href=["']\/admin\/posts\/(\d+)\/edit["']/.exec(listing.html.slice(titleIndex))?.[1];
   if (titleIndex < 0 || !postId) throw new Error('blog-app tidak menampilkan post hasil create beserta tautan edit.');
+  const postSlug = listing.html.split('href="/posts/')[1]?.split('"')[0];
+  if (!postSlug) throw new Error('blog-app tidak menampilkan tautan publik untuk draft.');
+
+  const anonymous = createSessionClient(baseUrl);
+  const anonymousDraft = await anonymous.request('/posts/' + postSlug);
+  if (anonymousDraft.status !== 404) throw new Error('blog-app membocorkan draft kepada pengunjung anonim.');
 
   const otherAuthor = createSessionClient(baseUrl);
   await loginSession(otherAuthor, 'other-author@quoravel.dev', 'password', 'blog-app other author');
+  const otherAuthorDraft = await otherAuthor.request('/posts/' + postSlug);
+  if (otherAuthorDraft.status !== 404) throw new Error('blog-app membocorkan draft kepada pengguna yang bukan pemilik.');
+  const ownerDraft = await author.request('/posts/' + postSlug);
+  if (ownerDraft.status !== 200 || !(await ownerDraft.text()).includes(title)) throw new Error('blog-app harus mengizinkan pemilik melihat draft miliknya.');
   const deniedEdit = await otherAuthor.request('/admin/posts/' + postId + '/edit');
   if (deniedEdit.status !== 302 || deniedEdit.headers.get('location') !== '/admin') {
     throw new Error('blog-app tidak menolak halaman edit post milik penulis lain.');
@@ -299,7 +309,7 @@ async function verifyBlogOwnershipWorkflow(baseUrl) {
   if ((await afterDelete.text()).includes('Generated Blog Ownership Updated')) {
     throw new Error('blog-app tidak menghapus post milik author dari database.');
   }
-  console.log('✔ blog-app: author create/update/delete, cross-owner edit/delete denial dan persistence lulus.');
+  console.log('✔ blog-app: anonymous/non-owner draft denial, owner draft access, author CRUD, cross-owner edit/delete denial dan persistence lulus.');
 }
 
 async function verifyEcommerceCheckoutWorkflow(baseUrl) {

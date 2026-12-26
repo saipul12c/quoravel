@@ -66,7 +66,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const post = await db.table<PostRow>('posts').where('slug', ctx.param('slug') ?? '').first();
     const user = await auth(ctx).user();
 
-    if (!post || (!post.published && !user)) {
+    if (!post || (!post.published && (!user || !canManage(user, post)))) {
       return ctx.text('Post tidak ditemukan.', { status: 404 });
     }
 
