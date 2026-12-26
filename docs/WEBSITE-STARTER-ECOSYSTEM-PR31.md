@@ -2,22 +2,31 @@
 
 ## Goal
 
-Make Quoravel website starters and compatible Quoravel packages composable: users can add, remove, update, inspect, and validate starters/packages without damaging other installed components. Expand the catalog by **at least 30 new website starters**, in addition to the existing starter catalog.
+Build a safe, composable Quoravel website-starter ecosystem. Users must be able to discover, preview, add, compose, update, inspect, diagnose, and safely remove starters and compatible packages without damaging unrelated components, user edits, or user data. Add at least 30 genuinely new, independently scaffoldable website starters beyond the audited existing catalog.
 
-## Isolation contract (must hold throughout this PR)
+## Isolation contract
 
-- Work only on `feat/composable-website-starters-pr-31`, branched directly from `main`.
+- Work only on `feat/composable-website-starters-pr-31`, branched from `main`.
 - Do not cherry-pick, merge, rebase, reset, or push to PR #28 or PR #30 branches.
 - Do not edit QAE/native model, tokenizer, training, inference, or PR #28-owned files.
-- Do not edit PR #30-owned AI package files or its branch. Consume released/current public package contracts only; if a required contract is not yet available on `main`, add a narrow compatibility adapter or defer that integration rather than copying PR #30 work.
+- Do not edit PR #30-owned AI package files or its branch. Consume only stable public contracts available on `main`; if unavailable, use a narrow adapter or defer integration.
 - Do not modify `main` directly. Keep this PR Draft until its own quality gates pass.
-- Keep commits minimal: group coherent changes; avoid cosmetic or one-file commits.
+- Minimize commits: group coherent changes and avoid cosmetic or unnecessary commits.
 
-## Existing catalog baseline (not counted toward the 30)
+## Scope and architecture
 
-The current starter families already described in the project are: Admin Dashboard, Authentication, Blog/CMS, E-commerce, SaaS, Frontend/Website, Tailwind/UI, Web Application, API Starter, and Backend Application. Before generating files, audit the actual repository catalog and preserve existing names/paths. Do not create duplicates under alternate names.
+1. **Repository inventory and boundaries:** audit actual starters, generators, templates, manifests, workspace scripts, tests, and PR #28/#30 changed-file ownership. Produce a machine-readable catalog. The ten starter families listed in the plan are provisional baseline labels until verified against repository contents.
+2. **Compatibility and dependency intelligence:** versioned compatibility metadata for Quoravel/runtime/framework/Node/package manager; required, optional, peer and shared dependencies; provided/required capabilities; conflicts/replacements; semver ranges; compatibility matrix; deterministic dependency graph; cycle, route, config, asset, migration and runtime collision detection; actionable conflict resolution.
+3. **Manifest and registry contracts:** validated, versioned manifests with stable IDs, versions, capabilities, dependencies, environment requirements, routes, config namespaces, migrations, assets, scripts and lifecycle declarations. Registries for website starters, packages, feature modules, integrations, themes/design systems, and templates. Registry entries need provenance, integrity metadata, compatibility declarations and safe update policy.
+4. **Transactional composition/lifecycle engine:** deterministic preflight and preview, staged changes, validation, atomic commit and rollback. Add/remove/update/inspect/doctor operations; project manifest and reproducible lockfile; multi-starter composition; dependency reference counting; idempotency; explicit package-manager integration. Never execute arbitrary manifest-provided shell commands.
+5. **Safe uninstall and user-data protection:** ownership manifest and generated-file hashes; drift detection; preview and backup before destructive operations; preserve user-modified files; remove only resources owned by the selected component; retain shared dependencies while referenced; never delete application data or perform destructive database rollback automatically. Failed operations must restore the prior project state.
+6. **Database and migration management:** per-component migration namespaces, dependency ordering, schema/table collision detection, version tracking, preflight, backup/restore guidance, reversible code-level migrations where safe, and explicit operator confirmation for destructive data operations. Uninstall removes registrations/owned code but preserves user data by default.
+7. **Installation modes and project composition:** standalone starter, composition of multiple starters, and separately installable feature/package modules. Provide installation preview, profiles, optional feature toggles, composition export/import, lockfile reproducibility, and offline-capable local registry/cache where feasible.
+8. **CLI and developer experience:** `quoravel starter list/info`, `quoravel add`, `remove`, `update`, `inspect`, and `doctor`; preview/dry-run; explain dependency graph and file changes; report conflicts and safe resolutions; distinguish package installation from runtime registration.
+9. **Starter catalog:** add the 30 new starters below, after auditing and de-duplicating against actual repository content. Each must be genuinely domain-specific and independently scaffoldable/buildable, not a renamed generic preset.
+10. **Quality and release:** consistent architecture; responsive and accessible UI; loading/error/empty states; secure backend validation; schema/migrations and API contracts where applicable; README, env example, configuration and deployment guidance; unit/integration/smoke tests; clean scaffold/build path. Define Basic/Standard/Advanced tiers honestly—do not present a scaffold as a complete enterprise product.
 
-## New website starters (30 minimum; all additional to the baseline)
+## New website starters (30 minimum)
 
 ### Content, publishing, and community
 1. Portfolio & Personal Brand
@@ -59,63 +68,52 @@ The current starter families already described in the project are: Admin Dashboa
 29. Membership & Association Portal
 30. Social Network & User Profiles
 
-Each starter must be a usable, independently scaffoldable website—not merely a renamed preset. The audit may refine names to avoid overlap with existing real starters, but the final count must remain at least 30 genuinely new starters.
+Potential future expansion (not part of the 30 minimum; audit for overlap before adoption): healthcare/clinic, school/university, banking, insurance, legal services, government services, restaurant reservation, fitness/gym, property management, logistics/delivery, fleet, manufacturing, ERP, POS, survey/form builder, link management/URL shortener, and crowdfunding.
 
-## Architecture and implementation plan
+## Delivery phases
 
-### Phase 0 — Repository inventory and boundary audit
-- Enumerate all existing starters, generators, templates, package manifests, workspace scripts, and starter-related tests from `main`.
-- Identify shared files and ownership boundaries for PR #28 and PR #30 from their PR file lists.
-- Record existing package lifecycle/module/provider APIs available on `main`; do not assume unmerged PR APIs exist.
-- Produce a machine-readable catalog with stable IDs, categories, capabilities, package dependencies, and compatibility metadata.
+- **Phase 0 — Audit:** actual repository catalog, naming/duplication, package contracts on `main`, PR ownership boundaries, toolchain and test baseline.
+- **Phase 1 — Contracts:** machine-readable catalog, manifest schema, registries, compatibility matrix, lockfile and dependency resolver.
+- **Phase 2 — Safety engine:** preview, transactional add/remove/update, ownership/drift tracking, rollback, shared dependency accounting, data/migration protection.
+- **Phase 3 — CLI and composition:** commands, dry-run, diagnostics, profiles, feature modules, export/import and offline cache foundations.
+- **Phase 4 — Starters:** implement the 30 domain-specific starters and representative composition examples.
+- **Phase 5 — Verification:** independent scaffold/build/test for every starter, composition matrix, security, package integrity, clean-install and staging smoke tests.
 
-### Phase 1 — Starter and package manifests
-- Define a versioned, validated manifest schema for each starter and composable package.
-- Declare stable IDs, package name/version/range, peer/optional dependencies, capabilities, conflicts, required environment keys, routes, config namespaces, migrations, assets, scripts, and lifecycle hooks.
-- Support dependency graph validation, semver compatibility, optional features, capability requirements, and deterministic install plans.
-- Keep package-manager operations explicit and safe; never execute arbitrary shell commands supplied by a manifest.
+## Required test scenarios
 
-### Phase 2 — Composition and lifecycle engine
-- Implement add/remove/update/inspect/doctor operations over a project manifest/lockfile.
-- Resolve dependency graphs deterministically; detect cycles, incompatible versions, missing capabilities, duplicate route ownership, config-key collisions, migration collisions, asset collisions, and incompatible framework/runtime requirements before mutation.
-- Install/remove only files and resources owned by the selected component, tracked by a generated ownership manifest.
-- Make operations transactional: preflight, stage changes, validate, commit changes, and roll back on failure.
-- Removing a starter must not silently remove shared dependencies still used by another starter. Offer explicit safe cleanup only when reference counts reach zero.
-- Preserve user edits: detect drift from generated hashes and refuse destructive overwrite unless the user explicitly selects a safe resolution.
-- Ensure uninstall reverses registered lifecycle hooks and removes only owned routes, registrations, migrations (never destructive data rollback by default), and generated assets.
+- Install A + B, remove A, and verify B and shared dependencies still work.
+- Update A while B is installed; reject incompatible dependency versions before mutation.
+- Detect cycles, missing capabilities, incompatible framework/runtime versions, route/config/asset/schema collisions.
+- Preserve manually modified files during update/uninstall; preview and back up before replacement.
+- Simulate partial failure at each transaction stage and verify rollback.
+- Repeat install/update/remove to prove idempotency and lockfile reproducibility.
+- Test shared dependency reference counts and many-starter compositions.
+- Verify migrations do not silently delete production data.
+- Test malicious manifests, path traversal, unsafe scripts, secret leakage, provenance and integrity checks.
+- Test offline registry/cache behavior where supported.
 
-### Phase 3 — CLI and developer experience
-- Provide `quoravel starter list/info`, `quoravel add`, `quoravel remove`, `quoravel update`, `quoravel inspect`, and `quoravel doctor`.
-- Support adding multiple starters in one operation and explain the resolved dependency graph and planned file changes before applying.
-- Keep package-manager integration aligned with pnpm/workspace conventions; do not confuse physical package installation with runtime registration.
+## Priority
 
-### Phase 4 — Build the 30+ new starters
-- Generate all new starters from shared, tested foundations while retaining domain-specific routes, data models, UI, validation, docs, and tests.
-- Each starter includes README, manifest, env example, secure defaults, responsive/accessibility baseline, error/loading/empty states, tests, and a clean scaffold/build path.
-- Reuse shared auth, UI, database, storage, email, and observability packages through declared contracts; avoid copying implementations between starters.
-- Add composition examples for valid combinations (for example docs + knowledge base, LMS + course marketplace, CRM + helpdesk) and negative tests for incompatible combinations.
-
-### Phase 5 — Validation and release readiness
-- Validate every starter independently with clean install, scaffold, typecheck, lint, test, build, and smoke test.
-- Validate representative multi-starter combinations and add automated pairwise/compatibility tests.
-- Test add/remove/update idempotency, rollback, shared dependency reference counting, user-edit preservation, lockfile reproducibility, and package manager failure handling.
-- Run security checks for path traversal, manifest injection, unsafe scripts, secret leakage, and destructive migration behavior.
-- Verify PR #31 changed-file list contains no PR #28/PR #30-owned files and that their branches/PR metadata remain untouched.
-- Keep PR Draft until all required checks and starter coverage thresholds pass.
+- **P0:** repository audit, compatibility contracts, manifest/resolver, transactional operations, ownership/user-edit protection, migration/data safety.
+- **P1:** CLI/preview, conflict diagnostics, 30 starters, composition and compatibility tests.
+- **P2:** visual dependency graph, profiles, feature modules, export/import and offline registry.
+- **P3:** broader publisher/marketplace ecosystem, only after registry security and quality gates are mature.
 
 ## Definition of Done
 
 - [ ] Actual starter inventory is documented and duplicate-free.
-- [ ] Versioned starter/package manifest schema and catalog exist.
-- [ ] Safe dependency resolution and conflict detection are tested.
-- [ ] Add/remove/update are transactional, idempotent, and ownership-aware.
-- [ ] Shared dependencies remain while referenced; removal preserves user data and edits.
-- [ ] CLI list/info/add/remove/update/inspect/doctor are documented and tested.
-- [ ] At least 30 genuinely new website starters exist beyond the baseline and each scaffolds/builds independently.
-- [ ] Representative compositions work and incompatible compositions fail with actionable diagnostics.
-- [ ] CI, security, package integrity, clean-install, and staging smoke tests pass.
-- [ ] No changes to PR #28 or PR #30 branches/files; no merge or publication is performed by this PR.
+- [ ] Manifest schema, machine-readable catalog, registries and compatibility matrix are validated.
+- [ ] Resolver detects dependency, capability, version and resource conflicts with actionable diagnostics.
+- [ ] Add/remove/update are transactional, idempotent, ownership-aware and rollback-tested.
+- [ ] Shared dependencies remain while referenced; user edits and user data are preserved.
+- [ ] Migration ordering, backup and non-destructive uninstall policies are tested.
+- [ ] CLI, preview/dry-run, inspect and doctor are documented and tested.
+- [ ] At least 30 genuinely new starters exist beyond the verified baseline and each scaffolds/builds independently.
+- [ ] Representative compositions work; incompatible compositions fail safely.
+- [ ] Security, integrity, clean-install, CI and staging smoke tests pass.
+- [ ] PR #31 contains no PR #28/#30-owned files; their branches and PR metadata remain untouched.
+- [ ] PR remains Draft until all its own gates pass; no automatic merge or publication.
 
 ## Delivery strategy
 
-Implement in coherent milestones on this isolated branch. Keep the PR Draft during development. Prefer a small number of meaningful commits, and report actual completion counts and test evidence rather than marking planned work complete prematurely.
+Implement in coherent milestones on this isolated branch. Keep commits minimal. Report actual completed counts, changed files, test evidence and remaining gaps; never mark a planned feature complete prematurely.
