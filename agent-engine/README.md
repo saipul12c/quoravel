@@ -533,3 +533,13 @@ provider = NativeModelProvider.from_artifact(
     do_sample=False,
 )
 ~~~
+
+
+### Fused query/key/value projection
+
+The attention module computes Q/K/V with one fused wide projection while
+retaining the three legacy Linear parameter objects and checkpoint layout.
+Its custom backward pass is tested against three independent Linear
+projections for both outputs and gradients. Incremental KV-cache decoding uses
+the same fused projection. This reduces projection matrix-multiply dispatches
+from three to one; actual wall-clock gains remain host- and shape-dependent.

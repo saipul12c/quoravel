@@ -95,3 +95,51 @@ def test_attention_all_padding_sequence_produces_zero_attention_output() -> None
     assert output.data.data == pytest.approx((0.0, 0.0, 0.0, 0.0))
     output.sum().backward()
     assert all(value == pytest.approx(0.0) for value in inputs.grad.data)
+
+
+
+def test_fused_qkv_projection_matches_independent_linears_and_gradients() -> None:
+    from quoravel_model.attention import _fused_qkv_projection
+    from quoravel_model.nn import Linear
+
+    inputs_data = [[0.2, -0.4, 0.7], [1.0, 0.3, -0.2]]
+    fused_layers = (
+        Linear(3, 3, seed=31),
+        Linear(3, 3, seed=32),
+        Linear(3, 3, seed=33),
+    )
+    reference_layers = (
+        Linear(3, 3, seed=31),
+        Linear(3, 3, seed=32),
+        Linear(3, 3, seed=33),
+    )
+    fused_input = TensorValue(Tensor.from_nested(inputs_data))
+    reference_input = TensorValue(Tensor.from_nested(inputs_data))
+
+    fused_outputs = _fused_qkv_projection(fused_input, *fused_layers)
+    reference_outputs = tuple(layer(reference_input) for layer in reference_layers)
+    for fused, reference in zip(fused_outputs, reference_outputs, strict=True):
+        assert fused.data.data == pytest.approx(reference.data.data)
+
+    weights = (0.3, -0.7, 1.1)
+    fused_losses = [
+        (output * TensorValue(Tensor.full(output.data.shape, weight))).sum()
+        for output, weight in zip(fused_outputs, weights, strict=True)
+    ]
+    reference_losses = [
+        (output * TensorValue(Tensor.full(output.data.shape, weight))).sum()
+        for output, weight in zip(reference_outputs, weights, strict=True)
+    ]
+    (fused_losses[0] + fused_losses[1] + fused_losses[2]).backward()
+    (reference_losses[0] + reference_losses[1] + reference_losses[2]).backward()
+
+    assert fused_input.grad.data == pytest.approx(reference_input.grad.data)
+    for fused_layer, reference_layer in zip(
+        fused_layers, reference_layers, strict=True
+    ):
+        for fused_parameter, reference_parameter in zip(
+            fused_layer.parameters(), reference_layer.parameters(), strict=True
+        ):
+            assert fused_parameter.grad.data == pytest.approx(
+                reference_parameter.grad.data
+            )

@@ -25,6 +25,111 @@ class AttentionKVCache:
         return len(self.keys)
 
 
+def _fused_qkv_projection(
+    inputs: TensorValue,
+    query_layer: Linear,
+    key_layer: Linear,
+    value_layer: Linear,
+) -> tuple[TensorValue, TensorValue, TensorValue]:
+    """Project Q/K/V with one wide matrix multiply while retaining legacy parameters."""
+    layers = (query_layer, key_layer, value_layer)
+    if any(layer.in_features != query_layer.in_features for layer in layers):
+        raise AttentionError("Q/K/V projection input dimensions must match")
+    if any(layer.out_features != query_layer.out_features for layer in layers):
+        raise AttentionError("Q/K/V projection output dimensions must match")
+    if any(layer.bias is None for layer in layers):
+        raise AttentionError("fused Q/K/V projection requires bias-enabled Linear layers")
+    if inputs.data.ndim != 2 or inputs.data.shape[1] != query_layer.in_features:
+        raise AttentionError("fused Q/K/V input shape does not match projection dimensions")
+
+    rows, input_width = inputs.data.shape
+    output_width = query_layer.out_features
+    combined_width = output_width * 3
+    weights = tuple(layer.weight for layer in layers)
+    biases = tuple(layer.bias for layer in layers)
+    combined_weight = Tensor.from_data(
+        (
+            weights[part].data.data[row * output_width + column]
+            for row in range(input_width)
+            for part in range(3)
+            for column in range(output_width)
+        ),
+        (input_width, combined_width),
+    )
+    combined_bias = tuple(
+        biases[part].data.data[column]
+        for part in range(3)
+        for column in range(output_width)
+    )
+    projected = inputs.data.matmul(combined_weight)
+    projected_data = Tensor.from_data(
+        (
+            projected.data[row * combined_width + column] + combined_bias[column]
+            for row in range(rows)
+            for column in range(combined_width)
+        ),
+        (rows, combined_width),
+    )
+    fused = TensorValue(projected_data, _children=(inputs, *weights, *biases))
+
+    def backward() -> None:
+        input_gradient = [0.0] * inputs.data.size
+        weight_gradients = [[0.0] * weight.data.size for weight in weights]
+        bias_gradients = [[0.0] * output_width for _ in range(3)]
+        for row in range(rows):
+            for part in range(3):
+                for column in range(output_width):
+                    combined_column = part * output_width + column
+                    upstream = fused.grad.data[row * combined_width + combined_column]
+                    bias_gradients[part][column] += upstream
+                    for index in range(input_width):
+                        input_gradient[row * input_width + index] += (
+                            upstream * weights[part].data.data[index * output_width + column]
+                        )
+                        weight_gradients[part][index * output_width + column] += (
+                            inputs.data.data[row * input_width + index] * upstream
+                        )
+        inputs._accumulate(Tensor.from_data(input_gradient, inputs.data.shape))
+        for part in range(3):
+            weights[part]._accumulate(
+                Tensor.from_data(weight_gradients[part], weights[part].data.shape)
+            )
+            biases[part]._accumulate(
+                Tensor.from_data(bias_gradients[part], biases[part].data.shape)
+            )
+
+    fused._backward = backward
+    outputs = []
+    for part in range(3):
+        start = part * output_width
+        data = Tensor.from_data(
+            (
+                fused.data.data[row * combined_width + start + column]
+                for row in range(rows)
+                for column in range(output_width)
+            ),
+            (rows, output_width),
+        )
+        result = TensorValue(data, _children=(fused,))
+
+        def split_backward(
+            part_index: int = part,
+            output_value: TensorValue = result,
+        ) -> None:
+            gradient = [0.0] * fused.data.size
+            offset = part_index * output_width
+            for row in range(rows):
+                for column in range(output_width):
+                    gradient[row * combined_width + offset + column] = (
+                        output_value.grad.data[row * output_width + column]
+                    )
+            fused._accumulate(Tensor.from_data(gradient, fused.data.shape))
+
+        result._backward = split_backward
+        outputs.append(result)
+    return outputs[0], outputs[1], outputs[2]
+
+
 
 def _attention(
     query: TensorValue,
@@ -189,9 +294,9 @@ class MultiHeadSelfAttention:
             raise TypeError("attention input must be a TensorValue")
         if inputs.data.shape != (batch_size * sequence_length, self.model_dim):
             raise AttentionError("input shape does not match batch, sequence, and model dimensions")
-        query = self.query(inputs)
-        key = self.key(inputs)
-        value = self.value(inputs)
+        query, key, value = _fused_qkv_projection(
+            inputs, self.query, self.key, self.value
+        )
         attended = _attention(
             query, key, value,
             batch_size=batch_size,
@@ -216,9 +321,12 @@ class MultiHeadSelfAttention:
         if any(len(row) != self.model_dim for row in (*cache.keys, *cache.values)):
             raise AttentionError("attention cache contains an invalid projection width")
 
-        query = self.query(inputs).data.data
-        key = tuple(self.key(inputs).data.data)
-        value = tuple(self.value(inputs).data.data)
+        query_value, key_value, value_value = _fused_qkv_projection(
+            inputs, self.query, self.key, self.value
+        )
+        query = query_value.data.data
+        key = tuple(key_value.data.data)
+        value = tuple(value_value.data.data)
         cache.keys.append(key)
         cache.values.append(value)
 
