@@ -24,13 +24,29 @@ export async function up({ connection }: MigrationContext): Promise<void> {
     const hasher = new PasswordHasher({ warnOnFallback: false });
     const now = new Date().toISOString();
 
-    await connection.table('users').insert({
-      name: 'Admin Blog',
-      email: 'admin@quoravel.dev',
-      password: await hasher.hash('password'),
-      role: 'admin',
-      created_at: now,
-    });
+    await connection.table('users').insert([
+      {
+        name: 'Admin Blog',
+        email: 'admin@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'admin',
+        created_at: now,
+      },
+      {
+        name: 'Author Demo',
+        email: 'author@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'member',
+        created_at: now,
+      },
+      {
+        name: 'Other Author Demo',
+        email: 'other-author@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'member',
+        created_at: now,
+      },
+    ]);
 
     await connection.table('posts').insert([
       {

@@ -1,0 +1,635 @@
+# PR #31 — Composable Website Starter Ecosystem
+
+## Goal
+
+Build a safe, composable Quoravel website-starter ecosystem. Users must be able to discover, preview, add, compose, update, inspect, diagnose, and safely remove starters and compatible packages without damaging unrelated components, user edits, or user data. Add at least 30 genuinely new, independently scaffoldable website starters beyond the audited existing catalog.
+
+## Isolation contract
+
+- Work only on `feat/composable-website-starters-pr-31`, branched from `main`.
+- Do not cherry-pick, merge, rebase, reset, or push to PR #28 or PR #30 branches.
+- Do not edit QAE/native model, tokenizer, training, inference, or PR #28-owned files.
+- Do not edit PR #30-owned AI package files or its branch. Consume only stable public contracts available on `main`; if unavailable, use a narrow adapter or defer integration.
+- Do not modify `main` directly. Keep this PR Draft until its own quality gates pass.
+- Minimize commits: group coherent changes and avoid cosmetic or unnecessary commits.
+
+## Scope and architecture
+
+1. **Repository inventory and boundaries:** Phase 0 has now been audited against `main` commit `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d`. The verified inventory is recorded below and in `docs/WEBSITE-STARTER-CATALOG-PR31.json`; continue checking new files and PR #28/#30 ownership before each implementation milestone.
+2. **Compatibility and dependency intelligence:** versioned compatibility metadata for Quoravel/runtime/framework/Node/package manager; required, optional, peer and shared dependencies; provided/required capabilities; conflicts/replacements; semver ranges; compatibility matrix; deterministic dependency graph; cycle, route, config, asset, migration and runtime collision detection; actionable conflict resolution.
+3. **Manifest and registry contracts:** validated, versioned manifests with stable IDs, versions, capabilities, dependencies, environment requirements, routes, config namespaces, migrations, assets, scripts and lifecycle declarations. Registries for website starters, packages, feature modules, integrations, themes/design systems, and templates. Registry entries need provenance, integrity metadata, compatibility declarations and safe update policy.
+4. **Transactional composition/lifecycle engine:** deterministic preflight and preview, staged changes, validation, atomic commit and rollback. Add/remove/update/inspect/doctor operations; project manifest and reproducible lockfile; multi-starter composition; dependency reference counting; idempotency; explicit package-manager integration. Never execute arbitrary manifest-provided shell commands.
+5. **Safe uninstall and user-data protection:** ownership manifest and generated-file hashes; drift detection; preview and backup before destructive operations; preserve user-modified files; remove only resources owned by the selected component; retain shared dependencies while referenced; never delete application data or perform destructive database rollback automatically. Failed operations must restore the prior project state.
+6. **Database and migration management:** per-component migration namespaces, dependency ordering, schema/table collision detection, version tracking, preflight, backup/restore guidance, reversible code-level migrations where safe, and explicit operator confirmation for destructive data operations. Uninstall removes registrations/owned code but preserves user data by default.
+7. **Installation modes and project composition:** standalone starter, composition of multiple starters, and separately installable feature/package modules. Provide installation preview, profiles, optional feature toggles, composition export/import, lockfile reproducibility, and offline-capable local registry/cache where feasible.
+8. **CLI and developer experience:** `quoravel starter list/info`, `quoravel add`, `remove`, `update`, `inspect`, and `doctor`; preview/dry-run; explain dependency graph and file changes; report conflicts and safe resolutions; distinguish package installation from runtime registration.
+9. **Starter catalog:** add the 30 new starters below, after auditing and de-duplicating against actual repository content. Each must be genuinely domain-specific and independently scaffoldable/buildable, not a renamed generic preset.
+10. **Quality and release:** consistent architecture; responsive and accessible UI; loading/error/empty states; secure backend validation; schema/migrations and API contracts where applicable; README, env example, configuration and deployment guidance; unit/integration/smoke tests; clean scaffold/build path. Define Basic/Standard/Advanced tiers honestly—do not present a scaffold as a complete enterprise product.
+
+## Phase 0 audit — verified repository baseline
+
+**Audit source:** repository tree and source files on `main` at commit `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d` (2026-12-26). This audit records repository facts, not assumptions based on the proposed starter list.
+
+### Actual application starters
+
+There are exactly **10 directories** under `starters/`:
+
+| Directory | Verified role from package metadata | Current baseline treatment |
+| --- | --- | --- |
+| `admin-app` | Admin dashboard | Existing; do not recreate |
+| `api-app` | REST API with bearer tokens, validation and pagination | Existing; do not recreate |
+| `auth-app` | Authentication: register, login, account and password change | Existing; do not recreate |
+| `backend-app` | Backend-only JSON API, ORM and migrations | Existing; do not recreate |
+| `blog-app` | Full-stack blog with public pages and admin editor | Existing; do not recreate |
+| `default-app` | General-purpose Quoravel application template | Existing foundation; do not count as a domain starter |
+| `ecommerce-app` | E-commerce catalog, cart, checkout and orders | Existing; do not recreate |
+| `frontend-app` | Frontend-only SSR and hydrated UI starter | Existing; do not recreate |
+| `saas-app` | SaaS teams, members, plans and billing pages | Existing; do not recreate |
+| `telwincss-app` | Frontend starter integrated with Tailwind CSS 4 | Existing styling variant; do not count as a separate business-domain starter |
+
+The previous ten conceptual labels have therefore been replaced by the actual directory names and roles. The 30-new-starter target must be measured against these actual directories, not the provisional labels.
+
+### Package and generator inventory
+
+- `packages/` contains **239 package directories** in total.
+- The existing repository audit records **128 implementation packages** and **111 creator/generator-family packages**.
+- The 111 creator/generator-family packages comprise 109 project generators, one umbrella `create-quoravel` package, and one `create-quoravel-cli` installer.
+- The presence of a `create-quoravel-*` package does **not** prove a domain-complete starter exists. The prior ecosystem audit inspected representative generators and found that many produce a generic starter plus preset metadata; generated README/metadata explicitly labels `preset-metadata-only` when domain behavior is not scaffolded.
+- Accordingly, existing generator names are **overlap signals and reusable starting points**, not automatically completed website starters and not automatically disqualifying the corresponding new domain starter. Before counting any new starter, verify its generated routes, domain data model, workflows, UI, validation, tests and clean build.
+
+### Relevant reusable foundations already on main
+
+| Existing package | Verified current responsibility | Gap relative to PR #31 |
+| --- | --- | --- |
+| `@quoravel/manifest` | Validates/parses/merges application manifest fields: name, version, description, providers, modules, extensions and metadata | Not yet a starter/package manifest with dependency constraints, capabilities, routes, migrations, ownership or lifecycle |
+| `@quoravel/registry` | Generic in-memory keyed registry for values/factories | Not a remote/discoverable starter registry, version resolver or provenance/integrity store |
+| `@quoravel/scaffolding` | Registers templates and interpolates variables into an in-memory list of output files | Does not itself perform safe filesystem writes, ownership tracking or uninstall |
+| `@quoravel/schematics` | In-memory file tree, create/update/delete diff and transformation rules | Does not itself commit filesystem transactions or provide crash-safe rollback |
+| `@quoravel/cli` | `quora new`, dev, build and migration command foundations; `new` copies a located starter and optionally runs package installation | No verified starter add/remove/update/inspect/doctor lifecycle command set |
+| `@quoravel/create-quoravel` | Shared project-scaffold runner with path containment checks, template copying, manifest rewrite and optional dependency installation | Generator runner is not a composable installed-component lifecycle manager |
+
+These packages should be evaluated and reused through their current public contracts where appropriate. Do not duplicate their existing responsibilities, but do not assume their names imply capabilities they do not currently implement.
+
+### Toolchain and current validation baseline
+
+- Workspace package manager: pnpm `9.15.4`.
+- Runtime requirement: Node.js `>=20`.
+- Workspace globs: `packages/*` and `starters/*`.
+- Root package version: `0.2.0-beta.3`; TypeScript development dependency: `^5.7.2`.
+- Existing scripts include build, Vitest, Playwright E2E, typecheck, lint, package checks, release smoke, ecosystem inventory and module compatibility audits.
+- Existing Playwright starter coverage exercises eight UI starters; API/backend checks and root starter tests exist separately. This is a useful baseline, not evidence that all ten starters pass every future PR #31 quality gate.
+
+### Candidate overlap map — generator names are not proof of complete starters
+
+The following proposed domains have related generator/preset names already in the repository and therefore require a domain-functionality audit before implementation/counting: portfolio, documentation, knowledge base, forum, community, news/publishing, LMS/e-learning, course platform, restaurant, hotel, booking, travel, real estate, marketplace, CRM, project management, task management, helpdesk/support center, inventory, analytics/BI/reporting/dashboard analytics, directory and membership.
+
+Other proposed domains such as podcast publishing, video library/streaming catalog, ticketing, webinar management, conference speaker/schedule portal, subscription-box commerce, job board/recruitment, nonprofit donations and a distinct social network have no direct exact-name application starter in the ten actual starter directories. Similar generator names must still be checked for functional overlap.
+
+### PR isolation check
+
+At this audit checkpoint, PR #31 changes only its plan document. Its changed-file list has **zero filename overlap** with the current changed-file lists of PR #28 and PR #30. This is a point-in-time check; repeat it whenever PR #31 adds files. No PR #28/#30 branch or file has been modified.
+
+### Phase 0 outcome and next work
+
+- [x] Enumerate actual starter directories and their package manifests.
+- [x] Count implementation packages and creator/generator-family packages using the repository audit.
+- [x] Inspect manifest, registry, scaffolding, schematics, CLI and shared generator responsibilities.
+- [x] Record toolchain, workspace globs and existing test/CI foundations.
+- [x] Check current PR #28/#30 changed-file boundaries against PR #31.
+- [ ] Build and validate the complete machine-readable starter catalog as implementation metadata evolves.
+- [ ] Enumerate and functionally audit all 109 project generators; classify each A/B/C/D and record evidence in the catalog.
+- [ ] Inspect every candidate generator's generated output before deciding whether it can be upgraded/reused or whether a genuinely new starter is required.
+
+**Decision:** reuse the existing scaffold/manifest/registry/schematics/CLI foundations selectively, then extend them with the missing versioned component contract, compatibility/dependency resolver, safe filesystem transaction and lifecycle layer. Do not create a parallel framework or count metadata-only presets as completed starters.
+
+---
+
+## New website starters (30 minimum)
+
+### Content, publishing, and community
+1. Portfolio & Personal Brand
+2. Documentation Portal
+3. Knowledge Base
+4. Discussion Forum
+5. Online Community
+6. Newsletter & Publication
+7. Podcast Website
+8. Video Library / Streaming Catalog
+
+### Learning and events
+9. Learning Management System (LMS)
+10. Online Course Marketplace
+11. Event Management & Ticketing
+12. Webinar & Virtual Events
+13. Conference Schedule & Speaker Portal
+
+### Commerce and bookings
+14. Restaurant & Food Ordering
+15. Hotel & Accommodation Booking
+16. Appointment & Service Booking
+17. Travel Agency & Tour Booking
+18. Real Estate Listings
+19. Classifieds & Marketplace
+20. Subscription Box Commerce
+
+### Business and operations
+21. Job Board & Recruitment
+22. Customer Relationship Management (CRM)
+23. Project & Task Management
+24. Helpdesk & Customer Support
+25. Inventory & Warehouse Management
+26. Business Analytics & Reporting
+27. Directory & Local Business Listings
+
+### Public services and specialized portals
+28. Nonprofit & Donation Platform
+29. Membership & Association Portal
+30. Social Network & User Profiles
+
+**Counting rule:** a generator package or preset label is not counted as an existing complete website starter unless its generated output contains tested domain-specific routes, data model, workflows, UI and validation. The candidate overlap map in the Phase 0 audit is mandatory input to the detailed starter design review. Potential future expansion (not part of the 30 minimum; audit for overlap before adoption): healthcare/clinic, school/university, banking, insurance, legal services, government services, restaurant reservation, fitness/gym, property management, logistics/delivery, fleet, manufacturing, ERP, POS, survey/form builder, link management/URL shortener, and crowdfunding.
+
+## Expanded delivery phases — generator modernization + starter ecosystem
+
+The original scope and completed Phase 0 audit remain in force. This roadmap extends the same PR; it does not replace the existing starter, package-composition, lifecycle, security, or 30-new-starter commitments.
+
+- **Phase 0 — Repository baseline (completed):** inventory the 10 actual starter directories, 109 project generators, creator/installer packages, reusable contracts, toolchain, test baseline, and PR #28/#30 boundaries.
+- **Phase 1 — Full generator audit and classification:** enumerate all 109 generators individually; inspect source, templates, generated output, dependencies, commands, domain behavior, tests, documentation, compatibility, and overlap. Assign evidence-backed status A/B/C/D using the classification below. Record findings in the machine-readable catalog. Do not infer completeness from package names.
+- **Phase 2 — Generator contract and standardization:** define versioned generator metadata and a consistent input/output contract; standardize validation, defaults, file naming, dependency declaration, runtime/framework compatibility, error reporting, reproducibility, provenance, and generated project metadata. Preserve existing public CLI/API behavior where possible and document migration for unavoidable breaking changes.
+- **Phase 3 — Generator modernization:** improve all 109 generators to the agreed baseline. Complete missing domain behavior for metadata-only generators where that generator is intended to represent a domain; consolidate true duplicates behind shared implementations/configuration where safe; repair broken/obsolete generators with an explicit migration or deprecation path. No generator is silently dropped. All 109 receive an audited disposition and a verification record, even when consolidation/deprecation is the correct outcome.
+- **Phase 4 — Starter and component contracts:** versioned StarterManifest/ComponentManifest, registries, compatibility matrix, capabilities, semver dependency resolver, deterministic dependency graph, conflict detection, lockfile, and links between generators and starter/package/module/theme/integration catalogs. Extend existing Quoravel contracts instead of duplicating them.
+- **Phase 5 — Safe lifecycle and composition engine:** preview/dry-run, transactional add/remove/update, ownership and drift tracking, rollback, shared dependency reference counting, migration/data protection, safe uninstall, and composition profiles.
+- **Phase 6 — CLI and developer experience:** generator discovery/info/validate/scaffold commands plus starter/package add/remove/update/inspect/doctor workflows; explain planned file/dependency changes and compatibility conflicts before mutation.
+- **Phase 7 — Website starter expansion:** deliver at least 30 genuinely distinct, domain-specific starters beyond the verified existing starter baseline. Reuse modernized generators where appropriate, but do not count a generator or metadata-only preset as a complete starter.
+- **Phase 8 — Cross-ecosystem verification:** clean scaffold/install/typecheck/build/test/smoke checks for all 109 generator dispositions and every new starter; composition, security, reproducibility, compatibility, migration, offline-cache (where supported), and staging checks.
+
+### Required disposition for every project generator
+
+Every one of the 109 generators must end Phase 3 with one documented, reviewed disposition:
+- **A — Production-ready:** generated project already has the promised domain behavior and passes the quality baseline; retain and harden.
+- **B — Partially implemented:** meaningful domain implementation exists; complete missing workflows, validation, UI, data model, docs, and tests.
+- **C — Metadata/preset-only:** output is effectively generic or only changes labels/configuration; implement genuine domain behavior if that generator is intended to represent a domain, or explicitly reclassify it as a generic preset rather than claiming a complete domain starter.
+- **D — Duplicate, obsolete, or broken:** determine overlap and usage; consolidate, repair, deprecate, or replace with a documented compatibility/migration path. Do not silently delete or strand existing consumers.
+
+Classification is evidence-based and may be revised after inspecting actual generated output. A generator can be useful without being a website starter; not every generator must become a separate domain product.
+
+### Generator quality gates
+
+For each generator, record source path/package ID, purpose, category, current status, target disposition, supported Quoravel/runtime/framework/Node/package-manager ranges, direct and peer dependencies, input schema/defaults, output file inventory, routes/data models/workflows/UI/validation actually generated, scripts/commands, security-sensitive behavior, documentation, test coverage, scaffold result, build/typecheck/test result, known limitations, overlap links, migration/deprecation notes, and evidence/last-audited revision.
+
+Where technically applicable, verify the generated project in a clean temporary workspace: scaffold from documented inputs, install using the supported package manager, run typecheck, build, unit/integration tests, and a smoke test. Domain generators must also verify their advertised routes, data model, workflows, UI, and validation. If an automated check cannot run, record why and mark it unverified—not passed.
+
+Shared generator foundations may reduce duplicated code, but each generator must retain an explicit stable identity, documented inputs, compatibility declaration, and independently testable expected output. Do not force unrelated generators into one abstraction merely to reduce package count.
+
+### Backward compatibility and safety
+
+- Preserve current generator package names, entry points, documented commands, and output contracts where feasible.
+- For breaking changes, provide migration guidance, compatibility aliases or a deprecation window where appropriate.
+- Never overwrite user-owned files without preview and explicit policy; detect path traversal and unsafe template output.
+- Do not execute arbitrary shell commands embedded in generator metadata. Dependency installation is a separate, explicit, reviewable operation.
+- Keep generated secrets out of source control; use safe environment examples and validation.
+- Pin or constrain dependencies honestly, verify package provenance/integrity where available, and make output reproducible through manifests/lockfiles.
+- Keep generator modernization independent of PR #28 native AI runtime and PR #30 AI package ownership; consume only stable APIs on `main`.
+
+### Machine-readable audit status
+
+The catalog records the verified total of 109 generators and the required per-generator audit fields. Individual records must be populated from repository evidence during Phase 1; aggregate status counts remain pending until all 109 have actually been enumerated and classified. Do not fabricate generator names, classifications, test results, or completion counts.
+
+## Required test scenarios
+
+- Install A + B, remove A, and verify B and shared dependencies still work.
+- Update A while B is installed; reject incompatible dependency versions before mutation.
+- Detect cycles, missing capabilities, incompatible framework/runtime versions, route/config/asset/schema collisions.
+- Preserve manually modified files during update/uninstall; preview and back up before replacement.
+- Simulate partial failure at each transaction stage and verify rollback.
+- Repeat install/update/remove to prove idempotency and lockfile reproducibility.
+- Test shared dependency reference counts and many-starter compositions.
+- Verify migrations do not silently delete production data.
+- Test malicious manifests, path traversal, unsafe scripts, secret leakage, provenance and integrity checks.
+- Test offline registry/cache behavior where supported.
+
+## Priority
+
+- **P0:** repository audit, compatibility contracts, manifest/resolver, transactional operations, ownership/user-edit protection, migration/data safety.
+- **P1:** CLI/preview, conflict diagnostics, 30 starters, composition and compatibility tests.
+- **P2:** visual dependency graph, profiles, feature modules, export/import and offline registry.
+- **P3:** broader publisher/marketplace ecosystem, only after registry security and quality gates are mature.
+
+## Definition of Done
+
+- [ ] Actual starter inventory is documented and duplicate-free.
+- [ ] All 109 project generators have an individual audit record, evidence-backed classification, target disposition, and documented compatibility/migration decision.
+- [ ] All retained generators meet the standardized contract and have clean scaffold/build/typecheck/test evidence or explicitly documented unverified gaps.
+- [ ] Duplicate/obsolete/broken generators have a reviewed consolidation, repair, deprecation, or migration outcome; none are silently removed.
+- [ ] Existing generator public interfaces and consumer projects remain compatible or have a documented migration path.
+- [ ] Manifest schema, machine-readable catalog, registries and compatibility matrix are validated.
+- [ ] Resolver detects dependency, capability, version and resource conflicts with actionable diagnostics.
+- [ ] Add/remove/update are transactional, idempotent, ownership-aware and rollback-tested.
+- [ ] Shared dependencies remain while referenced; user edits and user data are preserved.
+- [ ] Migration ordering, backup and non-destructive uninstall policies are tested.
+- [ ] CLI, preview/dry-run, inspect and doctor are documented and tested.
+- [ ] At least 30 genuinely new starters exist beyond the verified baseline and each scaffolds/builds independently.
+- [ ] Representative compositions work; incompatible compositions fail safely.
+- [ ] Security, integrity, clean-install, CI and staging smoke tests pass.
+- [ ] PR #31 contains no PR #28/#30-owned files; their branches and PR metadata remain untouched.
+- [ ] PR remains Draft until all its own gates pass; no automatic merge or publication.
+
+## Delivery strategy
+
+Implement in coherent milestones on this isolated branch. Keep commits minimal. Report actual completed counts, changed files, test evidence and remaining gaps; never mark a planned feature complete prematurely.
+
+
+## Phase 1 — generator inventory and static source audit (partial)
+
+**Audit revision:** `main` at `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d` (2026-12-26).
+
+### Verified inventory
+
+- Enumerated all **109** project generator package directories under `packages/create-quoravel-*`, explicitly excluding `create-quoravel-cli` (the CLI installer) and the umbrella `create-quoravel` package.
+- All 109 generator package roots contain `package.json`, `README.md`, `CHANGELOG.md`, and `bin/index.js`.
+- No package-local `src/`, `test/`, or `template/` directory was found in the 109 generator package roots.
+- All 109 use the shared `create-quoravel/scaffold` entry point.
+- **100 generators** pass `starterName: 'default-app'`, a `templatePackage: 'create-quoravel'`, and preset metadata. Their domain feature lists are descriptive metadata; the generator wrapper does not scaffold domain-specific routes, models, workflows, or UI.
+- **9 generators** select existing dedicated starter templates: `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, and `telwincss-app`.
+
+### Preliminary classification
+
+| Finding | Count | Preliminary disposition |
+| --- | ---: | --- |
+| Generic `default-app` + preset metadata | 100 | C — metadata/preset-only |
+| Dedicated existing starter wrapper | 9 | Unclassified until generated output and quality gates are verified |
+| Total enumerated | **109** | Static inventory complete |
+
+This is a **static source classification**, not a production-readiness result. The nine dedicated-starter generators are not automatically classified A: their generated projects still need clean scaffold, install, typecheck/build, tests, smoke tests, and domain-behavior validation. The 100 generic preset wrappers must either gain genuine domain behavior or be clearly retained as generic presets; they must not be counted as complete domain starters.
+
+### Verification correction: preset status inference is already implemented
+
+An earlier static-audit note incorrectly described the README status fallback as a live defect. Follow-up inspection of `packages/create-quoravel/lib/scaffold.js` shows that `scaffold()` derives `implementationStatus` from the effective starter before calling `writePreset()`:
+
+- `default-app` becomes `preset-metadata-only`.
+- A dedicated non-default starter becomes `starter-backed`.
+- Explicit frontend/backend stack selection becomes `stack-template-only`.
+
+The shared test file `packages/create-quoravel/test/scaffold.test.ts` already asserts both the generic `default-app` and dedicated `blog-app` cases, including generated metadata and README wording. Therefore **do not implement the previously proposed fallback fix or duplicate these tests**. The earlier defect claim is superseded and must not be treated as an open issue.
+
+The 100 generic wrappers remain correctly classified as preliminary C because their effective full-stack starter is `default-app`; the status label is already generated conservatively. This does not make their domain feature lists functional. Remaining work is to verify the actual generated files and behavior, then improve those wrappers or convert them into honest generic presets.
+
+### Remaining Phase 1 work
+
+- [x] Enumerate all 109 package identities and entry-point paths.
+- [x] Inspect shared scaffold implementation and representative/all wrapper structure.
+- [x] Record preliminary generic-vs-dedicated starter mapping in the machine-readable catalog.
+- [x] Run packed-artifact scaffold smoke for all 109 generator executables through the existing release-smoke CI; [ ] record complete per-generator file/route/model/workflow inventory and validate domain behavior.
+- [ ] Inspect README/package metadata, package scripts, dependency ranges, and compatibility for every generator.
+- [x] Verify shared scaffold implementation-status inference and existing regression tests; record correction to prevent duplicate work.
+- [ ] Run scaffold, install, typecheck, build, test, and smoke checks; record actual results and logs.
+- [ ] Identify duplicates/overlaps and choose keep, complete, convert-to-generic, consolidate, repair, or deprecate disposition.
+- [ ] Reconcile the 30-new-starter roadmap against verified generated behavior, not generator names.
+
+**Phase 1 status: partial.** Static inventory and preliminary source classification are complete. The existing release-smoke CI has dynamically scaffolded all 109 published generator executables and verified generated manifests/dependency versions (see the 2026-12-26 evidence below). Per-generator build/typecheck/unit tests and advertised domain-behavior verification remain pending; the scaffold smoke must not be overstated as full domain validation.
+
+
+### Audit log and repeat-work prevention
+
+| Finding / decision | Evidence | Required future action |
+| --- | --- | --- |
+| 109 generator wrappers are not 109 domain-complete applications | Static entry-point mapping: 100 use `default-app`; 9 use dedicated starters | Validate generated output before any production/domain-complete claim |
+| Generic preset status is already conservative | Shared scaffold derives `implementationStatus` from effective starter; `scaffold.test.ts` covers default and dedicated starter | Do not reimplement or duplicate this fix/test |
+| Static mapping is not full domain validation | Existing release-smoke dynamically scaffolds all 109 packed executables and validates manifests/dependency metadata; it does not independently build/test all 109 generated apps or verify all advertised domain features | Reuse the existing matrix; add only missing domain assertions and keep per-generator build/typecheck/test/domain checks pending |
+| CI and staging smoke passed for commit `42a60aff75e67a4e279f13123f8bb324fd00607f` | GitHub Actions runs for that commit: CI and Staging smoke both concluded success | Treat this as baseline CI evidence only; recheck CI after every code change |
+
+Update this log whenever a material finding changes the plan, implementation, classification, or acceptance criteria. Supersede incorrect findings explicitly; never leave contradictory active instructions.
+
+## Post-PR #30 merge baseline refresh (2026-12-26)
+
+PR #30 was merged into `main` at `f41d49d2b2236c2e70da09d435281bb0e9d375fd`. This is the current baseline for subsequent PR #31 work. The earlier Phase 0 figures remain a historical snapshot from `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d`; they are not the current package totals.
+
+Verified against the merged `main` tree:
+- `packages/`: **246 directories** — **135 implementation packages** and **111 creator/generator-family packages** (109 project generators, one umbrella creator, one CLI installer).
+- `starters/`: **10 directories**, unchanged.
+- PR #30 added seven implementation package directories: `ai-connectors`, `ai-rag`, `ai-vector-stores`, `provider-anthropic`, `provider-google`, `provider-ollama`, and `provider-openai-compatible`.
+- The PR #31 changed-file list remains exactly the two PR #31 documentation files. Filename intersection with PR #30's 105 changed files and PR #28's 61 changed files is empty in both cases.
+- PR #31 remains open, Draft, and reported mergeable by GitHub. Its CI and staging smoke workflows for head `ec116f0bbd646d7f01667e5d90856fda929ad818` both completed successfully; these are historical head checks, not a substitute for rerunning checks after future changes.
+
+**Isolation decision:** do not cherry-pick or modify PR #30. Its merged packages are now part of the shared `main` baseline, but PR #31 must consume them only where a stable public contract is relevant. The seven AI package additions are outside PR #31's website-starter scope; do not duplicate their implementation or add AI-package files to PR #31. Continue to check filename ownership and semantic scope before each milestone.
+
+**Count correction:** the historical 128 implementation / 239 total package figures are superseded for current planning by 135 / 246. Generator counts remain unchanged at 109 (111 creator/generator-family directories).
+
+
+### Dynamic scaffold verification discovered in existing CI (2026-12-26)
+
+A source audit of `scripts/release-smoke.mjs` found that the repository already runs a real packed-artifact matrix for every project generator. This is not merely a static inventory check:
+
+- It packs every `create-quoravel-*` generator package, installs the resulting local tarballs, and executes every published generator binary.
+- It creates one generated project per generator in a clean temporary directory.
+- It verifies generated package manifests contain no unresolved `workspace:` dependency ranges and that internal Quoravel dependency versions match the release version.
+- For wrappers that write preset metadata, it checks the implementation status is one of the supported honest labels and that the generated README explains implementation status.
+- It separately exercises the umbrella creator, CLI installer, and a full consumer-app build/migration/HTTP health/SSR smoke.
+
+**Evidence:** GitHub Actions CI run [51890541873](https://github.com/saipul12c/quoravel/actions/runs/51890541873), job **Clean install & scaffold release smoke test** (job ID `160430804088`), completed successfully on PR #30 head `83e7d10e906c97b3ff61cc05bac6214d5cce37f3`. Its log ends with: `Release smoke test berhasil: 109 preset generator + create-quoravel umbrella + create-quoravel-cli installer...`. The same CI run's E2E job also passed. The E2E source covers eight UI starters plus API/backend smoke, i.e. all ten actual starter directories. PR #30's 105 changed files contain no changes under `packages/create-quoravel*`, `starters/`, or `scripts/release-smoke.mjs`; therefore this evidence applies to the generator/starter source now on merged `main`.
+
+**Scope of this evidence (important):** all 109 executable wrappers have passed packed-artifact scaffold smoke and basic generated-manifest/dependency checks. This does **not** mean each generated project has passed its own typecheck, build, unit/integration suite, runtime smoke, or full domain-feature audit. The release-smoke builds/tests the umbrella consumer app, not 109 independent consumer projects. Keep those quality gates pending per generator.
+
+**Repeat-work prevention:** do not create a second all-109 scaffold loop that duplicates `scripts/release-smoke.mjs`. Extend that existing matrix only if a concrete missing assertion is identified (e.g. route/model/workflow/domain behavior), and preserve its clean packed-artifact execution model.
+
+
+### Phase 1b package metadata audit — batch 1 (2026-12-26)
+
+Reviewed source package manifests and entry points for the nine generators mapped to dedicated existing starters (admin, api, auth, backend, blog, ecommerce, frontend, saas, telwincss) plus create-quoravel-portfolio as a generic-preset control.
+
+Verified findings:
+- All nine dedicated-starter generator manifests use Node.js >=20, an executable bin/index.js, create-quoravel: workspace:*, beta publish configuration, and a prepack sequence invoking both prepare-package.mjs and sync-template.mjs.
+- scripts/sync-template.mjs explicitly maps each of the nine dedicated starter directories to its matching generator package, copies the starter into the package template/, filters local runtime/data artifacts, and rewrites supported workspace dependency ranges in the copied manifest.
+- scripts/prepare-package.mjs rewrites supported workspace:*, workspace:^, and workspace:~ dependency ranges in the package manifest to the current workspace version and rejects unsupported protocols. Source manifests intentionally differ from packed manifests.
+- create-quoravel-portfolio is not a dedicated portfolio application: its entry point selects default-app and adds portfolio preset metadata. Its package manifest does not include a template/ file entry and its prepack does not run sync-template.mjs. It remains classification C and must not count toward the 30 new domain starter target.
+
+Audit coverage is 10/109 source manifests reviewed; the remaining 99 are pending. This batch does not establish generated-project build/typecheck/test/domain quality for any generator. Do not classify the nine dedicated-starter wrappers as A until their generated application outputs pass the required quality gates.
+
+Next: continue package metadata review in bounded batches, then reconcile README claims and packed manifests against actual generated output. Preserve the existing packed-artifact scaffold matrix; do not duplicate it.
+
+
+### Phase 1b package metadata audit — batch 2 (2026-12-26)
+
+Reviewed 18 additional generic preset manifests: accessibility, agriculture, ai, ai-agent, analytics, api-gateway, automation, bi, booking, browser-extension, chat, clinic, cloud-native, collaboration, community, computer-vision, course-platform, and crm.
+
+All 18 manifests share this contract: Node.js >=20; one matching CLI bin; create-quoravel: workspace:* dependency; published files limited to bin, README.md, and CHANGELOG.md (no dedicated template directory); and prepack runs prepare-package.mjs only. Representative entrypoints for accessibility, ai-agent, and booking all select default-app, set templatePackage to create-quoravel, and write descriptive preset metadata. The README describes intended features, but the scaffold path remains the generic default-app; do not treat those descriptions as proof of domain workflows or implementation.
+
+Metadata audit coverage is now **28/109** source manifests (nine dedicated-starter wrappers, portfolio as a generic control, and 18 additional generic wrappers); **81 remain pending**. The 18 reviewed wrappers remain preliminary C. No generated-project build/typecheck/test/domain quality gate is satisfied by this source audit.
+
+Next: review the remaining 81 package manifests/entrypoints, reconcile README feature claims with generated files, and preserve the existing all-109 packed scaffold matrix rather than duplicating it.
+
+
+### Phase 1b package metadata audit — batch 3 (2026-12-26)
+
+Reviewed 24 additional generic preset manifests: cron, dashboard-analytics, data-pipeline, data-visualization, data-warehouse, deployment, desktop, directory, distributed, document-ai, documentation, edge, elearning, embedded, erp, etl, event-driven, examination, feedback, file-processing, flashcards, forum, headless, and healthcare.
+
+All 24 package manifests use Node.js >=20, a matching CLI executable, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG (no dedicated template), and a prepack script that runs prepare-package.mjs only. Representative entrypoints (cron, ERP, desktop, forum, healthcare) all select default-app with templatePackage create-quoravel and add preset metadata only.
+
+A significant documentation gap is now evidenced: representative README files describe concrete domain features such as scheduled-job history, ERP finance/purchasing/sales modules, forum moderation, patient records/appointments/diagnoses, and native desktop integration, but their generator entrypoints still scaffold the generic default-app. Until real domain behavior exists, these README feature lists must be treated as intended preset descriptions, not implemented features; these generators remain preliminary C and must not count toward the 30 new domain starter target.
+
+Source metadata audit coverage is now **52/109** (28 previously reviewed + 24 in this batch); **57 remain pending**. No app-level build/typecheck/test/domain validation is implied by this metadata review.
+
+Next: review the remaining 57 manifests and entrypoints, reconcile README claims, and validate actual generated outputs without duplicating the existing packed-artifact smoke matrix.
+
+
+### Phase 1b package metadata audit — batch 4 (2026-12-26)
+
+Reviewed 30 additional generic preset manifests: helpdesk, hospital, hotel, hrm, integration-hub, inventory, invoicing, iot, kiosk, knowledge-base, landing, llm, lms, logistics, marketplace, media-processing, membership, message-broker, messaging, ml, modular, monolith, multilingual, multitenant, news-portal, performance, plugin-platform, polling, pos, and project-management.
+
+All 30 manifests use Node.js >=20, a matching CLI bin, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, and a prepack script that runs prepare-package.mjs only. Representative entrypoints for helpdesk, hospital, hotel, HRM, IoT, and LLM all select default-app and create-quoravel as the template source, then write preset metadata only. Their READMEs describe ticketing, inpatient management, room reservations, employee attendance/payroll, device telemetry/commands, and LLM provider/prompt/streaming features; these behaviors are not supplied by the generator entrypoints.
+
+These are therefore preliminary C metadata presets, not domain-complete starters. README feature descriptions must be reconciled before these packages can be marketed as implemented domain solutions or counted toward the 30-new-starter goal.
+
+Source metadata audit coverage is now **82/109** (52 previous + 30 in this batch); **27 remain pending**. No app-level build/typecheck/test/domain validation is implied.
+
+Next: finish the remaining 27 source manifest/entrypoint reviews, then reconcile all README claims and define a shared truthful preset capability/status contract before implementation changes.
+
+
+### Phase 1b package metadata audit — batch 5 (2026-12-26)
+
+Reviewed the final 27 generic preset package manifests: pwa, quiz, rag, real-estate, recommendation, reporting, research, restaurant, school, search-engine, serverless, support-center, survey, task-management, testing-platform, translation, transportation, travel, tutoring, university, vector-search, video-conference, voice, webhook, whiteboard, worker, and workflow.
+
+All 27 manifests use Node.js >=20, a matching CLI bin, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, and prepare-package-only prepack. Representative entrypoints for PWA, restaurant, real-estate, school, vector-search, video-conference, and workflow all select default-app and write preset metadata only. Their README descriptions of service workers/offline support, restaurant operations, property transactions, school administration, vector indexing, video conferencing, and workflow execution are not evidence that those domain workflows are scaffolded.
+
+**Source `package.json` metadata review is now complete for all 109/109 generators.** This is a narrow completion milestone only; it does not complete Phase 1b. Nine wrappers use dedicated existing starters; the remaining 100 are generic default-app preset wrappers. Entry-point/README reconciliation beyond representative samples, dependency/runtime compatibility, packed artifact metadata review beyond the existing release-smoke assertions, and per-generated-project build/typecheck/unit/integration/domain validation remain open.
+
+Next: finish README and entrypoint claim reconciliation across all 109, audit dependency/runtime compatibility, then establish independent generated-project quality gates. Do not create duplicate all-109 scaffold smoke coverage.
+
+
+### Phase 1b README claim-to-entrypoint reconciliation — complete (2026-12-26)
+
+Reviewed the opening descriptive paragraph in each of the **109 generator READMEs** and compared it with the corresponding executable `bin/index.js` starter selection and preset behavior.
+
+Verified results:
+- **100/109** wrappers select `default-app` and write preset metadata. Their README opening descriptions advertise a named domain, platform, or capability (examples include agriculture, browser extensions, clinic, CRM, ERP, hospital, hotel, inventory, restaurant, real estate, school, vector search, and workflow), but the executable does not generate those domain workflows.
+- **9/109** wrappers select existing dedicated starters: `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, and `telwincss-app`. Their broad README descriptions match the selected starter categories, but these generators remain unclassified until generated applications pass their own quality gates.
+- This audit covers each README's opening descriptive paragraph and its corresponding entrypoint. It is not a line-by-line audit of every README section, nor does it establish generated-app domain completeness.
+
+**Disposition:** Keep the 100 generic wrappers at preliminary classification C. Treat their README capability lists as intended preset scope, not as implemented generated functionality. Do not count them toward the 30 new domain-starter target. Keep the nine dedicated-starter wrappers unclassified pending typecheck, build, unit/integration tests, runtime smoke, and domain-specific assertions.
+
+### Phase 1b dependency/runtime compatibility review — partial (2026-12-26)
+
+Source manifests for all 109 generators were reviewed in the preceding batches. Additional inspection of root CI and compatibility scripts establishes:
+- Root CI quality jobs cover Ubuntu Node 20 and 22 plus Windows Node 22. The Node 20 job runs workspace build and `check:module-compat`.
+- Package-integrity and packed release-smoke jobs currently run on Node 22.
+- `scripts/audit-module-compatibility.mjs` inventories 135 public `@quoravel/*` runtime packages; it does not directly include the unscoped `create-quoravel-*` generator CLI packages in that runtime entrypoint audit.
+- `scripts/release-smoke.mjs` packs and executes all 109 generator binaries and validates generated package manifests/preset status, but the CI job runs on Node 22 and does not install/build/test 109 independent generated applications.
+- `prepare-package.mjs` handles supported workspace protocols in dependencies, devDependencies, optionalDependencies, and peerDependencies. Dedicated starter template synchronization separately rewrites dependency ranges in copied starter manifests.
+
+Remaining work:
+- Run the packed 109-generator smoke on Node 20 as well as Node 22, and verify Windows generator execution before claiming full platform compatibility.
+- Validate external, peer, and optional dependency installation in generated projects.
+- Add per-generated-app build/typecheck/tests/domain assertions by template family, without duplicating the existing scaffold matrix.
+
+**Phase 1 status remains partial.** README opening-description reconciliation is complete for 109/109. Source package manifest review is complete for 109/109. Dependency/runtime compatibility is only partially reviewed; generated-app quality and domain behavior remain pending.
+
+
+### Phase 1b existing starter quality coverage reconciliation — source coverage verified (2026-12-26)
+
+Mapped workspace configuration, TypeScript inclusion, E2E tests, and the completed CI run to all ten actual starter directories.
+
+Verified coverage:
+- `pnpm-workspace.yaml` includes both `packages/*` and `starters/*`. Therefore the recursive root `pnpm build` builds all workspace starter projects; the PR #31 CI Build job completed successfully.
+- Root `tsconfig.json` includes `starters/*/**/*.ts`. The CI typecheck passed on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.
+- `e2e/starters.spec.ts` covers eight UI starters: admin, auth, blog, default, ecommerce, frontend, SaaS, and Tailwind CSS. It checks each declared route, responsive viewports, keyboard focus, and axe serious/critical violations.
+- The same E2E suite separately starts `api-app` and `backend-app` and checks health and posts read endpoints.
+- CI run **51897506543** for PR #31 head `9cfe9a4a5f9336673aa3412a1f2b7a965fa724e7` completed successfully across all jobs: Node 20/22 Ubuntu, Node 22 Windows, package integrity, E2E, build, PostgreSQL integration, coverage, and the packed 109-generator release smoke. Staging smoke run **51897506472** also completed successfully.
+
+**Important boundary:** these checks validate the ten source starter workspace projects. They do not independently install/build/typecheck each application copied from the nine dedicated generator packages' packed `template/` archives. The existing release-smoke executes all 109 packed generator CLIs and validates generated manifests/status metadata, but only installs/builds/migrates/boots the umbrella consumer app.
+
+**Decision:** source starter build/typecheck/runtime coverage is verified. Keep the nine dedicated-starter generator wrappers unclassified until their packed generated outputs pass isolated installation/build/typecheck and relevant domain assertions. Do not duplicate the existing source starter E2E matrix or all-109 scaffold loop.
+
+**Next implementation target:** extend the existing packed release-smoke incrementally for the nine dedicated starter-backed outputs. Group by actual template/dependency families, include peer/optional dependency handling (especially optional Tailwind CSS peer behavior), and assert routes/workflows already promised by each source starter. Keep the 100 metadata-only generic presets out of domain-starter quality claims.
+
+
+
+### Phase 1b packed dedicated-template archive parity gate — implemented, awaiting CI (2026-12-26)
+
+A separate `scripts/starter-template-parity-smoke.mjs` is invoked by the existing CI release-smoke job after the established all-109 generator smoke. It packs the nine dedicated-starter generator packages using their real `prepack` hooks, extracts each resulting npm archive, and recursively compares every copied regular file under the archive's `package/template/` with its corresponding `starters/<name>/` source file. A missing or byte-different file fails the gate. The check excludes `package.json` (rewritten by the pack/scaffold process) and the known scaffold-ignored runtime artifacts (`node_modules`, `dist`, `.quoravel`, `.env`, `database.sqlite`).
+
+This avoids editing `scripts/release-smoke.mjs`, which is also changed by PR #28, and keeps PR #31 file isolation intact. The existing all-109 scaffold matrix remains unchanged. This is a packed archive integrity gate only—not generated-app dependency installation, build/typecheck, peer/optional dependency validation, or domain-workflow verification. The nine dedicated generators remain unclassified until those further gates pass.
+
+
+### Phase 1b standalone generated-project CLI script correction (2026-12-26)
+
+A focused review of the nine dedicated starter manifests found that their `dev`, `build`, and (where present) migration scripts invoked `node ../../packages/cli/dist/bin.js`. That relative path is valid only inside the Quoravel monorepo and breaks after a generator copies the starter into an independent project. The shared scaffold rewrites dependency versions and the project name, but does not rewrite these script paths.
+
+Corrected the nine dedicated starter manifests to invoke the installed `quora` executable supplied by their existing `@quoravel/cli` devDependency. The packed-template parity smoke now explicitly checks the packed template's standalone `dev`/`build` and applicable migration commands before accepting the archive. This reuses the existing CLI dependency and does not add a new package or duplicate generator loop.
+
+Evidence and boundary:
+- Source manifests for admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss all declared the monorepo-relative CLI path.
+- `packages/create-quoravel/lib/scaffold.js` copies the template and rewrites package name/workspace dependency ranges; it does not rewrite scripts.
+- The correction is limited to the nine existing dedicated starter manifests and the PR #31 parity smoke.
+- The parity assertion verifies script contract in packed templates. It does not yet prove isolated npm dependency installation, build/typecheck, runtime/domain workflows, or optional Tailwind peer behavior. Keep all nine generator classifications unfinalized until those gates pass.
+
+
+### Phase 1b dedicated generated-project install/typecheck/build gate (2026-12-26)
+
+The previous PR #31 head passed CI and staging (CI run 51911725492; staging run 51911725558). The baseline now includes PR #28 merged into `main` at `5c1318d38a5823438caf07e24683a3973c407dd1`. PR #31 deliberately leaves PR #28's `scripts/release-smoke.mjs` untouched and adds a separate generated-project gate in its own workflow.
+
+A package-boundary audit found a standalone typecheck dependency gap:
+- All nine dedicated starters' `tsconfig.json` files explicitly request Node ambient types through `types: ["node"]`.
+- Their package manifests did not declare `@types/node`; the root workspace manifest does declare it as a root devDependency, which can mask the omission while typechecking source starters inside the monorepo.
+- The first implementation added `@types/node` directly to the nine starter manifests, but CI run 51915144412 exposed a frozen-lockfile mismatch. Because `pnpm-lock.yaml` is owned by merged PR #28, that approach was superseded without changing the lockfile. The corrected implementation injects `@types/node@^22.10.2` in the shared scaffold only when a copied `tsconfig.json` explicitly requests Node ambient types; source starter manifests remain unchanged.
+
+Added `scripts/dedicated-starter-generated-project-smoke.mjs`. It discovers each starter's transitive internal `@quoravel/*` dependency closure from package manifests, packs those local packages plus `create-quoravel` and the nine dedicated generator artifacts, executes each packed generator into a clean temporary directory, installs external dependencies while resolving Quoravel packages from local release tarballs, runs TypeScript `--noEmit`, runs the generated `quora build` script, and runs `quora migrate` where the starter exposes it. The Tailwind starter's optional peer declaration is checked without promoting it to a required dependency.
+
+The new gate is called from the PR #31-owned `.github/workflows/ci.yml` after the existing archive parity check. It does not edit or duplicate `scripts/release-smoke.mjs`, the all-109 scaffold matrix, or the source starter E2E suite.
+
+**Status:** install/typecheck/build/migrate verification passed in CI run 51915472292 and staging run 51915472297. The nine dedicated generators remain unclassified until generated runtime/domain checks are complete. This gate validates isolated dependency installation, typecheck, build, and migration entrypoints; it does not yet prove complete HTTP/domain workflows or finalize the 100 generic preset dispositions.
+
+
+## PR #28 merged baseline and PR #31 isolation (2026-12-26)
+- PR #28 is merged into `main`; current main head is `5c1318d38a5823438caf07e24683a3973c407dd1`.
+- PR #31's latest pre-extension head `5709ddf9e401dd45615117d804212b9fab9bd0ab` was tested against that main baseline by GitHub Actions. CI run [51911725492](https://github.com/saipul12c/quoravel/actions/runs/51911725492) passed all nine jobs; staging run [51911725558](https://github.com/saipul12c/quoravel/actions/runs/51911725558) passed.
+- PR #31 has zero changed-file overlap with merged PR #28's 61 files. PR #31 deliberately leaves `scripts/release-smoke.mjs`, `packages/ai-core`, and PR #28-owned starter files untouched.
+- The new generated-project gate is isolated in `scripts/dedicated-starter-generated-project-smoke.mjs` and the PR #31-owned CI workflow.
+
+
+### Correction: generated Node types without touching the merged lockfile (2026-12-26)
+
+The first attempt to declare `@types/node` directly in the nine starter manifests caused `pnpm install --frozen-lockfile` to reject the workspace because `pnpm-lock.yaml` did not contain the new specifiers. This was confirmed in CI run [51915144412](https://github.com/saipul12c/quoravel/actions/runs/51915144412) and staging run [51915144414](https://github.com/saipul12c/quoravel/actions/runs/51915144414); the jobs stopped at workspace installation before the generated-project smoke executed.
+
+Because `pnpm-lock.yaml` is part of merged PR #28, PR #31 does not modify it. The direct manifest additions have been reverted. Instead, shared `packages/create-quoravel/lib/scaffold.js` now detects a generated `tsconfig.json` that explicitly requests Node ambient types and adds `@types/node@^22.10.2` to the generated app's devDependencies. This applies consistently to all generator outputs that use such a TypeScript configuration, including generic presets based on the shared default starter. A focused scaffold unit test covers both the injection case and the no-injection case.
+
+The isolated generated-project smoke continues to assert the dependency is present in the generated output, then performs local-artifact install, typecheck, build, and applicable migrations. **The corrected implementation awaits a fresh CI/staging run.** The merged lockfile and PR #28-owned files remain unchanged.
+
+
+### Generated-project runtime and route smoke (2026-12-26)
+
+The isolated install/typecheck/build/migration gate is verified:
+- CI run [51915472292](https://github.com/saipul12c/quoravel/actions/runs/51915472292) passed all nine jobs.
+- Staging run [51915472297](https://github.com/saipul12c/quoravel/actions/runs/51915472297) passed.
+- The release-smoke job confirmed all nine packed dedicated generator outputs could install dependencies, typecheck, build, and run migrations where declared.
+- The shared scaffold Node-types correction and its positive/negative unit tests passed. The lockfile remained unchanged.
+
+The next extension to the same dedicated generated-project smoke boots each generated `dist/server/server.js` process with an isolated SQLite database, waits for the appropriate health endpoint, and requests the UI route matrix already exercised by the source starter E2E suite. API and backend outputs additionally request `GET /api/posts`. Missing routes and server errors fail the gate; expected redirects/auth responses remain acceptable for protected routes. The server is terminated and the temporary project removed after each check.
+
+**Status:** runtime-route smoke implementation added; fresh CI/staging verification pending. This remains a route-availability smoke, not a replacement for browser-based authenticated domain workflows. The nine dedicated generators remain unclassified pending the broader domain/runtime evidence.
+
+
+### Phase 1b dedicated generated-project runtime and route smoke — CI verified (2026-12-26)
+
+The generated-project smoke now completes the full current gate for all nine dedicated generator outputs:
+- Each packed generator creates a clean standalone project.
+- Dependencies install using local Quoravel release tarballs and external npm dependencies.
+- TypeScript `tsc --noEmit`, production `quora build`, and applicable `quora migrate` commands pass.
+- Each generated production server boots with an isolated SQLite database and responds successfully on its expected health endpoint.
+- The smoke requests the established UI route matrix for admin, auth, blog, ecommerce, frontend, SaaS, and TelwinCSS; API and backend additionally return HTTP 200 from `GET /api/posts`.
+- Temporary server processes and generated directories are cleaned up after each check.
+
+**Verification:** PR #31 head `8fcadbd8ba1909feec6d6af7cde146d4b5949d87`; [CI run 51916439942](https://github.com/saipul12c/quoravel/actions/runs/51916439942) passed all nine jobs and [staging run 51916439971](https://github.com/saipul12c/quoravel/actions/runs/51916439971) passed. The CI release-smoke job includes both packed-template parity and this generated-project gate.
+
+**Boundary:** this verifies generated install/build/migration/runtime route availability. It does not yet verify authenticated create/update/delete operations, persistence across requests/restarts, full domain workflows, or every README feature claim. The nine dedicated generators therefore remain unclassified pending domain and security review; the 100 generic metadata presets remain preliminary C and are not domain-complete starters.
+
+**Next phase:** add narrowly scoped authenticated workflow assertions using the existing starter test fixtures and routes, including database persistence and cleanup. Avoid duplicating the source browser E2E matrix or changing PR #28-owned `scripts/release-smoke.mjs` / `pnpm-lock.yaml`.
+
+
+### Phase 1b authenticated API/backend domain smoke — implemented; later CI verification pending on expanded head (2026-12-26)
+
+A source audit of the nine dedicated starters found real write-capable behavior in multiple domains, but the generated-project smoke only checked server startup, health endpoints, and route availability. The next gate is being added incrementally rather than trying to automate every browser/session flow in one large change.
+
+The first bounded slice covers the two API-oriented generated projects:
+- `api-app`: assert unauthenticated writes are rejected; use the development/test-only seeded bearer token to create a post; read it back; update title/body/published state; delete it; and assert it is no longer found.
+- `backend-app`: run with a dedicated smoke-only `API_WRITE_TOKEN`; assert unauthenticated writes are rejected; create a post with the bearer token; read it back; delete it; and assert a 404 afterward.
+- The generated server continues to use its isolated SQLite database. The smoke token is injected only into the temporary test process environment and is not written into generated project files.
+
+This is an authenticated write/persistence gate for the API and backend starter outputs, not proof of all domain workflows or production readiness. Admin user management, auth registration/profile/password flows, blog post ownership/CRUD, e-commerce checkout/order/stocks, and SaaS team/membership/plan permissions still need dedicated generated-project workflow assertions. Frontend-only starters have no backend write workflow to assert.
+
+**Status:** implementation added to `scripts/dedicated-starter-generated-project-smoke.mjs`; fresh CI/staging verification is pending. Keep all nine dedicated generator classifications unfinalized until their relevant domain/security checks are complete.
+
+
+### Phase 1b generated admin/auth session workflow smoke — implemented; later CI verification pending on expanded head (2026-12-26)
+
+Source review confirmed that admin and authentication starters use session-backed routes protected by CSRF and role middleware. Existing source E2E checks route availability/accessibility but does not prove these workflows against each packed generated output.
+
+The existing `scripts/dedicated-starter-generated-project-smoke.mjs` now verifies:
+- `admin-app`: CSRF-backed login with the development-only seeded admin account, create a user, confirm database-backed read-after-write, delete it and confirm removal, then verify a logged-in member cannot access the admin user page.
+- `auth-app`: register a user, verify authenticated session and persisted account, update profile, change password, logout, verify protected-route denial, and relogin with the new password.
+
+The smoke uses isolated cookie jars, reads CSRF tokens from rendered forms, and submits URL-encoded forms through real generated HTTP routes. Data stays in temporary generated-project SQLite databases; no repository secrets or generated source files are changed.
+
+**Status:** implemented; fresh CI/staging verification pending. Blog ownership/CRUD, e-commerce checkout/inventory, and SaaS team/owner authorization remain pending. Keep all nine dedicated generator classifications unfinalized until relevant domain/security gates are complete.
+
+
+### Phase 1b generated blog/e-commerce/SaaS domain workflow gate — implemented, awaiting CI (2026-12-26)
+
+Source-route and migration review identified the actual generated workflows and seeded fixtures. The existing packed generated-project smoke now exercises the following over real HTTP sessions against isolated SQLite databases:
+
+- **blog-app:** added two development-only member author fixtures alongside the existing admin fixture. One author creates, updates, and deletes a post; a second author is denied the edit page and cross-owner update/delete attempts. The original post is checked after the denied requests to prove it was not modified or removed.
+- **ecommerce-app:** two independent authenticated buyer sessions each add 20 units of the seeded product to their carts while only 25 units exist. Their checkout requests run concurrently. Exactly one checkout must commit; the other must return to its cart. The generated order and 20-unit order item are verified, stock must be exactly five, and the failed cart must remain intact.
+- **saas-app:** the owner creates a team and receives owner membership; a non-member is denied access to that private team; a member cannot change the seeded team's plan; and the owner can change the plan with read-after-write verification.
+
+The test reuses the existing CSRF/session helpers and generated-project runner; it does not add a second scaffold/install/build matrix. Blog author fixtures are development-only migration seed data and are excluded in production, like the existing demo account.
+
+**Status:** implementation added; fresh CI/staging verification pending. The prior API/backend and admin/auth workflow checks remain in the same generated-project gate and are now covered by the latest known passing CI/staging baseline, but the new combined head must pass again before these records are marked verified.
+
+**Boundary:** passing these assertions will verify the tested starter workflows, not every README claim, every production security scenario, all 109 generator application builds, or the full 30-starter roadmap. Keep the nine dedicated generator classifications unfinalized until the remaining compatibility and evidence review is complete.
+
+
+**Verification update:** commit `b5b436ff15b3b6efb126846606727e9a6104c242` passed CI run `51926031554` (9/9 jobs) and staging run `51926031570` (1/1 job). This verifies the API/backend and admin/auth workflows present on that commit. The expanded blog/e-commerce/SaaS gate above is a new change and remains unverified until fresh runs complete.
+
+
+### Phase 1b SaaS generated-project smoke diagnostic — test correction awaiting CI (2026-12-26)
+
+The expanded head `72047e05e0ef9bf5fe358c8a12bcd39b3ce44349` passed generated admin/auth, blog ownership/CRUD, and e-commerce concurrent checkout/order/stock assertions, then failed at the SaaS non-member team access assertion. Staging completed successfully, but CI did not.
+
+Source review confirms `requireTeamMember` checks the exact `team_members(team_id, user_id)` pair and redirects unaffiliated GET requests to `/dashboard`. The smoke test's team ID extraction searched forward from the visible team label rather than matching the anchor that contains that label, and its redirect assertion compared the raw Location header.
+
+The test is corrected to resolve the ID from the exact dashboard anchor label and normalize Location through URL pathname. Diagnostic output now includes the rendered team links or actual status/location. This is a test precision correction, not a change to SaaS application authorization. **Fresh CI/staging verification remains mandatory.**
+
+
+### Phase 1b generated dedicated-project domain workflows — CI and staging verified (2026-12-26)
+
+Commit `d1b26d0507c103c35676768bfc18467fcc39e069` passed [CI run 51929244249](https://github.com/saipul12c/quoravel/actions/runs/51929244249) with all nine jobs and [production-mode staging run 51929244254](https://github.com/saipul12c/quoravel/actions/runs/51929244254) with its job successful.
+
+The clean-install/release-smoke job confirms all nine dedicated packed generator outputs independently install, typecheck, build, run applicable migrations, boot, and serve expected health/routes. Real HTTP/session workflow assertions also passed:
+- **admin-app:** seeded admin login, CSRF-protected user creation, persisted read-after-write, deletion, and member denial of admin-only access.
+- **api-app:** unauthenticated write rejection and authenticated create/read/update/delete with persistence checks.
+- **auth-app:** registration, session, profile/password update, logout, protected-route denial, and relogin.
+- **backend-app:** unauthenticated write rejection and authenticated create/read/delete with persistence checks.
+- **blog-app:** author create/update/delete and cross-author edit/update/delete denial; original content remains intact after denied attempts.
+- **ecommerce-app:** concurrent checkouts against finite stock; exactly one order commits, stock is atomically reduced, and failed cart remains intact.
+- **saas-app:** owner membership creation, non-member private-team denial, member plan-change denial, and owner plan update with read-after-write.
+- **frontend-app** and **telwincss-app:** standalone install/typecheck/build/runtime route checks; no backend write workflow is claimed for these frontend-only starters.
+
+The SaaS failure on commit `72047e0` was isolated to test-side team-link ID extraction/redirect normalization. The corrected exact-anchor matching and normalized pathname assertion passed on `d1b26d0`; no SaaS authorization source change was made for this correction.
+
+**Boundary:** These checks verify the listed generated-project workflows, not every README claim, every production threat scenario, or final A/B dispositions. Keep the nine dedicated generator classifications unfinalized pending compatibility and security review. The 100 generic default-app metadata presets remain preliminary C and are not counted as domain starters. Phase 1b is not complete for all 109 generators; Node 20/Windows packed-generator execution and broader per-generator compatibility/disposition work remain open. PR remains Draft; no merge or publish.
+
+
+### Packed generator runtime compatibility matrix — added, awaiting CI (2026-12-26)
+
+The existing all-109 packed generator release smoke previously ran only in the Node 22 Ubuntu release-smoke job. Added a dedicated CI matrix that executes the same `pnpm test:release-smoke` against:
+- Ubuntu + Node 20, to verify the published generator CLIs at the declared minimum Node major.
+- Windows + Node 22, to verify packed generator execution and generated manifest/preset checks on the supported Windows CI platform.
+
+The job performs frozen workspace installation and build before packing and executing all 109 published generator CLIs. It deliberately reuses the existing release-smoke implementation instead of introducing another generator loop. The full generated dedicated-project HTTP/domain workflow gate remains in the existing Ubuntu Node 22 release-smoke job; this matrix is specifically the all-109 CLI compatibility check.
+
+**Status:** CI matrix added; results pending. Node 20 Windows is not claimed by this matrix. Final generator dispositions remain open until compatibility evidence is reviewed.
+
+
+### Windows packed-generator smoke failure — root cause and correction (2026-12-26)
+
+The first compatibility-matrix run exposed a real cross-platform path bug in `scripts/prepare-package.mjs`, not a generator package failure. On Windows, `process.cwd()` produced a path whose relative suffix used backslashes (for example `packages\\contracts`), while the guard checked only the POSIX prefix `packages/`. Consequently the first `pnpm pack` prepack hook rejected a valid workspace package directory before any of the 109 generator archives were packed.
+
+**Correction:** derive the package path with Node's `path.relative(root, packageDirectory)`, then normalize platform separators using `split(sep).join('/')` before applying the existing `packages/` boundary check. This retains the guard against running the script outside a package directory while supporting both Windows and POSIX paths. No generator implementation or package metadata was changed.
+
+**Verification status:** the Ubuntu Node 20 packed all-109 generator smoke passed on the failing commit; the Windows Node 22 job failed at the first package prepack hook due to this path check. The path correction is committed and awaiting the Windows + Node 22 and Ubuntu + Node 20 matrix rerun. Do not mark Windows compatibility complete until the rerun passes.
+
+
+### Windows packed-generator install command-length correction (2026-12-26)
+
+The path-separator correction allowed Windows to pack all artifacts and reach the clean installer, where the next failure was `The command line is too long.` The release smoke passed more than 100 absolute tarball paths as positional arguments to one `npm install` process; Windows command-line limits rejected that invocation before dependency installation. This is a test-harness portability issue, not a generator or package failure.
+
+**Correction:** use the PR #31-isolated runner and write the local tarball dependency map into the temporary `scaffolder-tools/package.json` using relative `file:../tarballs/<archive>.tgz` specifications, then invoke `npm install` without the long positional argument list. The temporary workspace remains isolated and is removed by the existing `finally` cleanup. This preserves installation of every packed local artifact while avoiding Windows command-line length limits.
+
+**Verification:** CI run `51936541637` confirmed Ubuntu Node 20 packed-generator smoke passed and the Windows path guard/build/install setup passed, then failed specifically at the oversized npm install command. The new manifest-based install correction is awaiting a fresh matrix run. Do not mark Windows compatibility complete until that run passes.
+
+
+### Packed generator runner: complete internal dependency closure (2026-12-26)
+
+Both Ubuntu Node 20 and Windows Node 22 packed-runner jobs reached temporary tools installation but failed with E404 for `@quoravel/ai-core@0.2.0-beta.3`. The isolated manifest omitted publishable runtime packages outside the original ten-package scaffold subset.
+
+**Correction:** the runner discovers and packs every publishable `@quoravel/*` runtime package plus all 109 project generators, so internal dependencies resolve from local tarballs. The first implementation incorrectly hard-coded 128, a stale historical Phase 0 count. The current repository baseline and `scripts/audit-module-compatibility.mjs` both establish **135** public runtime packages. The runner assertion and this audit record are corrected to 135.
+
+**Verification:** CI run `51951570443` — all standard jobs succeeded, staging run `51951570436` succeeded, but both packed-generator matrix jobs failed before npm installation because the stale assertion expected 128 while discovering 135. Re-run both matrix entries after this correction. Do not claim packed generator compatibility complete until both platforms pass.

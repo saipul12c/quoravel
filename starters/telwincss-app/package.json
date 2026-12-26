@@ -5,8 +5,8 @@
   "type": "module",
   "description": "Quoravel frontend starter wired to Tailwind CSS 4.3.0",
   "scripts": {
-    "dev": "node ../../packages/cli/dist/bin.js dev",
-    "build": "node ../../packages/cli/dist/bin.js build",
+    "dev": "quora dev",
+    "build": "quora build",
     "start": "node dist/server/server.js"
   },
   "dependencies": {
