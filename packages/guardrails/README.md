@@ -25,10 +25,17 @@ console.log(verdict.allowed, verdict.text); // true, "Hubungi saya di [email]"
 const aman = await guardrails.assert('Halo!');
 ```
 
-- `Guardrail` cukup berupa `{ name, check }`; `check` boleh asinkron.
-- `evaluate` mengumpulkan pelanggaran dan menerapkan `replacement` bila ada.
-- `assert` melempar `GuardrailError` ketika konten diblokir.
-- Guardrail bawaan: `maxLength`, `blockedTerms`, `piiRedaction`, dan `promptInjection`.
+## API dan perilaku
+
+- `Guardrail` berupa `{ name, check }`; `check` boleh asinkron.
+- `evaluate` menjalankan guardrail berurutan. Replacement dari satu guardrail menjadi input guardrail berikutnya.
+- `assert` mengembalikan teks (termasuk hasil redaksi) atau melempar `GuardrailError` jika ada pelanggaran.
+- Nama guardrail harus unik dalam satu pipeline. Gunakan `has`, `list`, dan `remove` untuk mengelola registry.
+- Hasil custom guardrail divalidasi; hasil yang malformed ditolak dengan `TypeError` agar tidak dianggap lolos.
+- `maxLength` menerima batas finite non-negatif. `blockedTerms` mengabaikan entri kosong dan menggandakan istilah.
+- Deteksi PII dan prompt injection bersifat heuristik, bukan jaminan deteksi menyeluruh. Sesuaikan aturan dengan konteks aplikasi dan jangan mengandalkan guardrail sebagai satu-satunya kontrol keamanan.
+
+Guardrail bawaan: `maxLength`, `blockedTerms`, `piiRedaction`, dan `promptInjection`.
 
 ## Dokumentasi
 
