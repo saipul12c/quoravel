@@ -236,3 +236,44 @@ The catalog records the verified total of 109 generators and the required per-ge
 ## Delivery strategy
 
 Implement in coherent milestones on this isolated branch. Keep commits minimal. Report actual completed counts, changed files, test evidence and remaining gaps; never mark a planned feature complete prematurely.
+
+
+## Phase 1 — generator inventory and static source audit (partial)
+
+**Audit revision:** `main` at `9ba9ee437eb6b7848ebc42e15243e7baef8dd42d` (2026-12-26).
+
+### Verified inventory
+
+- Enumerated all **109** project generator package directories under `packages/create-quoravel-*`, explicitly excluding `create-quoravel-cli` (the CLI installer) and the umbrella `create-quoravel` package.
+- All 109 generator package roots contain `package.json`, `README.md`, `CHANGELOG.md`, and `bin/index.js`.
+- No package-local `src/`, `test/`, or `template/` directory was found in the 109 generator package roots.
+- All 109 use the shared `create-quoravel/scaffold` entry point.
+- **100 generators** pass `starterName: 'default-app'`, a `templatePackage: 'create-quoravel'`, and preset metadata. Their domain feature lists are descriptive metadata; the generator wrapper does not scaffold domain-specific routes, models, workflows, or UI.
+- **9 generators** select existing dedicated starter templates: `admin-app`, `api-app`, `auth-app`, `backend-app`, `blog-app`, `ecommerce-app`, `frontend-app`, `saas-app`, and `telwincss-app`.
+
+### Preliminary classification
+
+| Finding | Count | Preliminary disposition |
+| --- | ---: | --- |
+| Generic `default-app` + preset metadata | 100 | C — metadata/preset-only |
+| Dedicated existing starter wrapper | 9 | Unclassified until generated output and quality gates are verified |
+| Total enumerated | **109** | Static inventory complete |
+
+This is a **static source classification**, not a production-readiness result. The nine dedicated-starter generators are not automatically classified A: their generated projects still need clean scaffold, install, typecheck/build, tests, smoke tests, and domain-behavior validation. The 100 generic preset wrappers must either gain genuine domain behavior or be clearly retained as generic presets; they must not be counted as complete domain starters.
+
+### Concrete documentation/contract defect found
+
+The shared scaffold runner writes `quoravel.preset.json` and appends a README status sentence. When a preset omits `implementationStatus`, the current fallback text claims it uses an existing Quoravel domain starter. The 100 generic wrappers pass preset objects without that field while selecting `default-app`. This can misrepresent generated functionality. Fix the fallback to be conservative and explicit, and require each generator to declare its implementation status. Do not silently infer a completed domain implementation from a preset name or feature list.
+
+### Remaining Phase 1 work
+
+- [x] Enumerate all 109 package identities and entry-point paths.
+- [x] Inspect shared scaffold implementation and representative/all wrapper structure.
+- [x] Record preliminary generic-vs-dedicated starter mapping in the machine-readable catalog.
+- [ ] Validate every generated output in a clean workspace and record file/route/model/workflow inventory.
+- [ ] Inspect README/package metadata, package scripts, dependency ranges, and compatibility for every generator.
+- [ ] Run scaffold, install, typecheck, build, test, and smoke checks; record actual results and logs.
+- [ ] Identify duplicates/overlaps and choose keep, complete, convert-to-generic, consolidate, repair, or deprecate disposition.
+- [ ] Reconcile the 30-new-starter roadmap against verified generated behavior, not generator names.
+
+**Phase 1 status: partial.** Static inventory and preliminary source classification are complete; dynamic verification is pending. The catalog deliberately records pending tests rather than claiming success.
