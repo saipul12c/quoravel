@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAnthropicProvider } from './index.js';
-import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '../../ai-core/src/index.js';
 
 const request: CompletionOptions = {
   model: 'claude-opus-5-6',

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createGoogleGeminiProvider } from './index.js';
-import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '@quoravel/ai-core';
+import { createProviderRegistry, type CompletionOptions, type StreamChunk } from '../../ai-core/src/index.js';
 
 const request: CompletionOptions = {
   model: 'gemini-3.8-flash',
