@@ -682,3 +682,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The cart route now accepts only safe positive integers, keeps the existing maximum of 10 units per add request, and rejects fractional, non-finite, zero, and negative quantities without mutating the cart.
 - The generated ecommerce workflow smoke now submits `1.5` and asserts the request is safely redirected and the cart remains empty before running the existing concurrent stock/checkout regression.
 - This is a focused input-validation correction. Fresh CI/staging is pending; full nine-starter security review and 109-generator final disposition remain open.
+
+
+## Phase 1b security review — scope blog admin listing by ownership (2026-12-27)
+- Follow-up review of the blog draft-visibility correction found a second exposure path: `GET /admin` loaded every post for every authenticated user. Although draft detail pages now returned 404 to non-owners, another author could still see a draft title/status in the shared management listing.
+- The listing now returns all posts only to administrators; non-admin authors receive only their own posts. Existing ownership checks on edit/update/delete remain in place.
+- Extended the generated blog workflow smoke to assert a second author cannot see another author's draft in `/admin`, while an administrator can see it. This complements anonymous/non-owner draft detail denial and existing CRUD ownership checks.
+- Fresh CI/staging verification is pending. This remains a focused authorization hardening change, not a full security signoff for all dedicated starters.

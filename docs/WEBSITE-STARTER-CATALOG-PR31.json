@@ -4143,6 +4143,18 @@
       ],
       "decision": "Require Number.isSafeInteger(quantity) and quantity > 0 before mutating the cart; preserve the existing maximum of 10 units per add request. Add a generated-project regression that submits a fractional quantity and verifies the cart remains empty.",
       "remainingGap": "Fresh CI and staging must pass the fractional-quantity regression together with existing ecommerce concurrent checkout tests. Continue route-level security and generated-output quality review for all nine dedicated starters."
+    },
+    {
+      "id": "phase1b-blog-admin-listing-author-scope",
+      "status": "implemented-awaiting-ci",
+      "finding": "After draft detail access was restricted, the shared blog GET /admin listing still queried all posts for every authenticated user. AdminPostsPage renders each post title, status, and public link, so non-owner authors could still discover unpublished draft metadata.",
+      "evidence": [
+        "starters/blog-app/routes/web.ts: GET /admin previously selected all posts without role/author filtering.",
+        "starters/blog-app/resources/ui/pages/admin-posts.ts: listing renders post title and draft/published status.",
+        "starters/blog-app/database/migrations/0001_init.ts: seeded administrator and separate author accounts support regression coverage."
+      ],
+      "decision": "Administrators may see all posts; non-admin authors see only posts where author_id equals their authenticated user ID. Keep existing author/admin canManage checks for direct edit/update/delete and draft detail access.",
+      "remainingGap": "Fresh CI and staging must pass a generated-project regression proving a second author cannot see another author's draft in the admin listing while administrators can. Continue the broader security review of the remaining dedicated starters."
     }
   ]
 }

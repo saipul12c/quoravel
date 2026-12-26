@@ -284,6 +284,15 @@ async function verifyBlogOwnershipWorkflow(baseUrl) {
     throw new Error('blog-app tidak menolak halaman edit post milik penulis lain.');
   }
   const otherListing = await readCsrfToken(await otherAuthor.request('/admin'), 'blog-app other author listing');
+  if (otherListing.html.includes(title)) {
+    throw new Error('blog-app membocorkan judul draft penulis lain melalui daftar admin.');
+  }
+  const admin = createSessionClient(baseUrl);
+  await loginSession(admin, 'admin@quoravel.dev', 'password', 'blog-app administrator');
+  const adminListing = await readCsrfToken(await admin.request('/admin'), 'blog-app administrator listing');
+  if (!adminListing.html.includes(title)) {
+    throw new Error('blog-app harus menampilkan draft semua penulis kepada administrator.');
+  }
   const deniedUpdate = await postForm(otherAuthor, '/admin/posts/' + postId, {
     _token: otherListing.token, title: 'Unauthorized Blog Edit', excerpt: '', body: 'tampered body', published: 'on',
   });
