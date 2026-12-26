@@ -369,3 +369,16 @@ A significant documentation gap is now evidenced: representative README files de
 Source metadata audit coverage is now **52/109** (28 previously reviewed + 24 in this batch); **57 remain pending**. No app-level build/typecheck/test/domain validation is implied by this metadata review.
 
 Next: review the remaining 57 manifests and entrypoints, reconcile README claims, and validate actual generated outputs without duplicating the existing packed-artifact smoke matrix.
+
+
+### Phase 1b package metadata audit — batch 4 (2026-12-26)
+
+Reviewed 30 additional generic preset manifests: helpdesk, hospital, hotel, hrm, integration-hub, inventory, invoicing, iot, kiosk, knowledge-base, landing, llm, lms, logistics, marketplace, media-processing, membership, message-broker, messaging, ml, modular, monolith, multilingual, multitenant, news-portal, performance, plugin-platform, polling, pos, and project-management.
+
+All 30 manifests use Node.js >=20, a matching CLI bin, create-quoravel: workspace:* dependency, published files limited to bin/README/CHANGELOG, no dedicated template, and a prepack script that runs prepare-package.mjs only. Representative entrypoints for helpdesk, hospital, hotel, HRM, IoT, and LLM all select default-app and create-quoravel as the template source, then write preset metadata only. Their READMEs describe ticketing, inpatient management, room reservations, employee attendance/payroll, device telemetry/commands, and LLM provider/prompt/streaming features; these behaviors are not supplied by the generator entrypoints.
+
+These are therefore preliminary C metadata presets, not domain-complete starters. README feature descriptions must be reconciled before these packages can be marketed as implemented domain solutions or counted toward the 30-new-starter goal.
+
+Source metadata audit coverage is now **82/109** (52 previous + 30 in this batch); **27 remain pending**. No app-level build/typecheck/test/domain validation is implied.
+
+Next: finish the remaining 27 source manifest/entrypoint reviews, then reconcile all README claims and define a shared truthful preset capability/status contract before implementation changes.
