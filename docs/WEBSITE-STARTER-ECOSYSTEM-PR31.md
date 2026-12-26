@@ -97,6 +97,7 @@ At this audit checkpoint, PR #31 changes only its plan document. Its changed-fil
 - [x] Record toolchain, workspace globs and existing test/CI foundations.
 - [x] Check current PR #28/#30 changed-file boundaries against PR #31.
 - [ ] Build and validate the complete machine-readable starter catalog as implementation metadata evolves.
+- [ ] Enumerate and functionally audit all 109 project generators; classify each A/B/C/D and record evidence in the catalog.
 - [ ] Inspect every candidate generator's generated output before deciding whether it can be upgraded/reused or whether a genuinely new starter is required.
 
 **Decision:** reuse the existing scaffold/manifest/registry/schematics/CLI foundations selectively, then extend them with the missing versioned component contract, compatibility/dependency resolver, safe filesystem transaction and lifecycle layer. Do not create a parallel framework or count metadata-only presets as completed starters.
@@ -147,14 +148,51 @@ At this audit checkpoint, PR #31 changes only its plan document. Its changed-fil
 
 **Counting rule:** a generator package or preset label is not counted as an existing complete website starter unless its generated output contains tested domain-specific routes, data model, workflows, UI and validation. The candidate overlap map in the Phase 0 audit is mandatory input to the detailed starter design review. Potential future expansion (not part of the 30 minimum; audit for overlap before adoption): healthcare/clinic, school/university, banking, insurance, legal services, government services, restaurant reservation, fitness/gym, property management, logistics/delivery, fleet, manufacturing, ERP, POS, survey/form builder, link management/URL shortener, and crowdfunding.
 
-## Delivery phases
+## Expanded delivery phases — generator modernization + starter ecosystem
 
-- **Phase 0 — Audit:** actual repository catalog, naming/duplication, package contracts on `main`, PR ownership boundaries, toolchain and test baseline.
-- **Phase 1 — Contracts:** machine-readable catalog, manifest schema, registries, compatibility matrix, lockfile and dependency resolver.
-- **Phase 2 — Safety engine:** preview, transactional add/remove/update, ownership/drift tracking, rollback, shared dependency accounting, data/migration protection.
-- **Phase 3 — CLI and composition:** commands, dry-run, diagnostics, profiles, feature modules, export/import and offline cache foundations.
-- **Phase 4 — Starters:** implement the 30 domain-specific starters and representative composition examples.
-- **Phase 5 — Verification:** independent scaffold/build/test for every starter, composition matrix, security, package integrity, clean-install and staging smoke tests.
+The original scope and completed Phase 0 audit remain in force. This roadmap extends the same PR; it does not replace the existing starter, package-composition, lifecycle, security, or 30-new-starter commitments.
+
+- **Phase 0 — Repository baseline (completed):** inventory the 10 actual starter directories, 109 project generators, creator/installer packages, reusable contracts, toolchain, test baseline, and PR #28/#30 boundaries.
+- **Phase 1 — Full generator audit and classification:** enumerate all 109 generators individually; inspect source, templates, generated output, dependencies, commands, domain behavior, tests, documentation, compatibility, and overlap. Assign evidence-backed status A/B/C/D using the classification below. Record findings in the machine-readable catalog. Do not infer completeness from package names.
+- **Phase 2 — Generator contract and standardization:** define versioned generator metadata and a consistent input/output contract; standardize validation, defaults, file naming, dependency declaration, runtime/framework compatibility, error reporting, reproducibility, provenance, and generated project metadata. Preserve existing public CLI/API behavior where possible and document migration for unavoidable breaking changes.
+- **Phase 3 — Generator modernization:** improve all 109 generators to the agreed baseline. Complete missing domain behavior for metadata-only generators where that generator is intended to represent a domain; consolidate true duplicates behind shared implementations/configuration where safe; repair broken/obsolete generators with an explicit migration or deprecation path. No generator is silently dropped. All 109 receive an audited disposition and a verification record, even when consolidation/deprecation is the correct outcome.
+- **Phase 4 — Starter and component contracts:** versioned StarterManifest/ComponentManifest, registries, compatibility matrix, capabilities, semver dependency resolver, deterministic dependency graph, conflict detection, lockfile, and links between generators and starter/package/module/theme/integration catalogs. Extend existing Quoravel contracts instead of duplicating them.
+- **Phase 5 — Safe lifecycle and composition engine:** preview/dry-run, transactional add/remove/update, ownership and drift tracking, rollback, shared dependency reference counting, migration/data protection, safe uninstall, and composition profiles.
+- **Phase 6 — CLI and developer experience:** generator discovery/info/validate/scaffold commands plus starter/package add/remove/update/inspect/doctor workflows; explain planned file/dependency changes and compatibility conflicts before mutation.
+- **Phase 7 — Website starter expansion:** deliver at least 30 genuinely distinct, domain-specific starters beyond the verified existing starter baseline. Reuse modernized generators where appropriate, but do not count a generator or metadata-only preset as a complete starter.
+- **Phase 8 — Cross-ecosystem verification:** clean scaffold/install/typecheck/build/test/smoke checks for all 109 generator dispositions and every new starter; composition, security, reproducibility, compatibility, migration, offline-cache (where supported), and staging checks.
+
+### Required disposition for every project generator
+
+Every one of the 109 generators must end Phase 3 with one documented, reviewed disposition:
+- **A — Production-ready:** generated project already has the promised domain behavior and passes the quality baseline; retain and harden.
+- **B — Partially implemented:** meaningful domain implementation exists; complete missing workflows, validation, UI, data model, docs, and tests.
+- **C — Metadata/preset-only:** output is effectively generic or only changes labels/configuration; implement genuine domain behavior if that generator is intended to represent a domain, or explicitly reclassify it as a generic preset rather than claiming a complete domain starter.
+- **D — Duplicate, obsolete, or broken:** determine overlap and usage; consolidate, repair, deprecate, or replace with a documented compatibility/migration path. Do not silently delete or strand existing consumers.
+
+Classification is evidence-based and may be revised after inspecting actual generated output. A generator can be useful without being a website starter; not every generator must become a separate domain product.
+
+### Generator quality gates
+
+For each generator, record source path/package ID, purpose, category, current status, target disposition, supported Quoravel/runtime/framework/Node/package-manager ranges, direct and peer dependencies, input schema/defaults, output file inventory, routes/data models/workflows/UI/validation actually generated, scripts/commands, security-sensitive behavior, documentation, test coverage, scaffold result, build/typecheck/test result, known limitations, overlap links, migration/deprecation notes, and evidence/last-audited revision.
+
+Where technically applicable, verify the generated project in a clean temporary workspace: scaffold from documented inputs, install using the supported package manager, run typecheck, build, unit/integration tests, and a smoke test. Domain generators must also verify their advertised routes, data model, workflows, UI, and validation. If an automated check cannot run, record why and mark it unverified—not passed.
+
+Shared generator foundations may reduce duplicated code, but each generator must retain an explicit stable identity, documented inputs, compatibility declaration, and independently testable expected output. Do not force unrelated generators into one abstraction merely to reduce package count.
+
+### Backward compatibility and safety
+
+- Preserve current generator package names, entry points, documented commands, and output contracts where feasible.
+- For breaking changes, provide migration guidance, compatibility aliases or a deprecation window where appropriate.
+- Never overwrite user-owned files without preview and explicit policy; detect path traversal and unsafe template output.
+- Do not execute arbitrary shell commands embedded in generator metadata. Dependency installation is a separate, explicit, reviewable operation.
+- Keep generated secrets out of source control; use safe environment examples and validation.
+- Pin or constrain dependencies honestly, verify package provenance/integrity where available, and make output reproducible through manifests/lockfiles.
+- Keep generator modernization independent of PR #28 native AI runtime and PR #30 AI package ownership; consume only stable APIs on `main`.
+
+### Machine-readable audit status
+
+The catalog records the verified total of 109 generators and the required per-generator audit fields. Individual records must be populated from repository evidence during Phase 1; aggregate status counts remain pending until all 109 have actually been enumerated and classified. Do not fabricate generator names, classifications, test results, or completion counts.
 
 ## Required test scenarios
 
@@ -179,6 +217,10 @@ At this audit checkpoint, PR #31 changes only its plan document. Its changed-fil
 ## Definition of Done
 
 - [ ] Actual starter inventory is documented and duplicate-free.
+- [ ] All 109 project generators have an individual audit record, evidence-backed classification, target disposition, and documented compatibility/migration decision.
+- [ ] All retained generators meet the standardized contract and have clean scaffold/build/typecheck/test evidence or explicitly documented unverified gaps.
+- [ ] Duplicate/obsolete/broken generators have a reviewed consolidation, repair, deprecation, or migration outcome; none are silently removed.
+- [ ] Existing generator public interfaces and consumer projects remain compatible or have a documented migration path.
 - [ ] Manifest schema, machine-readable catalog, registries and compatibility matrix are validated.
 - [ ] Resolver detects dependency, capability, version and resource conflicts with actionable diagnostics.
 - [ ] Add/remove/update are transactional, idempotent, ownership-aware and rollback-tested.
