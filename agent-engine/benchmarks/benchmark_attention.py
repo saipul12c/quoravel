@@ -196,8 +196,10 @@ def main() -> int:
             "cases": cases,
             "notes": [
                 "Each case validates numerical equivalence before timing.",
-                "Cases cover small, medium, and longer sequences with increasing batch/model dimensions.",
-                "Times are local Python reference-kernel microbenchmarks, not production throughput.",
+                "Cases cover small, medium, and longer sequences with increasing "
+                "batch/model dimensions.",
+                "Times are local Python reference-kernel microbenchmarks, "
+                "not production throughput.",
             ],
         }
         rendered = json.dumps(report, indent=2, sort_keys=True)
