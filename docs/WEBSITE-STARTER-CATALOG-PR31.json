@@ -422,7 +422,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-admin",
@@ -469,7 +470,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-ai",
@@ -492,7 +494,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-ai-agent",
@@ -515,7 +518,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-analytics",
@@ -538,7 +542,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-api",
@@ -585,7 +590,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-auth",
@@ -632,7 +638,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-backend",
@@ -679,7 +686,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-blog",
@@ -726,7 +734,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-browser-extension",
@@ -749,7 +758,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-chat",
@@ -772,7 +782,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-clinic",
@@ -795,7 +806,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-cloud-native",
@@ -818,7 +830,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-collaboration",
@@ -841,7 +854,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-community",
@@ -864,7 +878,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-computer-vision",
@@ -887,7 +902,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-course-platform",
@@ -910,7 +926,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-crm",
@@ -933,7 +950,8 @@
         "unitIntegrationTests": "pending",
         "smokeTest": "pending",
         "auditedRevision": "main:f41d49d2b2236c2e70da09d435281bb0e9d375fd (CI evidence on unchanged generator/starter source at PR30 head 83e7d10e906c97b3ff61cc05bac6214d5cce37f3)",
-        "packageMetadataAudit": "pending"
+        "packageMetadataAudit": "reviewed-source",
+        "packageMetadataFindings": "Manifest reviewed: Node >=20, CLI bin, create-quoravel workspace:* dependency, files include bin/README/CHANGELOG only (no dedicated template), prepack runs prepare-package.mjs only. Entry point uses default-app with templatePackage create-quoravel and preset metadata; this is a generic metadata preset, not a domain-complete starter."
       },
       {
         "stableId": "create-quoravel-cron",
@@ -2965,10 +2983,10 @@
       "decision": "Do not add a duplicate implementation-status fallback fix or duplicate these tests. The earlier audit claim of a live fallback defect was incorrect and is superseded.",
       "limitation": "These tests verify shared status inference only; they do not prove all 109 generated projects contain their advertised domain features."
     },
-    "packageMetadataAuditStatus": "partial-10-of-109-reviewed-source; 99-pending",
+    "packageMetadataAuditStatus": "partial-28-of-109-reviewed-source; 81-pending",
     "packageMetadataAudit": {
       "status": "partial",
-      "reviewedCount": 10,
+      "reviewedCount": 28,
       "totalCount": 109,
       "reviewedPackages": [
         "create-quoravel-admin",
@@ -2980,15 +2998,35 @@
         "create-quoravel-frontend",
         "create-quoravel-saas",
         "create-quoravel-telwincss",
-        "create-quoravel-portfolio"
+        "create-quoravel-portfolio",
+        "create-quoravel-accessibility",
+        "create-quoravel-agriculture",
+        "create-quoravel-ai",
+        "create-quoravel-ai-agent",
+        "create-quoravel-analytics",
+        "create-quoravel-api-gateway",
+        "create-quoravel-automation",
+        "create-quoravel-bi",
+        "create-quoravel-booking",
+        "create-quoravel-browser-extension",
+        "create-quoravel-chat",
+        "create-quoravel-clinic",
+        "create-quoravel-cloud-native",
+        "create-quoravel-collaboration",
+        "create-quoravel-community",
+        "create-quoravel-computer-vision",
+        "create-quoravel-course-platform",
+        "create-quoravel-crm"
       ],
       "findings": [
         "All nine dedicated-starter generator manifests reviewed share the Node >=20, CLI bin, create-quoravel workspace dependency, beta publish configuration, and prepack prepare-package + sync-template contract.",
         "scripts/sync-template.mjs explicitly maps the nine dedicated starters to their generator packages and rewrites workspace dependency ranges in copied templates.",
         "create-quoravel-portfolio is a generic default-app preset: its entry point selects default-app and writes portfolio metadata; it does not bundle a dedicated starter template and must remain classified C.",
-        "prepare-package.mjs converts supported workspace:* ranges to the current workspace version before publication; source manifests and packed manifests are distinct audit layers."
+        "prepare-package.mjs converts supported workspace:* ranges to the current workspace version before publication; source manifests and packed manifests are distinct audit layers.",
+        "Second batch reviewed 18 generic preset manifests (accessibility, agriculture, ai, ai-agent, analytics, api-gateway, automation, bi, booking, browser-extension, chat, clinic, cloud-native, collaboration, community, computer-vision, course-platform, crm): all share Node >=20, CLI bin, create-quoravel workspace dependency, publish only bin/README/CHANGELOG, and run prepare-package only.",
+        "Representative entrypoints (accessibility, ai-agent, booking) all select default-app, templatePackage create-quoravel, and descriptive preset metadata; their README wording describes intended features, not generated domain implementation."
       ],
-      "remaining": "Review package metadata, README claims, prepack scripts and packed manifests for the remaining 99 generators. Then compare dependency compatibility and generated output behavior."
+      "remaining": "Review 81 remaining generator manifests and entrypoints; validate README claims and packed manifests, then compare dependency compatibility and generated output behavior."
     }
   },
   "auditLog": [
@@ -3043,6 +3081,18 @@
       ],
       "decision": "Record a partial audit only; do not classify the nine dedicated wrappers A until generated app build/typecheck/tests/domain checks pass. Keep portfolio C and do not count it as a domain-complete starter.",
       "remainingGap": "99 generator manifests and their README/prepack/dependency metadata remain to be reviewed; packed-manifest compatibility and per-generator app quality gates remain pending."
+    },
+    {
+      "id": "phase1b-package-metadata-audit-batch-2",
+      "status": "partial-28-of-109-reviewed-source",
+      "finding": "Reviewed 18 additional generic preset manifests and representative entrypoints. All 18 use the same thin wrapper publication contract and rely on create-quoravel/default-app; no dedicated template is included in the package files list.",
+      "evidence": [
+        "packages/create-quoravel-{accessibility,agriculture,ai,ai-agent,analytics,api-gateway,automation,bi,booking,browser-extension,chat,clinic,cloud-native,collaboration,community,computer-vision,course-platform,crm}/package.json",
+        "packages/create-quoravel-{accessibility,ai-agent,booking}/bin/index.js",
+        "packages/create-quoravel-accessibility/README.md"
+      ],
+      "decision": "Keep these 18 as metadata/preset-only classification C unless actual domain files and workflows are added and verified. README feature descriptions are not evidence of generated behavior.",
+      "remainingGap": "81 generator source manifests/entrypoints remain unreviewed; all 100 generic presets still need a documented modernization disposition and domain-claims reconciliation."
     }
   ]
 }

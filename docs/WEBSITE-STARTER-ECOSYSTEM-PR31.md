@@ -345,3 +345,14 @@ Verified findings:
 Audit coverage is 10/109 source manifests reviewed; the remaining 99 are pending. This batch does not establish generated-project build/typecheck/test/domain quality for any generator. Do not classify the nine dedicated-starter wrappers as A until their generated application outputs pass the required quality gates.
 
 Next: continue package metadata review in bounded batches, then reconcile README claims and packed manifests against actual generated output. Preserve the existing packed-artifact scaffold matrix; do not duplicate it.
+
+
+### Phase 1b package metadata audit — batch 2 (2026-12-26)
+
+Reviewed 18 additional generic preset manifests: accessibility, agriculture, ai, ai-agent, analytics, api-gateway, automation, bi, booking, browser-extension, chat, clinic, cloud-native, collaboration, community, computer-vision, course-platform, and crm.
+
+All 18 manifests share this contract: Node.js >=20; one matching CLI bin; create-quoravel: workspace:* dependency; published files limited to bin, README.md, and CHANGELOG.md (no dedicated template directory); and prepack runs prepare-package.mjs only. Representative entrypoints for accessibility, ai-agent, and booking all select default-app, set templatePackage to create-quoravel, and write descriptive preset metadata. The README describes intended features, but the scaffold path remains the generic default-app; do not treat those descriptions as proof of domain workflows or implementation.
+
+Metadata audit coverage is now **28/109** source manifests (nine dedicated-starter wrappers, portfolio as a generic control, and 18 additional generic wrappers); **81 remain pending**. The 18 reviewed wrappers remain preliminary C. No generated-project build/typecheck/test/domain quality gate is satisfied by this source audit.
+
+Next: review the remaining 81 package manifests/entrypoints, reconcile README feature claims with generated files, and preserve the existing all-109 packed scaffold matrix rather than duplicating it.
