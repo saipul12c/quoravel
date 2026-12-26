@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-admin-auth-session-workflows-ci-verified;blog-ecommerce-saas-domain-workflows-awaiting-ci",
+      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-ci-verified;api-backend-admin-auth-blog-ecommerce-workflows-partially-ci-verified;saas-authorization-assertion-needs-correction",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3380,7 +3380,7 @@
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
       },
       "domainWorkflowSmoke": {
-        "status": "expanded-awaiting-ci",
+        "status": "partial-ci-failure-isolated-to-saas-team-id-or-redirect-assertion",
         "scope": [
           "api-app",
           "backend-app",
@@ -3498,7 +3498,21 @@
           "Complete fresh CI/staging verification of the expanded generated-project workflow gate.",
           "Complete Node 20 and Windows packed generator execution audit.",
           "Review final dispositions of the nine dedicated generators after all quality evidence is available."
-        ]
+        ],
+        "lastAttempt": {
+          "commit": "72047e05e0ef9bf5fe358c8a12bcd39b3ce44349",
+          "ciRunId": 51927575123,
+          "ciConclusion": "failure",
+          "failedJobId": 160549093499,
+          "stagingRunId": 51927575182,
+          "stagingConclusion": "success",
+          "findings": [
+            "Admin/auth and blog generated workflows passed before the failure.",
+            "Blog author ownership and cross-owner denial passed.",
+            "E-commerce concurrent checkout, order persistence and stock assertion passed.",
+            "SaaS failed at the non-member team access assertion; investigate exact team link extraction and redirect normalization before changing application authorization."
+          ]
+        }
       }
     }
   },
@@ -3772,6 +3786,19 @@
       ],
       "decision": "Use isolated generated-project SQLite databases and real HTTP routes with independent cookie sessions. Add two development-only blog author fixtures so cross-owner authorization can be tested without privileged admin bypass. Race two authenticated carts against finite seeded stock to verify only one transaction commits.",
       "remainingGap": "Fresh CI/staging verification is required. This gate does not complete all 109 generator validations or finalize the nine dedicated generator classifications."
+    },
+    {
+      "id": "phase1b-saas-generated-smoke-diagnostic",
+      "status": "test-correction-awaiting-ci",
+      "finding": "CI run 51927575123 failed only in the SaaS non-member team-access assertion after blog and e-commerce workflow assertions passed. Source middleware explicitly denies users without a matching team_members row and redirects GET requests to /dashboard. The test previously extracted a team ID by searching forward from the team label, which could bind a neighboring link; it also compared Location as a raw string.",
+      "evidence": [
+        "starters/saas-app/resources/ui/pages/dashboard.ts",
+        "starters/saas-app/routes/web.ts",
+        "starters/saas-app/app/Support/app.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs"
+      ],
+      "correction": "Resolve the newly-created team ID by matching the rendered anchor label to the exact team name, and normalize redirect Location to its URL pathname. Add diagnostic output for rendered team links and actual status/location.",
+      "remainingGap": "Fresh CI and staging verification are required; do not claim SaaS access-control workflow verified until the assertion passes."
     }
   ]
 }

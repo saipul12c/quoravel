@@ -361,9 +361,12 @@ async function verifySaasTeamWorkflow(baseUrl) {
   const created = await postForm(owner, '/teams', { _token: dashboard.token, name: teamName });
   if (created.status !== 302) throw new Error('saas-app gagal membuat tim baru.');
   const ownerDashboard = await readCsrfToken(await owner.request('/dashboard'), 'saas-app owner dashboard');
-  const teamIndex = ownerDashboard.html.indexOf(teamName);
-  const teamId = /href=["']\/teams\/(\d+)["']/.exec(ownerDashboard.html.slice(teamIndex))?.[1];
-  if (teamIndex < 0 || !teamId) throw new Error('saas-app tidak menyimpan tim baru di dashboard owner.');
+  const teamLinks = [...ownerDashboard.html.matchAll(/<a href=["']\/teams\/(\d+)["'][^>]*>([^<]*)<\/a>/g)];
+  const teamId = teamLinks.find((match) => match[2].trim() === teamName)?.[1];
+  if (!teamId) {
+    throw new Error('saas-app tidak menemukan tautan dashboard yang tepat untuk tim baru "' + teamName
+      + '". Tautan tim yang dirender: ' + JSON.stringify(teamLinks.map((match) => ({ id: match[1], label: match[2] }))));
+  }
   const teamPage = await owner.request('/teams/' + teamId);
   if (teamPage.status !== 200 || !(await teamPage.text()).includes('peran Anda: owner')) {
     throw new Error('saas-app tidak menetapkan pembuat tim sebagai owner.');
@@ -372,8 +375,9 @@ async function verifySaasTeamWorkflow(baseUrl) {
   const member = createSessionClient(baseUrl);
   await loginSession(member, 'member@quoravel.dev', 'password', 'saas-app member');
   const memberTeam = await member.request('/teams/' + teamId);
-  if (memberTeam.status !== 302 || memberTeam.headers.get('location') !== '/dashboard') {
-    throw new Error('saas-app mengizinkan member non-anggota membuka tim privat.');
+  if (memberTeam.status !== 302 || new URL(memberTeam.headers.get('location') ?? '/', baseUrl).pathname !== '/dashboard') {
+    throw new Error('saas-app gagal menolak member non-anggota: status=' + memberTeam.status
+      + ', location=' + String(memberTeam.headers.get('location')) + '.');
   }
 
   const memberBilling = await readCsrfToken(await member.request('/billing'), 'saas-app member billing');

@@ -567,3 +567,12 @@ The test reuses the existing CSRF/session helpers and generated-project runner; 
 
 
 **Verification update:** commit `b5b436ff15b3b6efb126846606727e9a6104c242` passed CI run `51926031554` (9/9 jobs) and staging run `51926031570` (1/1 job). This verifies the API/backend and admin/auth workflows present on that commit. The expanded blog/e-commerce/SaaS gate above is a new change and remains unverified until fresh runs complete.
+
+
+### Phase 1b SaaS generated-project smoke diagnostic — test correction awaiting CI (2026-12-26)
+
+The expanded head `72047e05e0ef9bf5fe358c8a12bcd39b3ce44349` passed generated admin/auth, blog ownership/CRUD, and e-commerce concurrent checkout/order/stock assertions, then failed at the SaaS non-member team access assertion. Staging completed successfully, but CI did not.
+
+Source review confirms `requireTeamMember` checks the exact `team_members(team_id, user_id)` pair and redirects unaffiliated GET requests to `/dashboard`. The smoke test's team ID extraction searched forward from the visible team label rather than matching the anchor that contains that label, and its redirect assertion compared the raw Location header.
+
+The test is corrected to resolve the ID from the exact dashboard anchor label and normalize Location through URL pathname. Diagnostic output now includes the rendered team links or actual status/location. This is a test precision correction, not a change to SaaS application authorization. **Fresh CI/staging verification remains mandatory.**
