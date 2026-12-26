@@ -522,3 +522,17 @@ The generated-project smoke now completes the full current gate for all nine ded
 **Boundary:** this verifies generated install/build/migration/runtime route availability. It does not yet verify authenticated create/update/delete operations, persistence across requests/restarts, full domain workflows, or every README feature claim. The nine dedicated generators therefore remain unclassified pending domain and security review; the 100 generic metadata presets remain preliminary C and are not domain-complete starters.
 
 **Next phase:** add narrowly scoped authenticated workflow assertions using the existing starter test fixtures and routes, including database persistence and cleanup. Avoid duplicating the source browser E2E matrix or changing PR #28-owned `scripts/release-smoke.mjs` / `pnpm-lock.yaml`.
+
+
+### Phase 1b authenticated API/backend domain smoke — implemented, awaiting CI (2026-12-26)
+
+A source audit of the nine dedicated starters found real write-capable behavior in multiple domains, but the generated-project smoke only checked server startup, health endpoints, and route availability. The next gate is being added incrementally rather than trying to automate every browser/session flow in one large change.
+
+The first bounded slice covers the two API-oriented generated projects:
+- `api-app`: assert unauthenticated writes are rejected; use the development/test-only seeded bearer token to create a post; read it back; update title/body/published state; delete it; and assert it is no longer found.
+- `backend-app`: run with a dedicated smoke-only `API_WRITE_TOKEN`; assert unauthenticated writes are rejected; create a post with the bearer token; read it back; delete it; and assert a 404 afterward.
+- The generated server continues to use its isolated SQLite database. The smoke token is injected only into the temporary test process environment and is not written into generated project files.
+
+This is an authenticated write/persistence gate for the API and backend starter outputs, not proof of all domain workflows or production readiness. Admin user management, auth registration/profile/password flows, blog post ownership/CRUD, e-commerce checkout/order/stocks, and SaaS team/membership/plan permissions still need dedicated generated-project workflow assertions. Frontend-only starters have no backend write workflow to assert.
+
+**Status:** implementation added to `scripts/dedicated-starter-generated-project-smoke.mjs`; fresh CI/staging verification is pending. Keep all nine dedicated generator classifications unfinalized until their relevant domain/security checks are complete.

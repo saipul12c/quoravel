@@ -156,6 +156,7 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       routeCount += 1;
     }
 
+    await verifyGeneratedDomainWorkflows(entry, baseUrl);
     console.log('✔ ' + entry.starter + ': runtime health dan ' + routeCount + ' route lulus.');
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
@@ -166,6 +167,86 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       ]);
       if (server.exitCode === null && server.signalCode === null) server.kill('SIGKILL');
     }
+  }
+}
+
+async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
+  async function expectStatus(response, expected, label) {
+    if (response.status !== expected) {
+      throw new Error(entry.starter + ' ' + label + ' mengembalikan HTTP ' + response.status
+        + ', seharusnya ' + expected + '.');
+    }
+  }
+
+  if (entry.starter === 'api-app') {
+    const unauthorized = await fetch(baseUrl + '/api/posts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Unauthorized smoke', body: 'must be rejected' }),
+    });
+    await expectStatus(unauthorized, 401, 'POST tanpa bearer token');
+
+    const headers = { authorization: 'Bearer demo-token', 'content-type': 'application/json' };
+    const createdResponse = await fetch(baseUrl + '/api/posts', {
+      method: 'POST', headers,
+      body: JSON.stringify({ title: 'Generated API smoke', body: 'created', published: true }),
+    });
+    await expectStatus(createdResponse, 201, 'POST authenticated');
+    const created = await createdResponse.json();
+    const id = created.data?.id;
+    if (!Number.isSafeInteger(id)) throw new Error('api-app tidak mengembalikan ID post hasil create.');
+
+    const readResponse = await fetch(baseUrl + '/api/posts/' + id);
+    await expectStatus(readResponse, 200, 'GET created post');
+    const read = await readResponse.json();
+    if (read.data?.title !== 'Generated API smoke') throw new Error('api-app tidak menyimpan post hasil create.');
+
+    const updateResponse = await fetch(baseUrl + '/api/posts/' + id, {
+      method: 'PUT', headers,
+      body: JSON.stringify({ title: 'Generated API smoke updated', body: 'updated', published: false }),
+    });
+    await expectStatus(updateResponse, 200, 'PUT authenticated');
+    const updated = await updateResponse.json();
+    if (updated.data?.title !== 'Generated API smoke updated' || updated.data?.published !== 0) {
+      throw new Error('api-app tidak menyimpan perubahan post.');
+    }
+
+    const deleteResponse = await fetch(baseUrl + '/api/posts/' + id, { method: 'DELETE', headers });
+    await expectStatus(deleteResponse, 204, 'DELETE authenticated');
+    await expectStatus(await fetch(baseUrl + '/api/posts/' + id), 404, 'GET deleted post');
+    console.log('✔ api-app: bearer authorization, create/read/update/delete dan persistence lulus.');
+  }
+
+  if (entry.starter === 'backend-app') {
+    const unauthorized = await fetch(baseUrl + '/api/posts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Unauthorized smoke', body: 'must be rejected' }),
+    });
+    await expectStatus(unauthorized, 401, 'POST tanpa API_WRITE_TOKEN');
+
+    const headers = {
+      authorization: 'Bearer generated-smoke-write-token',
+      'content-type': 'application/json',
+    };
+    const createdResponse = await fetch(baseUrl + '/api/posts', {
+      method: 'POST', headers,
+      body: JSON.stringify({ title: 'Generated backend smoke', body: 'created' }),
+    });
+    await expectStatus(createdResponse, 201, 'POST authenticated');
+    const created = await createdResponse.json();
+    const id = created.data?.id;
+    if (!Number.isSafeInteger(id)) throw new Error('backend-app tidak mengembalikan ID post hasil create.');
+
+    const readResponse = await fetch(baseUrl + '/api/posts/' + id);
+    await expectStatus(readResponse, 200, 'GET created post');
+    const read = await readResponse.json();
+    if (read.data?.title !== 'Generated backend smoke') throw new Error('backend-app tidak menyimpan post hasil create.');
+
+    const deleteResponse = await fetch(baseUrl + '/api/posts/' + id, { method: 'DELETE', headers });
+    await expectStatus(deleteResponse, 204, 'DELETE authenticated');
+    await expectStatus(await fetch(baseUrl + '/api/posts/' + id), 404, 'GET deleted post');
+    console.log('✔ backend-app: bearer authorization, create/read/delete dan persistence lulus.');
   }
 }
 
@@ -235,6 +316,7 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
     DB_CONNECTION: 'sqlite',
     DB_DATABASE: join(projectDir, 'database', 'generated-smoke.sqlite'),
     PORT: String(port),
+    API_WRITE_TOKEN: 'generated-smoke-write-token',
   };
   if (typeof manifest.scripts?.migrate === 'string') {
     await run('npm', ['run', 'migrate'], projectDir, runtimeEnv);

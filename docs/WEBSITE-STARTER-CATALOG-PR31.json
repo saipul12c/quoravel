@@ -3250,7 +3250,7 @@
       ]
     },
     "starterQualityCoverage": {
-      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-smoke-ci-verified;authenticated-domain-workflows-pending",
+      "status": "source-starter-quality-verified;packed-template-parity-verified;generated-project-install-typecheck-build-migrate-runtime-route-smoke-ci-verified;api-backend-authenticated-write-smoke-awaiting-ci;remaining-ui-domain-workflows-pending",
       "sourceStarterCount": 10,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
@@ -3378,6 +3378,42 @@
         "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
         "verification": "CI run 51916439942 passed all nine jobs; staging run 51916439971 passed for head 8fcadbd8ba1909feec6d6af7cde146d4b5949d87.",
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
+      },
+      "domainWorkflowSmoke": {
+        "status": "implemented-awaiting-ci",
+        "scope": [
+          "api-app",
+          "backend-app"
+        ],
+        "checks": {
+          "api-app": [
+            "unauthenticated POST is rejected",
+            "authenticated POST creates a post",
+            "GET reads the created post from SQLite",
+            "authenticated PUT updates title/body/published state",
+            "authenticated DELETE removes the post",
+            "GET after DELETE returns 404"
+          ],
+          "backend-app": [
+            "unauthenticated POST is rejected",
+            "smoke-only API_WRITE_TOKEN authorizes POST",
+            "GET reads the created post from SQLite",
+            "authenticated DELETE removes the post",
+            "GET after DELETE returns 404"
+          ]
+        },
+        "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "isolation": "Uses the generated project's isolated SQLite database and a temporary process environment token; no generated source/config files or repository secrets are changed.",
+        "limitations": [
+          "Does not yet exercise admin/auth/blog/ecommerce/saas authenticated UI workflows.",
+          "Does not establish full production readiness or complete security review."
+        ],
+        "next": [
+          "Add generated-project session/CSRF workflows for admin-app and auth-app.",
+          "Add ownership/CRUD assertions for blog-app.",
+          "Add transactional checkout, stock and order persistence assertions for ecommerce-app.",
+          "Add team membership and owner-only plan change assertions for saas-app."
+        ]
       }
     }
   },
@@ -3606,6 +3642,21 @@
       ],
       "decision": "Treat generated-project install/typecheck/build/migrate/runtime route smoke as verified. Keep the nine generators unclassified until authenticated domain workflows and data/security behavior are audited; do not infer production readiness from route availability.",
       "remainingGap": "Add authenticated read/write domain workflow assertions for each starter where supported, including persistence verification and cleanup. Then reassess the nine generator dispositions. Keep 100 metadata-only presets out of domain-starter counts."
+    },
+    {
+      "id": "phase1b-generated-api-backend-authenticated-domain-smoke",
+      "status": "implemented-awaiting-ci",
+      "finding": "Generated-project runtime checks previously proved health and route availability only. Source review confirmed api-app and backend-app expose protected create/update/delete operations that were not exercised by generated output smoke.",
+      "evidence": [
+        "starters/api-app/routes/api.ts",
+        "starters/api-app/app/Http/Controllers/PostController.ts",
+        "starters/api-app/database/migrations/0001_init.ts",
+        "starters/backend-app/routes/web.ts",
+        "starters/backend-app/app/Support/auth.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs"
+      ],
+      "decision": "Extend the existing generated-project runtime gate with unauthorized-write rejection, authenticated create/read/update/delete or create/read/delete, and read-after-write/delete persistence assertions using isolated SQLite.",
+      "remainingGap": "Await CI/staging. UI/session-based authenticated workflows for admin, auth, blog, ecommerce and SaaS remain pending; no final A/B classification for the nine dedicated generators."
     }
   ]
 }
