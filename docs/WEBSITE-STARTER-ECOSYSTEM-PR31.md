@@ -421,3 +421,21 @@ Remaining work:
 - Add per-generated-app build/typecheck/tests/domain assertions by template family, without duplicating the existing scaffold matrix.
 
 **Phase 1 status remains partial.** README opening-description reconciliation is complete for 109/109. Source package manifest review is complete for 109/109. Dependency/runtime compatibility is only partially reviewed; generated-app quality and domain behavior remain pending.
+
+
+### Phase 1b existing starter quality coverage reconciliation — source coverage verified (2026-12-26)
+
+Mapped workspace configuration, TypeScript inclusion, E2E tests, and the completed CI run to all ten actual starter directories.
+
+Verified coverage:
+- `pnpm-workspace.yaml` includes both `packages/*` and `starters/*`. Therefore the recursive root `pnpm build` builds all workspace starter projects; the PR #31 CI Build job completed successfully.
+- Root `tsconfig.json` includes `starters/*/**/*.ts`. The CI typecheck passed on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.
+- `e2e/starters.spec.ts` covers eight UI starters: admin, auth, blog, default, ecommerce, frontend, SaaS, and Tailwind CSS. It checks each declared route, responsive viewports, keyboard focus, and axe serious/critical violations.
+- The same E2E suite separately starts `api-app` and `backend-app` and checks health and posts read endpoints.
+- CI run **51897506543** for PR #31 head `9cfe9a4a5f9336673aa3412a1f2b7a965fa724e7` completed successfully across all jobs: Node 20/22 Ubuntu, Node 22 Windows, package integrity, E2E, build, PostgreSQL integration, coverage, and the packed 109-generator release smoke. Staging smoke run **51897506472** also completed successfully.
+
+**Important boundary:** these checks validate the ten source starter workspace projects. They do not independently install/build/typecheck each application copied from the nine dedicated generator packages' packed `template/` archives. The existing release-smoke executes all 109 packed generator CLIs and validates generated manifests/status metadata, but only installs/builds/migrates/boots the umbrella consumer app.
+
+**Decision:** source starter build/typecheck/runtime coverage is verified. Keep the nine dedicated-starter generator wrappers unclassified until their packed generated outputs pass isolated installation/build/typecheck and relevant domain assertions. Do not duplicate the existing source starter E2E matrix or all-109 scaffold loop.
+
+**Next implementation target:** extend the existing packed release-smoke incrementally for the nine dedicated starter-backed outputs. Group by actual template/dependency families, include peer/optional dependency handling (especially optional Tailwind CSS peer behavior), and assert routes/workflows already promised by each source starter. Keep the 100 metadata-only generic presets out of domain-starter quality claims.

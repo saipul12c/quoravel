@@ -3248,6 +3248,44 @@
         "Check actual external dependency installation and peer/optional dependency resolution for each generated app; current generator smoke validates manifest structure and executes scaffolding but does not install and build all 109 generated applications.",
         "Add per-generator app build/typecheck/unit/integration/domain checks only after grouping equivalent template families and avoiding a duplicate scaffold matrix."
       ]
+    },
+    "starterQualityCoverage": {
+      "status": "source-starter-build-typecheck-and-e2e-coverage-verified;packed-generator-output-build-pending",
+      "sourceStarterCount": 10,
+      "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
+      "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
+      "runtimeCoverage": {
+        "uiStarters": [
+          "admin-app",
+          "auth-app",
+          "blog-app",
+          "default-app",
+          "ecommerce-app",
+          "frontend-app",
+          "saas-app",
+          "telwincss-app"
+        ],
+        "apiStarters": [
+          "api-app",
+          "backend-app"
+        ],
+        "evidence": "e2e/starters.spec.ts starts each of the eight UI starters, migrates applicable databases, checks declared routes, responsive viewports, keyboard focus, and axe serious/critical violations; it separately smoke-tests health and posts endpoints for api-app and backend-app."
+      },
+      "verifiedRun": {
+        "workflowRunId": 51897506543,
+        "ciConclusion": "success",
+        "stagingRunId": 51897506472,
+        "stagingConclusion": "success",
+        "head": "9cfe9a4a5f9336673aa3412a1f2b7a965fa724e7",
+        "notes": "All CI jobs completed successfully, including Node 20/22 Ubuntu, Node 22 Windows, package integrity, E2E, build, PostgreSQL integration, coverage, and packed 109-generator release smoke."
+      },
+      "importantLimitations": [
+        "The starter build/typecheck/E2E tests exercise workspace source directories, not each generated project copied from a packed generator tarball.",
+        "release-smoke executes all 109 packed generator CLIs and validates generated manifests and preset status, but only installs/builds/migrates/boots the umbrella create-quoravel consumer app.",
+        "The nine dedicated-starter generator outputs still need isolated packed-template install/build/typecheck and domain assertions before final per-generator classification.",
+        "The existing E2E checks establish route and basic runtime behavior; they do not prove every advertised feature or complete business-domain workflows."
+      ],
+      "decision": "Reuse the existing 10-starter source quality matrix and 109-generator packed scaffold matrix. Do not add duplicate source starter builds or duplicate all-109 scaffold loops. Design the next incremental gate around the nine dedicated packed generator outputs, grouping dependency installation/build checks by actual starter template and adding domain assertions only where the source already promises behavior."
     }
   },
   "auditLog": [
@@ -3364,6 +3402,20 @@
       ],
       "decision": "Keep all 100 generic wrappers preliminary C; README capability statements are intent/preset descriptions, not generated domain behavior. Keep nine dedicated-starter wrappers unclassified until app-level quality gates pass. Do not claim generator runtime compatibility across Node 20 or Windows until the packed generator smoke is exercised on those environments.",
       "remainingGap": "Run packed generator smoke across the supported Node/OS matrix, validate external/peer/optional dependency installation, and add generated-app build/typecheck/tests/domain assertions without duplicating the existing 109-generator scaffold matrix."
+    },
+    {
+      "id": "phase1b-starter-quality-coverage-reconciliation",
+      "status": "source-starter-quality-coverage-verified;packed-dedicated-generator-app-validation-pending",
+      "finding": "Mapped workspace build, TypeScript coverage, E2E source, and current successful CI results to all ten starter directories. Eight UI starters have route/responsive/keyboard/axe E2E coverage; api-app and backend-app have runtime health/posts smoke. Root pnpm build and typecheck include all starter workspace projects. All CI jobs passed on PR #31 head 9cfe9a4.",
+      "evidence": [
+        "pnpm-workspace.yaml includes packages/* and starters/*.",
+        "tsconfig.json includes starters/*/**/*.ts.",
+        "e2e/starters.spec.ts covers admin-app, auth-app, blog-app, default-app, ecommerce-app, frontend-app, saas-app, telwincss-app, api-app, and backend-app.",
+        "CI run 51897506543 completed success: Build, E2E, package integrity, Node 20/22 Ubuntu, Node 22 Windows, PostgreSQL integration, coverage, and clean install & scaffold release smoke.",
+        "Staging smoke run 51897506472 completed success."
+      ],
+      "decision": "Mark source starter build/typecheck/runtime coverage verified. Do not equate source starter checks with isolated generated projects from packed generator artifacts. Keep all nine dedicated generator wrappers unclassified until packed generated-app installation/build/typecheck and relevant domain assertions are exercised.",
+      "remainingGap": "Extend existing packed release-smoke only for the nine dedicated starter-backed generator outputs; avoid rebuilding source starters or duplicating the all-109 generator scaffold loop. Validate optional peer dependency behavior for telwincss-app and domain routes/workflows in the generated copies."
     }
   ]
 }
