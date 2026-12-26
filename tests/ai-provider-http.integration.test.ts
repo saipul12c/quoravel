@@ -58,7 +58,7 @@ describe('AI provider adapters over real local HTTP', () => {
         'data: [DONE]',
         '',
         '',
-      ].join('\\n'));
+      ].join('\n'));
     });
     try {
       const provider = createOpenAICompatibleProvider({
@@ -153,7 +153,7 @@ describe('AI provider adapters over real local HTTP', () => {
         JSON.stringify({ message: { content: 'lokal' }, done: false }),
         JSON.stringify({ message: { content: '' }, done: true }),
         '',
-      ].join('\\n'));
+      ].join('\n'));
     });
     try {
       const provider = createOllamaProvider({
