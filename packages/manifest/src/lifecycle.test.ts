@@ -31,6 +31,7 @@ describe('transactional component lifecycle', () => {
     expect(() => normalizeOwnedPath('../outside')).toThrow();
     expect(() => normalizeOwnedPath('/etc/passwd')).toThrow();
     expect(() => normalizeOwnedPath('.quoravel/components.json')).toThrow();
+    expect(() => normalizeOwnedPath('.quoravel/lifecycle.lock/owner.json')).toThrow();
   });
 
   it('validates registry ownership references and unique paths', () => {
