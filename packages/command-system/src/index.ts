@@ -536,3 +536,6 @@ export async function planCommandIntent(
   }
   return executor.execute(resolved.commandName, resolved.input, { actor: options.actor, dryRun: true, policy: options.policy });
 }
+
+export { createFilesystemProvider } from './providers/filesystem.js';
+export type { FilesystemProviderOptions } from './providers/filesystem.js';

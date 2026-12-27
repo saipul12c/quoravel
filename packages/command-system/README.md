@@ -43,3 +43,13 @@ Executor menolak eksekusi secara default jika policy authorization tidak mengizi
 `handleCommandApiRequest` menyediakan adapter request/response framework-neutral untuk discovery, detail, dry-run plan, dan execute. Mount di balik autentikasi, CSRF protection, rate limit, TLS, dan network policy aplikasi host. Helper ini bukan server atau authentication layer. Approval tetap berasal dari policy server-side, bukan payload pengguna.
 
 `planCommandIntent` menerima resolver AI melalui interface provider-neutral. Resolver hanya mengusulkan command dan input; fungsi ini membuat dry-run plan dan tidak pernah mengeksekusi tindakan otomatis. Confidence rendah harus berujung klarifikasi.
+
+
+## Built-in local filesystem provider
+
+`createFilesystemProvider({ root })` registers bounded local filesystem commands:
+- `filesystem:list` lists entries under the configured root.
+- `filesystem:read` reads UTF-8 files under the configured root with a byte limit.
+- `filesystem:create-file` creates new files only (no overwrite) and requires explicit approval.
+
+The provider rejects absolute paths, traversal segments and symlink escapes. It does not expose arbitrary shell execution or unrestricted filesystem access. The host application remains responsible for selecting a trusted root and authorizing actors.
