@@ -4,9 +4,8 @@ from qae import AgentResult
 from qae_autonomous import (
     AutonomousAgentRuntime,
     GoalEvaluation,
-    GoalSpec,
-    PlanStep,
     ExecutionPlan,
+    GoalSpec,
     SQLiteRunEnvelopeStore,
 )
 from qae_step_journal import SQLiteStepExecutionJournal
