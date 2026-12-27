@@ -8,7 +8,6 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
-import hashlib
 import math
 import sqlite3
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -17,9 +16,6 @@ from pathlib import Path
 from typing import Any, ClassVar, Literal, Protocol
 
 from qae import AgentOrchestrator, AgentResult, AgentTask, ModelProvider
-from qae_step_journal import (
-    SQLiteStepExecutionJournal, StepJournalConflictError, UnresolvedStepIntentError,
-)
 
 RunStatus = Literal[
     "completed", "incomplete", "budget_exhausted", "cancelled",
@@ -1210,45 +1206,23 @@ class AutonomousAgentRuntime:
     async def run(
         self, goal: GoalSpec, *, cancel_event: asyncio.Event | None = None,
         store: RunEnvelopeStore | None = None, expected_revision: int = 0,
-        journal: SQLiteStepExecutionJournal | None = None,
     ) -> AutonomousRunResult:
         """Start a goal and optionally persist each settled iteration boundary."""
         if not isinstance(goal, GoalSpec):
             raise TypeError("goal must be a GoalSpec")
         SQLiteCheckpointStore._validate_revision(expected_revision)
-        if store is not None:
-            if not callable(getattr(store, "load", None)) or not callable(
-                getattr(store, "save", None)
-            ):
-                raise TypeError("store must implement the RunEnvelopeStore contract")
-            try:
-                stored = await store.load(goal.id)
-                current_revision = 0 if stored is None else stored.revision
-                if current_revision != expected_revision:
-                    raise CheckpointConflictError(
-                        f"run envelope revision conflict for {goal.id!r}: "
-                        f"expected {expected_revision}, found {current_revision}"
-                    )
-            except Exception as error:
-                self._emit("run_failed", goal.id, 1)
-                return AutonomousRunResult(
-                    goal.id, "failed", 0, 0, None, (), None,
-                    f"{type(error).__name__}: {error}", expected_revision,
-                )
         return await self._execute(
             goal, start_iteration=1,
             deadline=asyncio.get_running_loop().time() + float(goal.timeout_seconds),
             observations=[], results=[], plan=None, evaluation=None, executed=0,
             previous_failure_signature=None, repeated_failure_count=0,
             cancel_event=cancel_event, store=store, revision=expected_revision,
-            journal=journal,
         )
 
     async def resume(
         self, goal_id: str, *, store: RunEnvelopeStore,
         allow_replay: bool = False,
         cancel_event: asyncio.Event | None = None,
-        journal: SQLiteStepExecutionJournal | None = None,
     ) -> AutonomousRunResult:
         """Resume from a settled boundary, requiring explicit replay consent.
 
@@ -1289,7 +1263,6 @@ class AutonomousAgentRuntime:
             previous_failure_signature=checkpoint.repeated_failure_signature or None,
             repeated_failure_count=checkpoint.repeated_failure_count,
             cancel_event=cancel_event, store=store, revision=stored.revision,
-            journal=journal,
         )
 
     async def _execute(
@@ -1299,7 +1272,6 @@ class AutonomousAgentRuntime:
         previous_failure_signature: tuple[tuple[str, str], ...] | None,
         repeated_failure_count: int, cancel_event: asyncio.Event | None,
         store: RunEnvelopeStore | None, revision: int,
-        journal: SQLiteStepExecutionJournal | None,
     ) -> AutonomousRunResult:
         for iteration in range(start_iteration, goal.max_iterations + 1):
             try:
@@ -1352,43 +1324,7 @@ class AutonomousAgentRuntime:
                                 revision if store else None,
                             )
 
-                    idempotency_key = hashlib.sha256(
-                        f"{goal.id}\\0{iteration}\\0{step.id}".encode("utf-8")
-                    ).hexdigest()
-                    if journal is not None:
-                        entry = await journal.begin(
-                            goal_id=goal.id, iteration=iteration, step_id=step.id,
-                            description=step.description, agent_name=step.assigned_to,
-                            idempotency_key=idempotency_key,
-                        )
-                        if entry.status in {"completed", "failed"}:
-                            if entry.result is None:
-                                raise StepJournalConflictError(
-                                    "settled step journal entry has no result"
-                                )
-                            item = StepExecutionResult(
-                                iteration, step.id, entry.result["agent_name"],
-                                entry.result["status"], entry.result["content"],
-                                entry.result.get("error"),
-                            )
-                            iteration_results[step.id] = item
-                            results.append(item)
-                            executed += 1
-                            self._emit(
-                                "step_recovered", goal.id, iteration, step_id=step.id,
-                                detail={"idempotency_key": idempotency_key},
-                            )
-                            continue
-                        if not entry.created:
-                            raise UnresolvedStepIntentError(
-                                f"step {step.id!r} has a durable intent without a result; "
-                                "reconcile its external side effect before retrying"
-                            )
-
-                    self._emit(
-                        "step_started", goal.id, iteration, step_id=step.id,
-                        detail={"idempotency_key": idempotency_key},
-                    )
+                    self._emit("step_started", goal.id, iteration, step_id=step.id)
                     try:
                         agent_result = await self._invoke(
                             self.executor.execute(
@@ -1411,14 +1347,6 @@ class AutonomousAgentRuntime:
                         item = StepExecutionResult(
                             iteration, step.id, step.assigned_to, "failed",
                             error=f"{type(error).__name__}: {error}",
-                        )
-                    if journal is not None:
-                        await journal.complete(
-                            goal_id=goal.id, iteration=iteration, step_id=step.id,
-                            result={
-                                "agent_name": item.agent_name, "status": item.status,
-                                "content": item.content, "error": item.error,
-                            },
                         )
                     iteration_results[step.id] = item
                     results.append(item)

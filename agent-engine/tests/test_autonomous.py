@@ -4,6 +4,10 @@ import json
 import pytest
 
 from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
+from qae_step_journal import (
+    SQLiteStepExecutionJournal,
+    StepJournalConflictError,
+)
 from qae_autonomous import (
     AutonomousAgentRuntime,
     AutonomousCheckpoint,
