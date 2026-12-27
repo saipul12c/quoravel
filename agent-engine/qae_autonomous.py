@@ -1163,8 +1163,8 @@ class AutonomousAgentRuntime:
 
 
 __all__ = [
-    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint", "AutonomousRunEnvelope", "AutonomousError",
-    "CheckpointConflictError", "CheckpointStore",
+    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint",
+    "AutonomousRunEnvelope", "AutonomousError", "CheckpointConflictError", "CheckpointStore",
     "AutonomousEvent", "AutonomousRunResult", "ExecutionPlan",
     "GoalEvaluation", "GoalEvaluator", "GoalSpec", "ModelGoalEvaluator",
     "ModelPlanGenerator", "OrchestratorStepExecutor", "PlanGenerator",

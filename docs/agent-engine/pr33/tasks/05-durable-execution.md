@@ -121,3 +121,12 @@
 - **Correction commit:** recorded in this commit; no production runtime behavior is changed.
 - **Verification:** rerun all six Python/OS jobs, Ruff, benchmark smoke, repository CI, and staging smoke. Do not mark the run-envelope contract verified until all required checks pass.
 - **Scope:** test fixtures and PR33 living documentation only; PR28, PR30, and PR31 implementation remains untouched.
+
+### CI follow-up — 2026-12-27 (public export line-length correction)
+
+- **Failure evidence:** Agent Engine run `52087353150` failed all six matrix jobs at Ruff E501. In the inspected Python 3.11 / Ubuntu job, all 247 tests passed before Ruff identified one 116-character line in the `qae_autonomous.py` `__all__` export list.
+- **Root cause:** adding `AutonomousRunEnvelope` made one public-export line exceed the configured 100-character limit.
+- **Fix:** wrap the export list across lines; public exports and runtime behavior remain unchanged.
+- **Other workflows:** repository CI run `52087353078` passed 9/9; staging smoke `52087353102` passed.
+- **Verification:** rerun the six Python/OS jobs, lint, benchmark smoke, repository CI, and staging smoke. Run-envelope serialization remains unverified until all required checks pass.
+- **Scope:** formatting of the PR33 module export and living documentation only; PR28, PR30, and PR31 remain untouched.
