@@ -55,9 +55,9 @@ describe('application manifest contracts', () => {
     expect(resolveComposition({
       roots: ['store'],
       catalog: [
-        manifest('store', '1.0.0', { requires: [{ id: 'auth', range: '^1.0.0' }] }),
-        manifest('auth', '1.4.0'),
-        manifest('crypto', '2.0.0'),
+        manifest('crypto', '2.0.0', { kind: 'package' }),
+        manifest('auth', '1.4.0', { kind: 'module', requires: [{ id: 'crypto' }], provides: ['identity'] }),
+        manifest('store', '1.0.0', { kind: 'starter', requires: [{ id: 'auth', range: '^1.0.0' }] }),
       ],
     }).lockfile).toEqual(result.lockfile);
   });
