@@ -4385,14 +4385,15 @@
       "id": "phase1b-api-production-token-provisioning",
       "date": "2026-12-27",
       "area": "api-app production bearer token provisioning",
-      "status": "confirmed-awaiting-remediation",
+      "status": "implemented-awaiting-ci",
       "finding": "The API starter's production migration creates an empty api_tokens table. The demo token is inserted only outside production, while the inspected API routes provide no token-creation endpoint or CLI/script. README says tokens are shown once when created but does not describe a supported production creation workflow. Consequently, protected production write routes cannot be used through the documented setup alone.",
       "decision": "Provide a documented, secure, non-public token provisioning workflow (prefer a CLI/one-time local command that generates a high-entropy token, stores only SHA-256 hash, and prints the raw token once). Add generated-project smoke coverage for the workflow; do not add a public unauthenticated token-creation endpoint.",
       "evidence": [
         "starters/api-app/database/migrations/0001_init.ts: api_tokens table is created; demo-token row is inserted only when environment is not production.",
         "starters/api-app/routes/api.ts: POST/PUT/PATCH/DELETE routes require requireToken; no token-management route is registered.",
         "starters/api-app/app/Support/auth.ts: token lookup compares SHA-256 hashes against api_tokens.token_hash.",
-        "starters/api-app/README.md: documents demo-token and says raw tokens are shown once when created, but inspected starter scripts/routes do not expose a production token creation workflow."
+        "starters/api-app/README.md: documents demo-token and says raw tokens are shown once when created, but inspected starter scripts/routes do not expose a production token creation workflow.",
+        "Added starter-local scripts/create-api-token.mjs and npm run token:create. It generates a 256-bit random qrv_ token, stores only SHA-256 hash, accepts a positive subject user ID and token name, and prints the raw token once. Generated-project smoke creates a production SQLite database, invokes the command with captured output, and verifies the stored hash/user subject without leaking the token into CI logs."
       ],
       "files": [
         "starters/api-app/database/migrations/0001_init.ts",
@@ -4404,7 +4405,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Implement a secure production token issuance command and test it against an isolated generated database. Keep raw token out of logs and database."
+      "remainingGap": "Run generated-project production token issuance smoke plus full CI and production staging; verify Linux and Windows packed generator paths. Do not mark verified until both pass."
     }
   ]
 }

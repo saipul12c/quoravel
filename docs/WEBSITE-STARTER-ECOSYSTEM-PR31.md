@@ -807,3 +807,11 @@ These findings do not indicate authentication bypasses; they are production depl
 - Updated each starter's `.env.example` and README with first-production-migration instructions.
 - Extended the packed generated-project smoke to run each of the three production migrations twice against isolated SQLite databases: missing credentials must fail; valid credentials must create an admin account with a hashed password.
 - Status: source, docs, and regression harness implemented; full CI and production-mode staging pending. Do not mark these findings verified until both pass.
+
+
+
+## API production token issuance remediation (2026-12-27)
+- Added `scripts/create-api-token.mjs` to the API starter and `npm run token:create`. The command loads the app environment, opens the configured SQLite or PostgreSQL connection, generates a 256-bit random `qrv_` token, stores only its SHA-256 hash, and prints the raw token once.
+- Command usage: `npm run token:create -- --name deploy-service --user-id 1`. The subject ID is stored as the auth `sub` claim; this API-only starter has no local users table. The command does not create a public HTTP token endpoint.
+- Updated the README with secret-handling guidance. Generated-project smoke creates an isolated production database, invokes the CLI with captured output, and verifies the stored token hash and subject without writing the raw token to CI logs.
+- Status: implementation and regression added; full CI and production staging pending. Keep this finding open until both pass.

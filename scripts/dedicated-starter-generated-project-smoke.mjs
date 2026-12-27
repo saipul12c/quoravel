@@ -92,6 +92,25 @@ async function verifyAdminProductionBootstrap(projectDir) {
 }
 
 
+async function runCapture(command, args, cwd, env = process.env) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      shell: process.platform === 'win32',
+    });
+    let output = '';
+    child.stdout?.on('data', (chunk) => { output += chunk.toString(); });
+    child.stderr?.on('data', (chunk) => { output += chunk.toString(); });
+    child.once('error', reject);
+    child.once('exit', (code, signal) => {
+      if (code === 0) resolvePromise(output);
+      else reject(new Error(command + ' ' + args.join(' ') + ' gagal (code=' + code + ', signal=' + signal + '): ' + output));
+    });
+  });
+}
+
 async function verifyProductionBootstrap(projectDir, starter) {
   const appKey = 'generated-smoke-production-app-key-32-characters';
   const prefix = starter.replace(/-app$/, '');
@@ -121,6 +140,29 @@ async function verifyProductionBootstrap(projectDir, starter) {
     "const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const user = db.prepare('SELECT name, email, password, role FROM users WHERE email = ?').get(process.env.BOOTSTRAP_ADMIN_EMAIL); db.close(); if (!user || user.role !== 'admin' || user.name !== 'Generated Production Admin' || user.password === process.env.BOOTSTRAP_ADMIN_PASSWORD) process.exit(2);",
   ], projectDir, configuredEnv);
   console.log('✔ ' + starter + ': production migration menolak bootstrap kosong dan membuat admin dengan password hash.');
+}
+
+
+async function verifyApiProductionTokenProvisioning(projectDir) {
+  const runtimeEnv = {
+    ...process.env,
+    APP_ENV: 'production',
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(projectDir, 'database', 'api-production-token.sqlite'),
+  };
+  await run('npm', ['run', 'migrate'], projectDir, runtimeEnv);
+  const output = await runCapture(
+    'npm',
+    ['run', 'token:create', '--', '--name', 'Generated Production Smoke', '--user-id', '73'],
+    projectDir,
+    runtimeEnv,
+  );
+  const token = /^TOKEN=(qrv_[A-Za-z0-9_-]+)$/m.exec(output)?.[1];
+  if (!token) throw new Error('api-app token:create tidak menampilkan token satu kali dengan format yang diharapkan.');
+  await run(process.execPath, ['-e',
+    "const { createHash } = require('node:crypto'); const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const row = db.prepare('SELECT name, token_hash, user_id FROM api_tokens WHERE name = ?').get('Generated Production Smoke'); db.close(); const hash = createHash('sha256').update(process.env.GENERATED_TOKEN, 'utf8').digest('hex'); if (!row || row.user_id !== 73 || row.token_hash !== hash || row.token_hash === process.env.GENERATED_TOKEN) process.exit(2);",
+  ], projectDir, { ...runtimeEnv, GENERATED_TOKEN: token });
+  console.log('✔ api-app: token production dibuat lewat CLI, hanya hash SHA-256 tersimpan, dan token mentah ditangkap sekali oleh smoke.');
 }
 
 async function readManifest(directory) {
@@ -719,6 +761,9 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
   }
   if (entry.starter === 'admin-app') {
     await verifyAdminProductionBootstrap(projectDir);
+  }
+  if (entry.starter === 'api-app') {
+    await verifyApiProductionTokenProvisioning(projectDir);
   }
   if (['blog-app', 'saas-app', 'ecommerce-app'].includes(entry.starter)) {
     await verifyProductionBootstrap(projectDir, entry.starter);

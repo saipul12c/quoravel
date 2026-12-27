@@ -9,7 +9,8 @@
     "build": "quora build",
     "start": "node dist/server/server.js",
     "migrate": "quora migrate",
-    "migrate:rollback": "quora migrate:rollback"
+    "migrate:rollback": "quora migrate:rollback",
+    "token:create": "node scripts/create-api-token.mjs"
   },
   "dependencies": {
     "@quoravel/api": "workspace:*",
