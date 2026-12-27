@@ -5,7 +5,8 @@ This document defines the first safe local-component input accepted by the Quora
 ## Supported commands
 
 - `quora add <component-directory>`: validate and install a local component.
-- `quora remove <component-id>`: remove a component using ownership and content-hash checks.
+- `quora remove <component-id>`: remove a component using ownership and content-hash checks. Add `--dry-run` to preview the removal while holding the project lock, without changing files or registry.
+- `quora list`: list installed component IDs, versions, and owned-file counts.
 - `quora inspect [--json]`: inspect the ownership registry and file drift.
 - `quora doctor`: return a non-zero exit code when modified/missing owned files or an active lifecycle lock is detected.
 
