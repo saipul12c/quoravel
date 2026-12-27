@@ -6,7 +6,7 @@ import {
   uninstallComponentInProject,
 } from '../../../manifest/src/filesystem.js';
 import { planUninstall } from '../../../manifest/src/index.js';
-import type { InstalledOwnership } from '@quoravel/manifest';
+import type { InstalledOwnership } from '../../../manifest/src/index.js';
 import type { ParsedArgs } from '../args.js';
 
 export async function removeCommand(args: ParsedArgs): Promise<number> {
