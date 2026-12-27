@@ -65,8 +65,8 @@ export function normalizeOwnedPath(path: string): string {
   if (segments.some((part) => part === '' || part === '.' || part === '..')) {
     throw new Error(`Path traversal atau segmen kosong tidak diizinkan: ${path}`);
   }
-  if (normalized === DEFAULT_REGISTRY_PATH || normalized.startsWith(`${DEFAULT_REGISTRY_PATH}/`)) {
-    throw new Error('Komponen tidak boleh mengambil alih registry internal Quoravel.');
+  if (normalized === '.quoravel' || normalized.startsWith('.quoravel/')) {
+    throw new Error('Komponen tidak boleh mengambil alih direktori internal .quoravel.');
   }
   return normalized;
 }
