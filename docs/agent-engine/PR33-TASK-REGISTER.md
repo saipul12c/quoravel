@@ -576,3 +576,10 @@ Append new entries; do not silently rewrite history.
 - **Fix:** make the fixture derive the exact same stable key as runtime. Production key derivation and fail-closed behavior remain unchanged.
 - **Packaging finding:** add `qae_step_journal` to setuptools `py-modules`; otherwise the source file is not installed as an importable module in built/editable package contexts.
 - **Verification:** latest head requires a fresh six-job Python matrix, repository CI, and staging smoke. Previous failure must not be treated as green.
+
+
+### CI follow-up — journal test and Ruff cleanup (2026-12-27)
+
+- **Evidence:** Agent Engine run `52105853380`, Python 3.12 / Ubuntu: all 258 tests passed; Ruff then reported four autofixable issues: multiline import formatting (I001), unnecessary UTF-8 encode arguments (UP012, source and fixture), and `Mapping` imported from `typing` rather than `collections.abc` (UP035).
+- **Correction:** normalize the import block, use default UTF-8 `.encode()`, and move `Mapping` to `collections.abc`. No journal semantics or test expectations changed.
+- **Verification:** fresh CI required on the correction head; test success on the prior head does not imply lint success.

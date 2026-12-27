@@ -18,7 +18,9 @@ from typing import Any, ClassVar, Literal, Protocol
 
 from qae import AgentOrchestrator, AgentResult, AgentTask, ModelProvider
 from qae_step_journal import (
-    SQLiteStepExecutionJournal, StepJournalConflictError, UnresolvedStepIntentError,
+    SQLiteStepExecutionJournal,
+    StepJournalConflictError,
+    UnresolvedStepIntentError,
 )
 
 RunStatus = Literal[
@@ -1353,7 +1355,7 @@ class AutonomousAgentRuntime:
                             )
 
                     idempotency_key = hashlib.sha256(
-                        f"{goal.id}\\0{iteration}\\0{step.id}".encode("utf-8")
+                        f"{goal.id}\\0{iteration}\\0{step.id}".encode()
                     ).hexdigest()
                     if journal is not None:
                         entry = await journal.begin(
