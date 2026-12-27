@@ -1,4 +1,4 @@
-import { inspectLifecycleProject } from '@quoravel/manifest/node';
+import { inspectLifecycleProject } from '../../../manifest/src/filesystem.js';
 
 export async function doctorCommand(): Promise<number> {
   const report = await inspectLifecycleProject(process.cwd());
