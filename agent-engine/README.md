@@ -817,9 +817,7 @@ if claimed is not None:
     )
 ```
 
-The queue is deliberately a separate primitive in this milestone. Wiring it to
-the autonomous runtime requires a worker lifecycle, shutdown/drain semantics,
-heartbeat supervision, and a deployment-specific shared database strategy.
+The queue now has a dedicated autonomous dispatch adapter; see the Queue-to-autonomous runtime integration section below. It reuses the existing run-envelope store and step journal rather than duplicating runtime logic.
 
 
 
@@ -857,3 +855,36 @@ settle. The queue remains at-least-once; cancellation cannot undo an external
 side effect. Use provider idempotency keys and reconciliation for side-effecting
 handlers. This supervisor is a local async lifecycle primitive, not a network
 worker fleet manager or an autonomous-runtime integration.
+
+
+### Queue-to-autonomous runtime integration
+
+`enqueue_autonomous_goal` serializes a versioned `GoalSpec` into the durable
+queue, and `AutonomousGoalTaskHandler` connects leased tasks to the existing
+runtime, run-envelope store, and step journal:
+
+```python
+from qae_task_dispatch import AutonomousGoalTaskHandler, enqueue_autonomous_goal
+from qae_task_queue import SQLiteTaskQueue
+from qae_worker import QAEWorker
+
+queue = SQLiteTaskQueue("qae.sqlite3")
+# runtime, run_store, and step_journal are configured by the host application.
+await enqueue_autonomous_goal(queue, goal, allow_replay=False)
+worker = QAEWorker(
+    queue, worker_id="agent-worker",
+    handler=AutonomousGoalTaskHandler(runtime, run_store, step_journal),
+    concurrency=2,
+)
+await worker.serve()
+```
+
+The queue task ID, queue goal ID, and serialized goal ID must match. A terminal
+run envelope is returned without re-executing steps if a worker crashed after
+persisting the runtime result but before marking the queue task complete. A
+`ready` envelope is resumed only when the original task explicitly set
+`allow_replay=True`; otherwise the handler fails closed. The step journal
+continues to block unresolved intents. Queue delivery is at-least-once, and
+external side effects still require provider idempotency or reconciliation.
+This adapter is a single-goal dispatch bridge, not a distributed lease-fencing
+protocol or multi-agent supervisor.

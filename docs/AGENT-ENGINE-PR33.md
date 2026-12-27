@@ -497,3 +497,15 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Added per-worker async claim serialization to avoid same-instance SQLite claim contention while preserving concurrent task execution. Reworked the test around an explicit release barrier and all-five-started condition; it retains `peak == 2` and five-completed assertions. Increased heartbeat test timing margin while still requiring the handler to outlive the lease without renewal.
 - Commits: `133aebb8f7bd09e37f61e9747298a78a8decb606`, `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c`.
 - Latest-head full CI is pending; worker lifecycle is not considered verified until all Windows/Linux matrix jobs, repository CI, and staging smoke pass.
+
+
+## Process log — 2026-12-28 (queue-to-autonomous dispatch)
+
+- The preceding head `7b84a07d074e09e47c468197c4e9d9ded23dddb1` passed Agent Engine Python CI (6/6), Repository CI (9/9), and staging smoke.
+- Added `qae_task_dispatch.py` to connect versioned queue payloads with the existing autonomous runtime, run-envelope store, and step journal.
+- Queue identity is deliberately strict: `task_id == goal_id == GoalSpec.id`. This gives one durable queue identity per autonomous run and prevents accidental cross-goal dispatch.
+- New runs use `runtime.run`; a stored `ready` envelope requires explicit replay consent before `runtime.resume`; terminal envelopes are returned without re-running completed steps. Unresolved journal intents remain fail-closed.
+- Added focused tests for normal dispatch, terminal-envelope recovery after the runtime/queue completion gap, replay denial, and identity mismatch. Added the module to setuptools `py-modules`.
+- **Limitations:** no exactly-once guarantee; queue delivery remains at-least-once. A side effect followed by a crash before journal settlement is ambiguous. SQLite is not a network queue. Process-level crash/restart, multi-process ownership/fencing, and health metrics remain next.
+- **Verification:** fresh Agent Engine matrix, repository CI, and staging smoke are required for this implementation head; no validation is inferred from the preceding green head.
+- Scope remains PR33 only; PR28/PR30 merged foundations are consumed, PR31 remains untouched. PR remains Draft and unmerged.
