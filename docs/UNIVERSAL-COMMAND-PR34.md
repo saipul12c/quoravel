@@ -268,3 +268,11 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Phase 0 audit detail: CLI registry saat ini mendaftarkan lima handler runtime; `version` dan `help` tetap meta commands. Kandidat command domain lain tidak ditemukan sebagai executable CLI handler pada baseline yang diaudit dan tetap dianggap unavailable sampai provider terdaftar.
 
 - Staging smoke exposed `exactOptionalPropertyTypes` errors in the new HTTP/intent helpers when optional actor/policy values were explicitly passed as `undefined`. Updated both calls to omit absent optional properties. Fresh CI/staging runs are required for confirmation.
+
+
+### 2026-12-27 — CI ecosystem/release-smoke reconciliation
+- Latest complete CI run confirmed the command-system TypeScript build, repository build, coverage and Playwright E2E all pass; PostgreSQL integration also passes.
+- Remaining failures were repository inventory assertions still pinned to 135 implementation packages after this PR correctly introduced the 136th runtime package, `@quoravel/command-system`. Updated both ecosystem and module-compatibility audits to the explicit new count; generator (111) and starter (10) baselines are unchanged.
+- Release smoke was still packing a hard-coded subset of runtime packages. Added `packages/command-system` to the local tarball set so the CLI's new runtime dependency is installed from the just-built local artifact instead of attempting to download an unpublished package from npm.
+- These are audit/release harness updates, not a claim that the new package has been published. Package publication remains a separate release action.
+- Previous CI status at commit `a38f272`: build, coverage, E2E and PostgreSQL passed; typecheck passed; inventory and local release-smoke dependency closure failed. Re-run full CI after these corrections; Phase 9 remains open until all jobs pass.
