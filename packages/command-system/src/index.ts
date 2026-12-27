@@ -511,7 +511,9 @@ export async function handleCommandApiRequest(
   catch { return { status: 400, body: { ok: false, code: 'INVALID_JSON', message: 'Body harus berupa JSON valid.' } }; }
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { status: 400, body: { ok: false, code: 'INVALID_INPUT', message: 'Body harus berupa JSON object.' } };
   const result = await executor.execute(name, input as Record<string, JsonValue>, {
-    actor: request.actor, dryRun: match[2] === 'plan', policy: options.policy,
+    ...(request.actor ? { actor: request.actor } : {}),
+    dryRun: match[2] === 'plan',
+    ...(options.policy ? { policy: options.policy } : {}),
   });
   const status = result.ok ? 200 : result.code === 'COMMAND_NOT_FOUND' ? 404
     : result.code === 'FORBIDDEN' || result.code === 'APPROVAL_REQUIRED' ? 403
@@ -543,7 +545,11 @@ export async function planCommandIntent(
   if (!Number.isFinite(resolved.confidence) || resolved.confidence < (options.minimumConfidence ?? 0.8)) {
     return { ok: false, code: 'LOW_CONFIDENCE', message: 'Keyakinan intent di bawah ambang; minta klarifikasi.' };
   }
-  return executor.execute(resolved.commandName, resolved.input, { actor: options.actor, dryRun: true, policy: options.policy });
+  return executor.execute(resolved.commandName, resolved.input, {
+    ...(options.actor ? { actor: options.actor } : {}),
+    dryRun: true,
+    ...(options.policy ? { policy: options.policy } : {}),
+  });
 }
 
 export { createFilesystemProvider } from './providers/filesystem.js';

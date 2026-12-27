@@ -266,3 +266,5 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Filesystem confinement is a provider-level path boundary, not an OS sandbox or defense against a privileged/concurrent local attacker; host applications must run it with least-privilege OS accounts and trusted roots.
 
 - Phase 0 audit detail: CLI registry saat ini mendaftarkan lima handler runtime; `version` dan `help` tetap meta commands. Kandidat command domain lain tidak ditemukan sebagai executable CLI handler pada baseline yang diaudit dan tetap dianggap unavailable sampai provider terdaftar.
+
+- Staging smoke exposed `exactOptionalPropertyTypes` errors in the new HTTP/intent helpers when optional actor/policy values were explicitly passed as `undefined`. Updated both calls to omit absent optional properties. Fresh CI/staging runs are required for confirmation.
