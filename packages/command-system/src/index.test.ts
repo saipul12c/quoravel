@@ -62,11 +62,15 @@ describe('CommandExecutor', () => {
   });
   it('passes cancellation signal to handlers', async () => {
     const registry = new CommandRegistry();
-    registry.register(manifest(), (_input, context) => new Promise((resolve) => {
-      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true });
-    }));
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
+    registry.register(manifest(), (_input, context) => {
+      markStarted();
+      return new Promise((resolve) => context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true }));
+    });
     const controller = new AbortController();
     const pending = new CommandExecutor(registry).execute('test:echo', { message: 'wait' }, { signal: controller.signal, policy: { authorize: () => true } });
+    await started;
     controller.abort();
     expect((await pending).code).toBe('CANCELLED');
   });
@@ -112,5 +116,38 @@ describe('provider, tool and device adapters', () => {
     const failed = createInterlockedDeviceHandler({ verifySafeState: async () => true, emergencyStop }, async () => ({ ok: false, message: 'actuator fault' }));
     expect((await failed({}, context)).ok).toBe(false);
     expect(emergencyStop).toHaveBeenCalledWith('actuator fault');
+  });
+});
+
+
+describe('HTTP and natural-language adapters', () => {
+  it('lists commands and executes only through server policy', async () => {
+    const { handleCommandApiRequest } = await import('./index.js');
+    const registry = new CommandRegistry();
+    registry.register(manifest(), ({ message }) => ({ ok: true, data: message ?? null }));
+    const executor = new CommandExecutor(registry);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: '/commands' })).status).toBe(200);
+    const denied = await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/test%3Aecho/execute', body: '{"message":"hi"}' });
+    expect(denied.status).toBe(403);
+    const allowed = await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/test%3Aecho/execute', body: '{"message":"hi"}', actor: 'tester' }, { policy: { authorize: () => true } });
+    expect(allowed.status).toBe(200);
+  });
+  it('rejects oversized and malformed API payloads', async () => {
+    const { handleCommandApiRequest } = await import('./index.js');
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/test%3Aecho/execute', body: '"123456789"' }, { maxBodyBytes: 3 })).status).toBe(413);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/test%3Aecho/execute', body: '{' })).status).toBe(400);
+  });
+  it('turns natural-language requests into plans, never automatic execution', async () => {
+    const { planCommandIntent } = await import('./index.js');
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest(), handler);
+    const result = await planCommandIntent(registry, new CommandExecutor(registry), {
+      resolve: async () => ({ commandName: 'test:echo', input: { message: 'hello' }, confidence: 0.95 }),
+    }, 'echo hello', { policy: { authorize: () => true } });
+    expect(result.ok).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
   });
 });

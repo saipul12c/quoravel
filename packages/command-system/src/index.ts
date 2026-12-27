@@ -23,6 +23,10 @@ export interface JsonSchema {
   maximum?: number;
   minLength?: number;
   maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
+  uniqueItems?: boolean;
+  pattern?: string;
 }
 
 export interface CommandManifest {
@@ -111,6 +115,7 @@ export function validateManifest(manifest: CommandManifest): string[] {
   if (!manifest.input || manifest.input.type !== 'object') errors.push('input harus berupa JSON schema object.');
   if (!['read', 'write', 'destructive', 'financial', 'sensitive', 'physical'].includes(manifest.risk)) errors.push('risk tidak dikenal.');
   if (manifest.timeoutMs !== undefined && (!Number.isInteger(manifest.timeoutMs) || manifest.timeoutMs < 1 || manifest.timeoutMs > 86_400_000)) errors.push('timeoutMs harus antara 1 dan 86400000.');
+  if (new Set(manifest.aliases ?? []).size !== (manifest.aliases ?? []).length) errors.push('aliases tidak boleh duplikat.');
   for (const alias of manifest.aliases ?? []) {
     if (!NAME_PATTERN.test(alias)) errors.push(`alias tidak valid: ${alias}`);
     if (alias === manifest.name) errors.push('alias tidak boleh sama dengan name.');
@@ -140,13 +145,19 @@ export function validateInput(value: unknown, schema: JsonSchema, path = '$'): s
     }
     case 'array':
       if (!Array.isArray(value)) fail('harus berupa array.');
-      else if (schema.items) value.forEach((item, index) => errors.push(...validateInput(item, schema.items!, `${path}[${index}]`)));
+      else {
+        if (schema.minItems !== undefined && value.length < schema.minItems) fail(`jumlah item minimal ${schema.minItems}.`);
+        if (schema.maxItems !== undefined && value.length > schema.maxItems) fail(`jumlah item maksimal ${schema.maxItems}.`);
+        if (schema.uniqueItems && new Set(value.map((item) => JSON.stringify(item))).size !== value.length) fail('item harus unik.');
+        if (schema.items) value.forEach((item, index) => errors.push(...validateInput(item, schema.items!, `${path}[${index}]`)));
+      }
       break;
     case 'string':
       if (typeof value !== 'string') fail('harus berupa string.');
       else {
         if (schema.minLength !== undefined && value.length < schema.minLength) fail(`panjang minimal ${schema.minLength}.`);
         if (schema.maxLength !== undefined && value.length > schema.maxLength) fail(`panjang maksimal ${schema.maxLength}.`);
+        if (schema.pattern) { try { if (!new RegExp(schema.pattern).test(value)) fail('format string tidak sesuai pattern.'); } catch { fail('pattern schema tidak valid.'); } }
       }
       break;
     case 'number':
@@ -306,9 +317,11 @@ export class CommandExecutor {
     options.signal?.addEventListener('abort', forwardAbort, { once: true });
     const timeout = manifest.timeoutMs ? setTimeout(() => controller.abort(new Error('Command timeout')), manifest.timeoutMs) : undefined;
     await emit('started');
+    let abortListener: (() => void) | undefined;
     const abortPromise = new Promise<never>((_resolve, reject) => {
-      if (controller.signal.aborted) reject(controller.signal.reason ?? new Error('Command aborted'));
-      else controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Command aborted')), { once: true });
+      abortListener = () => reject(controller.signal.reason ?? new Error('Command aborted'));
+      if (controller.signal.aborted) abortListener();
+      else controller.signal.addEventListener('abort', abortListener, { once: true });
     });
     try {
       const handlerPromise = Promise.resolve(command.handler(input, {
@@ -332,6 +345,7 @@ export class CommandExecutor {
       return { ok: false, code: cancelled ? 'CANCELLED' : timedOut ? 'TIMEOUT' : 'HANDLER_ERROR', message };
     } finally {
       if (timeout) clearTimeout(timeout);
+      if (abortListener) controller.signal.removeEventListener('abort', abortListener);
       options.signal?.removeEventListener('abort', forwardAbort);
     }
   }
@@ -446,4 +460,79 @@ export function createInterlockedDeviceHandler(
       throw error;
     }
   };
+}
+
+
+export interface CommandApiRequest {
+  method: 'GET' | 'POST';
+  path: string;
+  body?: string;
+  actor?: string;
+}
+export interface CommandApiResponse {
+  status: number;
+  body: Record<string, JsonValue> | ReadonlyArray<Readonly<CommandManifest>>;
+}
+
+/** Framework-neutral API adapter. Mount behind authentication, CSRF, rate-limit and network middleware. */
+export async function handleCommandApiRequest(
+  registry: CommandRegistry,
+  executor: CommandExecutor,
+  request: CommandApiRequest,
+  options: { policy?: ExecutionPolicy; maxBodyBytes?: number } = {},
+): Promise<CommandApiResponse> {
+  if (request.method === 'GET' && request.path === '/commands') return { status: 200, body: registry.list() };
+  const match = /^\/commands\/([^/]+)(?:\/(plan|execute))?$/.exec(request.path);
+  if (!match) return { status: 404, body: { ok: false, code: 'NOT_FOUND', message: 'Route command tidak ditemukan.' } };
+  let name: string;
+  try { name = decodeURIComponent(match[1]!); }
+  catch { return { status: 400, body: { ok: false, code: 'INVALID_NAME', message: 'Nama command tidak valid.' } }; }
+  if (request.method === 'GET' && !match[2]) {
+    const command = registry.resolve(name);
+    return command ? { status: 200, body: command.manifest as unknown as Record<string, JsonValue> }
+      : { status: 404, body: { ok: false, code: 'COMMAND_NOT_FOUND', message: 'Command tidak ditemukan.' } };
+  }
+  if (request.method !== 'POST' || !match[2]) return { status: 405, body: { ok: false, code: 'METHOD_NOT_ALLOWED', message: 'Method tidak didukung.' } };
+  const raw = request.body ?? '{}';
+  if (new TextEncoder().encode(raw).byteLength > (options.maxBodyBytes ?? 64 * 1024)) {
+    return { status: 413, body: { ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Input melewati batas ukuran.' } };
+  }
+  let input: unknown;
+  try { input = JSON.parse(raw); }
+  catch { return { status: 400, body: { ok: false, code: 'INVALID_JSON', message: 'Body harus berupa JSON valid.' } }; }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { status: 400, body: { ok: false, code: 'INVALID_INPUT', message: 'Body harus berupa JSON object.' } };
+  const result = await executor.execute(name, input as Record<string, JsonValue>, {
+    actor: request.actor, dryRun: match[2] === 'plan', policy: options.policy,
+  });
+  const status = result.ok ? 200 : result.code === 'COMMAND_NOT_FOUND' ? 404
+    : result.code === 'FORBIDDEN' || result.code === 'APPROVAL_REQUIRED' ? 403
+    : result.code === 'INVALID_INPUT' ? 422 : 500;
+  return { status, body: result as unknown as Record<string, JsonValue> };
+}
+
+export interface ResolvedCommandIntent {
+  commandName: string;
+  input: Record<string, JsonValue>;
+  confidence: number;
+  explanation?: string;
+}
+export interface CommandIntentResolver {
+  resolve(intent: string, commands: ReadonlyArray<Readonly<CommandManifest>>): Promise<ResolvedCommandIntent | null>;
+}
+
+/** Natural-language intent produces a dry-run plan only; it never auto-executes. */
+export async function planCommandIntent(
+  registry: CommandRegistry,
+  executor: CommandExecutor,
+  resolver: CommandIntentResolver,
+  intent: string,
+  options: { minimumConfidence?: number; actor?: string; policy?: ExecutionPolicy } = {},
+): Promise<CommandResult> {
+  if (!intent.trim()) return { ok: false, code: 'EMPTY_INTENT', message: 'Instruksi tidak boleh kosong.' };
+  const resolved = await resolver.resolve(intent, registry.list());
+  if (!resolved) return { ok: false, code: 'INTENT_UNRESOLVED', message: 'Tidak ada command yang cocok.' };
+  if (!Number.isFinite(resolved.confidence) || resolved.confidence < (options.minimumConfidence ?? 0.8)) {
+    return { ok: false, code: 'LOW_CONFIDENCE', message: 'Keyakinan intent di bawah ambang; minta klarifikasi.' };
+  }
+  return executor.execute(resolved.commandName, resolved.input, { actor: options.actor, dryRun: true, policy: options.policy });
 }

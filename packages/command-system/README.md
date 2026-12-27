@@ -36,3 +36,10 @@ Executor menolak eksekusi secara default jika policy authorization tidak mengizi
 - `listCommandTools` and `executeCommandTool` expose metadata and execution for AI/workflow integrations. Tool execution still passes through the same policy engine.
 - `RemoteCommandTransport` is a transport interface. Implementations must provide authentication, TLS, replay protection, timeouts and endpoint allowlists; the core does not create a network client.
 - `createInterlockedDeviceHandler` requires a provider-supplied safe-state check and emergency-stop callback. It is a contract helper, not a hardware safety certification.
+
+
+## HTTP API dan natural-language planning
+
+`handleCommandApiRequest` menyediakan adapter request/response framework-neutral untuk discovery, detail, dry-run plan, dan execute. Mount di balik autentikasi, CSRF protection, rate limit, TLS, dan network policy aplikasi host. Helper ini bukan server atau authentication layer. Approval tetap berasal dari policy server-side, bukan payload pengguna.
+
+`planCommandIntent` menerima resolver AI melalui interface provider-neutral. Resolver hanya mengusulkan command dan input; fungsi ini membuat dry-run plan dan tidak pernah mengeksekusi tindakan otomatis. Confidence rendah harus berujung klarifikasi.

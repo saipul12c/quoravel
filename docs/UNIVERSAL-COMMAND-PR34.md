@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Phase 1 and Phase 3 have initial runtime/CLI foundations; Phases 2 and 4 are partial; Phases 5–9 remain pending real integrations and full CI evidence. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Phases 1 and 3 have initial implementations; Phases 2, 4, 6 and 8 have expanded reusable foundations; Phase 5 has no production provider packs yet; Phase 7 has contracts only; Phase 9 is blocked on fresh full CI. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -238,3 +238,17 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Added declarative provider registration/disposal, AI/workflow tool metadata and executor-backed tool invocation, remote transport interface, and device safe-state/emergency-stop wrapper. These are integration contracts; no real external provider or hardware device is shipped.
 
 - CI audit (run #253) caught a TypeScript declaration-build error: frozen manifest arrays were typed as mutable arrays. Corrected the public schema/manifest collection fields to readonly arrays. The earlier staging run failed at this declaration build; a fresh CI run is required to confirm the fix.
+
+
+### 2026-12-27 — Batch implementation and CI-driven corrections
+- Audited latest PR head and confirmed previous CI failed in UCS areas: CLI schema literal widening in TypeScript declarations/typecheck and a cancellation test race. Dependent build/test jobs stopped after those failures.
+- Fixed CLI JSON schema declarations by assigning the shared `JsonSchema` contract explicitly.
+- Expanded JSON schema validation with array length/uniqueness and string pattern constraints; duplicate aliases are rejected.
+- Fixed cancellation listener lifecycle to remove the internal abort listener after execution.
+- Corrected cancellation test to wait until the handler has started before aborting, so it verifies in-flight cancellation instead of racing initialization.
+- Added framework-neutral HTTP API adapter for command discovery/detail/plan/execute with bounded request bodies, strict JSON object input, status mapping, and server-side policy/approval delegation. Host application must still provide authentication, CSRF, rate limiting, TLS and network controls.
+- Added natural-language intent planning interface. AI may propose a command, but low confidence is rejected and accepted intents produce dry-run plans only; no autonomous execution bypass exists.
+- Added tests for API policy enforcement, malformed/oversized payloads and dry-run-only intent planning.
+- Phases 1, 2, 3, 4, 6 and 8 now have expanded implementation foundations. Phase 5 still needs real provider integrations, Phase 7 still needs authenticated remote/device providers and hardware validation, and Phase 9 remains pending a clean full CI run.
+- PostgreSQL integration job also logged a missing integration table; investigate independently after UCS compile/test blockers are cleared. No migration or integration-suite behavior has been changed in this batch.
+- No `agent-engine/` files were modified; PR #33 scope remains untouched.

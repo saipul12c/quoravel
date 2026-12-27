@@ -1,14 +1,14 @@
 import { CommandExecutor, CommandRegistry } from '@quoravel/command-system';
-import type { CommandManifest, JsonValue } from '@quoravel/command-system';
+import type { CommandManifest, JsonSchema, JsonValue } from '@quoravel/command-system';
 import { newCommand } from './commands/new.js';
 import { devCommand } from './commands/dev.js';
 import { buildCommand } from './commands/build.js';
 import { migrateCommand } from './commands/migrate.js';
 import type { ParsedArgs } from './args.js';
 
-const emptyInput = { type: 'object' as const, additionalProperties: false };
-const stringInput = { type: 'object' as const, properties: { name: { type: 'string', minLength: 1 } }, required: ['name'], additionalProperties: false };
-const portInput = { type: 'object' as const, properties: { port: { type: 'integer', minimum: 1, maximum: 65535 } }, additionalProperties: false };
+const emptyInput: JsonSchema = { type: 'object', additionalProperties: false };
+const stringInput: JsonSchema = { type: 'object', properties: { name: { type: 'string', minLength: 1 } }, required: ['name'], additionalProperties: false };
+const portInput: JsonSchema = { type: 'object', properties: { port: { type: 'integer', minimum: 1, maximum: 65535 } }, additionalProperties: false };
 
 export function createCliCommandRegistry(): CommandRegistry {
   const registry = new CommandRegistry();
