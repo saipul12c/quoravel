@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-from dataclasses import dataclass
 from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from qae_task_queue import LeaseLostError, QueuedTask, SQLiteTaskQueue

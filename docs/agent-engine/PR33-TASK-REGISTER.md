@@ -661,3 +661,11 @@ shared-local-filesystem primitive, not a network queue.
 - Cross-process queue head `9b9f35bb9fec62f43fca1a0dddd62ae1da3688fc` passed Agent Engine Python 6/6, repository CI 9/9, and staging smoke 1/1.
 - This new head requires fresh CI. Phase 5 remains in progress until the full matrix passes.
 - Scope: PR33 worker source/tests/docs only; PR28/PR30 remain merged dependencies and PR31 remains untouched.
+
+
+### CI correction — worker metrics imports and formatting
+
+- Latest worker metrics head completed the Python test suite: 318 tests passed on the inspected Ubuntu/Python 3.11 and 3.12 jobs.
+- Ruff then found one import-order issue in `qae_worker.py` and three overlong test setup lines. No test assertion failed.
+- Corrected import ordering and wrapped the three setup calls without changing behavior or weakening tests.
+- The earlier CI failure belongs to the pre-correction head; the correction head requires fresh full CI before verification.
