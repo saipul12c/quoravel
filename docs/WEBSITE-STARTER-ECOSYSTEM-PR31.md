@@ -786,3 +786,16 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The ecommerce checkout error-disclosure regression is now CI/staging verified: expected stock rejection retains its controlled message; unexpected transaction failures no longer expose raw exception details.
 - The admin production-bootstrap regression is also covered by the preceding green verification: CI run [52068775801](https://github.com/saipul12c/quoravel/actions/runs/52068775801) passed 11/11 and staging run [52068775764](https://github.com/saipul12c/quoravel/actions/runs/52068775764) passed after the exact callback-scope correction.
 - This closes verification for these focused corrections only. It is not a full security signoff. Continue bounded review of the remaining dedicated starters, final A/B/C/D generator dispositions, the 30-new-starter target, and later lifecycle/composition phases. PR #31 remains Draft and unmerged.
+
+
+## Phase 1b audit findings — production provisioning gaps (2026-12-27)
+Source inspection of the production migrations and registered routes confirmed four separate provisioning gaps. These are recorded as confirmed findings, not yet fixed:
+
+1. **blog-app:** production migration creates users/posts/sessions but inserts demo accounts only outside production. The inspected routes have login/logout and author workflows, but no registration or initial-admin provisioning path.
+2. **saas-app:** production migration creates users/teams/team_members/sessions but inserts demo accounts and demo team only outside production. The inspected routes require an authenticated user to create the first team and expose no registration/bootstrap route.
+3. **ecommerce-app:** production migration creates users/products/orders but inserts demo admin/buyer and demo products only outside production. The inspected routes provide login and admin order management, but no registration or initial-admin provisioning route.
+4. **api-app:** production migration creates an empty api_tokens table; demo-token is inserted only outside production. All write endpoints require bearer auth, but no token creation route or CLI/script was found in the inspected starter. README's one-time token display statement has no corresponding documented production command.
+
+**Remediation decision:** add explicit, validated production bootstrap credentials for blog/SaaS/ecommerce; hash credentials and preserve demo seeds only in development/test. For api-app, add a non-public local CLI/one-time command that generates a high-entropy bearer token, stores only SHA-256 hash, and displays the raw token once. Add generated-project regression coverage for each path. Do not expose public unauthenticated provisioning endpoints.
+
+These findings do not indicate authentication bypasses; they are production deployability/provisioning gaps. They are not fixed yet and must remain open until source, smoke tests, docs, full CI, and production staging verify the corrections. PR #31 remains Draft and unmerged.
