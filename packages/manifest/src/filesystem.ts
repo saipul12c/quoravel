@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { ContentHasher, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
 import { installComponentTransaction, normalizeOwnedPath, uninstallComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
@@ -124,7 +124,13 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
         lockPath, ownerId,
         async release() {
           if (released) return;
-          const owner = JSON.parse(await readFile(join(lockPath, 'owner.json'), 'utf8')) as { id?: unknown };
+          const ownerPath = join(lockPath, 'owner.json');
+          const ownerInfo = await lstat(ownerPath);
+          if (ownerInfo.isSymbolicLink() || !ownerInfo.isFile()) throw new Error('File pemilik lock tidak aman; lock tidak akan dihapus.');
+          const ownerHandle = await open(ownerPath, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+          let ownerText: string;
+          try { ownerText = await ownerHandle.readFile('utf8'); } finally { await ownerHandle.close(); }
+          const owner = JSON.parse(ownerText) as { id?: unknown };
           if (owner.id !== ownerId) throw new Error('Lock proyek tidak lagi dimiliki proses ini; tidak akan dihapus.');
           await rm(lockPath, { recursive: true });
           released = true;
