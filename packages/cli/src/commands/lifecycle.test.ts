@@ -130,8 +130,15 @@ describe('quora component lifecycle commands', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     expect(await listComponentsCommand()).toBe(0);
     await component(root, 'listed');
+    const descriptorPath = join(root, 'listed', 'quoravel.component.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: Record<string, unknown> };
+    descriptor.manifest.provides = ['listing.catalog']; await writeFile(descriptorPath, JSON.stringify(descriptor));
     expect(await addCommand(parseArgs(['add', 'listed']))).toBe(0);
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     expect(await listComponentsCommand()).toBe(0);
+    expect(output.mock.calls.flat().join(' ')).toContain('listing.catalog');
+    expect(await inspectCommand(parseArgs([]))).toBe(0);
+    expect(output.mock.calls.flat().join(' ')).toContain('capabilities: listing.catalog');
   });
 
   it('reports modified files in inspect and fails doctor on drift', async () => {

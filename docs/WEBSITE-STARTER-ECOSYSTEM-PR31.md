@@ -988,3 +988,6 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Registry validation rejects malformed capability lists, whitespace-containing IDs and duplicate capabilities.
 - Added CLI regression coverage for provider/conflict behavior and manifest lifecycle tests for persistence, legacy compatibility and invalid metadata.
 - This remains declarative metadata: it does not install npm dependencies, execute hooks, or imply runtime behavior has been independently audited.
+
+
+- CLI discovery/diagnostics now expose declared capabilities: `quora list` and human-readable `quora inspect` show providers, while JSON inspect preserves the registry's structured metadata. Regression coverage verifies the displayed capability list.

@@ -56,3 +56,5 @@ Place `quoravel.component.json` in the component directory:
 - Existing project files that are not tracked as owned are never overwritten.
 - A stale lifecycle lock is not automatically removed. Inspect it and verify no Quoravel lifecycle process is active before manual recovery.
 - This is an initial local-directory composition interface, not yet a remote registry/package installer or full component update transaction.
+
+- `quora list` and human-readable `quora inspect` display declared capabilities. `quora inspect --json` includes the same optional registry metadata for automation.

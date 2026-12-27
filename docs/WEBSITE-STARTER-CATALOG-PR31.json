@@ -4600,6 +4600,20 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
       ],
       "remainingGap": "Run full CI and production staging; multi-component transactions and external package installation remain future phases."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "capability-cli-discovery",
+      "status": "implemented-awaiting-ci",
+      "details": "List and human-readable inspect commands expose declared capability providers; JSON inspect naturally retains structured registry metadata; CLI test asserts provider visibility.",
+      "files": [
+        "packages/cli/src/commands/list.ts",
+        "packages/cli/src/commands/inspect.ts",
+        "packages/cli/src/commands/lifecycle.test.ts",
+        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
+      ],
+      "remainingGap": "Full CI/staging pending; registry-backed conflict detection does not yet persist consumers' conflict declarations."
     }
   ],
   "lifecycle": {
@@ -4664,6 +4678,11 @@
         "metadata is declarative and does not prove runtime behavior",
         "no package-manager or network execution",
         "no atomic multi-component batch installation yet"
+      ],
+      "cliVisibility": [
+        "quora list",
+        "quora inspect",
+        "quora inspect --json"
       ]
     }
   }

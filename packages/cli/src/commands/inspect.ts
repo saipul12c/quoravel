@@ -10,7 +10,10 @@ export async function inspectCommand(args: ParsedArgs): Promise<number> {
   console.log('Quoravel project inspection');
   console.log(`Root: ${report.projectRoot}`);
   console.log(`Komponen terpasang: ${report.registry.components.length}`);
-  for (const component of report.registry.components) console.log(`  - ${component.id}@${component.version}`);
+  for (const component of report.registry.components) {
+    const capabilities = component.provides?.length ? ` (capabilities: ${component.provides.join(', ')})` : '';
+    console.log(`  - ${component.id}@${component.version}${capabilities}`);
+  }
   console.log(`File terlacak: ${report.registry.files.length}`);
   console.log(`File berubah: ${report.modifiedFiles.length}`);
   console.log(`File hilang: ${report.missingFiles.length}`);
