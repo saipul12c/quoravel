@@ -911,3 +911,5 @@ Implemented:
 **Safety boundary:** `quora add` installs only explicitly declared local files. It does not invoke npm/pnpm, execute arbitrary scripts, download remote packages, or resolve capability conflicts from registry v1. External dependency allowlisting, remote registry integration, atomic component update, stale-lock recovery UX, and broader generated-project E2E remain open. This is an initial CLI lifecycle foundation, not completion of Phase 6.
 
 The CLI batch is awaiting fresh CI and production staging on the expanded source head. Vitest aliases explicitly resolve the Node subpath to source during workspace tests. PR remains Draft/Open.
+
+- Updated `packages/cli/README.md` with command examples, local-only installation boundaries, and a link to the component descriptor/safety contract.
