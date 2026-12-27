@@ -342,3 +342,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Other workflows:** repository CI `52072225422` passed 9/9; staging smoke `52072225432` passed.
 - **Verification gate:** rerun the full six-job Python matrix, Ruff, benchmark smoke, repository CI, and staging smoke on the corrected head. Do not mark the run-envelope contract verified until they pass.
 - **Scope:** test import and PR33 living documentation only; PR28, PR30, and PR31 implementation remains untouched.
+
+### CI follow-up — 2026-12-27 (run-envelope timeout fixture correction)
+
+- **Failure evidence:** Agent Engine Python run `52087211680` failed its first completed job (Python 3.12 / Ubuntu) in two run-envelope tests; 245 tests passed. The remaining matrix jobs were still queued/in progress at inspection.
+- **Root cause:** the round-trip fixture supplied 42.5 seconds and the duplicate-key fixture supplied 10 seconds while their helper GoalSpec retained a 2-second total timeout. `AutonomousRunEnvelope` correctly rejected remaining time greater than the goal budget.
+- **Fix:** give those fixtures explicit total timeout budgets (60 and 20 seconds respectively); retain strict runtime validation and all assertions.
+- **Correction commit:** recorded in this commit; no production runtime behavior is changed.
+- **Verification:** rerun all six Python/OS jobs, Ruff, benchmark smoke, repository CI, and staging smoke. Do not mark the run-envelope contract verified until all required checks pass.
+- **Scope:** test fixtures and PR33 living documentation only; PR28, PR30, and PR31 implementation remains untouched.

@@ -420,7 +420,10 @@ async def test_sqlite_checkpoint_store_uses_optimistic_revision_checks(tmp_path)
 
 
 def test_autonomous_run_envelope_round_trips_goal_and_checkpoint() -> None:
-    current_goal = goal(context={"tenant": "tenant-a", "request": "report"})
+    current_goal = goal(
+        timeout_seconds=60,
+        context={"tenant": "tenant-a", "request": "report"},
+    )
     checkpoint = AutonomousCheckpoint(
         goal_id=current_goal.id, iteration=2, steps_executed=2,
         observations=({"iteration": 1, "feedback": "continue"},),
@@ -442,7 +445,9 @@ def test_autonomous_run_envelope_rejects_goal_mismatch_and_bad_budget() -> None:
 
 
 def test_autonomous_run_envelope_rejects_duplicate_keys_and_unknown_schema() -> None:
-    envelope = AutonomousRunEnvelope(goal(), AutonomousCheckpoint("goal-1", 1, 0), 10)
+    envelope = AutonomousRunEnvelope(
+        goal(timeout_seconds=20), AutonomousCheckpoint("goal-1", 1, 0), 10
+    )
     payload = envelope.to_json().replace('"schema_version": 1', '"schema_version": 2')
     with pytest.raises(PlanValidationError, match="unsupported run envelope schema"):
         AutonomousRunEnvelope.from_json(payload)
