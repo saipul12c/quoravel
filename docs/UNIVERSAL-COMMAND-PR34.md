@@ -1,0 +1,225 @@
+# PR #34 — Universal Command System (UCS)
+
+> Status: planning / implementation not yet verified. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+
+## 1. Vision and non-negotiable goal
+
+Build a universal, extensible command and task-execution system for Quoravel. The goal is not a fixed list of CLI verbs. Quoravel must be able to discover, describe, validate, authorize, plan, execute, observe, cancel, and recover commands supplied by:
+- Quoravel core packages and official first-party modules;
+- website starters, generators, framework packages, and user projects;
+- third-party extensions and independently published command packs;
+- local operating-system tools and installed applications;
+- remote services, SaaS products, APIs, cloud platforms, and enterprise systems;
+- AI agents, workflows, MCP-compatible or equivalent tool bridges, and user-defined natural-language tasks;
+- devices, IoT, robotics, industrial systems, and other hardware through explicit drivers/gateways.
+
+**Scope is intentionally open-ended.** The command catalog below is a starter taxonomy and checklist, not a ceiling or a claim that every real-world capability is already implemented. The system must allow new domains and commands to be added without changing the UCS core. A command exists as executable capability only when a real handler/adapter, permissions, prerequisites, and tests are provided. Never represent a planned example as an available command.
+
+Quoravel cannot literally execute every action in the physical world by software alone. Actual execution depends on device capability, provider APIs, network availability, credentials, user consent, legal permissions, geography, and safety constraints. UCS must expose these dependencies clearly and fail safely when unavailable.
+
+## 2. Existing baseline — do not duplicate
+
+- Current documented `quora` CLI commands in source baseline: `new`, `dev`, `build`, `migrate`, `migrate:rollback`, `version`, and `help`.
+- Existing Quoravel packages cover framework/runtime, HTTP, routing, ORM/database, auth/security, UI, queues, cache, realtime, testing, logging, and an expanding AI ecosystem.
+- PR #28 supplies the native/local QAE foundation; PR #30 supplies the TypeScript AI package ecosystem; PR #33 develops autonomous Agent Engine capabilities.
+- UCS must consume existing package APIs through adapters and must not reimplement those systems.
+- First implementation task is a fresh source audit of the current `main` and package capabilities. This plan does not assert that any illustrative command below already exists.
+
+## 3. Command domains and candidate command catalog
+
+The following list explicitly includes the examples already discussed and broadens the catalog across real-world ecosystems. Names are proposals; final names, aliases, argument schemas, and package ownership must be normalized during implementation.
+
+### A. Project, framework, code generation, and developer experience
+- `new`, `init`, `scaffold`, `make:app`, `make:module`, `make:package`, `make:plugin`, `make:command`, `make:controller`, `make:model`, `make:middleware`, `make:provider`, `make:service`, `make:repository`, `make:policy`, `make:event`, `make:listener`, `make:job`, `make:task`, `make:workflow`, `make:component`, `make:page`, `make:layout`, `make:form`, `make:resource`, `make:migration`, `make:seeder`, `make:factory`, `make:test`, `generate:api`, `generate:crud`, `generate:admin`, `generate:docs`, `generate:types`, `generate:sdk`, `generate:client`, `generate:server`, `generate:starter`, `generate:module`, `dev`, `build`, `preview`, `watch`, `serve`, `inspect`, `doctor`, `diagnose`, `upgrade`, `migrate:config`.
+### B. Packages, extensions, starters, and registries
+- `package:install`, `package:remove`, `package:update`, `package:list`, `package:search`, `package:info`, `package:verify`, `package:publish`, `package:link`, `package:unlink`, `package:audit`, `package:resolve`, `package:why`, `extension:enable`, `extension:disable`, `extension:discover`, `extension:validate`, `starter:list`, `starter:search`, `starter:install`, `starter:remove`, `starter:update`, `registry:add`, `registry:remove`, `registry:sync`, `registry:verify`.
+### C. Database, storage, data engineering, and search
+- `db:create`, `db:drop`, `db:inspect`, `db:status`, `db:backup`, `db:restore`, `db:seed`, `db:export`, `db:import`, `db:replicate`, `db:optimize`, `db:analyze`, `db:vacuum`, `db:sync`, `db:diff`, `db:reset`, `migrate`, `migrate:rollback`, `migrate:status`, `migrate:repair`, `storage:mount`, `storage:sync`, `storage:copy`, `storage:move`, `storage:archive`, `storage:restore`, `data:ingest`, `data:transform`, `data:validate`, `data:export`, `data:catalog`, `data:lineage`, `search:index`, `search:reindex`, `search:query`.
+### D. Runtime, infrastructure, cloud, containers, and deployment
+- `server:start`, `server:stop`, `server:restart`, `server:status`, `server:scale`, `deploy`, `deploy:plan`, `deploy:apply`, `deploy:rollback`, `release`, `release:promote`, `release:rollback`, `env:check`, `config:validate`, `secret:check`, `container:build`, `container:run`, `container:stop`, `image:scan`, `cluster:inspect`, `cluster:scale`, `infra:plan`, `infra:apply`, `infra:destroy`, `dns:inspect`, `dns:update`, `ssl:inspect`, `ssl:renew`, `ssl:install`, `cdn:purge`, `logs`, `logs:tail`, `metrics`, `health`, `incident:open`, `incident:resolve`.
+### E. Quality engineering, testing, security, and compliance
+- `test`, `test:unit`, `test:integration`, `test:e2e`, `test:contract`, `test:load`, `test:stress`, `test:mutation`, `test:coverage`, `test:accessibility`, `lint`, `format`, `typecheck`, `audit`, `security:scan`, `dependency:scan`, `license:check`, `sbom:generate`, `vulnerability:report`, `secret:scan`, `policy:check`, `compliance:assess`, `privacy:export`, `privacy:erase`, `access:review`, `permission:check`, `certificate:inspect`, `backup:verify`, `disaster-recovery:test`.
+### F. AI, models, agents, RAG, and knowledge
+- `ai:chat`, `ai:complete`, `ai:embed`, `ai:train`, `ai:finetune`, `ai:evaluate`, `ai:inspect`, `ai:serve`, `ai:models`, `ai:dataset`, `ai:tokenize`, `ai:checkpoint`, `ai:benchmark`, `ai:route`, `ai:provider`, `ai:memory`, `ai:rag`, `ai:ingest`, `ai:retrieve`, `ai:index`, `ai:guardrail`, `ai:trace`, `agent:run`, `agent:plan`, `agent:execute`, `agent:research`, `agent:delegate`, `agent:pause`, `agent:resume`, `agent:cancel`, `agent:inspect`, `agent:recover`, `workflow:run`, `workflow:validate`, `workflow:resume`, `workflow:cancel`.
+### G. Business operations, commerce, finance, and accounting
+- `commerce:catalog`, `commerce:sync`, `commerce:order`, `commerce:fulfill`, `commerce:return`, `inventory:inspect`, `inventory:adjust`, `inventory:reconcile`, `customer:inspect`, `customer:export`, `crm:sync`, `invoice:create`, `invoice:send`, `invoice:reconcile`, `payment:create`, `payment:verify`, `payment:refund`, `payout:inspect`, `subscription:create`, `subscription:cancel`, `billing:run`, `accounting:import`, `accounting:export`, `ledger:reconcile`, `tax:calculate`, `report:generate`, `analytics:inspect`, `forecast:generate`, `budget:check`, `risk:assess`. Financial commands require provider-specific authorization, auditability, and explicit approval for irreversible money movement.
+### H. Communication, collaboration, and productivity
+- `email:search`, `email:draft`, `email:send`, `calendar:list`, `calendar:create`, `calendar:update`, `calendar:cancel`, `message:send`, `notification:send`, `notification:subscribe`, `chat:post`, `meeting:create`, `meeting:transcribe`, `document:create`, `document:convert`, `document:sign`, `file:search`, `file:share`, `task:create`, `task:assign`, `task:complete`, `knowledge:search`, `knowledge:publish`.
+### I. Web, browser, content, media, and publishing
+- `web:search`, `web:fetch`, `browser:open`, `browser:inspect`, `browser:click`, `browser:form`, `website:crawl`, `website:check`, `seo:audit`, `content:create`, `content:translate`, `content:moderate`, `image:generate`, `image:transform`, `video:generate`, `video:transcode`, `audio:transcribe`, `audio:synthesize`, `media:process`, `publish`, `publish:schedule`, `social:post`, `social:analytics`. Respect site terms, copyright, privacy, rate limits, and platform rules.
+### J. Logistics, travel, mapping, and geospatial
+- `map:geocode`, `map:route`, `map:analyze`, `location:track`, `route:optimize`, `travel:search`, `travel:book`, `reservation:search`, `reservation:book`, `shipment:create`, `shipment:track`, `shipment:label`, `fleet:inspect`, `fleet:dispatch`, `warehouse:pick`, `warehouse:pack`, `delivery:dispatch`, `customs:document`. Booking, tracking, and location actions require provider integration and explicit consent where applicable.
+### K. Education, research, science, and knowledge work
+- `course:create`, `lesson:generate`, `quiz:create`, `grade:import`, `student:report`, `research:search`, `research:summarize`, `citation:check`, `experiment:plan`, `experiment:run`, `dataset:analyze`, `stat:analyze`, `simulation:run`, `notebook:execute`, `lab:instrument`, `paper:review`.
+### L. Health, public services, legal, and regulated domains
+- `health:record:import`, `health:appointment`, `health:report`, `legal:document`, `legal:deadline`, `identity:verify`, `government:form`, `case:track`, `compliance:report`. These domains require jurisdiction-specific controls, professional oversight where required, strict data minimization, consent, and no unsupported clinical/legal decisions.
+### M. IoT, hardware, robotics, industrial, agriculture, and energy
+- `device:discover`, `device:inspect`, `device:connect`, `device:disconnect`, `device:command`, `sensor:read`, `sensor:calibrate`, `iot:deploy`, `robot:status`, `robot:task`, `robot:stop`, `plc:inspect`, `industrial:monitor`, `machine:maintain`, `farm:monitor`, `irrigation:control`, `crop:inspect`, `energy:inspect`, `energy:optimize`, `building:control`. Physical actuation must use certified/validated adapters, interlocks, human authorization, emergency-stop behavior, and safe-state defaults.
+### N. Identity, access, people, and organization
+- `user:create`, `user:disable`, `role:assign`, `access:grant`, `access:revoke`, `identity:sync`, `directory:sync`, `hr:import`, `hr:report`, `onboarding:run`, `offboarding:run`, `organization:inspect`, `tenant:create`, `tenant:archive`.
+### O. Blockchain, games, and emerging ecosystems
+- `chain:inspect`, `wallet:inspect`, `contract:verify`, `contract:simulate`, `transaction:prepare`, `transaction:submit`, `game:build`, `game:test`, `game:publish`, `virtual-world:inspect`, plus future domains added through extensions. Signing keys and irreversible transactions must never be exposed to unrestricted autonomous execution.
+
+## 4. Universal command model
+
+Every command must be represented by a versioned manifest with at least:
+- stable command ID, canonical name, aliases, description, domain, owner package, version, and compatibility range;
+- typed input/output schemas, examples, required scopes, prerequisites, capabilities, platform constraints, and estimated cost/impact;
+- execution mode (local, remote, browser, API, workflow, agent, hardware), handler reference, timeout, cancellation, idempotency and retry policy;
+- risk classification, dry-run/plan support, approval policy, audit events, secret references, data classification, and retention policy;
+- health/readiness status, provenance, trust/signature information, and test/contract metadata.
+
+Registry requirements:
+- deterministic resolution and namespacing; no silent command shadowing;
+- discover/search/list/describe/explain/validate/plan/execute/cancel/status/log/recover operations;
+- aliases and version negotiation without breaking old scripts;
+- capability discovery and dynamic registration/unregistration by packages;
+- local-first operation; remote registry is optional and authenticated;
+- signed packages, provenance, dependency/conflict resolution, and supply-chain checks;
+- clear distinction between installed, available, configured, authorized, healthy, and executable commands.
+
+## 5. Interfaces
+
+Expose the same command contract through:
+1. `quora <command>` CLI with shell completion and machine-readable JSON output;
+2. programmatic TypeScript/Python APIs;
+3. authenticated HTTP/API endpoints;
+4. dashboard command explorer and execution history;
+5. workflow and QAE agent tool adapters;
+6. optional natural-language interface that resolves user intent to a validated plan before execution;
+7. extension SDK for third-party command providers.
+
+Natural-language requests must not bypass schemas, policy checks, authorization, or approval. AI may propose a plan; the normal executor and policy engine decide whether it can run.
+
+## 6. Safety, trust, and execution boundaries
+
+- Deny by default; least privilege; scoped credentials; short-lived tokens where possible.
+- No unrestricted shell, arbitrary code, browser, network, filesystem, database, payment, or device access.
+- Use allowlisted adapters, sandboxing, resource/time limits, path/network restrictions, secret isolation, and output validation.
+- Separate read-only, reversible write, irreversible write, financial, personal-data, and physical-actuation risk classes.
+- Require explicit human approval for destructive/irreversible actions, external communications, money movement, sensitive data export, permission changes, production infrastructure changes, and physical actuation.
+- Provide dry-run, impact preview, confirmation, idempotency keys, audit trails, cancellation, rollback/compensation where possible, and emergency stop.
+- Never promise rollback for actions that cannot truly be reversed.
+- Respect applicable law, provider terms, consent, privacy, copyright, and safety standards.
+- If an integration, credential, permission, device, or capability is missing, explain the exact blocker instead of pretending the task succeeded.
+
+## 7. Phased implementation plan
+
+### Phase 0 — repository audit and domain inventory
+- [ ] Audit current CLI parser/dispatch, package exports, existing command-like APIs, plugin lifecycle, AI tools/workflows, security/auth, queues, and test conventions.
+- [ ] Build a machine-readable inventory of commands that truly exist today, with source path and test evidence.
+- [ ] Map candidate command domains to existing packages, missing adapters, external dependencies, and ownership.
+- [ ] Identify conflicts with PR #33 and define stable adapter boundary.
+- [ ] Record findings in this plan and task register before implementation.
+
+### Phase 1 — UCS contracts and registry
+- [ ] Define versioned CommandManifest, input/output schema, CommandContext, CommandResult, capability and risk types.
+- [ ] Implement deterministic in-process registry, namespacing, alias resolution, validation, discovery, and conflict detection.
+- [ ] Add permission and policy evaluation hooks with deny-by-default behavior.
+- [ ] Add registry unit, property, malformed-manifest, collision, and compatibility tests.
+
+### Phase 2 — execution lifecycle
+- [ ] Implement plan/dry-run, execute, status, cancel, timeout, output validation, structured errors, and audit events.
+- [ ] Add idempotency/retry contracts and safe compensation model; do not retry unsafe side effects automatically.
+- [ ] Add approval gates for elevated-risk commands and test rejection/approval paths.
+- [ ] Add sandbox/adapter interface; never expose unrestricted shell as a default executor.
+
+### Phase 3 — CLI integration and current commands
+- [ ] Preserve all existing `quora` behavior and backward compatibility.
+- [ ] Register existing `new`, `dev`, `build`, `migrate`, `migrate:rollback`, `version`, and `help` through the command contract where appropriate.
+- [ ] Implement `quora command:list`, `command:search`, `command:info`, `command:validate`, `command:plan`, `command:run`, `command:status`, `command:cancel`, `command:doctor`, JSON output, and shell completion.
+- [ ] Add the proposed project/code-generation, database, quality, and package commands only where real implementations exist; otherwise mark them planned/unavailable.
+
+### Phase 4 — extension and package ecosystem
+- [ ] Provide a stable command-provider SDK and package lifecycle integration.
+- [ ] Allow packages/starters/extensions to register/unregister commands declaratively.
+- [ ] Add signed manifest verification, provenance, dependency/conflict checks, compatibility checks, and safe uninstall.
+- [ ] Test third-party extension isolation and malicious/malformed manifests.
+
+### Phase 5 — adapters for real-world ecosystems
+- [ ] Build adapter contracts for OS/process, filesystem, browser, HTTP/API, databases, cloud/infra, messaging, calendar, commerce/payment, logistics, data, media, and observability.
+- [ ] Add optional provider integrations only when credentials, licensing, terms, and tests are available.
+- [ ] Define domain packs for education/research, health/legal/public services, geospatial/travel, identity/HR, IoT/robotics/industrial, agriculture/energy, blockchain/games, and future domains.
+- [ ] Keep provider-specific features optional; do not make the framework depend on one vendor.
+
+### Phase 6 — AI and workflow integration
+- [ ] Connect QAE/AI tools/workflows through permissioned adapters without duplicating PR #28/#30/#33 internals.
+- [ ] Implement natural-language intent resolution into structured command plans.
+- [ ] Require schema validation, policy decision, approval, and user-visible plan before execution.
+- [ ] Add multi-step orchestration, checkpoint/recovery, traceability, budget limits, and deterministic replay constraints.
+
+### Phase 7 — remote and device ecosystems
+- [ ] Add authenticated remote command providers and optional registry federation.
+- [ ] Add device gateway/driver contracts with capability negotiation, telemetry, safety interlocks, and emergency-stop.
+- [ ] Validate offline behavior, network loss, stale state, duplicate messages, and hardware failure.
+- [ ] No physical command is marked supported without hardware-in-loop or credible simulator tests plus safety review.
+
+### Phase 8 — dashboard, SDK, documentation, and compatibility
+- [ ] Add command explorer, manifest inspector, permission review, execution history, audit viewer, and approval inbox.
+- [ ] Publish TypeScript/Python extension SDK documentation and examples.
+- [ ] Document domain coverage, integration requirements, risk classes, limitations, and how to add an entirely new domain.
+- [ ] Add migration guidance and stable public API compatibility checks.
+
+### Phase 9 — comprehensive validation and release readiness
+- [ ] Test all registered commands against manifest contract and integration tests.
+- [ ] Test permission bypass, injection, path traversal, SSRF, secret leakage, command collision, malicious extension, cancellation, timeout, replay, and recovery.
+- [ ] Verify clean install, CPU-only compatibility, supported OS/Node/Python matrix, and no mandatory paid service.
+- [ ] Run full repository CI, package integrity, typecheck, lint, tests, coverage, security scans, and relevant E2E.
+- [ ] Do not mark a domain/command complete based on docs or a stub; require working adapter + tests + documented prerequisites.
+- [ ] Keep PR draft until all required quality gates pass; do not merge without repository owner approval.
+
+## 8. Task register / master checklist
+
+This is the master list for all work in PR #34. Keep it synchronized with the phases above and append tasks when audits reveal new domains or blockers.
+
+- [ ] UCS-001 — Current repository command inventory and evidence.
+- [ ] UCS-002 — Global domain taxonomy and extensibility model.
+- [ ] UCS-003 — Command manifest and schema contracts.
+- [ ] UCS-004 — Registry, namespaces, aliases, and conflict detection.
+- [ ] UCS-005 — Permission, policy, risk classification, and approval.
+- [ ] UCS-006 — Execution lifecycle, dry-run, cancellation, timeout, and result model.
+- [ ] UCS-007 — Audit, provenance, idempotency, recovery, and compensation.
+- [ ] UCS-008 — CLI command discovery, help, JSON output, and shell completion.
+- [ ] UCS-009 — Existing CLI command migration without regression.
+- [ ] UCS-010 — Package/starter/extension command-provider SDK.
+- [ ] UCS-011 — Local OS, filesystem, process, and sandbox adapters.
+- [ ] UCS-012 — Browser, HTTP, and external API adapters.
+- [ ] UCS-013 — Database, storage, search, and data engineering commands.
+- [ ] UCS-014 — Cloud, infrastructure, container, deployment, and observability commands.
+- [ ] UCS-015 — Quality, security, privacy, and compliance command packs.
+- [ ] UCS-016 — AI, native model, RAG, memory, agent, and workflow adapters.
+- [ ] UCS-017 — Business, commerce, finance, billing, and accounting adapters.
+- [ ] UCS-018 — Communication, collaboration, calendar, and productivity adapters.
+- [ ] UCS-019 — Web, content, media, and publishing adapters.
+- [ ] UCS-020 — Logistics, travel, reservations, mapping, and geospatial adapters.
+- [ ] UCS-021 — Education, research, science, and laboratory adapters.
+- [ ] UCS-022 — Health, legal, identity, and public-service adapters with regulated-data controls.
+- [ ] UCS-023 — IoT, hardware, robotics, industrial, agriculture, and energy adapters.
+- [ ] UCS-024 — HR, organization, access, and tenant-management adapters.
+- [ ] UCS-025 — Blockchain, games, and emerging-domain adapters.
+- [ ] UCS-026 — Remote providers, registry federation, and device gateways.
+- [ ] UCS-027 — Natural-language intent resolver and safe plan generation.
+- [ ] UCS-028 — Dashboard, SDK, docs, and developer experience.
+- [ ] UCS-029 — Security, adversarial, integration, compatibility, and regression validation.
+- [ ] UCS-030 — Final domain coverage report and release readiness.
+
+## 9. Acceptance criteria
+
+- A new domain can be integrated through a documented provider/adapter without changing UCS core.
+- Every executable command is discoverable and has a validated, versioned manifest.
+- The registry distinguishes available, installed, configured, authorized, healthy, and executable states.
+- Existing CLI behavior remains backward-compatible.
+- No command can bypass authorization, policy, audit, or approval requirements.
+- External services/devices work only through explicit, tested integrations.
+- AI-generated plans are reviewed by the same policy/execution pipeline as manual commands.
+- Unsupported commands clearly report missing adapters, credentials, permissions, or device capabilities.
+- All claims of support are backed by implementation and tests; no placeholder is counted as complete.
+
+## 10. Process log
+
+### 2026-12-27 — PR #34 opened
+- Created this living plan and master task register on a branch based on current `main`.
+- Scope explicitly includes every previously discussed example command and a much broader, open-ended catalog of real-world domains.
+- Key architecture decision: extensibility is more important than attempting to enumerate a finite list of every command. Third-party providers, APIs, devices, and future domains must be pluggable.
+- Safety decision: no universal unrestricted executor; capabilities are bounded by actual adapters, permissions, consent, provider access, and physical safety.
+- Baseline source audit and implementation have not yet been completed. The illustrative commands are proposals until verified.
