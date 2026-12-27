@@ -4510,7 +4510,8 @@
         "Added packages/cli/src/commands/lifecycle.test.ts for local install, missing dependency rejection, shared-file reference ownership, modified-file preservation, diagnostics, traversal, runtime and conflict checks.",
         "Added quora list and quora remove --dry-run; preview is read-only and holds the project lock while computing ownership/hash outcomes.",
         "Kept @quoravel/manifest root entrypoint runtime-neutral; Node filesystem APIs are exported only through @quoravel/manifest/node, with explicit Vitest aliases for source-level workspace tests.",
-        "Updated @quoravel/manifest build entries to emit index, filesystem and lifecycle declarations needed by the Node subpath."
+        "Updated @quoravel/manifest build entries to emit index, filesystem and lifecycle declarations needed by the Node subpath.",
+        "Updated the published CLI README with lifecycle command examples, local-only install scope and the component descriptor safety documentation link."
       ],
       "files": [
         "packages/cli/package.json",
@@ -4528,7 +4529,8 @@
         "packages/manifest/package.json",
         "packages/manifest/README.md",
         "vitest.config.ts",
-        "packages/cli/src/commands/list.ts"
+        "packages/cli/src/commands/list.ts",
+        "packages/cli/README.md"
       ],
       "remainingGap": "Await full CI/staging. CLI update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open. Historical overlap with merged PR28/PR30 is limited to pnpm-lock.yaml, required for the CLI workspace dependency."
     }
