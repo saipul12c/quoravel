@@ -9,14 +9,14 @@ import {
   type OwnershipRegistry,
 } from './lifecycle.js';
 
-function memoryPort(initial: Record<string, string> = {}) {
+function memoryPort(initial: Record<string, string> = {}, failOnWrite = 3) {
   const files = new Map(Object.entries(initial));
   let writes = 0;
   const port: LifecycleFilePort = {
     read: async (path) => files.get(path) ?? null,
     writeAtomic: async (path, content) => {
       writes += 1;
-      if (writes === 3) throw new Error('simulated disk failure');
+      if (writes === failOnWrite) throw new Error('simulated disk failure');
       files.set(path, content);
     },
     remove: async (path) => { files.delete(path); },
@@ -127,7 +127,7 @@ describe('transactional component lifecycle', () => {
       'src/current.ts': 'old',
       'src/obsolete.ts': 'obsolete',
       '.quoravel/components.json': JSON.stringify(registry),
-    });
+    }, Number.POSITIVE_INFINITY);
     const result = await updateComponentTransaction(port, hash, {
       component: { id: 'web', version: '2.0.0' },
       files: [
