@@ -2,8 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import type { ContentHasher, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
-import { normalizeOwnedPath, validateOwnershipRegistry } from './lifecycle.js';
+import type { ContentHasher, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
+import { installComponentTransaction, normalizeOwnedPath, uninstallComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
 
 export interface NodeLifecycleFilePortOptions { readonly projectRoot: string; readonly registryPath?: string }
 export interface ProjectLockOptions { readonly projectRoot: string; readonly timeoutMs?: number; readonly retryMs?: number }
@@ -157,4 +157,39 @@ export async function inspectLifecycleProject(projectRoot: string): Promise<{
   try { lockPresent = (await lstat(join(root, LOCK))).isDirectory(); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
   return { projectRoot: root, registry, lockPresent, modifiedFiles: modifiedFiles.sort(), missingFiles: missingFiles.sort() };
+}
+
+/** Runs a complete disk-backed install while holding the project lock. */
+export async function installComponentInProject(input: {
+  readonly projectRoot: string;
+  readonly component: { readonly id: string; readonly version: string };
+  readonly files: readonly InstallFile[];
+}): Promise<import('./lifecycle.js').LifecycleResult> {
+  const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
+  try {
+    const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
+    const registry = await readOwnershipRegistry(port);
+    return await installComponentTransaction(port, sha256Content, {
+      component: input.component, files: input.files, registry,
+    });
+  } finally {
+    await lock.release();
+  }
+}
+
+/** Runs a complete disk-backed uninstall while holding the project lock. */
+export async function uninstallComponentInProject(input: {
+  readonly projectRoot: string;
+  readonly componentId: string;
+}): Promise<import('./lifecycle.js').LifecycleResult> {
+  const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
+  try {
+    const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
+    const registry = await readOwnershipRegistry(port);
+    return await uninstallComponentTransaction(port, sha256Content, {
+      componentId: input.componentId, registry,
+    });
+  } finally {
+    await lock.release();
+  }
 }
