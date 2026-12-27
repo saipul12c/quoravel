@@ -107,9 +107,16 @@ export async function runCli(argv: string[]): Promise<number> {
     try { input = parseCommandInput(args); }
     catch (error) { console.error(error instanceof Error ? error.message : String(error)); return 1; }
     if (command === 'command:validate') {
-      const plan = executor.plan(target, input);
-      printJson({ valid: true, command: plan.commandName, input });
-      return 0;
+      try {
+        const plan = executor.plan(target, input);
+        printJson({ valid: true, command: plan.commandName, input });
+        return 0;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (flagBool(args, 'json')) printJson({ valid: false, command: target, error: message });
+        else console.error(`Input command tidak valid: ${message}`);
+        return 1;
+      }
     }
     if (command === 'command:plan' || flagBool(args, 'dry-run')) {
       const result = await executor.execute(target, input, { dryRun: true, policy: { authorize: () => true } });
