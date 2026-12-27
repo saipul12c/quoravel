@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from 'vitest';
+import { CommandExecutor, CommandRegistry, CommandRegistryError, validateInput, validateManifest } from './index.js';
+import type { CommandManifest } from './index.js';
+
+const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
+  id: 'quoravel.test.echo',
+  name: 'test:echo',
+  version: '1.0.0',
+  description: 'Echo input for tests',
+  domain: 'testing',
+  owner: '@quoravel/test',
+  input: { type: 'object', properties: { message: { type: 'string', minLength: 1 } }, required: ['message'], additionalProperties: false },
+  risk: 'read',
+  ...overrides,
+});
+
+describe('command manifest and schema', () => {
+  it('rejects invalid manifests and unsafe physical commands without approval', () => {
+    expect(validateManifest(manifest({ name: 'Bad Name' })).length).toBeGreaterThan(0);
+    expect(validateManifest(manifest({ risk: 'physical' })).join(' ')).toContain('approval');
+  });
+
+  it('validates nested object input and rejects unknown properties', () => {
+    const schema = manifest().input;
+    expect(validateInput({ message: 'hello' }, schema)).toEqual([]);
+    expect(validateInput({ message: '', extra: true }, schema).length).toBeGreaterThan(0);
+  });
+});
+
+describe('CommandRegistry', () => {
+  it('resolves aliases deterministically and unregisters commands', () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest({ aliases: ['echo'] }), ({ message }) => ({ ok: true, data: message ?? null }));
+    expect(registry.resolve('echo')?.manifest.name).toBe('test:echo');
+    expect(registry.list()).toHaveLength(1);
+    expect(registry.unregister('quoravel.test.echo')).toBe(true);
+    expect(registry.resolve('echo')).toBeUndefined();
+  });
+
+  it('rejects duplicate names and aliases', () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    expect(() => registry.register(manifest({ id: 'other', name: 'other:echo', aliases: ['test:echo'] }), () => ({ ok: true })))
+      .toThrowError(CommandRegistryError);
+  });
+});
+
+describe('CommandExecutor', () => {
+  it('denies by default and audits denied attempts', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const audit = vi.fn();
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'hi' }, { policy: { audit } });
+    expect(result.code).toBe('FORBIDDEN');
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ phase: 'denied' }));
+  });
+
+  it('plans without executing and requires approval for risky actions', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest({ risk: 'destructive', idempotent: false, approvalRequired: true }), handler);
+    const executor = new CommandExecutor(registry);
+    const plan = await executor.execute('test:echo', { message: 'delete?' }, { dryRun: true, policy: { authorize: () => true } });
+    expect(plan.ok).toBe(true);
+    expect(handler).not.toHaveBeenCalled();
+    const denied = await executor.execute('test:echo', { message: 'delete?' }, { policy: { authorize: () => true } });
+    expect(denied.code).toBe('APPROVAL_REQUIRED');
+    const approved = await executor.execute('test:echo', { message: 'delete?' }, { policy: { authorize: () => true, approve: () => true } });
+    expect(approved.ok).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports timeout and cancellation', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest({ timeoutMs: 5 }), (_input, context) => new Promise((resolve) => {
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true });
+    }));
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'wait' }, { policy: { authorize: () => true } });
+    expect(result.code).toBe('ABORTED');
+  });
+
+  it('validates output envelope', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => null as never);
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'x' }, { policy: { authorize: () => true } });
+    expect(result.code).toBe('HANDLER_ERROR');
+  });
+});

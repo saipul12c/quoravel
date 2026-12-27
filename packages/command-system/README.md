@@ -1,0 +1,31 @@
+# @quoravel/command-system
+
+Fondasi Universal Command System Quoravel: kontrak manifest berversi, validasi input, registry deterministic, alias/conflict detection, executor, policy authorization, approval gate, dry-run, cancellation, timeout, dan audit events.
+
+Package ini tidak menyediakan integrasi SaaS, cloud, payment, browser, atau hardware secara otomatis. Setiap domain harus memasang provider/adapter yang benar-benar memiliki handler, kredensial, izin, dan pengujian.
+
+## Contoh
+
+```ts
+import { CommandExecutor, CommandRegistry } from '@quoravel/command-system';
+
+const registry = new CommandRegistry();
+registry.register({
+  id: 'example.echo',
+  name: 'example:echo',
+  version: '1.0.0',
+  description: 'Echo a message',
+  domain: 'example',
+  owner: 'my-extension',
+  input: { type: 'object', properties: { message: { type: 'string' } }, required: ['message'] },
+  risk: 'read',
+}, ({ message }) => ({ ok: true, data: message ?? null }));
+
+const executor = new CommandExecutor(registry);
+const plan = executor.plan('example:echo', { message: 'hello' });
+const result = await executor.execute('example:echo', { message: 'hello' }, {
+  policy: { authorize: () => true },
+});
+```
+
+Executor menolak eksekusi secara default jika policy authorization tidak mengizinkan. Risiko destructive, financial, sensitive, dan physical memerlukan approval eksplisit. Provider wajib mengimplementasikan pembatasan spesifik domain; kontrak generik bukan sandbox OS atau sertifikasi keselamatan perangkat.

@@ -1,0 +1,329 @@
+/**
+ * @quoravel/command-system
+ *
+ * A vendor-neutral command contract, deterministic registry and guarded
+ * execution lifecycle. Providers supply real handlers; the core never
+ * guesses that a planned capability exists.
+ */
+
+export type JsonPrimitive = string | number | boolean | null;
+export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+export type CommandRisk = 'read' | 'write' | 'destructive' | 'financial' | 'sensitive' | 'physical';
+export type CommandExecutionMode = 'local' | 'remote' | 'api' | 'browser' | 'workflow' | 'device';
+
+export interface JsonSchema {
+  type: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
+  description?: string;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean;
+  items?: JsonSchema;
+  enum?: JsonPrimitive[];
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+}
+
+export interface CommandManifest {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  domain: string;
+  owner: string;
+  aliases?: string[];
+  input: JsonSchema;
+  output?: JsonSchema;
+  scopes?: string[];
+  capabilities?: string[];
+  platforms?: string[];
+  mode?: CommandExecutionMode;
+  risk: CommandRisk;
+  timeoutMs?: number;
+  approvalRequired?: boolean;
+  idempotent?: boolean;
+  tags?: string[];
+}
+
+export interface CommandContext {
+  commandId: string;
+  signal: AbortSignal;
+  cwd: string;
+  actor?: string;
+  metadata: Readonly<Record<string, unknown>>;
+}
+
+export interface CommandResult<T extends JsonValue = JsonValue> {
+  ok: boolean;
+  data?: T;
+  message?: string;
+  code?: string;
+  metadata?: Record<string, JsonValue>;
+}
+
+export type CommandHandler = (
+  input: Record<string, JsonValue>,
+  context: CommandContext,
+) => CommandResult | Promise<CommandResult>;
+
+export interface RegisteredCommand {
+  manifest: Readonly<CommandManifest>;
+  handler: CommandHandler;
+}
+
+export interface RegistryOptions {
+  allowUnnamespaced?: boolean;
+}
+
+export class CommandRegistryError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message);
+    this.name = 'CommandRegistryError';
+  }
+}
+
+const NAME_PATTERN = /^[a-z][a-z0-9]*(?::[a-z][a-z0-9-]*)*$/;
+const ID_PATTERN = /^[a-z0-9][a-z0-9._/-]*$/;
+
+function cloneManifest(manifest: CommandManifest): Readonly<CommandManifest> {
+  return Object.freeze({
+    ...manifest,
+    aliases: Object.freeze([...(manifest.aliases ?? [])]),
+    scopes: Object.freeze([...(manifest.scopes ?? [])]),
+    capabilities: Object.freeze([...(manifest.capabilities ?? [])]),
+    platforms: Object.freeze([...(manifest.platforms ?? [])]),
+    tags: Object.freeze([...(manifest.tags ?? [])]),
+    input: structuredClone(manifest.input),
+    ...(manifest.output ? { output: structuredClone(manifest.output) } : {}),
+  });
+}
+
+export function validateManifest(manifest: CommandManifest): string[] {
+  const errors: string[] = [];
+  if (!manifest || typeof manifest !== 'object') return ['Manifest harus berupa object.'];
+  if (!ID_PATTERN.test(manifest.id)) errors.push('id harus stabil dan hanya berisi huruf kecil, angka, titik, garis bawah, garis miring, atau tanda hubung.');
+  if (!NAME_PATTERN.test(manifest.name)) errors.push('name harus berupa nama command kanonis yang valid.');
+  if (!manifest.version || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) errors.push('version harus mengikuti format semver.');
+  if (!manifest.description?.trim()) errors.push('description wajib diisi.');
+  if (!manifest.domain?.trim()) errors.push('domain wajib diisi.');
+  if (!manifest.owner?.trim()) errors.push('owner wajib diisi.');
+  if (!manifest.input || manifest.input.type !== 'object') errors.push('input harus berupa JSON schema object.');
+  if (!['read', 'write', 'destructive', 'financial', 'sensitive', 'physical'].includes(manifest.risk)) errors.push('risk tidak dikenal.');
+  if (manifest.timeoutMs !== undefined && (!Number.isInteger(manifest.timeoutMs) || manifest.timeoutMs < 1 || manifest.timeoutMs > 86_400_000)) errors.push('timeoutMs harus antara 1 dan 86400000.');
+  for (const alias of manifest.aliases ?? []) {
+    if (!NAME_PATTERN.test(alias)) errors.push(`alias tidak valid: ${alias}`);
+    if (alias === manifest.name) errors.push('alias tidak boleh sama dengan name.');
+  }
+  if (manifest.risk !== 'read' && manifest.idempotent === undefined) errors.push('idempotent harus dinyatakan eksplisit untuk command yang mengubah state.');
+  if (manifest.risk === 'physical' && manifest.approvalRequired !== true) errors.push('command physical wajib membutuhkan approval eksplisit.');
+  if (['destructive', 'financial', 'sensitive'].includes(manifest.risk) && manifest.approvalRequired !== true) errors.push(`command ${manifest.risk} wajib membutuhkan approval eksplisit.`);
+  return errors;
+}
+
+export function validateInput(value: unknown, schema: JsonSchema, path = '$'): string[] {
+  const errors: string[] = [];
+  const fail = (message: string): void => { errors.push(`${path}: ${message}`); };
+  if (schema.enum && !schema.enum.some((item) => Object.is(item, value))) fail('nilai tidak termasuk enum.');
+  switch (schema.type) {
+    case 'object': {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) { fail('harus berupa object.'); break; }
+      const object = value as Record<string, unknown>;
+      for (const key of schema.required ?? []) if (!(key in object)) errors.push(`${path}.${key}: wajib diisi.`);
+      for (const [key, child] of Object.entries(schema.properties ?? {})) {
+        if (key in object) errors.push(...validateInput(object[key], child, `${path}.${key}`));
+      }
+      if (schema.additionalProperties === false) {
+        for (const key of Object.keys(object)) if (!(key in (schema.properties ?? {}))) errors.push(`${path}.${key}: properti tidak diizinkan.`);
+      }
+      break;
+    }
+    case 'array':
+      if (!Array.isArray(value)) fail('harus berupa array.');
+      else if (schema.items) value.forEach((item, index) => errors.push(...validateInput(item, schema.items!, `${path}[${index}]`)));
+      break;
+    case 'string':
+      if (typeof value !== 'string') fail('harus berupa string.');
+      else {
+        if (schema.minLength !== undefined && value.length < schema.minLength) fail(`panjang minimal ${schema.minLength}.`);
+        if (schema.maxLength !== undefined && value.length > schema.maxLength) fail(`panjang maksimal ${schema.maxLength}.`);
+      }
+      break;
+    case 'number':
+    case 'integer':
+      if (typeof value !== 'number' || !Number.isFinite(value) || (schema.type === 'integer' && !Number.isInteger(value))) fail(`harus berupa ${schema.type}.`);
+      else {
+        if (schema.minimum !== undefined && value < schema.minimum) fail(`nilai minimal ${schema.minimum}.`);
+        if (schema.maximum !== undefined && value > schema.maximum) fail(`nilai maksimal ${schema.maximum}.`);
+      }
+      break;
+    case 'boolean':
+      if (typeof value !== 'boolean') fail('harus berupa boolean.');
+      break;
+    case 'null':
+      if (value !== null) fail('harus null.');
+      break;
+  }
+  return errors;
+}
+
+export class CommandRegistry {
+  readonly #commands = new Map<string, RegisteredCommand>();
+  readonly #names = new Map<string, string>();
+
+  register(manifest: CommandManifest, handler: CommandHandler): void {
+    const errors = validateManifest(manifest);
+    if (errors.length) throw new CommandRegistryError(errors.join(' '), 'INVALID_MANIFEST');
+    if (this.#commands.has(manifest.id)) throw new CommandRegistryError(`Command id sudah terdaftar: ${manifest.id}`, 'DUPLICATE_ID');
+    const names = [manifest.name, ...(manifest.aliases ?? [])];
+    for (const name of names) {
+      if (this.#names.has(name)) throw new CommandRegistryError(`Nama command/alias bentrok: ${name}`, 'NAME_CONFLICT');
+    }
+    const registered = { manifest: cloneManifest(manifest), handler };
+    this.#commands.set(manifest.id, registered);
+    for (const name of names) this.#names.set(name, manifest.id);
+  }
+
+  unregister(id: string): boolean {
+    const command = this.#commands.get(id);
+    if (!command) return false;
+    this.#commands.delete(id);
+    for (const name of [command.manifest.name, ...(command.manifest.aliases ?? [])]) this.#names.delete(name);
+    return true;
+  }
+
+  resolve(nameOrId: string): RegisteredCommand | undefined {
+    const id = this.#commands.has(nameOrId) ? nameOrId : this.#names.get(nameOrId);
+    return id ? this.#commands.get(id) : undefined;
+  }
+
+  list(filter: { domain?: string; owner?: string; tag?: string } = {}): ReadonlyArray<Readonly<CommandManifest>> {
+    return [...this.#commands.values()]
+      .map(({ manifest }) => manifest)
+      .filter((manifest) =>
+        (!filter.domain || manifest.domain === filter.domain) &&
+        (!filter.owner || manifest.owner === filter.owner) &&
+        (!filter.tag || manifest.tags?.includes(filter.tag)),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  get size(): number { return this.#commands.size; }
+}
+
+export interface ApprovalRequest {
+  manifest: Readonly<CommandManifest>;
+  input: Record<string, JsonValue>;
+  actor?: string;
+}
+
+export interface ExecutionPolicy {
+  authorize?: (manifest: Readonly<CommandManifest>, actor?: string) => boolean | Promise<boolean>;
+  approve?: (request: ApprovalRequest) => boolean | Promise<boolean>;
+  audit?: (event: CommandAuditEvent) => void | Promise<void>;
+}
+
+export interface CommandAuditEvent {
+  commandId: string;
+  commandName: string;
+  actor?: string;
+  phase: 'planned' | 'started' | 'succeeded' | 'failed' | 'denied' | 'cancelled' | 'timed_out';
+  timestamp: string;
+  risk: CommandRisk;
+  message?: string;
+}
+
+export interface ExecuteOptions {
+  actor?: string;
+  cwd?: string;
+  metadata?: Record<string, unknown>;
+  dryRun?: boolean;
+  signal?: AbortSignal;
+  policy?: ExecutionPolicy;
+}
+
+export interface ExecutionPlan {
+  commandId: string;
+  commandName: string;
+  risk: CommandRisk;
+  requiresApproval: boolean;
+  scopes: readonly string[];
+  dryRun: true;
+}
+
+export class CommandExecutor {
+  constructor(private readonly registry: CommandRegistry) {}
+
+  plan(name: string, input: Record<string, JsonValue> = {}): ExecutionPlan {
+    const command = this.registry.resolve(name);
+    if (!command) throw new CommandRegistryError(`Command tidak ditemukan: ${name}`, 'COMMAND_NOT_FOUND');
+    const errors = validateInput(input, command.manifest.input);
+    if (errors.length) throw new CommandRegistryError(errors.join(' '), 'INVALID_INPUT');
+    return {
+      commandId: command.manifest.id,
+      commandName: command.manifest.name,
+      risk: command.manifest.risk,
+      requiresApproval: command.manifest.approvalRequired === true,
+      scopes: command.manifest.scopes ?? [],
+      dryRun: true,
+    };
+  }
+
+  async execute(name: string, input: Record<string, JsonValue> = {}, options: ExecuteOptions = {}): Promise<CommandResult> {
+    const command = this.registry.resolve(name);
+    if (!command) return { ok: false, code: 'COMMAND_NOT_FOUND', message: `Command tidak ditemukan: ${name}` };
+    const manifest = command.manifest;
+    const emit = async (phase: CommandAuditEvent['phase'], message?: string): Promise<void> => {
+      await options.policy?.audit?.({
+        commandId: manifest.id, commandName: manifest.name, ...(options.actor ? { actor: options.actor } : {}),
+        phase, timestamp: new Date().toISOString(), risk: manifest.risk, ...(message ? { message } : {}),
+      });
+    };
+    const errors = validateInput(input, manifest.input);
+    if (errors.length) {
+      await emit('failed', errors.join(' '));
+      return { ok: false, code: 'INVALID_INPUT', message: errors.join(' ') };
+    }
+    if (options.signal?.aborted) return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum dimulai.' };
+    const allowed = await options.policy?.authorize?.(manifest, options.actor) ?? false;
+    if (!allowed) {
+      await emit('denied', 'Policy tidak memberikan izin.');
+      return { ok: false, code: 'FORBIDDEN', message: 'Izin command tidak diberikan oleh policy.' };
+    }
+    if (options.dryRun) {
+      await emit('planned');
+      return { ok: true, data: this.plan(name, input) as unknown as JsonValue, message: 'Rencana dibuat; handler tidak dijalankan.' };
+    }
+    if (manifest.approvalRequired) {
+      const approved = await options.policy?.approve?.({ manifest, input, ...(options.actor ? { actor: options.actor } : {}) }) ?? false;
+      if (!approved) {
+        await emit('denied', 'Approval manusia tidak tersedia atau ditolak.');
+        return { ok: false, code: 'APPROVAL_REQUIRED', message: 'Command membutuhkan approval eksplisit.' };
+      }
+    }
+    const controller = new AbortController();
+    const forwardAbort = (): void => controller.abort(options.signal?.reason);
+    options.signal?.addEventListener('abort', forwardAbort, { once: true });
+    const timeout = manifest.timeoutMs ? setTimeout(() => controller.abort(new Error('Command timeout')), manifest.timeoutMs) : undefined;
+    await emit('started');
+    try {
+      const result = await command.handler(input, {
+        commandId: manifest.id, signal: controller.signal, cwd: options.cwd ?? process.cwd(),
+        ...(options.actor ? { actor: options.actor } : {}), metadata: Object.freeze({ ...(options.metadata ?? {}) }),
+      });
+      if (!result || typeof result.ok !== 'boolean') throw new CommandRegistryError('Handler menghasilkan CommandResult yang tidak valid.', 'INVALID_RESULT');
+      if (result.ok) await emit('succeeded');
+      else await emit('failed', result.message);
+      return result;
+    } catch (error) {
+      const timedOut = controller.signal.aborted && !options.signal?.aborted;
+      const cancelled = options.signal?.aborted === true;
+      const message = error instanceof Error ? error.message : String(error);
+      await emit(cancelled ? 'cancelled' : timedOut ? 'timed_out' : 'failed', message);
+      return { ok: false, code: cancelled ? 'CANCELLED' : timedOut ? 'TIMEOUT' : 'HANDLER_ERROR', message };
+    } finally {
+      if (timeout) clearTimeout(timeout);
+      options.signal?.removeEventListener('abort', forwardAbort);
+    }
+  }
+}
