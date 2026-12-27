@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { readFile, realpath } from 'node:fs/promises';
 import { createNodeLifecycleFilePort, installComponentInProject } from '../../../manifest/src/filesystem.js';
 import { normalizeOwnedPath, satisfiesVersion, validateManifest } from '../../../manifest/src/index.js';
-import type { ApplicationManifest, OwnershipRegistry } from '@quoravel/manifest';
+import type { ApplicationManifest, OwnershipRegistry } from '../../../manifest/src/index.js';
 import type { ParsedArgs } from '../args.js';
 
 interface ComponentFileSource { readonly source: string; readonly path: string }
