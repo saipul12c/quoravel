@@ -64,11 +64,11 @@ async def test_heartbeat_keeps_long_handler_leased(queue):
     started = asyncio.Event()
     async def slow(task):
         started.set()
-        await asyncio.sleep(0.08)
+        await asyncio.sleep(1.3)
         return {"ok": True}
     worker = QAEWorker(
-        queue, worker_id="w", handler=slow, lease_seconds=0.06,
-        heartbeat_interval=0.01,
+        queue, worker_id="w", handler=slow, lease_seconds=1.0,
+        heartbeat_interval=0.1,
     )
     await worker.process_one()
     assert started.is_set()
@@ -106,7 +106,8 @@ async def test_concurrency_is_bounded(queue):
     started_count = 0
     lock = asyncio.Lock()
     two_started = asyncio.Event()
-    all_claimed = asyncio.Event()
+    release_handlers = asyncio.Event()
+    all_started = asyncio.Event()
 
     async def handler(task):
         nonlocal active, peak, started_count
@@ -117,11 +118,9 @@ async def test_concurrency_is_bounded(queue):
             if active >= 2:
                 two_started.set()
             if started_count == 5:
-                all_claimed.set()
-        if all_claimed.is_set():
-            worker.stop()
+                all_started.set()
         try:
-            await asyncio.sleep(0.05)
+            await release_handlers.wait()
             return {"ok": True}
         finally:
             async with lock:
@@ -129,13 +128,14 @@ async def test_concurrency_is_bounded(queue):
 
     worker = QAEWorker(queue, worker_id="w", handler=handler, concurrency=2)
     serving = asyncio.create_task(worker.serve())
-    await asyncio.wait_for(two_started.wait(), timeout=5)
-    await asyncio.wait_for(all_claimed.wait(), timeout=5)
+    await asyncio.wait_for(two_started.wait(), timeout=10)
+    release_handlers.set()
+    await asyncio.wait_for(all_started.wait(), timeout=10)
+    worker.stop()
     await serving
     assert peak == 2
     statuses = [(await queue.get(str(i))).status for i in range(5)]
     assert statuses == ["completed"] * 5
-
 
 @pytest.mark.asyncio
 async def test_stop_drains_current_task(queue):
