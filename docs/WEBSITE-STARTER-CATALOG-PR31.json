@@ -4559,11 +4559,17 @@
       "area": "transactional-component-update",
       "status": "implemented-awaiting-ci",
       "details": "Added lifecycle update transaction, lock-protected filesystem adapter, quora update command, and regression tests. No package-manager or shell execution was introduced."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "component-update-ci-correction",
+      "status": "corrected-awaiting-ci",
+      "details": "Fixed shared test-port failure injection fixture and valid JSON registry newline. Coverage threshold unchanged; fresh CI/staging required."
     }
   ],
   "lifecycle": {
     "componentUpdate": {
-      "status": "implemented-awaiting-ci",
+      "status": "corrected-awaiting-ci",
       "command": "quora update <component-directory>",
       "capabilities": [
         "installed-component-version-reconciliation",
@@ -4588,7 +4594,20 @@
         "rollback when registry commit fails",
         "CLI update success and user-edit protection"
       ],
-      "auditedAt": "2026-12-27"
+      "auditedAt": "2026-12-27",
+      "ciDiagnosis": {
+        "previousRun": "52129155487",
+        "failures": [
+          "successful update test inherited intentional third-write failure injection from rollback fixture",
+          "ownership registry serializer emitted literal backslash-n suffix instead of newline causing invalid JSON"
+        ],
+        "corrections": [
+          "make failure injection index configurable and disable it for successful update fixture",
+          "serialize registry with actual newline"
+        ],
+        "coverageThresholdChanged": false,
+        "nextVerification": "fresh-ci-and-staging-required"
+      }
     }
   }
 }
