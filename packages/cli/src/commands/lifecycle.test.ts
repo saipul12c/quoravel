@@ -112,6 +112,13 @@ describe('quora component lifecycle commands', () => {
     expect(await doctorCommand()).toBe(1);
   });
 
+  it('rejects incompatible Quoravel engine constraints before writing files', async () => {
+    const root = await tempProject();
+    await component(root, 'quoravel-incompatible', { engines: { quoravel: '>=999.0.0' } });
+    await expect(addCommand(parseArgs(['add', 'quoravel-incompatible']))).rejects.toThrow('membutuhkan Quoravel');
+    await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
+  });
+
   it('rejects incompatible Node engine constraints before writing files', async () => {
     const root = await tempProject();
     await component(root, 'node-incompatible', { engines: { node: '>=999' } });
