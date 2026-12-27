@@ -259,3 +259,5 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - This is the first executable Phase 5 provider in the UCS package. Cloud, payment, CRM, browser, regulated-domain and hardware integrations remain unavailable until their dedicated providers are implemented and tested.
 
 - Filesystem provider security tests now cover root traversal and symlink escape; create-file enforces byte limits and create-only semantics. Full CI is required to validate platform-specific path behavior.
+
+- CI rerun on commit `fb8d320` found the remaining lint error was an unused handler parameter in the filesystem provider; it was removed in commit `60069f2`. A fresh run for `60069f2` is pending and must be reviewed before release readiness.
