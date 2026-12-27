@@ -150,6 +150,7 @@ export async function installComponentTransaction(
   const preserved: string[] = [];
   const nextFiles = new Map(ownership);
   const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  if (registryPath !== DEFAULT_REGISTRY_PATH) throw new Error('Lokasi registry lifecycle harus menggunakan path internal Quoravel.');
   try {
     for (const [path, file] of [...files.entries()].sort(([a], [b]) => a.localeCompare(b))) {
       const current = await port.read(path);
@@ -178,7 +179,7 @@ export async function installComponentTransaction(
     };
     const previousRegistry = await port.read(registryPath);
     snapshots.set(registryPath, previousRegistry);
-    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\n`);
     return { registry: nextRegistry, changed, preserved };
   } catch (error) {
     try {
@@ -208,6 +209,7 @@ export async function uninstallComponentTransaction(
   const preserved: string[] = [];
   const nextFiles: OwnershipRecord[] = [];
   const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  if (registryPath !== DEFAULT_REGISTRY_PATH) throw new Error('Lokasi registry lifecycle harus menggunakan path internal Quoravel.');
   try {
     for (const file of registry.files) {
       if (!file.owners.includes(input.componentId)) {
@@ -237,7 +239,7 @@ export async function uninstallComponentTransaction(
     };
     const previousRegistry = await port.read(registryPath);
     snapshots.set(registryPath, previousRegistry);
-    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\n`);
     return { registry: nextRegistry, changed, preserved };
   } catch (error) {
     try {

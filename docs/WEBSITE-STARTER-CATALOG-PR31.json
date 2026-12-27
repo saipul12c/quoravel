@@ -4426,6 +4426,27 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Re-run complete CI and coverage after the corrected fixture; keep status unverified until every required job passes."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "transactional component lifecycle engine",
+      "status": "implemented-awaiting-ci",
+      "finding": "The manifest package had dependency resolution and a non-mutating uninstall preview, but no persistent component ownership registry or rollback-capable filesystem lifecycle primitives.",
+      "decision": "Extend the existing @quoravel/manifest package without adding a workspace package or lockfile churn. Keep filesystem and hashing behind injected adapters; never execute shell/package-manager commands from manifest metadata.",
+      "evidence": [
+        "Added versioned ownership registry records with component versions, normalized relative paths, generated hashes, and owner references.",
+        "Added install/uninstall transaction orchestration with shared-file reference counting, modified/untracked file preservation, atomic-write adapter contract, and snapshot rollback.",
+        "Added lifecycle tests for path traversal, registry integrity, shared ownership, drift protection, rollback, and safe removal.",
+        "Commit 30fbe269252d1eb03ce50dc33f0d295601579ac4."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "packages/manifest/src/index.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Run CI/staging; implement symlink-safe filesystem adapter, project lock/concurrency guard, CLI add/remove/update/inspect/doctor, package-manager allowlist, and generated-project integration tests."
     }
   ]
 }

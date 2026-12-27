@@ -822,3 +822,14 @@ These findings do not indicate authentication bypasses; they are production depl
 - Corrected the fixture to use the same three manifests and dependency metadata in a different input order. This now tests the intended invariant: deterministic lockfile output independent of catalog ordering.
 - The same CI run confirmed the implementation passes build, lint, typecheck, package integrity, E2E, packed generator CLI smoke on Linux/Windows, and clean scaffold smoke. Unit/integration test jobs and coverage failed only because of this single manifest fixture assertion; staging production smoke passed.
 - Follow-up validation: re-run full CI and coverage on the corrected fixture before treating the batch as green. No runtime behavior was weakened to satisfy the test.
+
+
+## Transactional component lifecycle engine — implemented; CI pending (2026-12-27)
+- Added `packages/manifest/src/lifecycle.ts` and exported it from the existing `@quoravel/manifest` entrypoint; no new workspace package or lockfile dependency was introduced.
+- Added a versioned ownership registry contract (`.quoravel/components.json`) with component versions, file paths, generated content hashes, and owner reference lists. Registry validation rejects duplicate components/paths, unknown owners, malformed records, and unsafe paths.
+- Added lexical path normalization that rejects absolute POSIX/Windows paths, traversal/empty segments, NUL bytes, and attempts to claim the internal registry path.
+- Added adapter-driven install/uninstall transactions. Install refuses untracked pre-existing files and drifted owned files; shared files can gain another owner only when their current/generated hashes match. Uninstall removes a file only when the selected component is its final owner and the content still matches; shared or modified user files are preserved.
+- File operations use an explicit atomic-write adapter contract and snapshot-based rollback. The registry is committed last; a failed operation restores prior file contents/absence and the prior registry. The adapter must implement path resolution without following symlinks outside the project root; CLI filesystem integration is not implemented yet.
+- Added focused lifecycle tests for path safety, registry validation, shared ownership/refcounts, modified/untracked file protection, rollback, and safe uninstall.
+- This batch is the reusable lifecycle engine only. CLI `add/remove/update/inspect/doctor`, dependency installation allowlists, project-level locking/concurrency control, and end-to-end generated-project integration remain open. Do not mark lifecycle complete until those adapters and tests exist.
+- CI and staging for the new lifecycle batch are pending; PR remains Draft/Open and unmerged.
