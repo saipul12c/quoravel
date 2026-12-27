@@ -66,12 +66,16 @@ class QAEWorker:
         self.poll_interval = float(poll_interval)
         self._stop = asyncio.Event()
         self._serving = False
+        # Serialize claims within one supervisor. Task execution remains concurrent;
+        # this avoids same-process SQLite schema/claim lock contention on Windows.
+        self._claim_lock = asyncio.Lock()
 
     async def process_one(self) -> bool:
         """Claim and settle one task; return False when no task is currently ready."""
-        task = await self.queue.claim(
-            worker_id=self.worker_id, lease_seconds=self.lease_seconds
-        )
+        async with self._claim_lock:
+            task = await self.queue.claim(
+                worker_id=self.worker_id, lease_seconds=self.lease_seconds
+            )
         if task is None:
             return False
 
