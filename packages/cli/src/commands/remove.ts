@@ -4,8 +4,8 @@ import {
   readOwnershipRegistry,
   sha256Content,
   uninstallComponentInProject,
-} from '@quoravel/manifest/node';
-import { planUninstall } from '@quoravel/manifest';
+} from '../../../manifest/src/filesystem.js';
+import { planUninstall } from '../../../manifest/src/index.js';
 import type { InstalledOwnership } from '@quoravel/manifest';
 import type { ParsedArgs } from '../args.js';
 
