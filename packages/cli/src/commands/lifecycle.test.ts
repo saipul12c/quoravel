@@ -21,12 +21,13 @@ async function component(root: string, id: string, options: {
   readonly requires?: Array<{ id: string; range?: string; optional?: boolean }>;
   readonly conflicts?: Array<{ id?: string; capability?: string; reason?: string }>;
   readonly target?: string;
+  readonly engines?: { node?: string; quoravel?: string };
 } = {}) {
   const directory = join(root, id);
   await mkdir(join(directory, 'src'), { recursive: true });
   await writeFile(join(directory, 'src', 'widget.ts'), 'export const widget = 1;');
   await writeFile(join(directory, 'quoravel.component.json'), JSON.stringify({
-    manifest: { id, name: id, version: '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [] },
+    manifest: { id, name: id, version: '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [], engines: options.engines },
     files: [{ source: 'src/widget.ts', path: options.target ?? 'src/widget.ts' }],
   }));
   return directory;
@@ -88,6 +89,22 @@ describe('quora component lifecycle commands', () => {
     expect(await inspectCommand(parseArgs(['inspect', '--json']))).toBe(0);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(await doctorCommand()).toBe(1);
+  });
+
+  it('rejects incompatible Node engine constraints before writing files', async () => {
+    const root = await tempProject();
+    await component(root, 'node-incompatible', { engines: { node: '>=999' } });
+    await expect(addCommand(parseArgs(['add', 'node-incompatible']))).rejects.toThrow('membutuhkan Node');
+    await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
+  });
+
+  it('rejects component ID conflicts with already installed components', async () => {
+    const root = await tempProject();
+    await component(root, 'base');
+    await component(root, 'conflicting', { conflicts: [{ id: 'base' }] });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'base']))).toBe(0);
+    await expect(addCommand(parseArgs(['add', 'conflicting']))).rejects.toThrow('konflik dengan base');
   });
 
   it('rejects descriptor traversal before reading or writing outside the component root', async () => {
