@@ -650,3 +650,14 @@ shared-local-filesystem primitive, not a network queue.
 - These tests validate SQLite atomic claim/fencing across OS processes, not remote hosts or network filesystems. They do not prove exactly-once external effects.
 - New tests are committed with this log; verification on the new head is pending. Do not mark cross-process recovery VERIFIED until Windows and Linux matrix jobs pass.
 - Next batch: worker heartbeat/lease-loss race tests, cancellation settlement semantics, stale-worker side-effect guidance, worker health counters, and memory/telemetry adapters.
+
+
+## Process log — 2026-12-28 (worker health counters and lease diagnostics)
+
+- Added immutable `WorkerStats` snapshots with claimed/completed counts, handler failures, lease losses, heartbeat successes, and unexpected heartbeat errors.
+- Counters are process-local and reset with a new worker instance; they are not durable fleet-wide metrics.
+- Lease loss and unexpected heartbeat/storage errors are counted separately. Both still cancel the active handler after heartbeat failure.
+- Added five focused regression tests, including cancellation assertions.
+- Cross-process queue head `9b9f35bb9fec62f43fca1a0dddd62ae1da3688fc` passed Agent Engine Python 6/6, repository CI 9/9, and staging smoke 1/1.
+- This new head requires fresh CI. Phase 5 remains in progress until the full matrix passes.
+- Scope: PR33 worker source/tests/docs only; PR28/PR30 remain merged dependencies and PR31 remains untouched.

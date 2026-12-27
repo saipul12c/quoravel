@@ -3,7 +3,7 @@ import asyncio
 import pytest
 
 from qae_task_queue import LeaseLostError, SQLiteTaskQueue
-from qae_worker import QAEWorker, WorkerConfigurationError
+from qae_worker import QAEWorker, WorkerConfigurationError, WorkerStats
 
 
 @pytest.fixture
@@ -225,3 +225,88 @@ async def test_completed_task_is_not_reexecuted(queue):
     await worker.process_one()
     await worker.process_one()
     assert calls == 1
+
+
+@pytest.mark.asyncio
+async def test_worker_stats_record_claim_and_completion(queue):
+    await queue.enqueue(task_id="stats-ok", goal_id="g", payload={})
+    worker = QAEWorker(queue, worker_id="stats-worker", handler=_result)
+    assert worker.stats == WorkerStats()
+    assert await worker.process_one()
+    assert worker.stats.claimed == 1
+    assert worker.stats.completed == 1
+    assert worker.stats.handler_failures == 0
+
+
+@pytest.mark.asyncio
+async def test_worker_stats_record_handler_failure(queue):
+    await queue.enqueue(task_id="stats-fail", goal_id="g", payload={}, max_attempts=1)
+    async def fail(task):
+        raise RuntimeError("expected failure")
+    worker = QAEWorker(queue, worker_id="stats-worker", handler=fail)
+    assert await worker.process_one()
+    assert worker.stats.claimed == 1
+    assert worker.stats.completed == 0
+    assert worker.stats.handler_failures == 1
+
+
+@pytest.mark.asyncio
+async def test_worker_stats_record_heartbeat_success(queue):
+    await queue.enqueue(task_id="stats-heartbeat", goal_id="g", payload={})
+    heartbeat_seen = asyncio.Event()
+    original = queue.heartbeat
+    async def observed_heartbeat(**kwargs):
+        result = await original(**kwargs)
+        heartbeat_seen.set()
+        return result
+    queue.heartbeat = observed_heartbeat
+    async def slow(task):
+        await heartbeat_seen.wait()
+        return {"ok": True}
+    worker = QAEWorker(queue, worker_id="stats-worker", handler=slow, lease_seconds=1.0, heartbeat_interval=0.02)
+    assert await worker.process_one()
+    assert worker.stats.heartbeat_successes >= 1
+    assert worker.stats.heartbeat_errors == 0
+
+
+@pytest.mark.asyncio
+async def test_worker_stats_record_lease_loss(queue, monkeypatch):
+    await queue.enqueue(task_id="stats-lease-loss", goal_id="g", payload={})
+    cancelled = asyncio.Event()
+    async def blocked(task):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+    async def lose_lease(**kwargs):
+        raise LeaseLostError("lease was fenced")
+    monkeypatch.setattr(queue, "heartbeat", lose_lease)
+    worker = QAEWorker(queue, worker_id="stats-worker", handler=blocked, lease_seconds=1.0, heartbeat_interval=0.02)
+    with pytest.raises(LeaseLostError):
+        await worker.process_one()
+    assert cancelled.is_set()
+    assert worker.stats.claimed == 1
+    assert worker.stats.lease_losses == 1
+    assert worker.stats.heartbeat_errors == 0
+
+
+@pytest.mark.asyncio
+async def test_worker_stats_record_unexpected_heartbeat_error(queue, monkeypatch):
+    await queue.enqueue(task_id="stats-heartbeat-error", goal_id="g", payload={})
+    cancelled = asyncio.Event()
+    async def blocked(task):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+    async def heartbeat_error(**kwargs):
+        raise OSError("sqlite unavailable")
+    monkeypatch.setattr(queue, "heartbeat", heartbeat_error)
+    worker = QAEWorker(queue, worker_id="stats-worker", handler=blocked, lease_seconds=1.0, heartbeat_interval=0.02)
+    with pytest.raises(OSError, match="sqlite unavailable"):
+        await worker.process_one()
+    assert cancelled.is_set()
+    assert worker.stats.heartbeat_errors == 1
+    assert worker.stats.lease_losses == 0

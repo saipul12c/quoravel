@@ -7,12 +7,24 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+from dataclasses import dataclass
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from qae_task_queue import LeaseLostError, QueuedTask, SQLiteTaskQueue
 
 TaskHandler = Callable[[QueuedTask], Awaitable[Mapping[str, object]]]
+
+
+@dataclass(frozen=True, slots=True)
+class WorkerStats:
+    """Point-in-time counters for one worker supervisor instance."""
+    claimed: int = 0
+    completed: int = 0
+    handler_failures: int = 0
+    lease_losses: int = 0
+    heartbeat_successes: int = 0
+    heartbeat_errors: int = 0
 
 
 class WorkerConfigurationError(ValueError):
@@ -69,6 +81,15 @@ class QAEWorker:
         # Serialize claims within one supervisor. Task execution remains concurrent;
         # this avoids same-process SQLite schema/claim lock contention on Windows.
         self._claim_lock = asyncio.Lock()
+        self._metrics = {
+            "claimed": 0, "completed": 0, "handler_failures": 0,
+            "lease_losses": 0, "heartbeat_successes": 0, "heartbeat_errors": 0,
+        }
+
+    @property
+    def stats(self) -> WorkerStats:
+        """Return an immutable snapshot of local worker counters."""
+        return WorkerStats(**self._metrics)
 
     async def process_one(self) -> bool:
         """Claim and settle one task; return False when no task is currently ready."""
@@ -78,6 +99,7 @@ class QAEWorker:
             )
         if task is None:
             return False
+        self._metrics["claimed"] += 1
 
         execution = asyncio.create_task(self._invoke(task))
         heartbeat = asyncio.create_task(self._maintain_lease(task, execution))
@@ -91,11 +113,13 @@ class QAEWorker:
                 lease_token=task.lease_token or "",
                 result=result,
             )
+            self._metrics["completed"] += 1
         except asyncio.CancelledError:
             if heartbeat.done():
                 heartbeat.result()
             raise
         except Exception as error:
+            self._metrics["handler_failures"] += 1
             if not heartbeat.done():
                 heartbeat.cancel()
                 await asyncio.gather(heartbeat, return_exceptions=True)
@@ -133,9 +157,16 @@ class QAEWorker:
                     lease_token=task.lease_token or "",
                     lease_seconds=self.lease_seconds,
                 )
-            except Exception:
+            except LeaseLostError:
+                self._metrics["lease_losses"] += 1
                 execution.cancel()
                 raise
+            except Exception:
+                self._metrics["heartbeat_errors"] += 1
+                execution.cancel()
+                raise
+            else:
+                self._metrics["heartbeat_successes"] += 1
 
     async def serve(self, stop_event: asyncio.Event | None = None) -> None:
         """Poll with bounded concurrency and drain active tasks on shutdown."""

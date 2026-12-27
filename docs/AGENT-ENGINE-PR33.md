@@ -518,3 +518,14 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - The tests use a shared persistent SQLite file and controlled timestamps; they avoid arbitrary sleeps and make no remote/distributed filesystem claim.
 - New-head CI is pending. Phase 5 remains IN_PROGRESS until these tests pass and worker lifecycle/dispatch acceptance is complete.
 - Scope: PR33 queue tests and living docs only. PR28/PR30 remain consumed merged dependencies; PR31 remains untouched. PR33 stays Draft and unmerged.
+
+
+## Process log — 2026-12-28 (worker health counters and lease diagnostics)
+
+- Added immutable `WorkerStats` snapshots with claimed/completed counts, handler failures, lease losses, heartbeat successes, and unexpected heartbeat errors.
+- Counters are process-local and reset with a new worker instance; they are not durable fleet-wide metrics.
+- Lease loss and unexpected heartbeat/storage errors are counted separately. Both still cancel the active handler after heartbeat failure.
+- Added five focused regression tests, including cancellation assertions.
+- Cross-process queue head `9b9f35bb9fec62f43fca1a0dddd62ae1da3688fc` passed Agent Engine Python 6/6, repository CI 9/9, and staging smoke 1/1.
+- This new head requires fresh CI. Phase 5 remains in progress until the full matrix passes.
+- Scope: PR33 worker source/tests/docs only; PR28/PR30 remain merged dependencies and PR31 remains untouched.

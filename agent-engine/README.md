@@ -888,3 +888,13 @@ continues to block unresolved intents. Queue delivery is at-least-once, and
 external side effects still require provider idempotency or reconciliation.
 This adapter is a single-goal dispatch bridge, not a distributed lease-fencing
 protocol or multi-agent supervisor.
+
+
+### Worker health counters
+
+Each `QAEWorker` exposes an immutable point-in-time `stats` snapshot:
+`claimed`, `completed`, `handler_failures`, `lease_losses`,
+`heartbeat_successes`, and `heartbeat_errors`. These counters are local to
+one worker object and reset when the process creates a new worker. Export or
+persist snapshots through the host application's metrics system; they are not
+a durable global counter and do not replace queue inspection.
