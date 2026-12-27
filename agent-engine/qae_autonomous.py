@@ -713,6 +713,178 @@ class SQLiteCheckpointStore:
             connection.close()
 
 
+@dataclass(frozen=True, slots=True)
+class StoredAutonomousRunEnvelope:
+    """A persisted run envelope and its monotonically increasing revision."""
+
+    envelope: AutonomousRunEnvelope
+    revision: int
+
+
+class RunEnvelopeStore(Protocol):
+    """Replaceable persistence contract for complete autonomous run envelopes."""
+
+    async def save(
+        self, envelope: AutonomousRunEnvelope, *, expected_revision: int = 0
+    ) -> int: ...
+
+    async def load(self, goal_id: str) -> StoredAutonomousRunEnvelope | None: ...
+
+    async def delete(self, goal_id: str, *, expected_revision: int) -> bool: ...
+
+
+class SQLiteRunEnvelopeStore:
+    """SQLite persistence for versioned run envelopes, separate from checkpoints."""
+
+    def __init__(
+        self, database: str | Path, *, timeout_seconds: float = 5.0
+    ) -> None:
+        database_path = str(database)
+        if not database_path.strip() or database_path == ":memory:":
+            raise ValueError("database must be a persistent SQLite file path")
+        if (
+            isinstance(timeout_seconds, bool)
+            or not isinstance(timeout_seconds, (int, float))
+            or not math.isfinite(float(timeout_seconds))
+            or timeout_seconds <= 0
+        ):
+            raise ValueError("timeout_seconds must be a finite positive number")
+        self.database = database_path
+        self.timeout_seconds = float(timeout_seconds)
+
+    @staticmethod
+    def _validate_revision(revision: int) -> None:
+        SQLiteCheckpointStore._validate_revision(revision)
+
+    @staticmethod
+    def _validate_goal_id(goal_id: str) -> None:
+        SQLiteCheckpointStore._validate_goal_id(goal_id)
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(
+            self.database, timeout=self.timeout_seconds
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS qae_autonomous_run_envelopes (
+                goal_id TEXT PRIMARY KEY,
+                revision INTEGER NOT NULL CHECK (revision >= 1),
+                payload TEXT NOT NULL
+            )
+            """
+        )
+        return connection
+
+    async def save(
+        self, envelope: AutonomousRunEnvelope, *, expected_revision: int = 0
+    ) -> int:
+        if not isinstance(envelope, AutonomousRunEnvelope):
+            raise TypeError("envelope must be an AutonomousRunEnvelope")
+        self._validate_revision(expected_revision)
+        payload = envelope.to_json()
+        return await asyncio.to_thread(
+            self._save_sync, envelope.goal.id, payload, expected_revision
+        )
+
+    def _save_sync(
+        self, goal_id: str, payload: str, expected_revision: int
+    ) -> int:
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT revision FROM qae_autonomous_run_envelopes "
+                "WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+            current_revision = 0 if row is None else int(row[0])
+            if current_revision != expected_revision:
+                raise CheckpointConflictError(
+                    f"run envelope revision conflict for {goal_id!r}: "
+                    f"expected {expected_revision}, found {current_revision}"
+                )
+            next_revision = current_revision + 1
+            if row is None:
+                connection.execute(
+                    "INSERT INTO qae_autonomous_run_envelopes "
+                    "(goal_id, revision, payload) VALUES (?, ?, ?)",
+                    (goal_id, next_revision, payload),
+                )
+            else:
+                connection.execute(
+                    "UPDATE qae_autonomous_run_envelopes "
+                    "SET revision = ?, payload = ? WHERE goal_id = ?",
+                    (next_revision, payload, goal_id),
+                )
+            connection.commit()
+            return next_revision
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    async def load(self, goal_id: str) -> StoredAutonomousRunEnvelope | None:
+        self._validate_goal_id(goal_id)
+        return await asyncio.to_thread(self._load_sync, goal_id)
+
+    def _load_sync(self, goal_id: str) -> StoredAutonomousRunEnvelope | None:
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                "SELECT revision, payload FROM qae_autonomous_run_envelopes "
+                "WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            return None
+        envelope = AutonomousRunEnvelope.from_json(row[1])
+        if envelope.goal.id != goal_id:
+            raise PlanValidationError(
+                "stored run envelope goal_id does not match its storage key"
+            )
+        return StoredAutonomousRunEnvelope(envelope, int(row[0]))
+
+    async def delete(self, goal_id: str, *, expected_revision: int) -> bool:
+        self._validate_goal_id(goal_id)
+        self._validate_revision(expected_revision)
+        return await asyncio.to_thread(
+            self._delete_sync, goal_id, expected_revision
+        )
+
+    def _delete_sync(self, goal_id: str, expected_revision: int) -> bool:
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT revision FROM qae_autonomous_run_envelopes "
+                "WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+            if row is None:
+                connection.commit()
+                return False
+            current_revision = int(row[0])
+            if current_revision != expected_revision:
+                raise CheckpointConflictError(
+                    f"run envelope revision conflict for {goal_id!r}: "
+                    f"expected {expected_revision}, found {current_revision}"
+                )
+            connection.execute(
+                "DELETE FROM qae_autonomous_run_envelopes WHERE goal_id = ?",
+                (goal_id,),
+            )
+            connection.commit()
+            return True
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+
 class PlanGenerator(Protocol):
     async def create_plan(
         self, goal: GoalSpec, observations: Sequence[Mapping[str, Any]]
@@ -1181,6 +1353,7 @@ class AutonomousAgentRuntime:
 __all__ = [
     "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint",
     "AutonomousRunEnvelope", "AutonomousError", "CheckpointConflictError", "CheckpointStore",
+    "RunEnvelopeStore", "SQLiteRunEnvelopeStore", "StoredAutonomousRunEnvelope",
     "AutonomousEvent", "AutonomousRunResult", "ExecutionPlan",
     "GoalEvaluation", "GoalEvaluator", "GoalSpec", "ModelGoalEvaluator",
     "ModelPlanGenerator", "OrchestratorStepExecutor", "PlanGenerator",

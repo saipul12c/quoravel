@@ -705,8 +705,40 @@ serialized = envelope.to_json()
 restored = AutonomousRunEnvelope.from_json(serialized)
 ~~~
 
-This is a serialization contract only. Runtime save/load hooks and the resume
-controller are not wired yet. A resumable snapshot must be captured only after
-all steps and evaluation for an iteration have settled; in-flight operations,
-pending approvals, and external side-effect idempotency are not represented.
-No exactly-once execution guarantee is made.
+The envelope can be persisted independently with the replaceable
+`RunEnvelopeStore` protocol and standard-library `SQLiteRunEnvelopeStore`:
+
+~~~python
+from qae_autonomous import (
+    AutonomousCheckpoint,
+    AutonomousRunEnvelope,
+    GoalSpec,
+    SQLiteRunEnvelopeStore,
+)
+
+async def save_run(database_path):
+    goal = GoalSpec(
+        id="report-001",
+        description="Prepare a short report",
+        success_criteria=("The report answers the request",),
+    )
+    envelope = AutonomousRunEnvelope(
+        goal,
+        AutonomousCheckpoint(goal.id, iteration=2, steps_executed=3),
+        remaining_timeout_seconds=90,
+    )
+    store = SQLiteRunEnvelopeStore(database_path)
+    revision = await store.save(envelope)
+    stored = await store.load(goal.id)
+    assert stored is not None and stored.revision == revision
+~~~
+
+The run-envelope table is separate from checkpoint rows and uses the same
+optimistic revision/CAS semantics. This is persistence only: runtime save/load
+hooks, a resume controller, worker leases, durable queues, and schema
+migrations are not implemented. A resumable snapshot must be captured only
+after all steps and evaluation for an iteration have settled. In-flight
+operations, pending approvals, and external side-effect idempotency are not
+represented; no exactly-once execution guarantee is made. Use a persistent
+SQLite file path; in-memory databases are rejected because each operation may
+run on a worker thread.

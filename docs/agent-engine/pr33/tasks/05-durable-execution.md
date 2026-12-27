@@ -1,6 +1,6 @@
 # Task 05 — Durable Execution and Recovery
 
-**Status:** IN_PROGRESS — versioned checkpoint schema and a SQLite persistence adapter are implemented and CI-verified; runtime checkpoint hooks, resume, leases, and queue recovery remain open.
+**Status:** IN_PROGRESS — checkpoint and run-envelope schemas plus separate SQLite persistence adapters are implemented; latest head CI verification is pending. Runtime hooks, resume, leases, and queue recovery remain open.
 
 ## Before PR33
 - AgentOrchestrator was in-process and had no durable queue/worker ownership.
@@ -11,13 +11,18 @@
 - Added the `CheckpointStore` protocol and standard-library `SQLiteCheckpointStore`; persistence uses one row per goal ID and optimistic revision checks to reject stale writes/deletes.
 - SQLite operations run via `asyncio.to_thread`, keeping blocking database calls off the event loop.
 - Cross-instance persistence, revision conflicts, deletion, and invalid configuration are covered by regression tests.
-- The adapter stores checkpoint snapshots only; it is not yet wired into the autonomous runtime.
+- Added `AutonomousRunEnvelope` schema v1 for GoalSpec + checkpoint + remaining timeout + terminal/ready status.
+- Added `RunEnvelopeStore` and separate `SQLiteRunEnvelopeStore`; it persists complete envelopes without changing checkpoint rows and uses optimistic revisions/async thread offloading.
+- Added cross-instance persistence, revision conflict, deletion, and invalid-configuration regression tests.
+- Neither persistence adapter is wired into runtime execution; no restart/resume or exactly-once semantics are claimed.
 
 ## To do
 - [x] Define the first versioned iteration-boundary checkpoint contract and round-trip/schema rejection tests.
 - [x] Define a replaceable checkpoint persistence protocol.
 - [x] Implement SQLite checkpoint persistence with optimistic revision checks and async offloading.
-- [x] Test persistence across independent store instances, stale revision rejection, and deletion.
+- [x] Test checkpoint persistence across independent store instances, stale revision rejection, and deletion.
+- [x] Add strict run-envelope schema v1 and round-trip/schema rejection tests.
+- [x] Add separate SQLite run-envelope persistence with optimistic revisions and cross-instance tests.
 - [ ] Add schema migration policy and compatibility tests before changing checkpoint fields.
 - [ ] Wire checkpoint creation/loading into safe runtime iteration boundaries and implement restart/resume.
 - [ ] Add worker leases/locks, idempotency keys, retry/dead-letter semantics, and cleanup.
@@ -153,3 +158,13 @@
 - **Fix:** wrap both boolean/type/version conditions across multiple lines without changing validation semantics.
 - **Verification:** remaining matrix jobs were still running when the failure was inspected; run all six Python/OS jobs and repository/staging workflows on the corrected head.
 - **Scope:** formatting only plus PR33 process log; no validation semantics or unrelated PRs changed.
+
+## Process log — 2026-12-27 (SQLite run-envelope persistence)
+
+- **Verified prior head:** `f53e66ac4f52257b783949f77ffb7743dc4957ee` passed Agent Engine Python CI run `52097312717` (6/6), repository CI run `52097312718` (9/9), and staging smoke run `52097312697`.
+- **Finding:** the run-envelope schema could serialize a complete goal/checkpoint/budget contract, but it had no durable storage adapter. Reusing the checkpoint table would blur the two persistence contracts.
+- **Change:** added `RunEnvelopeStore` and `SQLiteRunEnvelopeStore` with a dedicated table, async SQLite thread offloading, and optimistic revision checks for save/delete. Existing `CheckpointStore` schema/API remains unchanged.
+- **Tests:** cross-instance persistence, revision progression, stale write/delete rejection, deletion/missing record, and invalid database/timeout/revision configuration.
+- **Boundary:** persistence only. Runtime save/load hooks, resume controller, migration policy, worker leases, queue delivery, in-flight recovery, and idempotent side effects remain open.
+- **Next:** verify all CI workflows on the new head; then design settled-boundary runtime integration without replaying completed work or silently reapproving pending actions.
+- **Mini note:** Context → envelope schema lacked storage; Finding → separate lifecycle contract needed; Decision → separate SQLite table/protocol; Next → CI verification and safe runtime integration; Evidence → tests in `agent-engine/tests/test_autonomous.py`.

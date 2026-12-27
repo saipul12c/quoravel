@@ -18,6 +18,8 @@ from qae_autonomous import (
     PlanStep,
     PlanValidationError,
     SQLiteCheckpointStore,
+    SQLiteRunEnvelopeStore,
+    StoredAutonomousRunEnvelope,
     StepExecutionResult,
 )
 
@@ -491,3 +493,54 @@ def test_autonomous_run_envelope_rejects_duplicate_keys_and_unknown_schema() -> 
         AutonomousRunEnvelope.from_json(payload)
     with pytest.raises(PlanValidationError, match="unambiguous JSON"):
         AutonomousRunEnvelope.from_json('{"schema_version":1,"schema_version":1}')
+
+@pytest.mark.asyncio
+async def test_sqlite_run_envelope_store_persists_across_store_instances(tmp_path) -> None:
+    database = tmp_path / "qae-runs.sqlite3"
+    current_goal = goal(timeout_seconds=30)
+    envelope = AutonomousRunEnvelope(
+        current_goal,
+        AutonomousCheckpoint(current_goal.id, 1, 0),
+        remaining_timeout_seconds=20,
+    )
+    first_store = SQLiteRunEnvelopeStore(database)
+
+    revision = await first_store.save(envelope)
+
+    assert revision == 1
+    restored = await SQLiteRunEnvelopeStore(database).load(current_goal.id)
+    assert isinstance(restored, StoredAutonomousRunEnvelope)
+    assert restored.revision == 1
+    assert restored.envelope == envelope
+
+
+@pytest.mark.asyncio
+async def test_sqlite_run_envelope_store_checks_revisions_and_deletes(tmp_path) -> None:
+    store = SQLiteRunEnvelopeStore(tmp_path / "qae-runs.sqlite3")
+    current_goal = goal(timeout_seconds=30)
+    envelope = AutonomousRunEnvelope(
+        current_goal,
+        AutonomousCheckpoint(current_goal.id, 1, 0),
+        remaining_timeout_seconds=20,
+    )
+
+    assert await store.save(envelope) == 1
+    with pytest.raises(CheckpointConflictError, match="revision conflict"):
+        await store.save(envelope, expected_revision=0)
+    assert await store.save(envelope, expected_revision=1) == 2
+    with pytest.raises(CheckpointConflictError, match="revision conflict"):
+        await store.delete(current_goal.id, expected_revision=1)
+
+    assert await store.delete(current_goal.id, expected_revision=2) is True
+    assert await store.load(current_goal.id) is None
+    assert await store.delete(current_goal.id, expected_revision=0) is False
+
+
+def test_sqlite_run_envelope_store_rejects_invalid_configuration(tmp_path) -> None:
+    with pytest.raises(ValueError, match="persistent SQLite"):
+        SQLiteRunEnvelopeStore(":memory:")
+    with pytest.raises(ValueError, match="timeout_seconds"):
+        SQLiteRunEnvelopeStore(tmp_path / "runs.sqlite3", timeout_seconds=float("nan"))
+    with pytest.raises(ValueError, match="non-negative integer"):
+        SQLiteRunEnvelopeStore(tmp_path / "runs.sqlite3")._validate_revision(True)
+

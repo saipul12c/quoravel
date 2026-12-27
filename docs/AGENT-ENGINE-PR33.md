@@ -1,6 +1,6 @@
 # Quoravel Agent Engine — PR #33 Plan
 
-> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; latest SQLite checkpoint store is CI-verified; resumable envelope contract is in progress.
+> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; checkpoint and run-envelope SQLite adapters are implemented; latest head verification is pending.
 > Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
 > Base: `main`
 > Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
@@ -383,3 +383,13 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Fix:** wrap both boolean/type/version conditions across multiple lines without changing validation semantics.
 - **Verification:** remaining matrix jobs were still running when the failure was inspected; run all six Python/OS jobs and repository/staging workflows on the corrected head.
 - **Scope:** formatting only plus PR33 process log; no validation semantics or unrelated PRs changed.
+
+## Process log — 2026-12-27 (SQLite run-envelope persistence)
+
+- **Verified previous head:** `f53e66ac4f52257b783949f77ffb7743dc4957ee`; Agent Engine Python run `52097312717` passed 6/6, repository CI run `52097312718` passed 9/9, and staging smoke run `52097312697` passed.
+- **Finding:** the versioned run envelope carried GoalSpec and remaining timeout, but only checkpoint snapshots had a persistence adapter.
+- **Change:** introduced a separate `RunEnvelopeStore` protocol and `SQLiteRunEnvelopeStore` table. Save/delete use transactional optimistic revisions; SQLite operations are offloaded from the event loop. Existing checkpoint API/table is preserved.
+- **Tests:** cross-instance persistence, monotonically increasing revisions, stale write/delete conflicts, deletion/missing row, and invalid database/timeout/revision configuration.
+- **Boundary:** no runtime save/load hooks, restart/resume controller, migration framework, worker lease, durable queue, or exactly-once side-effect guarantee.
+- **Next:** verify the new head across all workflows. Only then proceed to design runtime resume at settled iteration boundaries, including approval recovery and side-effect idempotency.
+- **Scope:** Agent Engine autonomous module/tests/README and PR33 living documents only; PR28/PR30/PR31 remain untouched.

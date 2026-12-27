@@ -198,7 +198,7 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 
 ## Task 5 — Durable Execution and Recovery
 
-**Status:** IN_PROGRESS — checkpoint schema v1 and SQLite persistence adapter verified; runtime resume/worker durability remain open.
+**Status:** IN_PROGRESS — checkpoint and run-envelope persistence adapters implemented; latest head CI verification pending. Runtime resume/worker durability remain open.
 
 **Already done before PR33**
 - Orchestration is in-process; durable queue/persistent agent state are not documented.
@@ -209,7 +209,9 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 - [x] Replaceable `CheckpointStore` protocol.
 - [x] Standard-library `SQLiteCheckpointStore` with async thread offloading and optimistic revision checks.
 - [x] Persistence across independent store instances, stale revision conflict, delete, and invalid-input tests.
-- [x] CI verified: Agent Engine 6/6, repository CI 9/9, staging smoke passed (runs 52066735587, 52066735605, 52066735585).
+- [x] CI verified for checkpoint persistence: Agent Engine 6/6, repository CI 9/9, staging smoke passed (runs 52070479894, 52070479951, 52070479893).
+- [x] Added strict `AutonomousRunEnvelope` schema v1 and separate `RunEnvelopeStore` / `SQLiteRunEnvelopeStore` persistence with optimistic revisions.
+- [ ] Verify new run-envelope persistence on the full Python matrix, repository CI, and staging smoke.
 
 **To do**
 - [ ] Define migration policy and compatibility tests before changing checkpoint fields.
@@ -512,3 +514,12 @@ Append new entries; do not silently rewrite history.
 - **Fix:** wrap both boolean/type/version conditions across multiple lines without changing validation semantics.
 - **Verification:** remaining matrix jobs were still running when the failure was inspected; run all six Python/OS jobs and repository/staging workflows on the corrected head.
 - **Scope:** formatting only plus PR33 process log; no validation semantics or unrelated PRs changed.
+
+### Process log — 2026-12-27 (SQLite run-envelope persistence)
+
+- Prior head `f53e66ac4f52257b783949f77ffb7743dc4957ee` verified: Agent Engine run `52097312717` (6/6), repository CI `52097312718` (9/9), staging smoke `52097312697` passed.
+- Added a separate SQLite table and replaceable async `RunEnvelopeStore` protocol for complete `AutonomousRunEnvelope` records. The existing checkpoint table and API are unchanged.
+- Save/delete use `BEGIN IMMEDIATE` and optimistic revision checks; load validates the envelope goal ID against its storage key. Blocking SQLite work runs in worker threads.
+- Added cross-instance, revision/CAS, delete/missing, and invalid-configuration tests.
+- Runtime integration and resume remain deliberately deferred until settled iteration-boundary and approval/idempotency semantics are designed.
+- New head CI is pending; do not mark this slice verified until all required workflows pass.
