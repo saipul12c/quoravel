@@ -963,3 +963,11 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - The PostgreSQL integration job's test command failed for the same two lifecycle tests; the database log also included a missing integration-session relation during test execution, but the captured Vitest failure summary identifies the same two lifecycle tests as the failing suites. No separate database schema fix is inferred from that log alone.
 - Coverage failure was downstream of the two failing tests; no coverage threshold was reduced.
 - Corrections committed in `4985b0076fa5c6c925fef4a76b690a43dc87f3bf` and `59999286242c28093ecb35da8575b9e06af739a3`. Fresh CI and staging runs are required before declaring the batch verified.
+
+
+## Lifecycle lock replacement-race hardening — 2026-12-28
+
+- Review found that lock release checked the `owner.json` token but did not re-check the lock directory's device/inode identity captured during acquisition. A replaced directory containing a copied owner token could therefore pass the marker check.
+- Lock release now verifies the directory is still the exact directory created by this acquisition before reading the owner marker or removing it. Replaced directories and symlink substitutions are refused and left untouched.
+- Added a regression test that renames the acquired lock directory, creates a replacement with a copied owner ID, and asserts release refuses to remove either directory.
+- This hardening does not add stale-lock auto-recovery; stale locks remain manual-review only. Fresh CI/staging required.

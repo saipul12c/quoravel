@@ -4565,6 +4565,17 @@
       "area": "component-update-ci-correction",
       "status": "corrected-awaiting-ci",
       "details": "Fixed shared test-port failure injection fixture and valid JSON registry newline. Coverage threshold unchanged; fresh CI/staging required."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "lifecycle-lock-directory-identity",
+      "status": "implemented-awaiting-ci",
+      "details": "Lock release now verifies the device/inode identity of the acquired lock directory in addition to the owner marker. Added regression test for directory replacement with copied owner ID; stale-lock auto-recovery remains intentionally disabled.",
+      "files": [
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/filesystem.test.ts"
+      ],
+      "remainingGap": "Run full CI and production staging on this head."
     }
   ],
   "lifecycle": {
@@ -4608,6 +4619,18 @@
         "coverageThresholdChanged": false,
         "nextVerification": "fresh-ci-and-staging-required"
       }
+    },
+    "lockSafety": {
+      "status": "implemented-awaiting-ci",
+      "guarantees": [
+        "release verifies acquired lock directory device/inode identity",
+        "release verifies owner marker token",
+        "replaced directory is not removed"
+      ],
+      "limitations": [
+        "stale lock is not removed automatically",
+        "manual inspection required before recovery"
+      ]
     }
   }
 }

@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -38,6 +38,18 @@ describe('Node lifecycle filesystem adapter', () => {
     await expect(acquireProjectLock({ projectRoot: root, timeoutMs: 20, retryMs: 5 })).rejects.toThrow('dikunci');
     await first.release(); const second = await acquireProjectLock({ projectRoot: root }); await second.release();
   });
+  it('refuses to release a replaced lock directory even when the owner marker is copied', async () => {
+    const root = await project();
+    const lock = await acquireProjectLock({ projectRoot: root });
+    const displaced = `${lock.lockPath}.displaced`;
+    await rename(lock.lockPath, displaced);
+    await mkdir(lock.lockPath);
+    await writeFile(join(lock.lockPath, 'owner.json'), JSON.stringify({ id: lock.ownerId }));
+    await expect(lock.release()).rejects.toThrow('direktori lifecycle lock telah diganti');
+    expect(await readFile(join(lock.lockPath, 'owner.json'), 'utf8')).toContain(lock.ownerId);
+    expect(await readFile(join(displaced, 'owner.json'), 'utf8')).toContain(lock.ownerId);
+  });
+
   it('refuses to release a lock after its owner marker changes', async () => {
     const root = await project(); const lock = await acquireProjectLock({ projectRoot: root });
     await writeFile(join(lock.lockPath, 'owner.json'), JSON.stringify({ id: 'foreign' }));

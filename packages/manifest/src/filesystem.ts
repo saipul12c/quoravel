@@ -130,6 +130,11 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
         lockPath, ownerId,
         async release() {
           if (released) return;
+          const currentLockInfo = await lstat(lockPath);
+          if (!currentLockInfo.isDirectory() || currentLockInfo.isSymbolicLink() ||
+              currentLockInfo.dev !== createdLockIdentity.dev || currentLockInfo.ino !== createdLockIdentity.ino) {
+            throw new Error('Direktori lifecycle lock telah diganti; lock tidak akan dihapus.');
+          }
           const ownerPath = join(lockPath, 'owner.json');
           const ownerInfo = await lstat(ownerPath);
           if (ownerInfo.isSymbolicLink() || !ownerInfo.isFile()) throw new Error('File pemilik lock tidak aman; lock tidak akan dihapus.');
