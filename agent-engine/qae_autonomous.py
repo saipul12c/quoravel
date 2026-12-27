@@ -423,6 +423,99 @@ class AutonomousCheckpoint:
 
 
 
+
+@dataclass(frozen=True, slots=True)
+class AutonomousRunEnvelope:
+    """Versioned run metadata captured at a settled iteration boundary."""
+
+    goal: GoalSpec
+    checkpoint: AutonomousCheckpoint
+    remaining_timeout_seconds: float
+    status: Literal["ready", "completed", "failed", "cancelled", "approval_denied"] = "ready"
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.goal, GoalSpec):
+            raise TypeError("envelope goal must be a GoalSpec")
+        if not isinstance(self.checkpoint, AutonomousCheckpoint):
+            raise TypeError("envelope checkpoint must be an AutonomousCheckpoint")
+        if self.checkpoint.goal_id != self.goal.id:
+            raise ValueError("envelope checkpoint must belong to its goal")
+        if (
+            isinstance(self.remaining_timeout_seconds, bool)
+            or not isinstance(self.remaining_timeout_seconds, (int, float))
+            or not math.isfinite(float(self.remaining_timeout_seconds))
+            or self.remaining_timeout_seconds <= 0
+            or self.remaining_timeout_seconds > self.goal.timeout_seconds
+        ):
+            raise ValueError("remaining timeout must be finite, positive, and within goal budget")
+        if self.status not in {"ready", "completed", "failed", "cancelled", "approval_denied"}:
+            raise ValueError("envelope status is invalid")
+        if self.status == "ready" and self.checkpoint.evaluation is not None:
+            if self.checkpoint.evaluation.completed:
+                raise ValueError("ready envelope cannot contain a completed evaluation")
+
+    def to_json(self) -> str:
+        goal_payload = {
+            "id": self.goal.id, "description": self.goal.description,
+            "success_criteria": list(self.goal.success_criteria),
+            "constraints": list(self.goal.constraints), "context": self.goal.context,
+            "max_iterations": self.goal.max_iterations, "max_steps": self.goal.max_steps,
+            "timeout_seconds": self.goal.timeout_seconds,
+        }
+        payload = {
+            "schema_version": self.SCHEMA_VERSION, "goal": goal_payload,
+            "checkpoint": json.loads(self.checkpoint.to_json()),
+            "remaining_timeout_seconds": self.remaining_timeout_seconds,
+            "status": self.status,
+        }
+        try:
+            return json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True)
+        except (TypeError, ValueError) as error:
+            raise PlanValidationError("run envelope contains non-JSON-safe values") from error
+
+    @classmethod
+    def from_json(cls, content: str) -> AutonomousRunEnvelope:
+        payload = _parse_object(content, "run envelope")
+        _exact_keys(
+            payload,
+            {"schema_version", "goal", "checkpoint", "remaining_timeout_seconds", "status"},
+            "run envelope",
+        )
+        version = payload["schema_version"]
+        if isinstance(version, bool) or version != cls.SCHEMA_VERSION:
+            raise PlanValidationError(f"unsupported run envelope schema version: {version!r}")
+        raw_goal = payload["goal"]
+        if not isinstance(raw_goal, dict):
+            raise PlanValidationError("run envelope goal must be an object")
+        _exact_keys(
+            raw_goal,
+            {"id", "description", "success_criteria", "constraints", "context",
+             "max_iterations", "max_steps", "timeout_seconds"},
+            "run envelope goal",
+        )
+        try:
+            goal_value = GoalSpec(
+                id=raw_goal["id"], description=raw_goal["description"],
+                success_criteria=tuple(raw_goal["success_criteria"]),
+                constraints=tuple(raw_goal["constraints"]), context=raw_goal["context"],
+                max_iterations=raw_goal["max_iterations"], max_steps=raw_goal["max_steps"],
+                timeout_seconds=raw_goal["timeout_seconds"],
+            )
+            checkpoint_value = AutonomousCheckpoint.from_json(json.dumps(
+                payload["checkpoint"], ensure_ascii=False, allow_nan=False
+            ))
+            return cls(
+                goal_value, checkpoint_value, payload["remaining_timeout_seconds"],
+                payload["status"],
+            )
+        except (TypeError, ValueError) as error:
+            raise PlanValidationError(f"invalid run envelope state: {error}") from error
+
+
+
+
 @dataclass(frozen=True, slots=True)
 class StoredAutonomousCheckpoint:
     """A checkpoint and its monotonically increasing storage revision."""
@@ -1070,7 +1163,7 @@ class AutonomousAgentRuntime:
 
 
 __all__ = [
-    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint", "AutonomousError",
+    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint", "AutonomousRunEnvelope", "AutonomousError",
     "CheckpointConflictError", "CheckpointStore",
     "AutonomousEvent", "AutonomousRunResult", "ExecutionPlan",
     "GoalEvaluation", "GoalEvaluator", "GoalSpec", "ModelGoalEvaluator",

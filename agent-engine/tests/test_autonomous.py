@@ -416,3 +416,34 @@ async def test_sqlite_checkpoint_store_uses_optimistic_revision_checks(tmp_path)
     assert await store.delete("goal-cas", expected_revision=2) is True
     assert await store.load("goal-cas") is None
     assert await store.delete("goal-cas", expected_revision=0) is False
+
+
+def test_autonomous_run_envelope_round_trips_goal_and_checkpoint() -> None:
+    current_goal = goal(context={"tenant": "tenant-a", "request": "report"})
+    checkpoint = AutonomousCheckpoint(
+        goal_id=current_goal.id, iteration=2, steps_executed=2,
+        observations=({"iteration": 1, "feedback": "continue"},),
+        plan=plan(PlanStep("review", "Review report", "reviewer")),
+        step_results=(StepExecutionResult(1, "draft", "writer", "completed", "Draft"),),
+        evaluation=GoalEvaluation(False, "Needs review", "Review sources"),
+    )
+    envelope = AutonomousRunEnvelope(current_goal, checkpoint, remaining_timeout_seconds=42.5)
+    restored = AutonomousRunEnvelope.from_json(envelope.to_json())
+    assert restored == envelope
+    assert restored.SCHEMA_VERSION == 1
+
+
+def test_autonomous_run_envelope_rejects_goal_mismatch_and_bad_budget() -> None:
+    with pytest.raises(ValueError, match="belong to its goal"):
+        AutonomousRunEnvelope(goal(), AutonomousCheckpoint("other-goal", 1, 0), 10)
+    with pytest.raises(ValueError, match="remaining timeout"):
+        AutonomousRunEnvelope(goal(timeout_seconds=5), AutonomousCheckpoint("goal-1", 1, 0), 6)
+
+
+def test_autonomous_run_envelope_rejects_duplicate_keys_and_unknown_schema() -> None:
+    envelope = AutonomousRunEnvelope(goal(), AutonomousCheckpoint("goal-1", 1, 0), 10)
+    payload = envelope.to_json().replace('"schema_version": 1', '"schema_version": 2')
+    with pytest.raises(PlanValidationError, match="unsupported run envelope schema"):
+        AutonomousRunEnvelope.from_json(payload)
+    with pytest.raises(PlanValidationError, match="unambiguous JSON"):
+        AutonomousRunEnvelope.from_json('{"schema_version":1,"schema_version":1}')

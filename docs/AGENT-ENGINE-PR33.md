@@ -1,6 +1,6 @@
 # Quoravel Agent Engine — PR #33 Plan
 
-> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; latest changes await CI verification.
+> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; latest SQLite checkpoint store is CI-verified; resumable envelope contract is in progress.
 > Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
 > Base: `main`
 > Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
@@ -322,3 +322,13 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Correction:** place `from dataclasses import ...` before `from pathlib import Path`; preserve all runtime behavior and strict lint.
 - **Verification gate:** rerun the six-job Python matrix, repository CI, and staging smoke on the new head. SQLite persistence remains unverified until all required workflows pass.
 - **Mini note:** Context → follow-up import correction; Finding → one residual Ruff I001; Decision → one-line import reorder, no lint suppression; Next → inspect fresh CI; Evidence → run `52070030933`, six jobs.
+
+
+## 16. Process log — 2026-12-27 (SQLite verification and resumable envelope)
+
+- **Verified head:** 98b38f0c149358bbfb555d08e530f5830482f3b2 passed Agent Engine Python CI (52070479894, 6/6), repository CI (52070479951, 9/9), and staging smoke (52070479893).
+- **Finding:** SQLite persisted checkpoint state but not the immutable GoalSpec or a restart-portable remaining time budget. A monotonic deadline must not be reused across processes.
+- **Change:** added AutonomousRunEnvelope schema v1 pairing GoalSpec, checkpoint, remaining timeout duration, and explicit status. Strict field/version checks, duplicate-key rejection, JSON-safe serialization, identity, and timeout bounds are validated.
+- **Tests:** envelope round-trip, goal mismatch, timeout bounds, unknown schema, and duplicate-key rejection.
+- **Boundary:** envelope is serialization only. Runtime hooks, envelope store, resume controller, pending approval recovery, worker leases, and idempotent side effects remain open.
+- **Next:** extend storage to envelopes and define safe resume transitions before runtime integration.

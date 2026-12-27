@@ -682,3 +682,31 @@ checkpoint hooks, restart/resume orchestration, worker leases, durable queues,
 schema migrations, and exactly-once side-effect handling are not implemented
 by this storage slice. Use a persistent SQLite file path; in-memory databases
 are intentionally rejected because each operation may run on a worker thread.
+
+
+### Resumable run envelope contract
+
+AutonomousRunEnvelope is the versioned container for a complete GoalSpec, an
+iteration-boundary checkpoint, remaining timeout duration, and run status. It
+stores a duration rather than a monotonic clock timestamp, which cannot be
+compared across process restarts:
+
+~~~python
+from qae_autonomous import AutonomousCheckpoint, AutonomousRunEnvelope, GoalSpec
+
+goal = GoalSpec(
+    id="report-001",
+    description="Prepare a short report",
+    success_criteria=("The report answers the request",),
+)
+checkpoint = AutonomousCheckpoint(goal_id=goal.id, iteration=2, steps_executed=3)
+envelope = AutonomousRunEnvelope(goal, checkpoint, remaining_timeout_seconds=90)
+serialized = envelope.to_json()
+restored = AutonomousRunEnvelope.from_json(serialized)
+~~~
+
+This is a serialization contract only. Runtime save/load hooks and the resume
+controller are not wired yet. A resumable snapshot must be captured only after
+all steps and evaluation for an iteration have settled; in-flight operations,
+pending approvals, and external side-effect idempotency are not represented.
+No exactly-once execution guarantee is made.

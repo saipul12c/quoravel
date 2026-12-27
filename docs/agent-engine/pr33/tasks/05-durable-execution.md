@@ -91,3 +91,14 @@
 - **Correction:** place `from dataclasses import ...` before `from pathlib import Path`; preserve all runtime behavior and strict lint.
 - **Verification gate:** rerun the six-job Python matrix, repository CI, and staging smoke on the new head. SQLite persistence remains unverified until all required workflows pass.
 - **Mini note:** Context → follow-up import correction; Finding → one residual Ruff I001; Decision → one-line import reorder, no lint suppression; Next → inspect fresh CI; Evidence → run `52070030933`, six jobs.
+
+
+## Process log — 2026-12-27 (CI verification and resumable envelope contract)
+
+- **Verified head:** 98b38f0c149358bbfb555d08e530f5830482f3b2.
+- **CI evidence:** Agent Engine Python run 52070479894 passed all six Python/OS jobs; repository CI run 52070479951 passed all nine jobs; staging smoke run 52070479893 passed.
+- **Finding:** SQLite persisted checkpoint data but not the immutable GoalSpec or a restart-portable remaining timeout. A monotonic deadline cannot be reused across process restarts.
+- **Change:** added AutonomousRunEnvelope schema v1 with strict goal/checkpoint association, bounded remaining timeout, explicit status, duplicate-key rejection, and JSON round-trip validation.
+- **Safety boundary:** serialization only, not runtime resume. In-flight work, pending approval, and side-effect idempotency remain unresolved.
+- **Next:** add envelope storage and define restart transitions before runtime hooks.
+- **Mini note:** Context → checkpoint lacked goal/budget envelope; Finding → monotonic deadline is not portable; Decision → store remaining duration with GoalSpec and checkpoint; Next → envelope persistence and safe resume; Evidence → envelope regression tests.
