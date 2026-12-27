@@ -313,7 +313,7 @@ export async function updateComponentTransaction(
     };
     const previousRegistry = await port.read(registryPath);
     snapshots.set(registryPath, previousRegistry);
-    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\n`);
     return { registry: nextRegistry, changed, preserved };
   } catch (error) {
     try {
