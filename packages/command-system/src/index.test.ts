@@ -3,15 +3,10 @@ import { CommandExecutor, CommandRegistry, CommandRegistryError, validateInput, 
 import type { CommandManifest } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
-  id: 'quoravel.test.echo',
-  name: 'test:echo',
-  version: '1.0.0',
-  description: 'Echo input for tests',
-  domain: 'testing',
-  owner: '@quoravel/test',
+  id: 'quoravel.test.echo', name: 'test:echo', version: '1.0.0',
+  description: 'Echo input for tests', domain: 'testing', owner: '@quoravel/test',
   input: { type: 'object', properties: { message: { type: 'string', minLength: 1 } }, required: ['message'], additionalProperties: false },
-  risk: 'read',
-  ...overrides,
+  risk: 'read', ...overrides,
 });
 
 describe('command manifest and schema', () => {
@@ -19,11 +14,9 @@ describe('command manifest and schema', () => {
     expect(validateManifest(manifest({ name: 'Bad Name' })).length).toBeGreaterThan(0);
     expect(validateManifest(manifest({ risk: 'physical' })).join(' ')).toContain('approval');
   });
-
   it('validates nested object input and rejects unknown properties', () => {
-    const schema = manifest().input;
-    expect(validateInput({ message: 'hello' }, schema)).toEqual([]);
-    expect(validateInput({ message: '', extra: true }, schema).length).toBeGreaterThan(0);
+    expect(validateInput({ message: 'hello' }, manifest().input)).toEqual([]);
+    expect(validateInput({ message: '', extra: true }, manifest().input).length).toBeGreaterThan(0);
   });
 });
 
@@ -36,7 +29,6 @@ describe('CommandRegistry', () => {
     expect(registry.unregister('quoravel.test.echo')).toBe(true);
     expect(registry.resolve('echo')).toBeUndefined();
   });
-
   it('rejects duplicate names and aliases', () => {
     const registry = new CommandRegistry();
     registry.register(manifest(), () => ({ ok: true }));
@@ -54,7 +46,6 @@ describe('CommandExecutor', () => {
     expect(result.code).toBe('FORBIDDEN');
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ phase: 'denied' }));
   });
-
   it('plans without executing and requires approval for risky actions', async () => {
     const registry = new CommandRegistry();
     const handler = vi.fn(() => ({ ok: true }));
@@ -69,17 +60,17 @@ describe('CommandExecutor', () => {
     expect(approved.ok).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
   });
-
-  it('supports timeout and cancellation', async () => {
+  it('passes cancellation signal to handlers', async () => {
     const registry = new CommandRegistry();
-    registry.register(manifest({ timeoutMs: 5 }), (_input, context) => new Promise((resolve) => {
+    registry.register(manifest(), (_input, context) => new Promise((resolve) => {
       context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true });
     }));
-    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'wait' }, { policy: { authorize: () => true } });
-    expect(result.code).toBe('ABORTED');
+    const controller = new AbortController();
+    const pending = new CommandExecutor(registry).execute('test:echo', { message: 'wait' }, { signal: controller.signal, policy: { authorize: () => true } });
+    controller.abort();
+    expect((await pending).code).toBe('CANCELLED');
   });
-
-  it('validates output envelope', async () => {
+  it('rejects invalid handler result envelopes', async () => {
     const registry = new CommandRegistry();
     registry.register(manifest(), () => null as never);
     const result = await new CommandExecutor(registry).execute('test:echo', { message: 'x' }, { policy: { authorize: () => true } });

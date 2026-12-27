@@ -3,26 +3,13 @@
   "version": "0.2.0-beta.3",
   "description": "Universal, permission-aware command registry and execution contracts for Quoravel",
   "type": "module",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "module-sync": "./dist/index.js"
-    }
-  },
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js", "module-sync": "./dist/index.js" } },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": ["dist", "README.md", "LICENSE"],
   "publishConfig": { "access": "public", "tag": "beta" },
   "engines": { "node": ">=20" },
-  "scripts": {
-    "build": "tsup src/index.ts --format esm --dts --sourcemap --clean",
-    "clean": "node ../../scripts/clean.mjs",
-    "prepack": "node ../../scripts/prepare-package.mjs"
-  },
-  "devDependencies": {
-    "tsup": "workspace:^"
-  },
+  "scripts": { "build": "tsup src/index.ts --format esm --dts --sourcemap --clean", "clean": "node ../../scripts/clean.mjs", "prepack": "node ../../scripts/prepare-package.mjs" },
   "license": "MIT",
   "sideEffects": false
 }
