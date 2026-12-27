@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import type { ContentHasher, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
-import { installComponentTransaction, normalizeOwnedPath, uninstallComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
+import { installComponentTransaction, normalizeOwnedPath, uninstallComponentTransaction, updateComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
 
 export interface NodeLifecycleFilePortOptions { readonly projectRoot: string; readonly registryPath?: string }
 export interface ProjectLockOptions { readonly projectRoot: string; readonly timeoutMs?: number; readonly retryMs?: number }
@@ -201,6 +201,26 @@ export async function installComponentInProject(input: {
     const registry = await readOwnershipRegistry(port);
     input.validateRegistry?.(registry);
     return await installComponentTransaction(port, sha256Content, {
+      component: input.component, files: input.files, registry,
+    });
+  } finally {
+    await lock.release();
+  }
+}
+
+/** Runs a complete disk-backed component update while holding the project lock. */
+export async function updateComponentInProject(input: {
+  readonly projectRoot: string;
+  readonly component: { readonly id: string; readonly version: string };
+  readonly files: readonly InstallFile[];
+  readonly validateRegistry?: (registry: OwnershipRegistry) => void;
+}): Promise<import('./lifecycle.js').LifecycleResult> {
+  const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
+  try {
+    const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
+    const registry = await readOwnershipRegistry(port);
+    input.validateRegistry?.(registry);
+    return await updateComponentTransaction(port, sha256Content, {
       component: input.component, files: input.files, registry,
     });
   } finally {
