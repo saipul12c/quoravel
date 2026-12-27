@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseArgs } from '../args.js';
 import { addCommand } from './add.js';
+import { updateCommand } from './update.js';
 import { doctorCommand } from './doctor.js';
 import { inspectCommand } from './inspect.js';
 import { removeCommand } from './remove.js';
@@ -23,12 +24,13 @@ async function component(root: string, id: string, options: {
   readonly conflicts?: Array<{ id?: string; capability?: string; reason?: string }>;
   readonly target?: string;
   readonly engines?: { node?: string; quoravel?: string };
+  readonly version?: string;
 } = {}) {
   const directory = join(root, id);
   await mkdir(join(directory, 'src'), { recursive: true });
   await writeFile(join(directory, 'src', 'widget.ts'), 'export const widget = 1;');
   await writeFile(join(directory, 'quoravel.component.json'), JSON.stringify({
-    manifest: { id, name: id, version: '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [], engines: options.engines },
+    manifest: { id, name: id, version: options.version ?? '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [], engines: options.engines },
     files: [{ source: 'src/widget.ts', path: options.target ?? 'src/widget.ts' }],
   }));
   return directory;
@@ -56,6 +58,37 @@ describe('quora component lifecycle commands', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     await expect(addCommand(parseArgs(['add', 'needs-auth']))).rejects.toThrow('belum terpasang');
     await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
+  });
+
+  it('updates an installed component from a new descriptor version', async () => {
+    const root = await tempProject();
+    const directory = await component(root, 'updatable');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'updatable']))).toBe(0);
+    await writeFile(join(directory, 'src/widget.ts'), 'export const widget = 2;');
+    const descriptorPath = join(directory, 'quoravel.component.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: { version: string } };
+    descriptor.manifest.version = '2.0.0';
+    await writeFile(descriptorPath, JSON.stringify(descriptor));
+    expect(await updateCommand(parseArgs(['update', 'updatable']))).toBe(0);
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('export const widget = 2;');
+    const registry = JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')) as { components: Array<{ id: string; version: string }> };
+    expect(registry.components).toEqual([{ id: 'updatable', version: '2.0.0' }]);
+  });
+
+  it('refuses to update a component when a generated file has user edits', async () => {
+    const root = await tempProject();
+    const directory = await component(root, 'protected-update');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'protected-update']))).toBe(0);
+    await writeFile(join(root, 'src/widget.ts'), 'user data');
+    await writeFile(join(directory, 'src/widget.ts'), 'new generated version');
+    const descriptorPath = join(directory, 'quoravel.component.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: { version: string } };
+    descriptor.manifest.version = '2.0.0';
+    await writeFile(descriptorPath, JSON.stringify(descriptor));
+    await expect(updateCommand(parseArgs(['update', 'protected-update']))).rejects.toThrow('diubah atau hilang');
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('user data');
   });
 
   it('preserves a shared file when one of its owners is removed', async () => {
