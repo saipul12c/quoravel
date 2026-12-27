@@ -392,3 +392,14 @@ Append new entries; do not silently rewrite history.
 - **Tests:** round-trip, unknown version, duplicate keys, and inconsistent repeated-failure state.
 - **Not yet implemented:** checkpoint writes, storage adapters, migrations, worker leases, and runtime resume.
 - **Mini note:** Context → volatile loop state; Finding → no stable snapshot format; Decision → strict versioned schema first; Next → migration and persistence contract; Evidence → new checkpoint tests.
+
+
+## Process log — 2026-12-27 (Checkpoint validation CI fix)
+
+- **Finding:** all six Agent Engine matrix jobs failed at test_autonomous_checkpoint_rejects_inconsistent_failure_state. Linux reported 241 passed/1 failed; Windows 240 passed/1 failed/1 skipped (the existing symlink privilege test).
+- **Evidence:** Agent Engine Python CI run 52063551749.
+- **Root cause:** implementation raised 'checkpoint positive failure count requires a signature', while the test required the explicit phrase 'failure signature'.
+- **Change:** clarify the diagnostic to say 'requires a failure signature'; retain the strict regression test unchanged.
+- **Other workflows:** repository CI run 52063551703 and staging smoke run 52063551704 succeeded on the same head.
+- **Next:** rerun all six Python/OS jobs, Ruff, and benchmark smoke. Do not mark checkpoint schema verified until green.
+- **Mini note:** Context → schema v1 validation; Finding → diagnostic phrase mismatch; Decision → clarify message, keep test strict; Next → verify full matrix; Evidence → named checkpoint regression test.

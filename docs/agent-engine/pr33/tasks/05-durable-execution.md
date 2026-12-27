@@ -39,3 +39,13 @@
 - **Boundary:** this is a serialization contract only. No durable storage, worker lease, migration from earlier schemas, or runtime pause/resume is claimed.
 - **Next:** define migration policy and persistence adapter contract; then wire checkpoint creation/resume at safe iteration boundaries.
 - **Mini note:** Context → loop state existed only in memory; Finding → no stable snapshot contract; Decision → versioned strict JSON schema first; Next → migration + persistence adapter + runtime boundary hooks; Evidence → checkpoint regression tests.
+
+
+## Process log — 2026-12-27 (CI diagnostic correction)
+
+- **CI run:** 52063551749 failed in all six Python/OS jobs at test_autonomous_checkpoint_rejects_inconsistent_failure_state.
+- **Failure detail:** test expected 'failure signature'; code raised 'checkpoint positive failure count requires a signature'.
+- **Root cause:** diagnostic wording mismatch only; invalid checkpoint was rejected as intended.
+- **Fix:** diagnostic now explicitly says 'requires a failure signature'; test remains strict and unchanged.
+- **Verification:** pending new Agent Engine matrix and Ruff/benchmark smoke results.
+- **Mini note:** Context → checkpoint invariant rejects positive count without signature; Finding → error phrase too vague; Decision → clarify message, retain regression; Next → verify all matrix jobs; Evidence → run 52063551749.

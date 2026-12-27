@@ -265,3 +265,13 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Tests:** round-trip; reject unknown version; reject duplicate keys; reject inconsistent failure state.
 - **Boundary:** no persistence, schema migration, worker lease, or runtime resume is implemented by this change.
 - **Mini note:** Context → volatile in-memory loop state; Finding → persistence had no stable state format; Decision → strict schema v1 first; Next → migration/persistence contract and safe runtime checkpoint boundaries; Evidence → `agent-engine/tests/test_autonomous.py`.
+
+
+## 13. Process log — 2026-12-27 (Checkpoint validation CI fix)
+
+- **CI finding:** Agent Engine Python CI run 52063551749 failed on all six matrix jobs at test_autonomous_checkpoint_rejects_inconsistent_failure_state; Linux reported 241 passed/1 failed and Windows 240 passed/1 failed/1 skipped.
+- **Root cause:** implementation diagnostic used 'requires a signature', while the regression asserted 'failure signature'. This is a diagnostic-contract mismatch, not a checkpoint serialization logic failure.
+- **Fix:** update the AutonomousCheckpoint diagnostic to 'checkpoint positive failure count requires a failure signature'; keep the regression assertion unchanged.
+- **Unrelated checks:** repository CI run 52063551703 and staging smoke run 52063551704 passed for the same head.
+- **Verification gate:** rerun all six Python/OS combinations, Ruff, and benchmark smoke on the fix commit; only then mark checkpoint schema v1 verified.
+- **Mini note:** Context → strict schema validation; Finding → error diagnostic did not match test contract; Decision → make message precise and preserve regression; Next → full CI rerun; Evidence → run 52063551749 and the named test.

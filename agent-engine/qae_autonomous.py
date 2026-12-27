@@ -262,7 +262,7 @@ class AutonomousCheckpoint:
         if self.repeated_failure_count == 0 and signature:
             raise ValueError("checkpoint failure signature requires a positive count")
         if self.repeated_failure_count > 0 and not signature:
-            raise ValueError("checkpoint positive failure count requires a signature")
+            raise ValueError("checkpoint positive failure count requires a failure signature")
         object.__setattr__(self, "observations", tuple(dict(item) for item in self.observations))
         object.__setattr__(self, "step_results", tuple(self.step_results))
         object.__setattr__(self, "repeated_failure_signature", signature)
