@@ -885,7 +885,7 @@ The verified filesystem adapter is now exposed through the existing `@quoravel/c
 
 Implemented:
 
-1. Added `@quoravel/manifest` as a direct CLI workspace dependency and synchronized the pnpm lockfile importer.
+1. Kept the published CLI free of a direct `@quoravel/manifest` runtime dependency: the CLI bundles shared manifest/lifecycle source modules, so standalone npm installation does not require an unpublished package.
 2. Added the documented `quoravel.component.json` local component descriptor contract.
 3. Added strict descriptor shape and `ApplicationManifest` validation.
 4. Added safe relative source-path validation and symlink-safe source reads.
@@ -904,12 +904,23 @@ Implemented:
 17. Added `quora doctor` with non-zero exit status for active locks, modified files, and missing owned files.
 18. Registered the commands in CLI help/dispatch.
 19. Reserved the entire internal `.quoravel/` directory from component-owned destination paths so components cannot overwrite registry, lock, or internal metadata.
-20. Kept the manifest root entrypoint runtime-neutral and exposed Node filesystem APIs only from `@quoravel/manifest/node`; the build emits the corresponding lifecycle declarations.
+20. Kept the manifest root entrypoint runtime-neutral and exposed Node filesystem APIs only from `@quoravel/manifest/node`; the package build emits the corresponding lifecycle declarations. The CLI bundles these Node lifecycle source modules internally instead of adding an unpublished runtime dependency.
 21. Added CLI regression tests for local install, missing dependencies, shared ownership, modified-file preservation, inspect/doctor drift reporting, traversal rejection, runtime mismatch, and ID conflicts.
 22. Documented the descriptor schema and current safety boundaries in `docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md`.
 
 **Safety boundary:** `quora add` installs only explicitly declared local files. It does not invoke npm/pnpm, execute arbitrary scripts, download remote packages, or resolve capability conflicts from registry v1. External dependency allowlisting, remote registry integration, atomic component update, stale-lock recovery UX, and broader generated-project E2E remain open. This is an initial CLI lifecycle foundation, not completion of Phase 6.
 
-The CLI batch is awaiting fresh CI and production staging on the expanded source head. Vitest aliases explicitly resolve the Node subpath to source during workspace tests. PR remains Draft/Open.
+The CLI batch is awaiting fresh CI and production staging on the corrected source head. CLI lifecycle imports use relative workspace source paths and are bundled into the published CLI artifact; no Vitest alias or new pnpm-lock dependency is required. PR remains Draft/Open.
 
 - Updated `packages/cli/README.md` with command examples, local-only installation boundaries, and a link to the component descriptor/safety contract.
+
+## CLI batch CI diagnosis and correction — 2026-12-27
+
+- Initial expanded-head CI run [52118806287](https://github.com/saipul12c/quoravel/actions/runs/52118806287) failed; staging run [52118806337](https://github.com/saipul12c/quoravel/actions/runs/52118806337) passed. Do not count staging success as a substitute for CI.
+- Root cause A: TypeScript workspace path mapping resolves `@quoravel/*` to each package's `src/index.ts`; it did not resolve the `@quoravel/manifest/node` subpath to `src/filesystem.ts`. This caused TS2307 and cascading implicit-any diagnostics in CLI lifecycle commands. Vitest also could not resolve that package subpath from source.
+- Root cause B: adding `@quoravel/manifest` as a runtime dependency to the published CLI made isolated npm smoke tests request `@quoravel/manifest@0.2.0-beta.3` from npm, where the package is not yet published. The release-smoke harness intentionally packs a bounded published dependency set, and `scripts/release-smoke.mjs` is outside PR #31 scope (owned by merged PR #28); it must not be edited to hide this compatibility issue.
+- Correction: the CLI now imports shared manifest/lifecycle source by relative workspace paths, allowing tsup to bundle those modules into the CLI artifact. This removes the unpublished runtime dependency and preserves standalone installation.
+- Added robust CLI package-version lookup that walks parent directories from the bundled or source module location, so Quoravel engine constraints work in both source tests and packed CLI execution.
+- Added a regression test for incompatible Quoravel engine constraints.
+- Restored `pnpm-lock.yaml`, `tsconfig.json`, and `vitest.config.ts` to PR base `5c1318d38a5823438caf07e24683a3973c407dd1`; no unrelated workspace lockfile drift or package alias is retained.
+- Corrected head is awaiting fresh CI and staging. Keep PR #31 Draft/Open.
