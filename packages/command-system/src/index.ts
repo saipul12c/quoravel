@@ -353,7 +353,7 @@ export interface ProviderRegistration {
 
 /** Registers a provider atomically and returns an idempotent disposer. */
 export function registerProvider(registry: CommandRegistry, provider: CommandProvider): ProviderRegistration {
-  if (!provider.id.trim() || !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
+  if (!provider.id.trim() || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
     throw new CommandRegistryError('Provider harus memiliki id dan versi semver yang valid.', 'INVALID_PROVIDER');
   }
   const ids = provider.commands.map(({ manifest }) => manifest.id);
