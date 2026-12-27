@@ -1,4 +1,4 @@
-import { readOwnershipRegistry, createNodeLifecycleFilePort } from '@quoravel/manifest';
+import { readOwnershipRegistry, createNodeLifecycleFilePort } from '@quoravel/manifest/node';
 
 export async function listComponentsCommand(): Promise<number> {
   const port = await createNodeLifecycleFilePort({ projectRoot: process.cwd() });
