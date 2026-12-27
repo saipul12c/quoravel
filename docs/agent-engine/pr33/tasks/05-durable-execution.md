@@ -49,3 +49,12 @@
 - **Fix:** diagnostic now explicitly says 'requires a failure signature'; test remains strict and unchanged.
 - **Verification:** pending new Agent Engine matrix and Ruff/benchmark smoke results.
 - **Mini note:** Context → checkpoint invariant rejects positive count without signature; Finding → error phrase too vague; Decision → clarify message, retain regression; Next → verify all matrix jobs; Evidence → run 52063551749.
+
+
+## Process log — 2026-12-27 (Ruff CI correction)
+
+- **Finding:** all six Agent Engine jobs failed at Ruff with three E501 violations in checkpoint parsing (`qae_autonomous.py`, plan-step exact-key validation, step-result type predicate, evaluation exact-key validation).
+- **Evidence:** workflow run 52064546643; the same commit's repository CI run 52064546565 (9/9 jobs) and staging smoke 52064546580 passed.
+- **Change:** split the three expressions over multiple lines; no logic, schema fields, or test expectations changed.
+- **Next:** require a fresh six-job Python matrix and benchmark smoke before marking Task 5 checkpoint slice verified.
+- **Mini note:** Context → lint gate; Finding → long validation lines; Decision → preserve strict Ruff and reformat source; Next → rerun CI; Evidence → run 52064546643.

@@ -241,7 +241,7 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - [ ] Remaining Phase 1 work: schema migrations, persistence adapter/runtime hooks, expanded state-machine tests, idempotency-aware retries, pause/resume, token accounting, and host integration.
 - [ ] Phases 2–9 implementation and acceptance gates.
 
-**Current progress:** the first bounded autonomous runtime slice is implemented and passes the six-job Python CI matrix (237 tests/job, Ruff clean). The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
+**Current progress:** the bounded autonomous runtime and checkpoint schema v1 are implemented. The last verified autonomous head passed the six-job matrix; the latest checkpoint-fix head passed repository CI (9/9) and staging smoke, but its Agent Engine matrix exposed three Ruff E501 violations. Those lines are being corrected; schema v1 is not yet marked verified on the latest head. The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
 
 
 ## 11. Process log — 2026-12-27 (Phase 1 hardening)
@@ -275,3 +275,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Unrelated checks:** repository CI run 52063551703 and staging smoke run 52063551704 passed for the same head.
 - **Verification gate:** rerun all six Python/OS combinations, Ruff, and benchmark smoke on the fix commit; only then mark checkpoint schema v1 verified.
 - **Mini note:** Context → strict schema validation; Finding → error diagnostic did not match test contract; Decision → make message precise and preserve regression; Next → full CI rerun; Evidence → run 52063551749 and the named test.
+
+
+## Process log — 2026-12-27 (Ruff CI correction)
+
+- **Finding:** all six Agent Engine jobs failed at Ruff with three E501 violations in checkpoint parsing (`qae_autonomous.py`, plan-step exact-key validation, step-result type predicate, evaluation exact-key validation).
+- **Evidence:** workflow run 52064546643; the same commit's repository CI run 52064546565 (9/9 jobs) and staging smoke 52064546580 passed.
+- **Change:** split the three expressions over multiple lines; no logic, schema fields, or test expectations changed.
+- **Next:** require a fresh six-job Python matrix and benchmark smoke before marking Task 5 checkpoint slice verified.
+- **Mini note:** Context → lint gate; Finding → long validation lines; Decision → preserve strict Ruff and reformat source; Next → rerun CI; Evidence → run 52064546643.

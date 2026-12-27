@@ -337,7 +337,11 @@ class AutonomousCheckpoint:
             for raw_step in raw_steps:
                 if not isinstance(raw_step, dict):
                     raise PlanValidationError("checkpoint plan step must be an object")
-                _exact_keys(raw_step, {"id", "description", "assigned_to", "depends_on"}, "checkpoint plan step")
+                _exact_keys(
+                    raw_step,
+                    {"id", "description", "assigned_to", "depends_on"},
+                    "checkpoint plan step",
+                )
                 if not isinstance(raw_step["depends_on"], list):
                     raise PlanValidationError("checkpoint dependencies must be a list")
                 parsed_steps.append(PlanStep(
@@ -362,7 +366,10 @@ class AutonomousCheckpoint:
                 raise PlanValidationError("checkpoint step result has an invalid status")
             if raw_result["error"] is not None and not isinstance(raw_result["error"], str):
                 raise PlanValidationError("checkpoint step result error must be a string or null")
-            if any(not isinstance(raw_result[key], str) for key in ("step_id", "agent_name", "content")):
+            if any(
+                not isinstance(raw_result[key], str)
+                for key in ("step_id", "agent_name", "content")
+            ):
                 raise PlanValidationError("checkpoint step result text fields must be strings")
             parsed_results.append(StepExecutionResult(
                 integer(raw_result["iteration"], "result iteration", 1),
@@ -375,7 +382,11 @@ class AutonomousCheckpoint:
         if raw_evaluation is not None:
             if not isinstance(raw_evaluation, dict):
                 raise PlanValidationError("checkpoint evaluation must be an object or null")
-            _exact_keys(raw_evaluation, {"completed", "reason", "feedback"}, "checkpoint evaluation")
+            _exact_keys(
+                raw_evaluation,
+                {"completed", "reason", "feedback"},
+                "checkpoint evaluation",
+            )
             if not isinstance(raw_evaluation["completed"], bool) or any(
                 not isinstance(raw_evaluation[key], str) for key in ("reason", "feedback")
             ):

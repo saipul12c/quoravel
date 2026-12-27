@@ -403,3 +403,13 @@ Append new entries; do not silently rewrite history.
 - **Other workflows:** repository CI run 52063551703 and staging smoke run 52063551704 succeeded on the same head.
 - **Next:** rerun all six Python/OS jobs, Ruff, and benchmark smoke. Do not mark checkpoint schema verified until green.
 - **Mini note:** Context → schema v1 validation; Finding → diagnostic phrase mismatch; Decision → clarify message, keep test strict; Next → verify full matrix; Evidence → named checkpoint regression test.
+
+
+## Process log — 2026-12-27 (Ruff CI correction)
+
+- **CI evidence:** Agent Engine Python workflow run 52064546643 failed all six Python 3.11/3.12/3.13 × Ubuntu/Windows jobs at the shared Ruff step.
+- **Root cause:** three newly added checkpoint-schema validation expressions in `qae_autonomous.py` exceeded the configured 100-character line limit (E501); checkpoint tests and benchmark smoke had already run before lint and did not report a failure in this run.
+- **Correction:** wrap the `_exact_keys` plan/evaluation calls and the step-result type predicate across multiple lines; behavior and validation rules remain unchanged.
+- **Other workflows:** repository CI run 52064546565 passed all 9 jobs; staging smoke run 52064546580 passed.
+- **Verification:** rerun the complete six-job Python matrix, Ruff, and benchmark smoke on the correction commit. Do not mark schema v1 VERIFIED until all jobs pass.
+- **Mini note:** Context → checkpoint schema CI; Finding → three Ruff E501 violations; Decision → formatting-only source correction without weakening lint; Next → rerun matrix; Evidence → run 52064546643, `qae_autonomous.py` lines 340, 365, and 378.
