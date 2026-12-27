@@ -15,10 +15,10 @@ export interface JsonSchema {
   type: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean' | 'null';
   description?: string;
   properties?: Record<string, JsonSchema>;
-  required?: string[];
+  required?: readonly string[];
   additionalProperties?: boolean;
   items?: JsonSchema;
-  enum?: JsonPrimitive[];
+  enum?: readonly JsonPrimitive[];
   minimum?: number;
   maximum?: number;
   minLength?: number;
@@ -32,18 +32,18 @@ export interface CommandManifest {
   description: string;
   domain: string;
   owner: string;
-  aliases?: string[];
+  aliases?: readonly string[];
   input: JsonSchema;
   output?: JsonSchema;
-  scopes?: string[];
-  capabilities?: string[];
-  platforms?: string[];
+  scopes?: readonly string[];
+  capabilities?: readonly string[];
+  platforms?: readonly string[];
   mode?: CommandExecutionMode;
   risk: CommandRisk;
   timeoutMs?: number;
   approvalRequired?: boolean;
   idempotent?: boolean;
-  tags?: string[];
+  tags?: readonly string[];
 }
 
 export interface CommandContext {

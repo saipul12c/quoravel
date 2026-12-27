@@ -236,3 +236,5 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - No files under `agent-engine/` were changed; PR #33 boundary is preserved.
 
 - Added declarative provider registration/disposal, AI/workflow tool metadata and executor-backed tool invocation, remote transport interface, and device safe-state/emergency-stop wrapper. These are integration contracts; no real external provider or hardware device is shipped.
+
+- CI audit (run #253) caught a TypeScript declaration-build error: frozen manifest arrays were typed as mutable arrays. Corrected the public schema/manifest collection fields to readonly arrays. The earlier staging run failed at this declaration build; a fresh CI run is required to confirm the fix.
