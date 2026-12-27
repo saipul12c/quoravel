@@ -172,11 +172,13 @@ export async function installComponentInProject(input: {
   readonly projectRoot: string;
   readonly component: { readonly id: string; readonly version: string };
   readonly files: readonly InstallFile[];
+  readonly validateRegistry?: (registry: OwnershipRegistry) => void;
 }): Promise<import('./lifecycle.js').LifecycleResult> {
   const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
   try {
     const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
     const registry = await readOwnershipRegistry(port);
+    input.validateRegistry?.(registry);
     return await installComponentTransaction(port, sha256Content, {
       component: input.component, files: input.files, registry,
     });
