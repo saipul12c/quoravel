@@ -123,6 +123,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@quoravel/manifest':
+        specifier: workspace:*
+        version: link:../manifest
       '@quoravel/contracts':
         specifier: workspace:*
         version: link:../contracts
