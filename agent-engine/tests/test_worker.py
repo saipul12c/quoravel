@@ -104,19 +104,24 @@ async def test_concurrency_is_bounded(queue):
     active = 0
     peak = 0
     lock = asyncio.Lock()
+    two_started = asyncio.Event()
     async def handler(task):
         nonlocal active, peak
         async with lock:
             active += 1
             peak = max(peak, active)
-        await asyncio.sleep(0.02)
-        async with lock:
-            active -= 1
-        return {"ok": True}
+            if active >= 2:
+                two_started.set()
+        try:
+            await asyncio.sleep(0.15)
+            return {"ok": True}
+        finally:
+            async with lock:
+                active -= 1
     worker = QAEWorker(queue, worker_id="w", handler=handler, concurrency=2)
     stopper = asyncio.Event()
     serving = asyncio.create_task(worker.serve(stopper))
-    await asyncio.sleep(0.09)
+    await asyncio.wait_for(two_started.wait(), timeout=5)
     stopper.set()
     await serving
     assert peak == 2
