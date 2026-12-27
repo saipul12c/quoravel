@@ -609,3 +609,13 @@ ambiguity remain explicit.
 - **Correction:** the regression now counts handler starts and requests worker shutdown only after all five tasks have been claimed. It still asserts the peak active handler count is exactly two and that all five queue records reach `completed`; no sleep-based synchronization or weakened assertion is used.
 - **Scope:** test-only correction plus this process record. Worker shutdown semantics remain unchanged.
 - **Verification:** corrected-head Agent Engine matrix, Ruff/benchmark smoke, repository CI, and staging smoke are pending. Do not mark the worker lifecycle verified until all required workflows pass.
+
+
+### Task 05 CI follow-up — worker claim contention (2026-12-27)
+
+- Failed head `454187cc9b9f8d2467311a15b90211bab456e8eb`: Windows Python 3.11 concurrency barrier timed out; Windows Python 3.12 heartbeat test observed an expired short lease. Windows Python 3.13 and all Linux jobs passed. Repository CI and staging smoke passed.
+- Added same-instance claim serialization in `QAEWorker`; this does not serialize handler execution or weaken the configured concurrency limit.
+- Reworked the concurrency regression around an explicit release barrier and all-five-started condition. Retained assertions for peak concurrency two and five completed tasks. Increased heartbeat test margin while preserving a handler duration longer than the lease.
+- Commits: `133aebb8f7bd09e37f61e9747298a78a8decb606`, `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c`.
+- Latest head requires fresh complete CI; no success is inferred.
+
