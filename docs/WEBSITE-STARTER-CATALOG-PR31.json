@@ -4480,7 +4480,10 @@
         "Added sha256Content plus validated readOwnershipRegistry/writeOwnershipRegistry for the reserved .quoravel/components.json path.",
         "Added acquireProjectLock with atomic directory acquisition, bounded wait/retry, owner-token checked release and conservative stale-lock behavior.",
         "Added inspectLifecycleProject reporting active lock, modified owned files and missing owned files without mutation.",
-        "Added packages/manifest/src/filesystem.test.ts covering file operations, symlink rejection, registry validation, SHA-256, contention, owner protection and drift diagnostics."
+        "Added packages/manifest/src/filesystem.test.ts covering file operations, symlink rejection, registry validation, SHA-256, contention, owner protection and drift diagnostics.",
+        "Added installComponentInProject and uninstallComponentInProject wrappers to load the persistent registry and run the existing transaction while holding the project lock, with lock release in finally.",
+        "Added integration tests for disk-backed install/uninstall and preservation of user-modified files.",
+        "The .quoravel lock parent is checked for symlink redirection before and after creation."
       ],
       "files": [
         "packages/manifest/src/filesystem.ts",
@@ -4489,7 +4492,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Await full CI/staging. Integrate the project lock around every mutating lifecycle transaction; implement CLI add/remove/update/inspect/doctor, package-manager allowlist, stale-lock recovery UX and generated-project end-to-end tests. The adapter is not claimed to be race-proof against hostile concurrent filesystem mutation."
+      "remainingGap": "CI/staging still required. Remaining CLI add/remove/update/inspect/doctor, package-manager allowlist, stale-lock recovery UX, and generated-project E2E."
     }
   ]
-}\n
+}
