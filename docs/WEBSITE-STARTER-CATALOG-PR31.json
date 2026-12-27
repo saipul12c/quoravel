@@ -4430,14 +4430,15 @@
     {
       "date": "2026-12-27",
       "area": "transactional component lifecycle engine",
-      "status": "implemented-awaiting-ci",
+      "status": "implemented-ci-staging-green",
       "finding": "The manifest package had dependency resolution and a non-mutating uninstall preview, but no persistent component ownership registry or rollback-capable filesystem lifecycle primitives.",
       "decision": "Extend the existing @quoravel/manifest package without adding a workspace package or lockfile churn. Keep filesystem and hashing behind injected adapters; never execute shell/package-manager commands from manifest metadata.",
       "evidence": [
         "Added versioned ownership registry records with component versions, normalized relative paths, generated hashes, and owner references.",
         "Added install/uninstall transaction orchestration with shared-file reference counting, modified/untracked file preservation, atomic-write adapter contract, and snapshot rollback.",
         "Added lifecycle tests for path traversal, registry integrity, shared ownership, drift protection, rollback, and safe removal.",
-        "Commit 30fbe269252d1eb03ce50dc33f0d295601579ac4."
+        "Commit 30fbe269252d1eb03ce50dc33f0d295601579ac4.",
+        "Corrected PR head e8930c0bb4ed2526f1ae10cfd8fe5d5645c17df0: CI 52106791805 all 11 jobs passed; staging 52106791762 passed."
       ],
       "files": [
         "packages/manifest/src/lifecycle.ts",
@@ -4446,17 +4447,18 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Run CI/staging; implement symlink-safe filesystem adapter, project lock/concurrency guard, CLI add/remove/update/inspect/doctor, package-manager allowlist, and generated-project integration tests."
+      "remainingGap": "Implement symlink-safe filesystem adapter, project lock/concurrency guard, CLI add/remove/update/inspect/doctor, package-manager allowlist, and generated-project integration tests."
     },
     {
       "date": "2026-12-27",
       "area": "lifecycle regression typecheck correction",
-      "status": "fixed-awaiting-ci",
+      "status": "fixed-ci-staging-green",
       "finding": "Initial lifecycle CI stopped in typecheck because a test sorted a readonly array in place.",
       "decision": "Copy the readonly result before sorting; additionally require registry paths to be stored in canonical normalized form.",
       "evidence": [
         "CI run 52106626839: typecheck failed at packages/manifest/src/lifecycle.test.ts:112; no runtime failure was reported.",
-        "Corrected in commit 741e7a11a87782fc01189dd5c885f6d02a85cea9."
+        "Corrected in commit 741e7a11a87782fc01189dd5c885f6d02a85cea9.",
+        "Corrected head CI run 52106791805 passed all 11 jobs; staging run 52106791762 passed."
       ],
       "files": [
         "packages/manifest/src/lifecycle.ts",
@@ -4464,7 +4466,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Await complete CI and staging results on the corrected head."
+      "remainingGap": "No remaining typecheck issue; proceed with the filesystem adapter, CLI wiring, concurrency guard, and integration tests."
     }
   ]
 }

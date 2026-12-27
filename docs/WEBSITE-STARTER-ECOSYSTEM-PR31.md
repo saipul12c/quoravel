@@ -832,11 +832,11 @@ These findings do not indicate authentication bypasses; they are production depl
 - File operations use an explicit atomic-write adapter contract and snapshot-based rollback. The registry is committed last; a failed operation restores prior file contents/absence and the prior registry. The adapter must implement path resolution without following symlinks outside the project root; CLI filesystem integration is not implemented yet.
 - Added focused lifecycle tests for path safety, registry validation, shared ownership/refcounts, modified/untracked file protection, rollback, and safe uninstall.
 - This batch is the reusable lifecycle engine only. CLI `add/remove/update/inspect/doctor`, dependency installation allowlists, project-level locking/concurrency control, and end-to-end generated-project integration remain open. Do not mark lifecycle complete until those adapters and tests exist.
-- CI and staging for the new lifecycle batch are pending; PR remains Draft/Open and unmerged.
+- Verified green on PR head `e8930c0bb4ed2526f1ae10cfd8fe5d5645c17df0`: CI run `52106791805` (11/11 jobs passed) and staging run `52106791762` (production-mode SQLite smoke passed). PR remains Draft/Open and unmerged.
 
 
 ### Lifecycle test typecheck correction (2026-12-27)
 - First lifecycle CI attempt exposed one TypeScript-only test error: the test called `.sort()` directly on the public readonly `preserved` array. Runtime implementation was not implicated.
 - Corrected the assertion to sort a copied array and tightened registry validation to require canonical normalized stored paths.
 - Correction commit: `741e7a11a87782fc01189dd5c885f6d02a85cea9`.
-- The earlier lifecycle CI attempt stopped at typecheck; all remaining jobs must complete on the corrected head before this batch is marked green.
+- Corrected-head verification completed: CI run `52106791805` passed all 11 jobs (build, lint/typecheck/test on Linux Node 20/22 and Windows Node 22, package integrity, coverage, E2E, ORM PostgreSQL, packed CLI smoke on Linux/Windows, clean install/scaffold); staging run `52106791762` passed production-mode SQLite deployment smoke. The intermediate canceled runs are not treated as failures.
