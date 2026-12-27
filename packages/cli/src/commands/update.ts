@@ -102,7 +102,7 @@ export async function updateCommand(args: ParsedArgs): Promise<number> {
   const warnings: string[] = [];
   const result = await updateComponentInProject({
     projectRoot: process.cwd(),
-    component: { id, version: descriptor.manifest.version, provides: [...(descriptor.manifest.provides ?? [])].sort() },
+    component: { id, version: descriptor.manifest.version, ...(descriptor.manifest.provides?.length ? { provides: [...descriptor.manifest.provides].sort() } : {}) },
     files,
     validateRegistry(registry) {
       if (!registry.components.some((component) => component.id === id)) {
