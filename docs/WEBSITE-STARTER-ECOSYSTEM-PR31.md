@@ -711,3 +711,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Corrected the generated-project smoke to read `publicData.data.data`, explicitly validate that it is an array, and then assert the unpublished post ID is absent. This preserves the API response contract and does not weaken the privacy assertion.
 - CI run 52025729341: 10/11 jobs passed; only the clean-install/scaffold release smoke failed at this test assertion. Staging run 52025729348 passed. Fresh CI and staging rerun is required for the correction.
 - The API repository filtering change from commit `4611c70bd306e52395f21a91464bfc0e6b1a4d74` remains unchanged.
+
+
+## SaaS starter — atomic team creation (2026-12-27)
+- Review menemukan pembuatan tim melakukan dua operasi database terpisah: insert `teams`, lalu insert membership owner. Jika operasi kedua gagal, tim yatim dapat tersimpan tanpa membership owner dan tidak terlihat/terkelola normal dari dashboard.
+- Perbaikan: kedua insert sekarang dijalankan dalam satu `Connection.transaction`; kegagalan pada salah satu langkah membatalkan seluruh transaksi. Hasil insert tim juga divalidasi sebelum membership dibuat.
+- Audit scope: ini memperbaiki konsistensi data, bukan klaim bahwa integrasi billing sudah production-ready. Gateway pembayaran tetap integrasi eksternal yang harus dikonfigurasi.
+- Status: implementasi menunggu CI dan staging generated-project smoke. Regresi SaaS yang ada tetap menguji create team, owner membership, penolakan non-member, serta pembatasan perubahan paket untuk owner.
