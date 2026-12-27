@@ -4264,7 +4264,7 @@
       "id": "phase1b-admin-production-bootstrap-required",
       "date": "2026-12-27",
       "area": "admin-app production provisioning and generated-project migration regression",
-      "status": "callback-fix-corrected-awaiting-ci",
+      "status": "callback-fix-scoped-correctly-awaiting-ci",
       "finding": "Production migration silently succeeded when BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD were both absent, leaving an admin dashboard with no initial administrator account or public registration path.",
       "decision": "Require a valid bootstrap email and password of at least 12 characters for production migration. Add generated-project smoke coverage proving missing credentials fail with the expected message and valid credentials create a hashed admin account.",
       "evidence": [
@@ -4274,7 +4274,8 @@
         "CI run 52064660628 isolated the only three failing jobs to ESLint no-unused-vars for the unused signal parameter in scripts/dedicated-starter-generated-project-smoke.mjs; production-mode staging run 52064660693 passed.",
         "The exit callback now accepts only the used code argument; production migration and bootstrap regression assertions are unchanged. Fresh full CI/staging rerun pending.",
         "CI run 52066839170 showed the previous lint edit changed the wrong callback. Corrected run() to retain (code, signal) because signal is used in its error message, and runExpectFailure() to accept only code because signal is unused.",
-        "All non-lint jobs passed in run 52066839170 (8/11 total); fresh full CI rerun pending. Production staging run 52064660693 passed for the preceding admin bootstrap change."
+        "All non-lint jobs passed in run 52066839170 (8/11 total); fresh full CI rerun pending. Production staging run 52064660693 passed for the preceding admin bootstrap change.",
+        "Verified callback signatures by function scope in source: run() uses (code, signal), runExpectFailure() uses (code). A follow-up patch corrected the prior replacement ambiguity; CI rerun pending."
       ],
       "files": [
         "starters/admin-app/database/migrations/0001_init.ts",

@@ -769,3 +769,5 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Corrected both signatures precisely: `run()` receives `(code, signal)`; `runExpectFailure()` receives only `code`. No lint suppression and no production behavior changes.
 - CI run 52066839170: 8/11 jobs passed; the three platform lint jobs failed on these two ESLint findings. All other jobs passed, including packed generator smoke on Linux/Windows, build, PostgreSQL, E2E + axe, package integrity, clean install/scaffold smoke, and coverage 82.65%.
 - Fresh full CI rerun is required. Production staging for the preceding admin bootstrap commit passed (run 52064660693), but it does not validate this follow-up test-harness correction.
+
+- **Correction to the follow-up patch:** the callback edits are now applied by function scope to avoid replacing the first matching signature twice. Verified source signatures: `run()` uses `(code, signal)`; `runExpectFailure()` uses `(code)`. CI rerun remains pending.

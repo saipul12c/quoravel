@@ -44,7 +44,7 @@ async function runExpectFailure(command, args, cwd, env, expectedMessage) {
     child.stdout?.on('data', (chunk) => { output += chunk.toString(); });
     child.stderr?.on('data', (chunk) => { output += chunk.toString(); });
     child.once('error', reject);
-    child.once('exit', (code, signal) => {
+    child.once('exit', (code) => {
       if (code === 0) {
         reject(new Error(command + ' ' + args.join(' ') + ' seharusnya gagal, tetapi justru berhasil.'));
       } else if (!output.includes(expectedMessage)) {
