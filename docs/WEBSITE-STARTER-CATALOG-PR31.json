@@ -4264,7 +4264,7 @@
       "id": "phase1b-admin-production-bootstrap-required",
       "date": "2026-12-27",
       "area": "admin-app production provisioning and generated-project migration regression",
-      "status": "callback-fix-scoped-correctly-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Production migration silently succeeded when BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD were both absent, leaving an admin dashboard with no initial administrator account or public registration path.",
       "decision": "Require a valid bootstrap email and password of at least 12 characters for production migration. Add generated-project smoke coverage proving missing credentials fail with the expected message and valid credentials create a hashed admin account.",
       "evidence": [
@@ -4275,7 +4275,9 @@
         "The exit callback now accepts only the used code argument; production migration and bootstrap regression assertions are unchanged. Fresh full CI/staging rerun pending.",
         "CI run 52066839170 showed the previous lint edit changed the wrong callback. Corrected run() to retain (code, signal) because signal is used in its error message, and runExpectFailure() to accept only code because signal is unused.",
         "All non-lint jobs passed in run 52066839170 (8/11 total); fresh full CI rerun pending. Production staging run 52064660693 passed for the preceding admin bootstrap change.",
-        "Verified callback signatures by function scope in source: run() uses (code, signal), runExpectFailure() uses (code). A follow-up patch corrected the prior replacement ambiguity; CI rerun pending."
+        "Verified callback signatures by function scope in source: run() uses (code, signal), runExpectFailure() uses (code). A follow-up patch corrected the prior replacement ambiguity; CI rerun pending.",
+        "Callback-scope correction commit 9500753e75b2233fb848c245c48ac650de8b35b4 passed CI run 52068775801: 11/11 jobs succeeded; production-mode staging run 52068775764 passed.",
+        "The later ecommerce checkout hardening head 263278eae838a78c05a834a1b32ad3abe936e891 also passed CI run 52070392642 (11/11) and staging run 52070392652."
       ],
       "files": [
         "starters/admin-app/database/migrations/0001_init.ts",
@@ -4285,19 +4287,21 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Await fresh full CI and staging verification after callback correction; continue bounded security review, generator disposition, Phase 1b, and 30-new-starter/lifecycle work."
+      "remainingGap": "The production bootstrap behavior and generated-project regression are verified. Continue bounded security review and final A/B/C/D disposition for all nine dedicated generators; this is not a full security signoff."
     },
     {
       "id": "phase1b-ecommerce-checkout-error-disclosure",
       "date": "2026-12-27",
       "area": "ecommerce-app checkout error handling and generated-project regression",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Checkout caught every transaction failure and rendered error.message directly into a user-visible flash message, which could disclose SQL or database-driver internals.",
       "decision": "Use a typed CheckoutRejectedError for expected stock rejection and preserve its controlled message. Render a generic retry message for all unexpected transaction failures; never expose raw exception details to the user.",
       "evidence": [
         "starters/ecommerce-app/routes/web.ts: checkout transaction catch previously forwarded error.message directly to the session flash.",
         "The existing generated-project smoke already races two 20-unit checkouts against 25 units of stock and verifies exactly one order, remaining stock, and preservation of the failed cart.",
-        "The regression now also asserts the rejected checkout presents the controlled stock message."
+        "The regression now also asserts the rejected checkout presents the controlled stock message.",
+        "Commit 263278eae838a78c05a834a1b32ad3abe936e891 passed CI run 52070392642: 11/11 jobs succeeded, including generated-project domain workflow smoke, E2E + axe, packed 109-generator CLI matrix, PostgreSQL 14, package integrity, and 82.65% coverage.",
+        "Production-mode staging run 52070392652 passed, including deployment smoke, Docker Compose validation/build, and container health check."
       ],
       "files": [
         "starters/ecommerce-app/routes/web.ts",
@@ -4305,7 +4309,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Await fresh full CI and production-mode staging verification; continue bounded security review and final dispositions for the nine dedicated generators. Phase 1b and the 30-new-starter target remain incomplete."
+      "remainingGap": "This verifies the checkout error-disclosure fix only. Continue the bounded security review and final A/B/C/D disposition for all nine dedicated generators; Phase 1b and the 30-new-starter target remain incomplete."
     }
   ]
 }

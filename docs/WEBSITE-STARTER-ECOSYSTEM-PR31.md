@@ -778,3 +778,11 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Perbaikan: kegagalan bisnis stok yang diketahui memakai error bertipe `CheckoutRejectedError` dan tetap menampilkan pesan stok yang aman. Kegagalan lain menampilkan pesan generik; detail exception internal tidak dirender ke pengguna.
 - Regression generated-project smoke tetap menjalankan dua checkout bersamaan, memverifikasi hanya satu transaksi diterima, cart checkout gagal tetap tersimpan, dan pesan stok aman tetap tampil.
 - Status: implementasi dan regression smoke digabung dalam satu perubahan; CI dan production-mode staging menunggu. Ini hardening terbatas, bukan security signoff penuh.
+
+
+## Verification update — ecommerce checkout and admin bootstrap (2026-12-27)
+- Latest head `263278eae838a78c05a834a1b32ad3abe936e891` passed [CI run 52070392642](https://github.com/saipul12c/quoravel/actions/runs/52070392642): **11/11 jobs passed**. Coverage was **82.65%** against the 80% minimum. The run includes generated-project workflow smoke, Playwright + axe, packed 109-generator CLI checks on Ubuntu Node 20 and Windows Node 22, PostgreSQL 14, package integrity, build, lint, typecheck, and tests.
+- Production-mode staging run [52070392652](https://github.com/saipul12c/quoravel/actions/runs/52070392652) passed, including isolated production smoke, Docker Compose validation/build, and staging container health check.
+- The ecommerce checkout error-disclosure regression is now CI/staging verified: expected stock rejection retains its controlled message; unexpected transaction failures no longer expose raw exception details.
+- The admin production-bootstrap regression is also covered by the preceding green verification: CI run [52068775801](https://github.com/saipul12c/quoravel/actions/runs/52068775801) passed 11/11 and staging run [52068775764](https://github.com/saipul12c/quoravel/actions/runs/52068775764) passed after the exact callback-scope correction.
+- This closes verification for these focused corrections only. It is not a full security signoff. Continue bounded review of the remaining dedicated starters, final A/B/C/D generator dispositions, the 30-new-starter target, and later lifecycle/composition phases. PR #31 remains Draft and unmerged.
