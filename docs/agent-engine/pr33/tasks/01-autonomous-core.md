@@ -17,7 +17,7 @@
 - Verified 237 pytest items and Ruff across the six-job Python matrix.
 
 ## Remaining work
-- Versioned plan/state schema and migrations.
+- [x] Add versioned iteration-boundary checkpoint serialization (schema v1); runtime resume and migrations remain pending.
 - Explicit retry policy with idempotency-aware opt-in; automatic retries remain disabled by default to avoid repeating side effects.
 - Durable pause/resume and token/tool budgets.
 - Broader state-machine/property tests and provider integration tests.
@@ -41,3 +41,11 @@
 - **Validation added:** repeated identical failures terminate on iteration 2; invalid thresholds are rejected.
 - **Still pending:** idempotency-aware retry policy, versioned state, durable pause/resume, token accounting, and host bridge.
 - **Mini note:** Context → replanning existed; Finding → repeated identical failures could consume the full iteration budget; Decision → stop rather than blindly retry side effects; Next → design retries only after idempotency semantics; Evidence → test_runtime_stops_after_repeated_identical_step_failures.
+
+
+## Process log — 2026-12-27 (Checkpoint schema v1)
+
+- Added `AutonomousCheckpoint` as a strict, versioned JSON snapshot contract for the autonomous loop's iteration-boundary state.
+- Snapshot includes plan, observations, step results, goal evaluation, counters, and repeated-failure detector state.
+- Round-trip, unknown schema version, duplicate JSON keys, and inconsistent detector state are covered by tests.
+- No persistence or pause/resume is claimed until runtime hooks and adapter semantics are implemented.

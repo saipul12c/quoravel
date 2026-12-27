@@ -237,7 +237,8 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - [x] Phase 0 baseline inventory, public API, CI matrix, pytest/Ruff, attention+generation benchmark smoke, and first PR30 contract map.
 - [x] Initial Phase 1 bounded autonomous loop, strict plan/evaluation contracts, cancellation, approval callback, and core tests.
 - [x] Phase 1 hardening: stop repeated identical failed-step/error signatures rather than blindly replaying potentially side-effecting steps.
-- [ ] Remaining Phase 1 work: expanded state-machine/property tests, idempotency-aware retries, pause/resume, token accounting, and host integration.
+- [x] Phase 1 checkpoint schema v1: strict iteration-boundary JSON snapshot contract and regression tests; persistence and runtime resume are not yet implemented.
+- [ ] Remaining Phase 1 work: schema migrations, persistence adapter/runtime hooks, expanded state-machine tests, idempotency-aware retries, pause/resume, token accounting, and host integration.
 - [ ] Phases 2–9 implementation and acceptance gates.
 
 **Current progress:** the first bounded autonomous runtime slice is implemented and passes the six-job Python CI matrix (237 tests/job, Ruff clean). The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
@@ -253,3 +254,14 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Scope:** no PR28/PR30 internals, PR31 starter/generator files, external shell execution, or mandatory runtime dependency changed.
 - **Mini note:** Context → bounded autonomous loop; Finding → repeated identical failures could waste the remaining budget; Decision → fail fast without replaying side effects; Next → define idempotency-aware retry and versioned state; Evidence → new tests in agent-engine/tests/test_autonomous.py.
 - **Verification:** previous head's three workflows were green; CI for this new head must complete before this slice is marked verified.
+
+
+## 12. Process log — 2026-12-27 (Checkpoint schema v1)
+
+- **Prior verified head:** b49c342435c4274a1b5d864dcb0e7ab78d04e8f2; Agent Engine Python CI, repository-wide CI, and staging smoke test all succeeded.
+- **Finding:** the autonomous loop's observations, plan, results, evaluation, and repeated-failure guard state were process-local only. Durable execution needs a stable snapshot contract before a storage backend is selected.
+- **Change:** introduced `AutonomousCheckpoint` schema version 1 for iteration-boundary state. It serializes goal ID, iteration and step counts, observations, plan, step results, evaluation, and repeated-failure detector state.
+- **Validation:** exact field sets, duplicate JSON keys, explicit schema version, typed nested records, integer bounds, detector consistency, and JSON-safe values.
+- **Tests:** round-trip; reject unknown version; reject duplicate keys; reject inconsistent failure state.
+- **Boundary:** no persistence, schema migration, worker lease, or runtime resume is implemented by this change.
+- **Mini note:** Context → volatile in-memory loop state; Finding → persistence had no stable state format; Decision → strict schema v1 first; Next → migration/persistence contract and safe runtime checkpoint boundaries; Evidence → `agent-engine/tests/test_autonomous.py`.

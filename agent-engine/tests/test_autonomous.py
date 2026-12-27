@@ -5,6 +5,7 @@ import pytest
 from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
 from qae_autonomous import (
     AutonomousAgentRuntime,
+    AutonomousCheckpoint,
     ExecutionPlan,
     GoalEvaluation,
     GoalSpec,
@@ -337,3 +338,41 @@ def test_runtime_validates_repeated_failure_limit() -> None:
             Planner(), Executor(), Evaluator(),
             repeated_failure_limit=0,
         )
+
+
+def test_autonomous_checkpoint_round_trips_versioned_state() -> None:
+    checkpoint = AutonomousCheckpoint(
+        goal_id="goal-1",
+        iteration=2,
+        steps_executed=3,
+        observations=({"iteration": 1, "feedback": "continue"},),
+        plan=plan(PlanStep("draft", "Draft report", "writer")),
+        step_results=(
+            StepExecutionResult(1, "draft", "writer", "completed", "Draft ready"),
+        ),
+        evaluation=GoalEvaluation(False, "Needs review", "Add sources"),
+    )
+
+    restored = AutonomousCheckpoint.from_json(checkpoint.to_json())
+
+    assert restored == checkpoint
+    assert restored.SCHEMA_VERSION == 1
+
+
+def test_autonomous_checkpoint_rejects_unknown_version_and_duplicate_keys() -> None:
+    checkpoint = AutonomousCheckpoint("goal-1", 1, 0)
+    payload = checkpoint.to_json().replace('"schema_version": 1', '"schema_version": 99')
+    with pytest.raises(PlanValidationError, match="unsupported checkpoint schema"):
+        AutonomousCheckpoint.from_json(payload)
+
+    with pytest.raises(PlanValidationError, match="unambiguous JSON"):
+        AutonomousCheckpoint.from_json('{"schema_version":1,"schema_version":1}')
+
+
+def test_autonomous_checkpoint_rejects_inconsistent_failure_state() -> None:
+    checkpoint = AutonomousCheckpoint("goal-1", 1, 0)
+    payload = checkpoint.to_json().replace(
+        '"repeated_failure_count": 0', '"repeated_failure_count": 1'
+    )
+    with pytest.raises(PlanValidationError, match="failure signature"):
+        AutonomousCheckpoint.from_json(payload)

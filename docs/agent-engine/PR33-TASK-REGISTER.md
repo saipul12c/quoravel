@@ -381,3 +381,14 @@ Append new entries; do not silently rewrite history.
 - Safety boundary: this is not an automatic retry feature; no step is re-executed by the detector.
 - Pending: versioned state/migrations, idempotency-aware retries, durable pause/resume, token accounting, and Python↔TypeScript host bridge.
 - Mini note: Context → bounded replanning loop; Finding → identical failures could repeat until budget exhaustion; Decision → fail fast without replaying side effects; Next → design retry only with idempotency; Evidence → new autonomous regression tests.
+
+
+## Process log — 2026-12-27 (Checkpoint schema v1)
+
+- **Verified prior head:** b49c342435c4274a1b5d864dcb0e7ab78d04e8f2; Agent Engine Python CI (six Python/OS matrix jobs), repository CI, and staging smoke test all succeeded.
+- **Finding:** autonomous run state existed only in local variables, so a persistence adapter would otherwise have no stable, versioned payload.
+- **Implemented:** `AutonomousCheckpoint` schema v1 captures iteration-boundary state and supports deterministic JSON round-trip.
+- **Safety/compatibility:** exact-field validation, duplicate-key rejection, explicit version check, bounded integer checks, typed nested structures, and JSON-safe serialization. No implicit migration or untrusted code deserialization.
+- **Tests:** round-trip, unknown version, duplicate keys, and inconsistent repeated-failure state.
+- **Not yet implemented:** checkpoint writes, storage adapters, migrations, worker leases, and runtime resume.
+- **Mini note:** Context → volatile loop state; Finding → no stable snapshot format; Decision → strict versioned schema first; Next → migration and persistence contract; Evidence → new checkpoint tests.

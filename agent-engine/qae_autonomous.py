@@ -11,7 +11,7 @@ import json
 import math
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import Any, ClassVar, Literal, Protocol
 
 from qae import AgentOrchestrator, AgentResult, AgentTask, ModelProvider
 
@@ -205,6 +205,208 @@ class AutonomousRunResult:
     step_results: tuple[StepExecutionResult, ...]
     evaluation: GoalEvaluation | None = None
     error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AutonomousCheckpoint:
+    """Versioned JSON snapshot at an autonomous iteration boundary.
+
+    Serialization contract only; durable storage and runtime resume are later work.
+    """
+
+    goal_id: str
+    iteration: int
+    steps_executed: int
+    observations: tuple[Mapping[str, Any], ...] = ()
+    plan: ExecutionPlan | None = None
+    step_results: tuple[StepExecutionResult, ...] = ()
+    evaluation: GoalEvaluation | None = None
+    repeated_failure_signature: tuple[tuple[str, str], ...] = ()
+    repeated_failure_count: int = 0
+
+    SCHEMA_VERSION: ClassVar[int] = 1
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.goal_id, str) or not self.goal_id.strip():
+            raise ValueError("checkpoint goal_id must be a non-empty string")
+        for name, value, minimum in (
+            ("iteration", self.iteration, 1),
+            ("steps_executed", self.steps_executed, 0),
+            ("repeated_failure_count", self.repeated_failure_count, 0),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise ValueError(f"checkpoint {name} must be an integer >= {minimum}")
+        if not isinstance(self.observations, (tuple, list)) or any(
+            not isinstance(item, Mapping) for item in self.observations
+        ):
+            raise ValueError("checkpoint observations must be mappings")
+        if self.plan is not None and (
+            not isinstance(self.plan, ExecutionPlan) or self.plan.goal_id != self.goal_id
+        ):
+            raise ValueError("checkpoint plan must belong to the checkpoint goal")
+        if not isinstance(self.step_results, (tuple, list)) or any(
+            not isinstance(item, StepExecutionResult) for item in self.step_results
+        ):
+            raise ValueError("checkpoint step_results must contain StepExecutionResult values")
+        if self.evaluation is not None and not isinstance(self.evaluation, GoalEvaluation):
+            raise ValueError("checkpoint evaluation must be a GoalEvaluation or None")
+        if not isinstance(self.repeated_failure_signature, (tuple, list)):
+            raise ValueError("checkpoint failure signature must be a sequence")
+        signature = tuple(self.repeated_failure_signature)
+        if any(
+            not isinstance(pair, (tuple, list)) or len(pair) != 2
+            or any(not isinstance(value, str) for value in pair)
+            for pair in signature
+        ):
+            raise ValueError("checkpoint failure signature entries must be string pairs")
+        if self.repeated_failure_count == 0 and signature:
+            raise ValueError("checkpoint failure signature requires a positive count")
+        if self.repeated_failure_count > 0 and not signature:
+            raise ValueError("checkpoint positive failure count requires a signature")
+        object.__setattr__(self, "observations", tuple(dict(item) for item in self.observations))
+        object.__setattr__(self, "step_results", tuple(self.step_results))
+        object.__setattr__(self, "repeated_failure_signature", signature)
+
+    def to_json(self) -> str:
+        """Serialize a deterministic, versioned snapshot as JSON."""
+        payload = {
+            "schema_version": self.SCHEMA_VERSION,
+            "goal_id": self.goal_id,
+            "iteration": self.iteration,
+            "steps_executed": self.steps_executed,
+            "observations": [dict(item) for item in self.observations],
+            "plan": None if self.plan is None else {
+                "goal_id": self.plan.goal_id,
+                "steps": [{
+                    "id": step.id, "description": step.description,
+                    "assigned_to": step.assigned_to,
+                    "depends_on": list(step.depends_on),
+                } for step in self.plan.steps],
+            },
+            "step_results": [{
+                "iteration": item.iteration, "step_id": item.step_id,
+                "agent_name": item.agent_name, "status": item.status,
+                "content": item.content, "error": item.error,
+            } for item in self.step_results],
+            "evaluation": None if self.evaluation is None else {
+                "completed": self.evaluation.completed,
+                "reason": self.evaluation.reason,
+                "feedback": self.evaluation.feedback,
+            },
+            "repeated_failure_signature": [list(pair) for pair in self.repeated_failure_signature],
+            "repeated_failure_count": self.repeated_failure_count,
+        }
+        try:
+            return json.dumps(payload, ensure_ascii=False, allow_nan=False, sort_keys=True)
+        except (TypeError, ValueError) as error:
+            raise PlanValidationError("checkpoint contains non-JSON-safe values") from error
+
+    @classmethod
+    def from_json(cls, content: str) -> AutonomousCheckpoint:
+        """Load only the current, explicitly versioned checkpoint schema."""
+        payload = _parse_object(content, "checkpoint")
+        expected = {
+            "schema_version", "goal_id", "iteration", "steps_executed",
+            "observations", "plan", "step_results", "evaluation",
+            "repeated_failure_signature", "repeated_failure_count",
+        }
+        _exact_keys(payload, expected, "checkpoint")
+        version = payload["schema_version"]
+        if isinstance(version, bool) or version != cls.SCHEMA_VERSION:
+            raise PlanValidationError(f"unsupported checkpoint schema version: {version!r}")
+
+        def integer(value: Any, label: str, minimum: int) -> int:
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise PlanValidationError(f"checkpoint {label} must be an integer >= {minimum}")
+            return value
+
+        observations = payload["observations"]
+        if not isinstance(observations, list) or any(not isinstance(x, dict) for x in observations):
+            raise PlanValidationError("checkpoint observations must be a list of objects")
+
+        raw_plan = payload["plan"]
+        plan_value = None
+        if raw_plan is not None:
+            if not isinstance(raw_plan, dict):
+                raise PlanValidationError("checkpoint plan must be an object or null")
+            _exact_keys(raw_plan, {"goal_id", "steps"}, "checkpoint plan")
+            raw_steps = raw_plan["steps"]
+            if not isinstance(raw_steps, list):
+                raise PlanValidationError("checkpoint plan steps must be a list")
+            parsed_steps = []
+            for raw_step in raw_steps:
+                if not isinstance(raw_step, dict):
+                    raise PlanValidationError("checkpoint plan step must be an object")
+                _exact_keys(raw_step, {"id", "description", "assigned_to", "depends_on"}, "checkpoint plan step")
+                if not isinstance(raw_step["depends_on"], list):
+                    raise PlanValidationError("checkpoint dependencies must be a list")
+                parsed_steps.append(PlanStep(
+                    raw_step["id"], raw_step["description"], raw_step["assigned_to"],
+                    tuple(raw_step["depends_on"]),
+                ))
+            plan_value = ExecutionPlan(raw_plan["goal_id"], tuple(parsed_steps))
+
+        raw_results = payload["step_results"]
+        if not isinstance(raw_results, list):
+            raise PlanValidationError("checkpoint step_results must be a list")
+        parsed_results = []
+        for raw_result in raw_results:
+            if not isinstance(raw_result, dict):
+                raise PlanValidationError("checkpoint step result must be an object")
+            _exact_keys(
+                raw_result,
+                {"iteration", "step_id", "agent_name", "status", "content", "error"},
+                "checkpoint step result",
+            )
+            if raw_result["status"] not in {"completed", "failed", "skipped"}:
+                raise PlanValidationError("checkpoint step result has an invalid status")
+            if raw_result["error"] is not None and not isinstance(raw_result["error"], str):
+                raise PlanValidationError("checkpoint step result error must be a string or null")
+            if any(not isinstance(raw_result[key], str) for key in ("step_id", "agent_name", "content")):
+                raise PlanValidationError("checkpoint step result text fields must be strings")
+            parsed_results.append(StepExecutionResult(
+                integer(raw_result["iteration"], "result iteration", 1),
+                raw_result["step_id"], raw_result["agent_name"], raw_result["status"],
+                raw_result["content"], raw_result["error"],
+            ))
+
+        raw_evaluation = payload["evaluation"]
+        evaluation_value = None
+        if raw_evaluation is not None:
+            if not isinstance(raw_evaluation, dict):
+                raise PlanValidationError("checkpoint evaluation must be an object or null")
+            _exact_keys(raw_evaluation, {"completed", "reason", "feedback"}, "checkpoint evaluation")
+            if not isinstance(raw_evaluation["completed"], bool) or any(
+                not isinstance(raw_evaluation[key], str) for key in ("reason", "feedback")
+            ):
+                raise PlanValidationError("checkpoint evaluation fields have invalid types")
+            evaluation_value = GoalEvaluation(
+                raw_evaluation["completed"], raw_evaluation["reason"], raw_evaluation["feedback"]
+            )
+
+        raw_signature = payload["repeated_failure_signature"]
+        if not isinstance(raw_signature, list):
+            raise PlanValidationError("checkpoint failure signature must be a list")
+        if any(not isinstance(pair, list) or len(pair) != 2
+               or any(not isinstance(value, str) for value in pair) for pair in raw_signature):
+            raise PlanValidationError("checkpoint failure signature entries must be string pairs")
+
+        try:
+            return cls(
+                goal_id=payload["goal_id"],
+                iteration=integer(payload["iteration"], "iteration", 1),
+                steps_executed=integer(payload["steps_executed"], "steps_executed", 0),
+                observations=tuple(observations),
+                plan=plan_value,
+                step_results=tuple(parsed_results),
+                evaluation=evaluation_value,
+                repeated_failure_signature=tuple(tuple(pair) for pair in raw_signature),
+                repeated_failure_count=integer(
+                    payload["repeated_failure_count"], "repeated_failure_count", 0
+                ),
+            )
+        except (TypeError, ValueError) as error:
+            raise PlanValidationError(f"invalid checkpoint state: {error}") from error
 
 
 class PlanGenerator(Protocol):
@@ -673,7 +875,7 @@ class AutonomousAgentRuntime:
 
 
 __all__ = [
-    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousError",
+    "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint", "AutonomousError",
     "AutonomousEvent", "AutonomousRunResult", "ExecutionPlan",
     "GoalEvaluation", "GoalEvaluator", "GoalSpec", "ModelGoalEvaluator",
     "ModelPlanGenerator", "OrchestratorStepExecutor", "PlanGenerator",

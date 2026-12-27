@@ -1,6 +1,6 @@
 # Task 05 — Durable Execution and Recovery
 
-**Status:** NOT_STARTED
+**Status:** IN_PROGRESS — versioned checkpoint serialization contract added; durable storage and resume remain unimplemented.
 
 ## Before PR33
 - AgentOrchestrator was in-process and had no durable queue/worker ownership.
@@ -8,10 +8,12 @@
 
 ## Completed in PR33
 - No durable task store or queue has been added.
-- The autonomous runtime enforces in-memory step/iteration/time budgets only.
+- Added `AutonomousCheckpoint` schema version 1 with strict JSON serialization, exact-field validation, duplicate-key rejection, and typed plan/result/evaluation snapshots.
+- Checkpoints represent iteration-boundary state; no persistence adapter or runtime resume path is wired yet.
 
 ## To do
-- Define versioned task/run state and migrations.
+- [x] Define the first versioned iteration-boundary checkpoint contract and round-trip/schema rejection tests.
+- [ ] Add schema migration policy and compatibility tests before changing checkpoint fields.
 - Define persistence and queue adapter protocols.
 - Add worker leases/locks, idempotency keys, retry/dead-letter semantics, and cleanup.
 - Add checkpoint/resume and crash recovery.
@@ -25,3 +27,15 @@
 
 ## Mini note
 > Context: local workflow checkpoints exist in the TypeScript ecosystem. Finding: distributed durability and worker leases are still missing. Decision: add only those missing semantics. Next: design state versioning and idempotency.
+
+
+## Process log — 2026-12-27 (Checkpoint schema v1)
+
+- **Before:** no typed/versioned autonomous run snapshot existed; only in-memory loop variables held observations, plan, results, evaluation, and repeated-failure guard state.
+- **Finding:** persistence cannot safely be added until the serialized state has a stable version and strict parsing rules.
+- **Change:** added `AutonomousCheckpoint` schema v1 for iteration-boundary snapshots, including goal ID, iteration/step counts, observations, plan, step results, evaluation, and repeated-failure detector state.
+- **Validation:** exact top-level/nested fields, duplicate JSON keys, supported schema version, integer bounds, result status, and failure-signature consistency are checked. Non-JSON-safe values are rejected on serialization.
+- **Tests:** round-trip, unknown-version/duplicate-key rejection, and inconsistent failure-state rejection.
+- **Boundary:** this is a serialization contract only. No durable storage, worker lease, migration from earlier schemas, or runtime pause/resume is claimed.
+- **Next:** define migration policy and persistence adapter contract; then wire checkpoint creation/resume at safe iteration boundaries.
+- **Mini note:** Context → loop state existed only in memory; Finding → no stable snapshot contract; Decision → versioned strict JSON schema first; Next → migration + persistence adapter + runtime boundary hooks; Evidence → checkpoint regression tests.
