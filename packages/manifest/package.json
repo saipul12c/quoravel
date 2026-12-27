@@ -33,7 +33,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsup src/index.ts src/filesystem.ts --format esm --dts --sourcemap --clean",
+    "build": "tsup src/index.ts src/filesystem.ts src/lifecycle.ts --format esm --dts --sourcemap --clean",
     "clean": "node ../../scripts/clean.mjs",
     "prepack": "node ../../scripts/prepare-package.mjs"
   },
