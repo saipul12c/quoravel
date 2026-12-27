@@ -4201,19 +4201,22 @@
       "id": "phase1b-saas-team-create-atomicity",
       "date": "2026-12-27",
       "area": "saas-app team lifecycle consistency",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-verified",
       "finding": "Team and owner membership were inserted in separate database operations; a membership insert failure could leave an orphan team without an owner membership.",
       "decision": "Wrap team and owner-membership inserts in one ORM Connection.transaction and fail if the inserted team row is absent.",
       "evidence": [
         "Connection.transaction is part of the ORM public API and provides a transaction-scoped Connection.",
-        "Existing generated SaaS workflow verifies the creator receives owner membership and that non-members cannot access the team."
+        "Existing generated SaaS workflow verifies the creator receives owner membership and that non-members cannot access the team.",
+        "CI run 52043149320: 11/11 jobs passed on commit 8e8fca767f4329c2a85d519634b91f0fbf153170; coverage 82.65%.",
+        "Production-mode staging run 52043149308 passed, including Docker Compose validation and container health check."
       ],
       "files": [
         "starters/saas-app/routes/web.ts",
         "scripts/dedicated-starter-generated-project-smoke.mjs",
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
-      ]
+      ],
+      "remainingGap": "Continue bounded security review and final A/B/C/D disposition for all nine dedicated generators; Phase 1b and PR #31 remain incomplete."
     }
   ]
 }

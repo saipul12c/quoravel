@@ -718,3 +718,11 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Perbaikan: kedua insert sekarang dijalankan dalam satu `Connection.transaction`; kegagalan pada salah satu langkah membatalkan seluruh transaksi. Hasil insert tim juga divalidasi sebelum membership dibuat.
 - Audit scope: ini memperbaiki konsistensi data, bukan klaim bahwa integrasi billing sudah production-ready. Gateway pembayaran tetap integrasi eksternal yang harus dikonfigurasi.
 - Status: implementasi menunggu CI dan staging generated-project smoke. Regresi SaaS yang ada tetap menguji create team, owner membership, penolakan non-member, serta pembatasan perubahan paket untuk owner.
+
+
+## SaaS starter — atomic team creation CI verification (2026-12-27)
+- Commit `8e8fca767f4329c2a85d519634b91f0fbf153170` passed CI run [52043149320](https://github.com/saipul12c/quoravel/actions/runs/52043149320): **11/11 jobs passed**.
+- Verified gates include build, Playwright + axe E2E, 82.65% coverage (80% minimum), clean install/scaffold release smoke, PostgreSQL 14 ORM integration, packed 109-generator CLI compatibility on Ubuntu Node 20 and Windows Node 22, package integrity, and lint/typecheck/tests on supported CI platforms.
+- Production-mode staging run [52043149308](https://github.com/saipul12c/quoravel/actions/runs/52043149308) passed, including isolated production smoke, Docker Compose validation/build, and staging container health check.
+- The SaaS team + owner-membership transaction fix is now CI/staging verified. This closes verification for this focused correction only; it is not a full security signoff or completion of Phase 1b.
+- Remaining: continue the bounded security review and final dispositions for nine dedicated generators; 100 generic metadata presets remain preliminary C. The 30-new-starter target and later lifecycle/composition phases remain open. PR stays Draft and unmerged.
