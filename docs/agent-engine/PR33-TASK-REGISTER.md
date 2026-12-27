@@ -638,3 +638,15 @@ intents; terminal envelopes prevent replay after a completed runtime save. A
 crash between external side effect and journal settlement remains ambiguous and
 requires provider idempotency or manual reconciliation. SQLite is still a
 shared-local-filesystem primitive, not a network queue.
+
+
+## Process log — 2026-12-28 (cross-process queue ownership and crash recovery tests)
+
+- The restored integration head `f5a9261525034974996fdd49dbd43c3f3b95d3b6` passed Agent Engine Python CI (6/6), repository CI (9/9), and staging smoke (1/1).
+- Added spawn-based multiprocessing regressions using independent Python processes and the same persistent SQLite file:
+  1. Two processes race for one task; exactly one may acquire the lease.
+  2. Four processes claim four ready tasks; each receives a distinct task and lease token.
+  3. A process claims a task and exits; after lease expiry a new process reclaims it, and the previous process's token is rejected when it attempts completion.
+- These tests validate SQLite atomic claim/fencing across OS processes, not remote hosts or network filesystems. They do not prove exactly-once external effects.
+- New tests are committed with this log; verification on the new head is pending. Do not mark cross-process recovery VERIFIED until Windows and Linux matrix jobs pass.
+- Next batch: worker heartbeat/lease-loss race tests, cancellation settlement semantics, stale-worker side-effect guidance, worker health counters, and memory/telemetry adapters.

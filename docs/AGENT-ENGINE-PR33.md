@@ -509,3 +509,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Limitations:** no exactly-once guarantee; queue delivery remains at-least-once. A side effect followed by a crash before journal settlement is ambiguous. SQLite is not a network queue. Process-level crash/restart, multi-process ownership/fencing, and health metrics remain next.
 - **Verification:** fresh Agent Engine matrix, repository CI, and staging smoke are required for this implementation head; no validation is inferred from the preceding green head.
 - Scope remains PR33 only; PR28/PR30 merged foundations are consumed, PR31 remains untouched. PR remains Draft and unmerged.
+
+
+## Process log — 2026-12-28 (cross-process queue ownership validation)
+
+- Verified restored integration head `f5a9261525034974996fdd49dbd43c3f3b95d3b6`: Agent Engine Python CI `52180339516` passed 6/6, repository CI `52180339514` passed 9/9, staging smoke `52180339641` passed 1/1.
+- Added three deterministic spawn-based multiprocessing tests for one-task contention, distinct multi-task claims, and crash/lease-expiry recovery with stale-token fencing.
+- The tests use a shared persistent SQLite file and controlled timestamps; they avoid arbitrary sleeps and make no remote/distributed filesystem claim.
+- New-head CI is pending. Phase 5 remains IN_PROGRESS until these tests pass and worker lifecycle/dispatch acceptance is complete.
+- Scope: PR33 queue tests and living docs only. PR28/PR30 remain consumed merged dependencies; PR31 remains untouched. PR33 stays Draft and unmerged.

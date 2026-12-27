@@ -1,4 +1,5 @@
 import asyncio
+import multiprocessing
 
 import pytest
 
@@ -8,6 +9,30 @@ from qae_task_queue import (
     TaskConflictError,
     TaskQueueError,
 )
+
+
+def _claim_in_process(database, worker_id, barrier, results, *, now=100):
+    barrier.wait(timeout=10)
+
+    async def claim():
+        queue = SQLiteTaskQueue(database)
+        return await queue.claim(
+            worker_id=worker_id, lease_seconds=1, now=now
+        )
+
+    task = asyncio.run(claim())
+    results.put(
+        None if task is None else (task.task_id, task.lease_token, task.worker_id)
+    )
+
+
+def _claim_and_exit(database, worker_id, results):
+    async def claim():
+        queue = SQLiteTaskQueue(database)
+        return await queue.claim(worker_id=worker_id, lease_seconds=1, now=100)
+
+    task = asyncio.run(claim())
+    results.put((task.task_id, task.lease_token))
 
 
 @pytest.fixture
@@ -208,3 +233,86 @@ def test_rejects_in_memory_database():
 async def test_dead_letter_limit_is_validated(queue):
     with pytest.raises(ValueError):
         await queue.dead_letters(limit=0)
+
+
+
+def test_two_processes_cannot_claim_the_same_task(queue, tmp_path):
+    asyncio.run(queue.enqueue(task_id="one", goal_id="g", payload={}, now=100))
+    context = multiprocessing.get_context("spawn")
+    barrier = context.Barrier(2)
+    results = context.Queue()
+    processes = [
+        context.Process(
+            target=_claim_in_process,
+            args=(str(tmp_path / "queue.sqlite3"), worker, barrier, results),
+        )
+        for worker in ("worker-a", "worker-b")
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=15)
+    assert [process.exitcode for process in processes] == [0, 0]
+    claims = [results.get(timeout=5) for _ in processes]
+    assert sum(claim is not None for claim in claims) == 1
+    stored = asyncio.run(queue.get("one"))
+    winner = next(claim for claim in claims if claim is not None)
+    assert stored.status == "leased"
+    assert (stored.task_id, stored.lease_token, stored.worker_id) == winner
+
+
+def test_multiple_processes_claim_distinct_tasks(queue, tmp_path):
+    for index in range(4):
+        asyncio.run(
+            queue.enqueue(task_id=f"task-{index}", goal_id="g", payload={}, now=100)
+        )
+    context = multiprocessing.get_context("spawn")
+    barrier = context.Barrier(4)
+    results = context.Queue()
+    processes = [
+        context.Process(
+            target=_claim_in_process,
+            args=(str(tmp_path / "queue.sqlite3"), f"worker-{index}", barrier, results),
+        )
+        for index in range(4)
+    ]
+    for process in processes:
+        process.start()
+    for process in processes:
+        process.join(timeout=15)
+    assert [process.exitcode for process in processes] == [0, 0, 0, 0]
+    claims = [results.get(timeout=5) for _ in processes]
+    assert all(claim is not None for claim in claims)
+    assert len({claim[0] for claim in claims}) == 4
+    assert len({claim[1] for claim in claims}) == 4
+
+
+def test_process_crash_lease_recovery_fences_previous_owner(queue, tmp_path):
+    asyncio.run(queue.enqueue(task_id="crash-task", goal_id="g", payload={}, now=100))
+    context = multiprocessing.get_context("spawn")
+    results = context.Queue()
+    process = context.Process(
+        target=_claim_and_exit,
+        args=(str(tmp_path / "queue.sqlite3"), "crashed-worker", results),
+    )
+    process.start()
+    process.join(timeout=15)
+    assert process.exitcode == 0
+    task_id, stale_token = results.get(timeout=5)
+
+    recovered = asyncio.run(
+        queue.claim(worker_id="recovery-worker", lease_seconds=2, now=101)
+    )
+    assert recovered.task_id == task_id
+    assert recovered.worker_id == "recovery-worker"
+    assert recovered.lease_token != stale_token
+    with pytest.raises(LeaseLostError):
+        asyncio.run(
+            queue.complete(
+                task_id=task_id,
+                worker_id="crashed-worker",
+                lease_token=stale_token,
+                result={"stale": True},
+                now=102,
+            )
+        )
