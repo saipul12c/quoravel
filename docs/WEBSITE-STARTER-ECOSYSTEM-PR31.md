@@ -815,3 +815,10 @@ These findings do not indicate authentication bypasses; they are production depl
 - Command usage: `npm run token:create -- --name deploy-service --user-id 1`. The subject ID is stored as the auth `sub` claim; this API-only starter has no local users table. The command does not create a public HTTP token endpoint.
 - Updated the README with secret-handling guidance. Generated-project smoke creates an isolated production database, invokes the CLI with captured output, and verifies the stored token hash and subject without writing the raw token to CI logs.
 - Status: implementation and regression added; full CI and production staging pending. Keep this finding open until both pass.
+
+
+## Manifest composition CI regression correction (2026-12-27)
+- Root cause: the lockfile stability regression test compared two different catalogs. The second catalog omitted the transitive `crypto` dependency and the `kind`/`provides` metadata, so the resolver correctly produced a different lockfile; the test incorrectly expected equality.
+- Corrected the fixture to use the same three manifests and dependency metadata in a different input order. This now tests the intended invariant: deterministic lockfile output independent of catalog ordering.
+- The same CI run confirmed the implementation passes build, lint, typecheck, package integrity, E2E, packed generator CLI smoke on Linux/Windows, and clean scaffold smoke. Unit/integration test jobs and coverage failed only because of this single manifest fixture assertion; staging production smoke passed.
+- Follow-up validation: re-run full CI and coverage on the corrected fixture before treating the batch as green. No runtime behavior was weakened to satisfy the test.
