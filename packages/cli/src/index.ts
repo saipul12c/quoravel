@@ -25,6 +25,7 @@ Perintah:
   migrate:rollback     Batalkan batch migrasi terakhir (opsi: --approve)
   command:list         Daftar command yang benar-benar terdaftar
   command:search <q>   Cari command berdasarkan nama, domain, atau deskripsi
+  command:doctor       Periksa kesehatan manifest dan registry lokal
   command:info <nama>  Detail manifest command
   command:validate <nama> Validasi input JSON (--input <json>)
   command:plan <nama>  Tampilkan rencana tanpa menjalankan handler
@@ -101,7 +102,11 @@ export async function runCli(argv: string[]): Promise<number> {
     const registry = createCliCommandRegistry();
     const registered = registry.resolve(target);
     if (!registered) { console.error(`Command tidak tersedia: ${target}. Gunakan quora command:list.`); return 1; }
-    if (command === 'command:info') {\n      if (flagBool(args, 'json')) printJson(registered.manifest);\n      else console.log(`${registered.manifest.name} — ${registered.manifest.description}\\nDomain: ${registered.manifest.domain}\\nOwner: ${registered.manifest.owner}\\nRisk: ${registered.manifest.risk}\\nInput schema: ${JSON.stringify(registered.manifest.input)}`);\n      return 0;\n    }
+    if (command === 'command:info') {
+      if (flagBool(args, 'json')) printJson(registered.manifest);
+      else console.log(`${registered.manifest.name} — ${registered.manifest.description}\nDomain: ${registered.manifest.domain}\nOwner: ${registered.manifest.owner}\nRisk: ${registered.manifest.risk}\nInput schema: ${JSON.stringify(registered.manifest.input)}`);
+      return 0;
+    }
     const executor = createCliExecutor();
     let input: Record<string, JsonValue>;
     try { input = parseCommandInput(args); }
