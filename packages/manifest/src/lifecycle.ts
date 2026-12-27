@@ -192,6 +192,139 @@ export async function installComponentTransaction(
   }
 }
 
+export interface UpdateComponentTransactionInput {
+  readonly component: { readonly id: string; readonly version: string };
+  readonly files: readonly InstallFile[];
+  readonly registry: OwnershipRegistry;
+  readonly registryPath?: string;
+}
+
+/**
+ * Reconciles one installed component with a new file set. Every old owned file
+ * is checked before mutation; modified files and incompatible shared updates
+ * abort the operation. New files, replacements, removals and registry changes
+ * are rolled back together if any write fails.
+ */
+export async function updateComponentTransaction(
+  port: LifecycleFilePort,
+  hash: ContentHasher,
+  input: UpdateComponentTransactionInput,
+): Promise<LifecycleResult> {
+  const registry = validateOwnershipRegistry(input.registry);
+  const installed = registry.components.find((item) => item.id === input.component.id);
+  if (!installed) throw new Error(`Komponen "${input.component.id}" belum terpasang.`);
+  if (!input.component.id.trim() || !input.component.version.trim()) {
+    throw new Error('Identitas komponen tidak valid.');
+  }
+  if (installed.version === input.component.version) {
+    throw new Error(`Komponen "${input.component.id}" sudah berada pada versi ${input.component.version}.`);
+  }
+  const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  if (registryPath !== DEFAULT_REGISTRY_PATH) {
+    throw new Error('Lokasi registry lifecycle harus menggunakan path internal Quoravel.');
+  }
+
+  const nextContent = new Map<string, { content: string; digest: string }>();
+  for (const file of input.files) {
+    const path = normalizeOwnedPath(file.path);
+    if (nextContent.has(path)) throw new Error(`Manifest menghasilkan path duplikat: ${path}`);
+    nextContent.set(path, { content: file.content, digest: await hash(file.content) });
+  }
+
+  const previousOwnership = new Map(registry.files.map((file) => [file.path, file]));
+  const currentOwned = [...previousOwnership.values()].filter((file) => file.owners.includes(input.component.id));
+  const snapshots = new Map<string, string | null>();
+  const changed: string[] = [];
+  const preserved: string[] = [];
+  const nextOwnership = new Map(previousOwnership);
+
+  // Preflight all files before the first mutation. This avoids partial writes
+  // for predictable drift/conflict errors.
+  const currentContents = new Map<string, string | null>();
+  for (const prior of currentOwned) {
+    const current = await port.read(prior.path);
+    currentContents.set(prior.path, current);
+    if (current === null || await hash(current) !== prior.generatedHash) {
+      throw new Error(`File milik komponen telah diubah atau hilang; update dibatalkan: ${prior.path}`);
+    }
+  }
+  for (const [path, next] of nextContent) {
+    const prior = previousOwnership.get(path);
+    const current = currentContents.has(path) ? currentContents.get(path)! : await port.read(path);
+    if (prior && !prior.owners.includes(input.component.id)) {
+      if (prior.generatedHash !== next.digest || current === null || await hash(current) !== prior.generatedHash) {
+        throw new Error(`Update bertentangan dengan file yang dimiliki komponen lain: ${path}`);
+      }
+    } else if (!prior && current !== null) {
+      throw new Error(`File sudah ada dan tidak tercatat sebagai milik Quoravel: ${path}`);
+    } else if (prior && prior.owners.length > 1 && prior.generatedHash !== next.digest) {
+      throw new Error(`Update akan mengubah file bersama milik komponen lain: ${path}`);
+    }
+    currentContents.set(path, current);
+  }
+
+  try {
+    // Remove files no longer emitted by this component.
+    for (const prior of currentOwned) {
+      if (nextContent.has(prior.path)) continue;
+      const remaining = prior.owners.filter((owner) => owner !== input.component.id);
+      if (remaining.length) {
+        nextOwnership.set(prior.path, { ...prior, owners: remaining });
+        preserved.push(prior.path);
+      } else {
+        const current = currentContents.get(prior.path) ?? null;
+        if (current !== null) {
+          snapshots.set(prior.path, current);
+          await port.remove(prior.path);
+          changed.push(prior.path);
+        }
+        nextOwnership.delete(prior.path);
+      }
+    }
+
+    for (const [path, next] of [...nextContent.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const prior = previousOwnership.get(path);
+      const current = currentContents.get(path) ?? null;
+      if (prior && prior.generatedHash === next.digest) {
+        nextOwnership.set(path, {
+          ...prior,
+          owners: [...new Set([...prior.owners, input.component.id])].sort(),
+        });
+        preserved.push(path);
+        continue;
+      }
+      if (current !== null) snapshots.set(path, current);
+      else snapshots.set(path, null);
+      await port.writeAtomic(path, next.content);
+      changed.push(path);
+      nextOwnership.set(path, {
+        path,
+        owners: prior ? [...new Set([...prior.owners, input.component.id])].sort() : [input.component.id],
+        generatedHash: next.digest,
+      });
+    }
+
+    const nextRegistry: OwnershipRegistry = {
+      version: 1,
+      components: registry.components
+        .map((item) => item.id === input.component.id ? input.component : item)
+        .sort((a, b) => a.id.localeCompare(b.id)),
+      files: [...nextOwnership.values()].sort((a, b) => a.path.localeCompare(b.path)),
+    };
+    const previousRegistry = await port.read(registryPath);
+    snapshots.set(registryPath, previousRegistry);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    return { registry: nextRegistry, changed, preserved };
+  } catch (error) {
+    try {
+      await restoreSnapshots(port, snapshots);
+    } catch (rollbackError) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+    }
+    throw error;
+  }
+}
+
 /**
  * Removes ownership first and deletes only unchanged files whose final owner
  * is being removed. Modified/shared files remain untouched and are reported.
