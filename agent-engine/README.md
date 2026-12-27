@@ -600,3 +600,55 @@ are unchanged. The batched-versus-independent output and input-gradient
 equivalence test guards this path. This is a Python reference-kernel
 optimization; benchmark results, not operation counts alone, determine
 whether it improves wall-clock performance.
+
+
+## Bounded autonomous goal execution
+
+The optional autonomous layer composes the existing provider and orchestrator
+contracts. It creates a dependency-aware plan, dispatches bounded subtasks,
+evaluates the evidence, and may re-plan when the goal is not complete.
+
+```python
+import asyncio
+
+from qae import AgentOrchestrator, AgentRuntime, AgentSpec
+from qae_autonomous import (
+    AutonomousAgentRuntime,
+    GoalSpec,
+    ModelGoalEvaluator,
+    ModelPlanGenerator,
+    OrchestratorStepExecutor,
+)
+
+async def main(provider):
+    agents = AgentOrchestrator(AgentRuntime(provider, default_model="quoravel-local"))
+    agents.register(AgentSpec("researcher", "Research", "Be accurate and cite uncertainty."))
+    agents.register(AgentSpec("writer", "Writer", "Write concise, evidence-based output."))
+
+    runtime = AutonomousAgentRuntime(
+        planner=ModelPlanGenerator(
+            provider, "quoravel-local", available_agents=("researcher", "writer")
+        ),
+        executor=OrchestratorStepExecutor(agents),
+        evaluator=ModelGoalEvaluator(provider, "quoravel-local"),
+    )
+    result = await runtime.run(GoalSpec(
+        id="report-001",
+        description="Prepare a short report on the requested topic.",
+        success_criteria=("The report answers the request", "The report is internally consistent"),
+        max_iterations=3,
+        max_steps=8,
+        timeout_seconds=180,
+    ))
+    print(result.status, result.error)
+
+# In your application, pass a configured NativeModelProvider or other ModelProvider:
+# asyncio.run(main(provider))
+```
+
+The autonomous layer supports dependency validation, iteration/step/time budgets,
+cancellation, optional human approval, and event callbacks. It reuses the
+existing AgentOrchestrator for subtask dispatch. This first milestone is a
+bounded text-planning/execution loop: it does not execute shell commands or
+model-generated code, and it does not yet provide persistent memory, external
+tool execution, durable queues, or multi-process recovery.

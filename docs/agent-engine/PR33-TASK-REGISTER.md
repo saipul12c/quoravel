@@ -1,0 +1,371 @@
+# PR #33 — Task Register and Mini Notes
+
+This is the operational task ledger for [Quoravel Agent Engine PR #33](../AGENT-ENGINE-PR33.md). Update this file during work, not only at phase completion.
+
+## Per-task documents
+
+Each phase has a separate living document with prior work, PR33 changes, remaining work, acceptance criteria, and a mini note. Update the relevant file whenever that task changes.
+
+| Task | Document |
+|---|---|
+| 00 — Repository audit | [00-repository-audit.md](pr33/tasks/00-repository-audit.md) |
+| 01 — Autonomous core | [01-autonomous-core.md](pr33/tasks/01-autonomous-core.md) |
+| 02 — Multi-agent coordination | [02-multi-agent-coordination.md](pr33/tasks/02-multi-agent-coordination.md) |
+| 03 — Persistent memory | [03-persistent-memory.md](pr33/tasks/03-persistent-memory.md) |
+| 04 — Permissioned tools | [04-permissioned-tools.md](pr33/tasks/04-permissioned-tools.md) |
+| 05 — Durable execution | [05-durable-execution.md](pr33/tasks/05-durable-execution.md) |
+| 06 — Rust runtime | [06-rust-runtime.md](pr33/tasks/06-rust-runtime.md) |
+| 07 — GPU backend | [07-gpu-backend.md](pr33/tasks/07-gpu-backend.md) |
+| 08 — Model training/inference | [08-model-training-inference.md](pr33/tasks/08-model-training-inference.md) |
+| 09 — Observability/integration | [09-observability-integration.md](pr33/tasks/09-observability-integration.md) |
+
+## Status vocabulary
+
+- `NOT_STARTED`: not yet investigated or implemented.
+- `AUDITING`: collecting repository evidence.
+- `IN_PROGRESS`: implementation underway.
+- `BLOCKED`: waiting on a dependency/decision; explain why.
+- `VERIFIED`: implementation and acceptance tests passed.
+- `DEFERRED`: intentionally postponed with rationale.
+
+Do not mark a task VERIFIED based only on files existing or CI starting. Record the exact test/benchmark evidence.
+
+## Previously completed before PR #33
+
+| Area | Work already present | Owner/source boundary | PR #33 action |
+|---|---|---|---|
+| QAE contracts | AgentSpec, AgentTask, AgentResult, ModelProvider, StreamingModelProvider | PR28 / `agent-engine/qae.py` | Reuse and extend compatibly |
+| Runtime | AgentRuntime, in-process AgentOrchestrator, ModelRouter | PR28 | Add autonomous controller around existing runtime |
+| Providers | OllamaProvider and NativeModelProvider | PR28 | Preserve provider-agnostic operation |
+| HTTP | Chat-completions endpoint and SSE streaming | PR28 | Extend only when an autonomous API contract is proven necessary |
+| Native model | CPU Transformer, tensor/autograd/layers, tokenizers | PR28 | Do not recreate; improve in place only when justified |
+| Training | Causal LM training, SGD, JSONL dataset, deterministic resume | PR28 | Add optimizer/features as an extension |
+| Artifacts | Checkpoints and local model registry | PR28 | Extend versioned metadata/provenance carefully |
+| Inference | KV cache, `generate_batch`, `ContinuousBatchGenerator`, fused QKV/compact attention/batched attention paths, benchmarks | PR28 | Profile and accelerate existing paths; continuous scheduler remains per-sequence |
+| AI packages | `ai-core`, `ai-memory`, `ai-tools`, `ai-workflows`, `ai-rag`, `ai-vector-stores`, `ai-evaluation`, `ai-prompts`, `ai-models`, `ai-connectors`, `guardrails`, `embeddings`; observability primitives are `telemetry` and `tracing` | PR30 | Consume via adapters; do not reimplement |
+| Website starters | Starter/generator ecosystem work remains in active PR31 | PR31 | Isolate; no PR31 file ownership |
+
+## Task 0 — Repository audit and baseline
+
+**Status:** VERIFIED — baseline inventory, public API, package boundary map, full CI matrix, Ruff, and benchmark smoke evidence recorded. Detailed per-file review continues as needed.
+
+**Already done before PR33**
+- Reviewed current Agent Engine README and key source entry points.
+- Recorded documented CPU-reference limitations and existing generation/attention optimizations.
+- Confirmed documented QAE flow currently performs one provider completion per task.
+- Recorded PR28/PR30/PR31 boundaries.
+
+**To do**
+- [x] Enumerate every file under `agent-engine/`, including tests, benchmarks, scripts, and packaging (20 Python source modules, 19 test files, 2 benchmark scripts, README, pyproject, gitignore; current PR adds one module and one test file).
+- [ ] Continue targeted line-by-line review of remaining implementation/test details; critical public/runtime/model/optimizer/HTTP/benchmark paths have been reviewed and the full suite passes.
+- [x] Inspect first adapter contracts: `@quoravel/ai-core`/`QAEProvider`, `@quoravel/ai-memory`, `@quoravel/ai-tools`, `@quoravel/guardrails`, `@quoravel/ai-evaluation`, `@quoravel/telemetry`, and `@quoravel/tracing`.
+- [x] Map initial contracts for workflows, prompts, models, RAG, vector stores, embeddings, connectors, telemetry, and tracing.
+- [ ] Define and test the Python↔TypeScript transport/host bridge; keep this as an explicit integration decision.
+- [x] Record initial public import paths: top-level `qae.py`, `qae_http.py`, and `quoravel_model` package; preserve these paths.
+- [x] Inventory Agent Engine CI workflow: Python 3.11/3.12/3.13 on Ubuntu and Windows; attention benchmark smoke only Ubuntu/Python 3.13; dev dependencies pytest, pytest-asyncio, ruff; no mandatory runtime dependencies.
+- [x] Baseline Agent Engine CI: all six Python 3.11/3.12/3.13 × Ubuntu/Windows jobs passed (224 pytest items, Ruff clean). The autonomous slice now also passes all six jobs with 237 pytest items and Ruff clean (run 52047414377).
+- [x] Attention and generation benchmark smoke checks passed on Ubuntu/Python 3.13; combined JSON artifact uploaded (run 52047414377, artifact 17950817562).
+- [x] File ownership/overlap matrix: PR33 changes are limited to `.github/workflows/agent-engine.yml`, `agent-engine/**`, and `docs/**`; no `packages/**`, website starter, or generator files are changed. PR28/PR30 implementation files remain untouched.
+
+**Mini note**
+> Context: QAE has a provider/runtime foundation. Finding: one-shot dispatch was not an autonomous loop; PR30 owns many reusable TypeScript capabilities. Decision: baseline tests, package boundaries, and benchmarks are now verified before extending the runtime. Next: continue targeted review while implementing the remaining autonomous safety/state features.
+
+**Evidence to record:** file paths, test commands/results, benchmark JSON, commit SHA, Python/platform details.
+
+**Test inventory:** Before PR33 there were 19 test files and 200 explicit test functions; the baseline CI collected 224 pytest items due to parametrization. PR33 now has 20 test files, 215 explicit test functions, and 237 collected pytest items per CI job. The benchmark helper tests cover cached-vs-full-prefix equivalence and nearest-rank percentile behavior; autonomous tests cover planning, DAG validation, re-planning, failure/dependency handling, budgets, cancellation, approval, timeouts, strict JSON, and orchestrator compatibility.
+
+**Findings already confirmed:**
+- QAE exposes `AgentRuntime.run()` as one provider completion; `AgentOrchestrator` registers agents and dispatches one task, but does not delegate, plan multi-step goals, or maintain an autonomous loop.
+- `pyproject.toml` originally described the distribution as an “autonomous multi-agent runtime”; PR33 corrected it to describe the provider-agnostic agent runtime and native model research engine accurately.
+- `clip_grad_norm_` already exists and `train_language_model` already accepts/uses optional `max_grad_norm`; do not implement gradient clipping again.
+- `generate_batch`, `ContinuousBatchGenerator`, KV cache, fused Q/K/V projection, compact causal attention storage, and batched attention paths already exist. The continuous scheduler still processes each sequence separately; do not describe it as fused high-throughput serving.
+- Checkpoint and artifact formats currently serialize SGD configuration/state only; Adam/AdamW requires optimizer-state format work, not merely adding an optimizer class.
+- The Agent Engine workflow runs on changes under `agent-engine/**`; this initial docs-only PR commit therefore does not trigger that Python workflow. The repository-wide CI workflow is the one running for this commit.
+
+## Task 1 — Autonomous Agent Core
+
+**Status:** IN_PROGRESS — first bounded execution slice implemented and verified by all six Python CI jobs; broader Phase 1 capabilities remain open.
+
+**Already done before PR33**
+- AgentSpec/AgentTask/AgentResult and AgentRuntime can represent and dispatch a task.
+- ModelProvider and ModelRouter provide model abstraction.
+- Existing runtime performs a single completion; no verified autonomous control loop is documented.
+
+**Completed in the first Phase 1 slice**
+- [x] Added `GoalSpec`, `PlanStep`, `ExecutionPlan`, and `GoalEvaluation` contracts in `qae_autonomous.py`.
+- [x] Added strict JSON `ModelPlanGenerator` and `ModelGoalEvaluator` using the existing ModelProvider contract.
+- [x] Added `OrchestratorStepExecutor` that reuses the existing AgentOrchestrator.
+- [x] Added dependency validation/topological ordering, iteration/step/time budgets, cancellation, optional approval callback, and event callbacks.
+- [x] Fixed cancellation-before-start coroutine cleanup after CI exposed an unawaited-coroutine warning; added active-operation cancellation coverage.
+- [x] Added tests for DAG validation, multi-step completion, re-planning, failed dependencies, budgets, approval, cancellation, timeout, JSON validation, provider-timeout classification, and orchestrator compatibility.
+- [x] Verified 237 pytest items and Ruff across Python 3.11/3.12/3.13 on Ubuntu and Windows.
+
+**To do**
+- [ ] Add broader state-machine/property tests and provider integration tests.
+- [ ] Add versioned plan/task-step schema and migration tests.
+- [x] Implement dependency-aware planner and plan validation.
+- [x] Implement bounded Observe → Plan → Act → Evaluate loop.
+- [x] Add iteration/step/time budgets, stop conditions, and cancellation.
+- [x] Add optional approval callback before each step; durable pause/resume remains open.
+- [x] Re-plan when evaluator reports incomplete; bounded retries and repeated-failure detection remain open.
+- [x] Emit lightweight plan/step/goal event callbacks; integrate full telemetry/tracing in Phase 9.
+- [x] Test compatibility by dispatching through the existing AgentOrchestrator/AgentRuntime without changing the one-shot API.
+
+**Acceptance**
+- Multi-step tasks can finish; impossible tasks terminate with explicit reason.
+- Infinite loops and runaway retries are prevented.
+- Cancellation and approval gates work.
+- Existing one-shot API behavior remains compatible.
+
+**Mini note**
+> Context: one-shot runtime exists. Finding: autonomous planning/action lifecycle was missing. Decision: add a separate `qae_autonomous.py` layer with strict JSON plan validation and reuse existing providers/orchestrator. Next: expand retries/repeated-failure handling, versioned state, pause/resume, and host bridge integration.
+
+## Task 2 — Multi-Agent Coordination
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- In-process AgentOrchestrator can register and dispatch agents.
+- No verified supervisor/delegation/shared-message protocol is documented.
+
+**To do**
+- [ ] Define supervisor and specialist agent contracts.
+- [ ] Add delegation envelope, correlation IDs, ownership and status.
+- [ ] Add scoped shared context and message passing.
+- [ ] Add dependency graph and bounded parallel dispatch.
+- [ ] Add concurrency and spawn-depth limits.
+- [ ] Add conflict resolution, timeout, cancellation propagation, synthesis.
+- [ ] Test partial failures, retries, and duplicate delegation prevention.
+
+**Acceptance**
+- Delegated work is attributable and bounded.
+- Conflicts and partial failures are visible and recoverable.
+- No unbounded agent spawning or recursive delegation.
+
+**Mini note**
+> Context: registry/dispatcher exists. Decision: build coordination above it, not a replacement orchestrator. Next: protocol and failure-mode tests.
+
+## Task 3 — Persistent Memory Adapters
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- PR30 provides AI memory and related ecosystem packages.
+- QAE persistent agent memory is documented as not implemented.
+
+**To do**
+- [ ] Define Python memory protocol and namespace/tenant isolation.
+- [ ] Map memory operations to existing PR30 package/service contracts.
+- [ ] Add adapter(s), serialization and error semantics.
+- [ ] Add provenance, relevance thresholds, retention and stale-data handling.
+- [ ] Add deterministic in-memory test adapter only.
+- [ ] Test restart/retrieval, isolation, malformed records, and unavailable backend.
+
+**Acceptance**
+- QAE can use existing memory capabilities without owning duplicate storage/retrieval internals.
+- Agent memory is scoped and auditable.
+
+**Mini note**
+> Context: package ecosystem already owns memory capabilities. Decision: QAE owns orchestration interface, PR30 owns package internals. Next: inspect exact package contracts before adapter design.
+
+## Task 4 — Permissioned Tools and Sandbox
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- PR30 includes AI tools and guardrails packages.
+- QAE explicitly does not execute arbitrary model-generated shell/code; no permissioned tool runtime is documented.
+
+**To do**
+- [ ] Define tool request/result schema and registry adapter.
+- [ ] Add JSON schema/input-output validation.
+- [ ] Add per-agent/tool permission policy and least privilege.
+- [ ] Add quotas, timeout, cancellation, bounded retries and idempotency metadata.
+- [ ] Add human approval for sensitive actions.
+- [ ] Add audit trail and secret redaction.
+- [ ] Define isolated execution boundary; threat-model filesystem/network/process access.
+- [ ] Add denial, malformed-input, timeout, escape-attempt and audit tests.
+
+**Acceptance**
+- No raw model-generated command is executed directly.
+- Denied operations cannot reach tool implementation.
+- Risky operations pause for approval.
+- Tool calls are traceable.
+
+**Mini note**
+> Context: safe no-shell baseline exists. Decision: preserve deny-by-default and introduce mediated tools, never unrestricted execution. Next: threat model and policy contract.
+
+## Task 5 — Durable Execution and Recovery
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- Orchestration is in-process; durable queue/persistent agent state are not documented.
+
+**To do**
+- [ ] Define versioned serializable task/agent state.
+- [ ] Define persistence and queue adapter protocols.
+- [ ] Implement lease/lock and worker ownership semantics.
+- [ ] Add checkpoint/resume and schema migration.
+- [ ] Add retry/dead-letter policy and idempotency.
+- [ ] Add crash/fault injection tests.
+- [ ] Verify side-effecting tool calls are not repeated on recovery.
+
+**Acceptance**
+- Restart can resume eligible tasks.
+- Duplicate side effects are prevented or explicitly reconciled.
+- Storage/queue backend remains replaceable.
+
+**Mini note**
+> Context: current dispatcher is process-local. Decision: persistence is an adapter boundary, not a mandatory broker/database choice. Next: define state schema and idempotency model.
+
+## Task 6 — Rust Runtime Acceleration
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- Python CPU reference implementation and benchmark scripts exist.
+- No Rust runtime backend is documented.
+
+**To do**
+- [ ] Use Phase 0 profiling to select one hot path.
+- [ ] Define Python/Rust API and fallback semantics.
+- [ ] Prototype one isolated Rust extension (PyO3/maturin candidate).
+- [ ] Add parity tests and platform packaging checks.
+- [ ] Compare performance on same host/configuration.
+- [ ] Expand only if measured gain justifies maintenance cost.
+
+**Acceptance**
+- Python-only install remains fully functional.
+- Rust extension is optional and behaviorally equivalent for supported operations.
+- Measured gain and tradeoffs are documented.
+
+**Mini note**
+> Context: hybrid choice approved. Decision: profile before porting; do not rewrite QAE in Rust. Next: baseline and hot-path selection.
+
+## Task 7 — GPU Backend (parallel track)
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- CPU model and KV cache foundations exist.
+- No GPU/native optimized kernels are documented.
+
+**To do**
+- [ ] Define device/backend contract while retaining CPU reference.
+- [ ] Implement optional GPU discovery and resource lifecycle.
+- [ ] Add CPU/GPU transfer and error/fallback handling.
+- [ ] Prototype matrix multiplication and attention kernels.
+- [ ] Add QKV/KV-cache/batched inference incrementally.
+- [ ] Add numerical parity and memory lifecycle tests.
+- [ ] Add optional hardware CI; never make CPU CI depend on GPU.
+- [ ] Record actual device, driver, precision, workload and timings.
+
+**Acceptance**
+- CPU-only path works with no CUDA install.
+- GPU errors fail safely or fall back according to documented policy.
+- Numerical tolerances and benchmark results are recorded.
+
+**Mini note**
+> Context: GPU parallel development approved. Decision: optional backend with CPU as reference. Next: contract and correctness tests before kernel expansion.
+
+## Task 8 — Model Training and Inference Improvements
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- Native Transformer, tokenizers, causal LM training, SGD, JSONL data, resume/checkpoint, KV cache and generation benchmarks exist.
+
+**To do**
+- [ ] Audit optimizer/checkpoint extension points.
+- [ ] Add Adam/AdamW and optimizer-state serialization.
+- [ ] Evaluate gradient clipping, dropout, initialization.
+- [ ] Improve instruction-tuning/evaluation datasets and reproducibility.
+- [ ] Add mixed precision/quantization only with backend parity.
+- [ ] Improve chat template and artifact provenance.
+- [ ] Consider speculative decoding/paged KV/distributed training only after evidence.
+
+**Acceptance**
+- Training resume is reproducible with optimizer state.
+- Quality and speed comparisons are documented.
+- No second Transformer stack is introduced.
+
+**Mini note**
+> Context: model training is early but real. Decision: extend existing model/checkpoint stack. Next: audit optimizer and checkpoint tests before adding optimizer state.
+
+## Task 9 — Observability, Evaluation, Integration
+
+**Status:** NOT_STARTED
+
+**Already done before PR33**
+- PR30 provides `@quoravel/telemetry`, `@quoravel/tracing`, `@quoravel/ai-evaluation`, and the testing package.
+- QAE HTTP endpoint and TypeScript `QAEProvider` integration exist; the adapter currently declares streaming/tools/embeddings unsupported even though the Python server has SSE.
+
+**To do**
+- [ ] Define trace/event schema for goals, steps, delegation, tools, memory and backend.
+- [ ] Add task success, latency, token, memory, failure and policy metrics.
+- [ ] Add adapters to `@quoravel/telemetry`, `@quoravel/tracing`, `@quoravel/ai-evaluation`, and the existing testing package.
+- [ ] Add regression and agent task evaluation suites.
+- [ ] Document stable TypeScript/Python integration contract.
+- [ ] Add end-to-end example without taking over PR31 starter files.
+- [ ] Document operations, security, CPU-only and optional accelerator setup.
+
+**Acceptance**
+- An autonomous run can be inspected end-to-end.
+- Metrics are attributable and do not expose secrets.
+- Integration reuses PR30 packages and stable framework interfaces.
+
+**Mini note**
+ > Context: TypeScript ecosystem packages own telemetry/tracing/evaluation. Finding: Python cannot call their in-process APIs directly, and QAEProvider currently disables streaming/tools. Decision: define a narrow transport bridge and event contract; do not clone package internals. Next: finish API map and select the host/transport boundary.
+
+## Living findings log
+
+Append new entries; do not silently rewrite history.
+
+| Date | Finding | Evidence | Impact | Decision / follow-up |
+|---|---|---|---|---|
+| 2026-12-27 | Current QAE dispatches one provider completion per task; no autonomous goal loop or delegation implementation was found in the inventoried source tree. | `agent-engine/qae.py`, `agent-engine/tests/test_qae.py`, repository tree at baseline `5c1318d...` | Autonomous loop and real delegation are new scope. | Phase 1 wraps existing runtime; complete line-by-line tests review in Task 0. |
+| 2026-12-27 | Initial inventory contains 20 Python source modules, 19 test files, and 2 benchmark scripts. | Recursive Git tree for `main` baseline `5c1318d...` | Defines Phase 0 audit surface. | Complete per-file source/test review and record gaps. |
+| 2026-12-27 | Python CI matrix covers 3.11/3.12/3.13 on Ubuntu/Windows; attention benchmark smoke only runs Ubuntu 3.13. | `.github/workflows/agent-engine.yml` | Baseline portability coverage exists; performance evidence is limited. | Preserve matrix; expand benchmark capture only when stable and useful. |
+| 2026-12-27 | Gradient clipping is already implemented and wired into language-model training as optional `max_grad_norm`. | `quoravel_model/optim.py`, `quoravel_model/lm_training.py` | Prevents duplicate implementation. | Keep as existing capability; add tests only if gaps found. |
+| 2026-12-27 | Existing inference/attention optimizations include KV cache, batch generation, continuous scheduler, fused QKV, compact attention storage, and batched attention; scheduler still processes sequences independently. | `quoravel_model/generation.py`, `batching.py`, `attention.py`, `benchmarks/benchmark_generation.py`, `benchmark_attention.py` | Acceleration work must target measured bottlenecks, not recreate existing features. | Phase 0 benchmark and Phase 6/7 profiling. |
+| 2026-12-27 | Checkpoint/artifact optimizer support is SGD-only even though training supports gradient clipping. | `quoravel_model/checkpoint.py`, `artifact.py`, `optim.py` | Adam/AdamW requires optimizer-state checkpoint evolution. | Add optimizer config/state versioning in Phase 8. |
+| 2026-12-27 | Package metadata called the distribution an “autonomous multi-agent runtime”, while current runtime docs/source expose one-shot dispatch. | `agent-engine/pyproject.toml`, `README.md`, `qae.py` | Metadata overstated delivered capability. | Corrected description in PR33 Phase 0 metadata cleanup. |
+| 2026-12-27 | Agent Engine CI is path-filtered to `agent-engine/**`; documentation-only PR33 commits do not trigger this Python workflow. | `.github/workflows/agent-engine.yml`, PR33 changed paths | Python CI runs when Agent Engine files change; doc-only changes rely on general CI. | Ensure implementation commits touch Agent Engine paths and inspect Python workflow result. |
+| 2026-12-27 | Baseline Agent Engine CI passed all six Python/OS matrix jobs; each run collected 222 pytest items and Ruff passed. | GitHub Actions run `52046100289` | Existing baseline is green across supported CI targets. | Keep this as the pre-feature regression baseline. |
+| 2026-12-27 | `test_benchmark_generation.py` previously contained only a docstring and no tests; generation benchmark was not part of CI. | `agent-engine/tests/test_benchmark_generation.py`, `.github/workflows/agent-engine.yml` | Generation reference helper had no dedicated unit coverage or automated smoke run. | Added two helper tests and a Python 3.13 Ubuntu benchmark smoke; await CI result. |
+| 2026-12-27 | TypeScript `QAEProvider` advertises streaming/tools/embeddings as unsupported while Python QAE HTTP has a streaming endpoint. | `packages/ai-core/src/qae-provider.ts`, `qae_http.py` | Framework adapter does not expose all server capabilities. | Decide whether to extend provider streaming contract during Phase 9; tool/embedding capabilities remain separate. |
+| 2026-12-27 | `ai-memory` provides scoped keyword search and a persistence adapter; `ai-tools` provides authorization callback, validation, timeout, cancellation, and audit. | `packages/ai-memory/src/index.ts`, `packages/ai-tools/src/index.ts` | PR33 can consume mature contracts, but Python↔TypeScript bridge is required. | Define transport boundary and preserve package ownership. |
+| 2026-12-27 | Permission strings in `ai-tools` are descriptive metadata; actual allow/deny is enforced by the registry `authorize` callback. | `packages/ai-tools/README.md`, `src/index.ts` | Security design must not treat a declared permission label as enforcement by itself. | Bridge must pass policy context and fail closed on missing authorization. |
+| 2026-12-27 | Observability packages in current main tree are `@quoravel/telemetry` and `@quoravel/tracing`; no `@quoravel/ai-observability` package directory was found. | Recursive main tree; `packages/telemetry`, `packages/tracing` | Earlier package naming assumption was inaccurate. | Use actual telemetry/tracing package APIs in Phase 9. |
+| 2026-12-27 | `@quoravel/ai-workflows` already implements dependency-aware DAG execution, retry, timeout, cancellation, checkpoint, and resume in-process. | `packages/ai-workflows/README.md`, `src/index.ts` | Generic workflow execution must not be rebuilt inside PR33. | QAE owns autonomous goal reasoning; reuse workflows through host adapter where available. |
+| 2026-12-27 | `@quoravel/ai-tools` has optional authorization and best-effort audit; timeout/cancellation is cooperative and handlers run in-process without sandbox isolation. | `packages/ai-tools/README.md`, `src/index.ts` | Tool bridge requires fail-closed authorization, reliable audit, and separate sandbox boundary. | Phase 4 security design must not assume the registry itself isolates code. |
+| 2026-12-27 | Memory package is scoped keyword retrieval with explicit persistence adapter; embeddings/vector store/RAG are separate packages. | `packages/ai-memory/src/index.ts`, `packages/embeddings/src/index.ts`, `packages/ai-vector-stores/src/index.ts`, `packages/ai-rag/src/index.ts` | Avoid claiming semantic memory from ai-memory alone. | Compose memory and RAG adapters according to task need. |
+| 2026-12-27 | QAEProvider declares streaming/tools/embeddings unsupported; QAE HTTP server has SSE, but rejects tool-role chat messages. | `packages/ai-core/src/qae-provider.ts`, `packages/ai-core/src/index.ts`, `agent-engine/qae_http.py` | TypeScript integration does not expose every Python HTTP capability. | Extend streaming contract in integration phase; keep tools as separate bridge. |
+| 2026-12-27 | Prompt, model, RAG, connector, telemetry, and tracing contracts are already present in their owning packages. | `packages/ai-prompts`, `ai-models`, `ai-rag`, `ai-connectors`, `telemetry`, `tracing` | PR33 should not recreate these facilities. | Consume via a versioned cross-runtime bridge. |
+| 2026-12-27 | Native model is a pure-Python CPU reference; no GPU/native optimized kernels documented. | `agent-engine/README.md` current main | GPU work is new and must remain optional. | Phase 7 backend abstraction and parity tests. |
+| 2026-12-27 | PR28 and PR30 foundations are already merged; PR31 remains open Draft. | Repository PR listing | High duplication/overlap risk. | Keep PR33 in dedicated branch and scope; adapters only. |
+
+## Decision / change log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-27 | Hybrid: Python + Rust + C++/CUDA + TypeScript integration | Owner decision |
+| 2026-12-27 | Autonomous-first | Owner decision |
+| 2026-12-27 | CPU and GPU work in parallel; GPU optional | Owner decision |
+| 2026-12-27 | Target six cohesive implementation commits after planning | Minimize commit noise while preserving reviewability |
+| 2026-12-27 | No PR merge without explicit owner approval | Repository workflow preference |
+
+## Current progress snapshot
+
+- Planning documents created: 2.
+- Current inventory: 21 Python source modules, 20 test files, and 2 benchmark scripts; 215 explicit test functions and 237 pytest items collected per CI job.
+- Static review: core runtime, HTTP adapter, optimizer/training, checkpoint/artifact, Transformer/attention, benchmark entry points, and PR30 adapter contracts.
+- Phase 0 metadata cleanup: corrected package description so it no longer claims autonomous multi-agent functionality before implementation.
+- Runtime implementation tasks verified: bounded autonomous execution slice passes all six Python CI jobs; broader Phase 1 work remains.
+- Phase 0 baseline audit: verified; baseline six-job matrix passed with 224 pytest items/job, Ruff clean, and attention + generation benchmark smoke passed. Current Phase 1 slice passes six jobs with 237 pytest items/job and Ruff clean. Cross-runtime bridge design remains open.
+- Phase 1 autonomous loop: first bounded slice verified; additional safety, state, recovery, and host integration remain.
+- Rust backend: pending.
+- GPU backend: pending.
+- PR33 now includes the first bounded autonomous runtime slice in `agent-engine/qae_autonomous.py`; no external tool execution, persistent memory, durable queue, Rust, or GPU backend is claimed yet.
+- PR33 includes the roadmap, task register, benchmark CI improvement, corrected package metadata, and first autonomous runtime implementation. No external tool execution, persistent memory, durable queue, Rust extension, or GPU kernel is claimed.

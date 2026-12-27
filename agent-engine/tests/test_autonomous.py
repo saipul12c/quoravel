@@ -1,0 +1,309 @@
+import asyncio
+
+import pytest
+
+from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
+from qae_autonomous import (
+    AutonomousAgentRuntime,
+    ExecutionPlan,
+    GoalEvaluation,
+    GoalSpec,
+    ModelGoalEvaluator,
+    ModelPlanGenerator,
+    OrchestratorStepExecutor,
+    PlanStep,
+    PlanValidationError,
+    StepExecutionResult,
+)
+
+
+def goal(**overrides) -> GoalSpec:
+    values = {
+        "id": "goal-1",
+        "description": "Prepare a concise project report",
+        "success_criteria": ("Report covers the requested points",),
+        "max_iterations": 2,
+        "max_steps": 5,
+        "timeout_seconds": 2.0,
+    }
+    values.update(overrides)
+    return GoalSpec(**values)
+
+
+def plan(*steps: PlanStep) -> ExecutionPlan:
+    return ExecutionPlan("goal-1", tuple(steps))
+
+
+class Planner:
+    def __init__(self, *plans: ExecutionPlan) -> None:
+        self.plans = list(plans)
+        self.calls = 0
+
+    async def create_plan(self, current_goal, observations):
+        self.calls += 1
+        return self.plans.pop(0)
+
+
+class Evaluator:
+    def __init__(self, *evaluations: GoalEvaluation) -> None:
+        self.evaluations = list(evaluations)
+        self.calls = 0
+
+    async def evaluate(self, current_goal, current_plan, results):
+        self.calls += 1
+        return self.evaluations.pop(0)
+
+
+class Executor:
+    def __init__(self, failures=()) -> None:
+        self.failures = set(failures)
+        self.calls = []
+
+    async def execute(self, current_goal, step, *, iteration, previous_results):
+        self.calls.append((iteration, step.id))
+        if step.id in self.failures:
+            raise RuntimeError("simulated step failure")
+        return AgentResult(
+            task_id=f"{current_goal.id}:{iteration}:{step.id}",
+            agent_name=step.assigned_to,
+            content=f"done:{step.id}",
+        )
+
+
+class Provider:
+    def __init__(self, *responses: str) -> None:
+        self.responses = list(responses)
+        self.calls = []
+
+    async def complete(self, *, model, system, prompt):
+        self.calls.append(model)
+        return self.responses.pop(0)
+
+
+def test_plan_orders_dependencies_and_rejects_invalid_graphs() -> None:
+    current = plan(
+        PlanStep("final", "Write report", "writer", ("research",)),
+        PlanStep("research", "Collect facts", "researcher"),
+        PlanStep("format", "Format report", "writer", ("research",)),
+    )
+    assert [step.id for step in current.topological_steps()] == [
+        "research", "final", "format"
+    ]
+    with pytest.raises(PlanValidationError, match="unknown step"):
+        plan(PlanStep("a", "A", "worker", ("missing",)))
+    with pytest.raises(PlanValidationError, match="cycle"):
+        plan(PlanStep("a", "A", "worker", ("b",)), PlanStep("b", "B", "worker", ("a",)))
+
+
+@pytest.mark.asyncio
+async def test_runtime_executes_multi_step_goal_and_completes() -> None:
+    planner = Planner(plan(
+        PlanStep("research", "Collect facts", "researcher"),
+        PlanStep("write", "Write report", "writer", ("research",)),
+    ))
+    executor = Executor()
+    evaluator = Evaluator(GoalEvaluation(True, "All criteria met"))
+    events = []
+    runtime = AutonomousAgentRuntime(planner, executor, evaluator, event_sink=events.append)
+
+    result = await runtime.run(goal())
+
+    assert result.status == "completed"
+    assert result.steps_executed == 2
+    assert [item.step_id for item in result.step_results] == ["research", "write"]
+    assert executor.calls == [(1, "research"), (1, "write")]
+    assert events[-1].event_type == "run_completed"
+
+
+@pytest.mark.asyncio
+async def test_runtime_replans_after_incomplete_evaluation() -> None:
+    planner = Planner(
+        plan(PlanStep("draft", "Create a draft", "writer")),
+        plan(PlanStep("review", "Review the draft", "reviewer")),
+    )
+    evaluator = Evaluator(
+        GoalEvaluation(False, "Needs review", "Add an independent review"),
+        GoalEvaluation(True, "Review completed"),
+    )
+    result = await AutonomousAgentRuntime(planner, Executor(), evaluator).run(goal())
+
+    assert result.status == "completed"
+    assert result.iterations == 2
+    assert planner.calls == 2
+    assert evaluator.calls == 2
+    assert [item.step_id for item in result.step_results] == ["draft", "review"]
+
+
+@pytest.mark.asyncio
+async def test_failed_step_skips_dependents_but_runs_independent_steps() -> None:
+    current = plan(
+        PlanStep("broken", "Run failing task", "worker"),
+        PlanStep("dependent", "Needs broken task", "worker", ("broken",)),
+        PlanStep("independent", "Independent task", "worker"),
+    )
+    executor = Executor(failures={"broken"})
+    result = await AutonomousAgentRuntime(
+        Planner(current), executor, Evaluator(GoalEvaluation(False, "A task failed"))
+    ).run(goal(max_iterations=1))
+
+    assert result.status == "incomplete"
+    assert [item.status for item in result.step_results] == [
+        "failed", "completed", "skipped"
+    ]
+    assert executor.calls == [(1, "broken"), (1, "independent")]
+
+
+@pytest.mark.asyncio
+async def test_max_step_budget_stops_before_extra_execution() -> None:
+    executor = Executor()
+    evaluator = Evaluator(GoalEvaluation(False, "not yet"))
+    result = await AutonomousAgentRuntime(
+        Planner(plan(
+            PlanStep("one", "First task", "worker"),
+            PlanStep("two", "Second task", "worker"),
+        )),
+        executor,
+        evaluator,
+    ).run(goal(max_steps=1))
+
+    assert result.status == "budget_exhausted"
+    assert result.steps_executed == 1
+    assert executor.calls == [(1, "one")]
+    assert evaluator.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_approval_denial_prevents_execution() -> None:
+    executor = Executor()
+    runtime = AutonomousAgentRuntime(
+        Planner(plan(PlanStep("publish", "Publish report", "publisher"))),
+        executor,
+        Evaluator(GoalEvaluation(False, "not run")),
+        approval=lambda current_goal, step, iteration: False,
+    )
+    result = await runtime.run(goal())
+
+    assert result.status == "approval_denied"
+    assert executor.calls == []
+
+
+@pytest.mark.asyncio
+async def test_pre_cancelled_goal_does_not_call_planner() -> None:
+    planner = Planner(plan(PlanStep("one", "Task", "worker")))
+    cancellation = asyncio.Event()
+    cancellation.set()
+    result = await AutonomousAgentRuntime(
+        planner, Executor(), Evaluator(GoalEvaluation(True, "done"))
+    ).run(goal(), cancel_event=cancellation)
+
+    assert result.status == "cancelled"
+    assert planner.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_goal_timeout_returns_budget_exhausted() -> None:
+    class SlowPlanner:
+        async def create_plan(self, current_goal, observations):
+            await asyncio.sleep(0.1)
+            return plan(PlanStep("one", "Task", "worker"))
+
+    result = await AutonomousAgentRuntime(
+        SlowPlanner(), Executor(), Evaluator(GoalEvaluation(True, "done"))
+    ).run(goal(timeout_seconds=0.01))
+
+    assert result.status == "budget_exhausted"
+    assert result.steps_executed == 0
+
+
+@pytest.mark.asyncio
+async def test_model_planner_and_evaluator_validate_json_contracts() -> None:
+    provider = Provider(
+        (
+            '{"goal_id":"goal-1","steps":[{"id":"one","description":"Do it",'
+            '"assigned_to":"worker","depends_on":[]}]}'
+        ),
+        '{"completed":true,"reason":"done","feedback":""}',
+    )
+    planner = ModelPlanGenerator(provider, "local-model", available_agents=("worker",))
+    evaluator = ModelGoalEvaluator(provider, "local-model")
+    current_goal = goal()
+    current_plan = await planner.create_plan(current_goal, ())
+    evaluation = await evaluator.evaluate(
+        current_goal, current_plan,
+        (StepExecutionResult(1, "one", "worker", "completed", "done"),),
+    )
+
+    assert current_plan.steps[0].assigned_to == "worker"
+    assert evaluation.completed is True
+    assert provider.calls == ["local-model", "local-model"]
+
+
+@pytest.mark.asyncio
+async def test_model_planner_rejects_duplicate_json_keys() -> None:
+    provider = Provider('{"goal_id":"goal-1","goal_id":"other","steps":[]}')
+    with pytest.raises(PlanValidationError, match="unambiguous JSON"):
+        await ModelPlanGenerator(provider, "local-model").create_plan(goal(), ())
+
+
+@pytest.mark.asyncio
+async def test_orchestrator_step_executor_reuses_existing_qae_runtime() -> None:
+    class FakeModel:
+        async def complete(self, *, model, system, prompt):
+            return "subtask completed"
+
+    orchestrator = AgentOrchestrator(AgentRuntime(FakeModel(), "local-model"))
+    orchestrator.register(AgentSpec("worker", "Worker", "Be precise"))
+    result = await OrchestratorStepExecutor(orchestrator).execute(
+        goal(), PlanStep("one", "Complete one subtask", "worker"),
+        iteration=1, previous_results=(),
+    )
+
+    assert result.content == "subtask completed"
+    assert result.task_id == "goal-1:1:one"
+
+
+@pytest.mark.asyncio
+async def test_cancellation_interrupts_an_active_planner() -> None:
+    started = asyncio.Event()
+    was_cancelled = False
+
+    class BlockingPlanner:
+        async def create_plan(self, current_goal, observations):
+            nonlocal was_cancelled
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                was_cancelled = True
+                raise
+
+    cancellation = asyncio.Event()
+    runtime = AutonomousAgentRuntime(
+        BlockingPlanner(), Executor(), Evaluator(GoalEvaluation(True, "done"))
+    )
+    task = asyncio.create_task(runtime.run(goal(), cancel_event=cancellation))
+    await started.wait()
+    cancellation.set()
+    result = await task
+
+    assert result.status == "cancelled"
+    assert was_cancelled is True
+
+
+@pytest.mark.asyncio
+async def test_provider_timeout_is_a_failed_step_not_goal_deadline() -> None:
+    class TimedOutExecutor:
+        async def execute(self, current_goal, step, *, iteration, previous_results):
+            raise TimeoutError("provider request timed out")
+
+    evaluator = Evaluator(GoalEvaluation(False, "The step did not complete"))
+    result = await AutonomousAgentRuntime(
+        Planner(plan(PlanStep("one", "Call model", "worker"))),
+        TimedOutExecutor(),
+        evaluator,
+    ).run(goal(max_iterations=1))
+
+    assert result.status == "incomplete"
+    assert result.step_results[0].status == "failed"
+    assert "provider request timed out" in (result.step_results[0].error or "")
+    assert evaluator.calls == 1

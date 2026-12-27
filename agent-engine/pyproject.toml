@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "quoravel-agent-engine"
 version = "0.1.0"
-description = "Local-first autonomous multi-agent runtime for Quoravel and standalone projects"
+description = "Local-first provider-agnostic agent runtime and Quoravel native model research engine"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -26,7 +26,7 @@ dependencies = []
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.6"]
 
 [tool.setuptools]
-py-modules = ["qae", "qae_http"]
+py-modules = ["qae", "qae_http", "qae_autonomous"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

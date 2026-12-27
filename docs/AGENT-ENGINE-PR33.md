@@ -1,0 +1,241 @@
+# Quoravel Agent Engine — PR #33 Plan
+
+> Status: Planning / Draft. No runtime implementation is included in the initial planning commit.
+> Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
+> Base: `main`
+> Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
+> Last verified baseline: `5c1318d38a5823438caf07e24683a3973c407dd1` (main).
+
+## 1. Mission
+
+Evolve the existing Quoravel Agent Engine (QAE) from a safe, local-first, single-completion agent runtime into a reliable autonomous agent platform that can plan and execute bounded multi-step work, coordinate specialist agents, use persistent memory and permissioned tools, recover from interruption, and use optional accelerated CPU/GPU backends.
+
+The engine remains provider-agnostic and local-first. Native Quoravel inference remains available without Ollama or a cloud API. External providers and accelerated backends are optional.
+
+## 2. Decisions locked for this PR
+
+- **Hybrid languages:** Python owns agent cognition/orchestration and remains the reference implementation; Rust is introduced only for profiled runtime hot paths; C++/CUDA provides optional GPU kernels; TypeScript is the Quoravel framework/SDK integration boundary.
+- **Autonomous-first:** the primary product milestone is a bounded Observe → Plan → Act → Evaluate loop with explicit budgets, stop conditions, approvals, cancellation, and traceability.
+- **CPU + GPU in parallel:** preserve CPU correctness and availability while developing an optional GPU backend behind the same backend contract. GPU availability must never be a mandatory install/runtime requirement.
+- **Compatibility-first:** preserve existing public imports and provider contracts unless a deliberate, tested deprecation path is approved.
+- **Minimal commits:** group related implementation, tests, and documentation; target six cohesive implementation commits for the full roadmap, not one commit per tiny task.
+- **No automatic merge:** PR remains Draft until the owner explicitly approves promotion/merge.
+
+## 3. Verified baseline and work already present
+
+Evidence reviewed from the current `main` Agent Engine README and source entry points:
+
+### Existing QAE runtime (do not recreate)
+- `AgentSpec`, `AgentTask`, `AgentResult`.
+- `ModelProvider` and `StreamingModelProvider` contracts.
+- `AgentRuntime`, in-process `AgentOrchestrator`, and `ModelRouter`.
+- Optional `OllamaProvider` and native `NativeModelProvider`.
+- Native provider supports the Quoravel Transformer/tokenizer path and runs inference away from the asyncio event loop.
+- QAE HTTP chat-completions endpoint and streaming support.
+- The current runtime performs one provider completion for a task; it is not yet a complete autonomous loop.
+
+### Existing native model stack (do not recreate)
+- Pure-Python CPU reference tensor/autograd/layers and decoder-only Transformer.
+- ByteTokenizer and BPETokenizer; batch preparation.
+- Causal language-model training, SGD, validation, deterministic resume support, JSONL token datasets.
+- Checkpoint and local model artifact/registry support.
+- Greedy/seeded sampling, temperature, top-k, EOS, context truncation, KV cache, batch generation, continuous batching foundation.
+- Existing microbenchmarks for generation and attention.
+
+### Verified limitations to address, not conceal
+- Native Transformer is a correctness-first CPU reference, not a pretrained production LLM; no pretrained Quoravel weights are bundled.
+- No GPU/native optimized kernels, fused batched serving kernels, or distributed training are documented.
+- `generate_batch` and `ContinuousBatchGenerator` foundations exist; the continuous scheduler currently advances each sequence separately rather than using fused batched tensor kernels. Attention already has compact causal probability storage, fused Q/K/V projection, and batched execution paths.
+- Optimizer/checkpoint support is currently SGD-only; `clip_grad_norm_` and optional `max_grad_norm` during language-model training already exist. Adam/AdamW (including optimizer-state checkpointing), mixed precision, and distributed training are not present in the documented baseline.
+- QAE orchestration is in-process; durable queues, persistent agent memory, permissioned tool execution, and isolated execution are not present in the documented baseline.
+- Current task path is a single completion, without an autonomous goal/planning/action/evaluation cycle.
+
+Baseline before the PR33 implementation contained 20 Python source modules, 19 test files, and 2 benchmark scripts; the baseline CI collected 224 pytest items per job. PR33 adds qae_autonomous.py and its test file, bringing the current inventory to 21 Python source modules and 20 test files. The first autonomous slice collects 237 pytest items per job and passes all six Python 3.11/3.12/3.13 × Ubuntu/Windows jobs with Ruff clean. Attention and generation benchmark smoke checks pass on Ubuntu/Python 3.13 and their combined artifact is uploaded (run 52047414377). The package metadata description was corrected. This is an evidence-backed baseline/API/CI/benchmark audit; targeted per-file review continues as implementation proceeds.
+
+## 4. Scope boundaries — avoid PR28/PR30 duplication
+
+### PR28 — merged foundation, preserve
+PR28 delivered the native QAE/model foundation. PR33 must extend it, not rewrite it. Do not duplicate or replace:
+- provider/runtime/router foundation;
+- native Transformer, tokenizer, tensor/autograd, training baseline;
+- native inference, checkpoint/artifact foundation, and HTTP provider integration.
+
+New functionality should compose with these APIs or introduce a backward-compatible extension.
+
+### PR30 — merged AI package ecosystem, consume through adapters
+PR30 delivered the TypeScript AI package ecosystem. PR33 must not recreate package internals such as:
+- AI memory, tools, workflows, prompts, evaluation, models;
+- RAG, vector stores, telemetry/tracing, connectors, testing;
+- guardrails and semantic cache.
+
+Python QAE may add narrow adapter interfaces and protocol bridges to consume those packages/services. Keep business logic in the existing owning package.
+
+### PR31 — active website starter ecosystem, isolate
+- Do not change PR31 branch or take over its starter/generator scope.
+- Keep PR33 changes under `agent-engine/` and dedicated Agent Engine docs/tests/benchmarks/native backend directories.
+- Any starter-facing integration should use stable existing interfaces and be coordinated separately; do not modify PR31-owned files as a shortcut.
+
+## 5. Roadmap and task breakdown
+
+Each task has a corresponding entry in `docs/agent-engine/PR33-TASK-REGISTER.md`. Update that register and this plan whenever a material finding, scope change, implementation, test result, or blocker appears.
+
+### Phase 0 — Repository audit, contracts, and baseline
+**Goal:** verify what exists before changing code.
+- Inventory every Agent Engine source module, public import, test, benchmark, optional dependency, and CI workflow.
+- Map QAE Python contracts to TypeScript `@quoravel/ai-core` and relevant PR30 package boundaries.
+- Record adapter contracts already inspected: `QAEProvider` capabilities, memory persistence/scope, tool registry authorization/audit, guardrails, evaluation, telemetry, and tracing.
+- Design an explicit Python↔TypeScript transport boundary; Python cannot directly import in-process TypeScript package implementations.
+- Record module ownership and protected paths; identify any shared-file overlap.
+- Establish reproducible CPU baseline: correctness, TTFT, tokens/sec, concurrency, memory, task latency.
+- Identify test gaps and existing tests to extend rather than duplicate.
+**Initial audit progress:** file inventory, CI layout, 200 statically counted test functions before the two benchmark-helper tests were added, key runtime/model/training/benchmark files, and the first PR30 adapter contracts have been reviewed. Baseline Agent Engine CI has now passed on all six Python/OS matrix jobs: 222 pytest items per run and Ruff clean. The attention benchmark smoke passed on Ubuntu/Python 3.13 and uploaded its report. Two focused tests for generation benchmark helpers and a generation benchmark CI smoke were added in this PR; their new run is pending. Remaining package-contract mapping is pending.
+
+**PR30 contract notes:** `@quoravel/ai-core` defines `AIProvider`; its current `QAEProvider` advertises `streaming: false`, `tools: false`, `embeddings: false` even though the Python HTTP server has an SSE path. `@quoravel/ai-memory` supplies scoped keyword memory and a persistence adapter contract; semantic retrieval is separate in `@quoravel/embeddings`, `@quoravel/ai-vector-stores`, and `@quoravel/ai-rag`. `@quoravel/ai-tools` supplies argument validation, an optional authorization callback, timeout/cancellation, and audit events; permission labels alone are declarative, the callback enforces policy, audit-sink failures are swallowed, and cancellation is cooperative. It does not provide process isolation or a sandbox. `@quoravel/ai-workflows` already provides dependency-aware DAG execution, retries, timeouts, cancellation, checkpoint, and resume within the application process; PR33 must not recreate a generic workflow engine. `@quoravel/ai-prompts` provides validated templates/revisions; `@quoravel/ai-models` is metadata/capability/cost registry, not provider execution; `@quoravel/ai-rag` composes embeddings and vector stores while delegating generation to the caller. `@quoravel/ai-connectors` owns documents/search/watch connectors. `@quoravel/guardrails` provides input/output verdicts and `@quoravel/ai-evaluation` provides bounded dataset evaluation. Observability primitives are `@quoravel/telemetry` and `@quoravel/tracing` (both in-memory/callback-oriented; no `@quoravel/ai-observability` package directory was found). `@quoravel/ai-core` QAEProvider currently advertises streaming/tools/embeddings as unsupported, even though the Python HTTP server has SSE; the HTTP adapter also rejects `tool` message roles. These are TypeScript packages: a transport/host bridge is required before Python QAE can consume them; do not duplicate their internals.
+
+**Exit:** evidence-backed inventory, compatibility matrix, baseline benchmark artifact, and approved implementation boundaries.
+
+### Phase 1 — Autonomous Agent Core (highest priority)
+- [x] Goal contract with explicit description, success criteria, constraints, context, and execution budgets.
+- [x] Strict JSON model planner/evaluator with duplicate-key and schema validation.
+- [x] Dependency-aware plan graph with stable topological ordering and cycle/missing-edge rejection.
+- [x] Bounded Observe → Plan → Act → Evaluate loop using existing QAE providers and AgentOrchestrator.
+- [x] Re-planning when evaluation reports an incomplete goal.
+- [x] Iteration/step/time budgets, cancellation, optional approval callback, and lightweight event callbacks.
+- [x] Initial implementation verified by all six Python CI jobs (237 tests/job, Ruff clean).
+- [ ] Versioned plan/task state, retries and repeated-failure detection, durable pause/resume, token/tool budgets, and full tracing remain future work.
+**Exit:** deterministic tests prove multi-step execution, bounded termination, cancellation, approval pause/resume, and provider-independent operation.
+
+### Phase 2 — Multi-agent coordination
+- Supervisor and specialist roles, delegation contracts, task ownership.
+- Reuse `@quoravel/ai-workflows` for generic DAG execution in a TypeScript host through an adapter; keep only minimal Python standalone step-ordering in QAE.
+- Shared context with scoped visibility, message envelopes, correlation IDs.
+- Dependency-aware parallel execution and concurrency limits.
+- Conflict detection/resolution, timeout, cancellation propagation, final synthesis.
+- Prevent recursive delegation loops and runaway agent spawning.
+**Exit:** integration tests cover successful delegation, partial failure, conflict, cancellation, and resource limits.
+
+### Phase 3 — Persistent memory integration
+- Define QAE memory protocols, lifecycle, namespaces, retention, and access controls.
+- Use `@quoravel/ai-memory` for scoped keyword memory and its persistence contract; use embeddings/RAG/vector-store packages for semantic retrieval rather than duplicating them.
+- Add adapters to existing PR30 memory/embedding/vector-store capabilities where appropriate.
+- Keep a minimal in-process test adapter only for deterministic tests; do not build a competing production memory package.
+- Add retrieval provenance, relevance thresholds, stale-memory handling, and memory isolation.
+**Exit:** restart/retrieval/isolation tests and adapter contract tests; no duplicate PR30 internals.
+
+### Phase 4 — Permissioned tools and sandbox boundary
+- Tool request/result schema, registry adapter, validation, policy evaluation.
+- The existing TypeScript tool registry is not a sandbox: authorization must fail closed, timeout/cancellation is cooperative, and durable audit must not rely only on its best-effort observer callback.
+- Per-agent/per-tool permissions, allowlist/denylist, least privilege.
+- Timeouts, quotas, cancellation, retry policy, idempotency metadata, audit events.
+- Human approval for destructive/external actions.
+- Isolated execution boundary for untrusted code; never execute raw model-generated shell/code directly.
+- Integrate existing PR30 tools and guardrails via adapters.
+**Exit:** security tests prove denied actions cannot execute, malformed payloads are rejected, and audit records are emitted.
+
+### Phase 5 — Durable execution and recovery
+- Persistence interfaces and versioned task/agent state schema.
+- `@quoravel/ai-workflows` already has in-process checkpoint/resume; QAE must add only missing durable queue/lease/worker recovery semantics, not a second generic DAG runner.
+- Durable queue adapter, lease/lock semantics, retries and dead-letter handling.
+- Checkpoint/resume, idempotency, crash recovery, cancellation and cleanup.
+- Keep storage/queue implementations replaceable; avoid hard dependency on one database or broker.
+**Exit:** fault-injection tests prove recovery without duplicate side effects and safe state migrations.
+
+### Phase 6 — Rust runtime acceleration
+- Profile first; choose only measured hot paths.
+- Add optional Rust extension with Python fallback and stable ABI/API boundary.
+- Candidate components: scheduler primitives, high-concurrency request coordination, tokenizer hot paths, cache bookkeeping, serialization.
+- Build reproducible correctness/performance comparisons; package wheels only for supported targets.
+**Exit:** parity tests pass and benchmark demonstrates a material improvement for the selected workload; otherwise defer that component.
+
+### Phase 7 — GPU backend (parallel track)
+- Define backend/device contract while CPU remains reference.
+- Optional device discovery, allocation, transfer, cleanup, and error handling.
+- Implement and validate GPU matrix multiplication, attention/QKV kernels, KV cache, and batched inference incrementally.
+- NVIDIA CUDA is the initial target; keep backend abstraction open for future alternatives.
+- Optional dependencies and CI hardware detection; CPU-only install/test remains green.
+**Exit:** CPU/GPU numerical correctness tolerances, memory lifecycle, fallback, and benchmark evidence documented. No GPU speedup claims without measurements.
+
+### Phase 8 — Native model training/inference improvements
+- Add Adam/AdamW, gradient clipping, dropout and optimizer/checkpoint state as justified by tests.
+- Improve dataset/instruction-tuning/evaluation pipelines.
+- Mixed precision and quantization only after backend correctness.
+- Improve chat template/artifact metadata and safe artifact provenance.
+- Later candidates: speculative decoding, paged KV cache, distributed training.
+**Exit:** deterministic training/resume tests, quality regression suite, and measured inference/training comparison. Do not create a second Transformer implementation.
+
+### Phase 9 — Observability, evaluation, and framework integration
+- Trace autonomous runs, agent delegation, tool calls, memory retrieval, and backend execution.
+- Metrics for task success, latency, token use, throughput, memory, failures, and policy denials.
+- Adapter integration with `@quoravel/telemetry`, `@quoravel/tracing`, `@quoravel/ai-evaluation`, `@quoravel/ai-prompts`, and testing packages.
+- Document TypeScript integration contract and starter usage without modifying PR31-owned files.
+- Operational guidance, security model, troubleshooting, migration, and benchmark reports.
+**Exit:** end-to-end sample app, traceable run, regression evaluation, and documented CPU-only plus optional accelerated setup.
+
+## 6. Commit plan — keep history small
+
+The initial roadmap, audit, benchmark improvements, autonomous runtime, tests, and documentation are consolidated into one cohesive foundation commit. Future work should be grouped into a small number of phase-aligned commits (target six major implementation commits across the full roadmap),
+1. `test(agent-engine): establish contracts and performance baselines` — Phase 0 inventory/tests/benchmarks/docs.
+2. `feat(agent-engine): add bounded autonomous execution core` — Phase 1 plus its tests/docs.
+3. `feat(agent-engine): add multi-agent and memory adapters` — Phases 2–3.
+4. `feat(agent-engine): add secure tools and durable recovery` — Phases 4–5.
+5. `feat(agent-engine): add optional Rust and GPU backends` — Phases 6–7.
+6. `feat(agent-engine): improve model lifecycle and observability` — Phases 8–9.
+
+This is a target, not a reason to combine unsafe or independently failing changes. Related implementation, tests, and documentation should share a commit. Avoid formatting-only commits and do not split a single coherent task into many commits.
+
+## 7. Quality, security, and performance gates
+
+- Existing Python tests and lint must remain green; add focused tests before changing contracts.
+- Test public import compatibility and provider compatibility.
+- Test CPU-only installation without Rust/CUDA dependencies.
+- Test Rust fallback when extension is absent or fails to load safely.
+- Test GPU fallback and numerical parity; GPU is never required.
+- Test cancellation, timeouts, budgets, retries, and bounded loops.
+- Test tool permissions, path/network boundaries, secret redaction, and audit trail.
+- Test task persistence, idempotency, crash recovery, and schema migration.
+- Benchmark same hardware/configuration and report median/p90, TTFT, tokens/sec, concurrency, RAM/VRAM, and workload correctness.
+- No performance claim based only on language choice or theoretical operation count.
+- CI must not rely on GPU hardware unless the job is explicitly optional/labelled; CPU CI remains authoritative for baseline correctness.
+
+## 8. Documentation and finding-capture protocol
+
+Required living documents:
+- This plan: scope, decisions, phase state, blockers, acceptance gates.
+- Task register: index of each task's prior work, new work, evidence, status, tests, mini-notes, and next action.
+- One separate task document per phase under `docs/agent-engine/pr33/tasks/00-...md` through `09-...md`.
+- Architecture decision log: language boundaries, API contracts, rejected alternatives, rationale.
+- Findings log: date, finding, evidence/path/line or test, impact, decision, follow-up task.
+- Benchmark log: hardware, software, command, configuration, raw result, comparison, conclusion.
+
+Whenever a material discovery is made:
+1. Record it in the task register immediately.
+2. Add an entry to the findings log if it changes scope, architecture, risk, or sequencing.
+3. Update this plan and PR description for decisions that affect scope or acceptance.
+4. Mark work complete only when implementation and required tests are evidenced.
+5. Never overwrite historical findings; append corrections with the reason and evidence.
+
+Mini-note format: **Context → Finding → Decision → Next action → Evidence**. Keep it short and actionable.
+
+## 9. Explicit non-goals for this PR
+
+- Rewriting PR28 runtime/model/tokenizer/training foundation.
+- Reimplementing PR30 TypeScript package internals in Python.
+- Taking over PR31 website starters/generators.
+- Making Ollama, cloud APIs, Rust, CUDA, or GPU mandatory.
+- Claiming production-grade pretrained model weights before they exist.
+- Unbounded autonomous execution, unrestricted shell access, or silent destructive actions.
+- Automatic PR merge, npm publication, or release tagging.
+
+## 10. Current status
+
+- [x] Owner decisions recorded: hybrid architecture, autonomous-first, CPU+GPU parallel.
+- [x] Existing QAE README/source baseline reviewed.
+- [x] PR28/PR30 non-duplication boundary recorded.
+- [x] PR31 isolation recorded.
+- [x] Initial roadmap and task register created.
+- [x] Phase 0 baseline inventory, public API, CI matrix, pytest/Ruff, attention+generation benchmark smoke, and first PR30 contract map.
+- [x] Initial Phase 1 bounded autonomous loop, strict plan/evaluation contracts, cancellation, approval callback, and core tests.
+- [ ] Remaining Phase 1 work: expanded state-machine/property tests, retries/repeated-failure detection, pause/resume, token accounting, and host integration.
+- [ ] Phases 2–9 implementation and acceptance gates.
+
+**Current progress:** the first bounded autonomous runtime slice is implemented and passes the six-job Python CI matrix (237 tests/job, Ruff clean). The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
