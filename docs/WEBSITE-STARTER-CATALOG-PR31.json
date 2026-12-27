@@ -4447,6 +4447,24 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Run CI/staging; implement symlink-safe filesystem adapter, project lock/concurrency guard, CLI add/remove/update/inspect/doctor, package-manager allowlist, and generated-project integration tests."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "lifecycle regression typecheck correction",
+      "status": "fixed-awaiting-ci",
+      "finding": "Initial lifecycle CI stopped in typecheck because a test sorted a readonly array in place.",
+      "decision": "Copy the readonly result before sorting; additionally require registry paths to be stored in canonical normalized form.",
+      "evidence": [
+        "CI run 52106626839: typecheck failed at packages/manifest/src/lifecycle.test.ts:112; no runtime failure was reported.",
+        "Corrected in commit 741e7a11a87782fc01189dd5c885f6d02a85cea9."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Await complete CI and staging results on the corrected head."
     }
   ]
 }

@@ -833,3 +833,10 @@ These findings do not indicate authentication bypasses; they are production depl
 - Added focused lifecycle tests for path safety, registry validation, shared ownership/refcounts, modified/untracked file protection, rollback, and safe uninstall.
 - This batch is the reusable lifecycle engine only. CLI `add/remove/update/inspect/doctor`, dependency installation allowlists, project-level locking/concurrency control, and end-to-end generated-project integration remain open. Do not mark lifecycle complete until those adapters and tests exist.
 - CI and staging for the new lifecycle batch are pending; PR remains Draft/Open and unmerged.
+
+
+### Lifecycle test typecheck correction (2026-12-27)
+- First lifecycle CI attempt exposed one TypeScript-only test error: the test called `.sort()` directly on the public readonly `preserved` array. Runtime implementation was not implicated.
+- Corrected the assertion to sort a copied array and tightened registry validation to require canonical normalized stored paths.
+- Correction commit: `741e7a11a87782fc01189dd5c885f6d02a85cea9`.
+- The earlier lifecycle CI attempt stopped at typecheck; all remaining jobs must complete on the corrected head before this batch is marked green.
