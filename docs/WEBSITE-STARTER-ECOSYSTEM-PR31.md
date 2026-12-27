@@ -842,7 +842,7 @@ These findings do not indicate authentication bypasses; they are production depl
 - Corrected-head verification completed: CI run `52106791805` passed all 11 jobs (build, lint/typecheck/test on Linux Node 20/22 and Windows Node 22, package integrity, coverage, E2E, ORM PostgreSQL, packed CLI smoke on Linux/Windows, clean install/scaffold); staging run `52106791762` passed production-mode SQLite deployment smoke. The intermediate canceled runs are not treated as failures.
 
 
-## Lifecycle filesystem + project safety batch (2026-12-27) — implementation added; CI/staging pending
+## Lifecycle filesystem + project safety batch (2026-12-27) — CI/staging verified
 
 Extended the existing `@quoravel/manifest` package without introducing a workspace package or dependency/lockfile churn.
 
@@ -868,7 +868,7 @@ Regression tests cover ordinary read/write/remove, symlink parent rejection, pro
 
 **Important boundary:** this is the filesystem/locking/diagnostic adapter layer, not yet the complete user-facing lifecycle. CLI `add/remove/update/inspect/doctor`, package-manager allowlisting, integration of the project lock around every mutating transaction, stale-lock recovery UX, and generated-project end-to-end tests remain open. The adapter rejects symlink paths before operations, but concurrent hostile filesystem mutation outside Quoravel's lock is not a substitute for OS-level sandboxing. Do not claim production-grade race-proof filesystem isolation until the integration and platform tests pass.
 
-CI and production staging for this batch are pending. Keep PR #31 Draft/Open and do not merge without explicit approval.
+CI run [52111898487](https://github.com/saipul12c/quoravel/actions/runs/52111898487) passed all 11 jobs; production staging run [52111898407](https://github.com/saipul12c/quoravel/actions/runs/52111898407) passed for commit `30bce8e1f58d7118647537c3c9045dc70468565a`. Keep PR #31 Draft/Open and do not merge without explicit approval.
 
 - Follow-up integration: added disk-backed `installComponentInProject` and `uninstallComponentInProject` wrappers. Both acquire the project lock, load/validate the on-disk registry, run the existing rollback-capable transaction, and release the lock in `finally`.
 - Added end-to-end adapter tests for successful disk-backed install/uninstall and preservation of user-modified files.
@@ -877,3 +877,34 @@ CI and production staging for this batch are pending. Keep PR #31 Draft/Open and
 - Follow-up integration: added disk-backed `installComponentInProject` and `uninstallComponentInProject` wrappers. Both acquire the project lock, load/validate the on-disk registry, run the existing rollback-capable transaction, and release the lock in `finally`.
 - Added adapter integration tests for successful disk-backed install/uninstall and preservation of user-modified files.
 - The lock directory's `.quoravel` parent is checked for symlink redirection before and after creation.
+
+
+## CLI lifecycle foundation — local component composition (2026-12-27) — implementation added; CI pending
+
+The verified filesystem adapter is now exposed through the existing `@quoravel/cli` command entrypoint. No new workspace package was created.
+
+Implemented:
+
+1. Added `@quoravel/manifest` as a direct CLI workspace dependency and synchronized the pnpm lockfile importer.
+2. Added the documented `quoravel.component.json` local component descriptor contract.
+3. Added strict descriptor shape and `ApplicationManifest` validation.
+4. Added safe relative source-path validation and symlink-safe source reads.
+5. Added safe relative destination-path validation and duplicate destination rejection.
+6. Added `quora add <directory>` for local component files only.
+7. Added dependency preflight under the project lock, preventing a stale-registry race during install.
+8. Added required dependency presence checks and supported version-range checks.
+9. Added optional dependency warnings without silently treating missing optional dependencies as fatal.
+10. Added component ID conflict checks against installed ownership records.
+11. Added Node and Quoravel runtime compatibility checks.
+12. Added explicit warnings when capability conflicts cannot be proven from ownership registry v1 (which does not persist installed capability metadata).
+13. Added `quora remove <component-id>`, reusing ownership/hash-safe uninstall.
+14. Added `quora inspect [--json]` for registry, ownership, drift, and lock visibility.
+15. Added `quora doctor` with non-zero exit status for active locks, modified files, and missing owned files.
+16. Registered the commands in CLI help/dispatch.
+17. Reserved the entire internal `.quoravel/` directory from component-owned destination paths so components cannot overwrite registry, lock, or internal metadata.
+18. Added CLI regression tests for local install, missing dependencies, shared ownership, modified-file preservation, inspect/doctor drift reporting, traversal rejection, runtime mismatch, and ID conflicts.
+19. Documented the descriptor schema and current safety boundaries in `docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md`.
+
+**Safety boundary:** `quora add` installs only explicitly declared local files. It does not invoke npm/pnpm, execute arbitrary scripts, download remote packages, or resolve capability conflicts from registry v1. External dependency allowlisting, remote registry integration, atomic component update, stale-lock recovery UX, and broader generated-project E2E remain open. This is an initial CLI lifecycle foundation, not completion of Phase 6.
+
+The CLI batch is awaiting fresh CI and production staging on the expanded source head. PR remains Draft/Open.
