@@ -336,3 +336,5 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - The manager delegates every run to `CommandExecutor`; policy authorization and approval remain mandatory. It is explicitly process-local and not a durable queue; restart recovery, persistent audit, worker coordination and actor/tenant ownership remain open.
 - Added regression tests for successful status transitions, cancellation, unknown/repeated cancellation, defensive result snapshots, bounded history, and invalid retention limits.
 - Fresh CI and staging are required for the new implementation. This does not complete Phases 2, 3 or 9.
+
+- Follow-up race review found cancellation could arrive while asynchronous authorization was pending, before the executor attached its abort listener. The executor now rechecks cancellation after authorization and approval and safely forwards an already-aborted signal. A regression test verifies the handler never starts in this race. CI for this follow-up commit is pending.
