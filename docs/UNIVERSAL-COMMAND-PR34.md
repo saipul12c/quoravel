@@ -288,7 +288,7 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 |---|---|---|
 | 0 — audit | Partial | Baseline CLI handlers and package inventory gates are reconciled; full source-backed inventory for every domain/package remains open. |
 | 1 — contracts/registry | Implemented foundation | Versioned manifest/schema, namespace/alias resolution, validation, conflict checks and tests; property/fuzz/compatibility matrix still needed. |
-| 2 — execution | Partial | Policy deny-by-default, approval, dry-run, cancellation, timeout, output schema validation and audit callbacks exist; durable audit, persistent status/recovery and OS sandbox remain open. |
+| 2 — execution | Partial | Policy deny-by-default, approval, dry-run, cancellation, timeout, output schema validation, audit callbacks, and process-local managed execution status/cancel now exist; durable audit, persistent status/recovery and OS sandbox remain open. |
 | 3 — CLI | Partial | Existing handlers use the executor; list/info/validate/plan/run/search are available; status/cancel/doctor/shell completion and broader provider loading remain open. |
 | 4 — provider SDK | Partial | Provider registration/disposal with atomic rollback exists; signing, provenance verification, package lifecycle and isolation remain open. |
 | 5 — real adapters | Partial | Local filesystem list/read/create provider exists with root/path/size controls; production API, DB, cloud, browser, SaaS and regulated-domain providers remain open. |
@@ -328,3 +328,11 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - Fixed a separate test-source issue: `ucs.test.ts` used Vitest's `vi.spyOn` but did not import `vi`.
 - PostgreSQL container logs included a missing `quoravel_security_sessions_integration` relation message during the same run, but the job's reported test failure was the CLI transform error. It is not yet established whether that database log is an expected negative-path test or a separate defect; re-evaluate after the CLI blocker is removed.
 - Fresh CI/staging on the repaired HEAD is required. Phase 9 remains blocked; no test result is inferred from source edits alone.
+
+
+### 2026-12-28 — CI green and managed execution lifecycle
+- CI run `52136180055` completed successfully: build, lint/typecheck/tests (Linux Node 20/22 and Windows Node 22), package integrity, clean-install/scaffold release smoke, PostgreSQL ORM integration, Playwright E2E, and coverage (82.65%). Staging run `52136180098` also completed successfully.
+- Added `CommandExecutionManager` with asynchronous `start`, `get`, `list`, and `cancel` operations, explicit running/succeeded/failed/cancelled states, defensive snapshots, and bounded terminal-history retention.
+- The manager delegates every run to `CommandExecutor`; policy authorization and approval remain mandatory. It is explicitly process-local and not a durable queue; restart recovery, persistent audit, worker coordination and actor/tenant ownership remain open.
+- Added regression tests for successful status transitions, cancellation, unknown/repeated cancellation, defensive result snapshots, bounded history, and invalid retention limits.
+- Fresh CI and staging are required for the new implementation. This does not complete Phases 2, 3 or 9.
