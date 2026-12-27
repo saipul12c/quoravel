@@ -441,3 +441,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Recovery reuses settled results without re-executing the same logical step. A started-without-result record fails closed for operator reconciliation.
 - This reduces duplicate execution risk but is not exactly-once: external side effects and local SQLite cannot share a transaction. Provider-level idempotency support and distributed worker leases are still needed.
 - New tests and code require fresh CI; no status is inferred from the previous green head.
+
+
+### CI follow-up — durable journal recovery test identity (2026-12-27)
+
+- **Failure evidence:** Agent Engine Python run `52105584930` failed all six matrix jobs; inspected Python 3.12/Ubuntu job had 257 passed and one failed. The unresolved-intent regression inserted a manually chosen key, while runtime correctly derives a stable SHA-256 key from goal/iteration/step identity.
+- **Root cause:** the fixture represented a different idempotency identity, so the journal rejected it as an identity conflict before reaching the unresolved-intent guard.
+- **Fix:** make the fixture derive the exact same stable key as runtime. Production key derivation and fail-closed behavior remain unchanged.
+- **Packaging finding:** add `qae_step_journal` to setuptools `py-modules`; otherwise the source file is not installed as an importable module in built/editable package contexts.
+- **Verification:** latest head requires a fresh six-job Python matrix, repository CI, and staging smoke. Previous failure must not be treated as green.

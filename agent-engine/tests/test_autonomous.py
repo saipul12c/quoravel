@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 
 import pytest
@@ -728,7 +729,9 @@ async def test_runtime_journal_blocks_unresolved_intent_without_replaying(tmp_pa
     await journal.begin(
         goal_id=current_goal.id, iteration=1, step_id=step.id,
         description=step.description, agent_name=step.assigned_to,
-        idempotency_key="already-started",
+        idempotency_key=hashlib.sha256(
+            f"{current_goal.id}\\\\0{1}\\\\0{step.id}".encode("utf-8")
+        ).hexdigest(),
     )
     executor = Executor()
     result = await AutonomousAgentRuntime(

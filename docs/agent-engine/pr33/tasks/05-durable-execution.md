@@ -215,3 +215,12 @@
 - **Boundary:** this is not exactly-once external execution. A crash after a side effect but before journal settlement leaves an ambiguous intent; safe automated retry requires executor/provider idempotency support or explicit reconciliation. Worker leases and queue ownership remain future work.
 - **Tests added:** journal persistence across instances, stable intent recovery, immutable results, runtime reuse of settled steps, and fail-closed handling of unresolved intents.
 - **Verification:** fresh CI required for this commit; preceding head `8a3a01c` was green (Python 6/6, repository 9/9, staging passed).
+
+
+### CI follow-up — durable journal recovery test identity (2026-12-27)
+
+- **Failure evidence:** Agent Engine Python run `52105584930` failed all six matrix jobs; inspected Python 3.12/Ubuntu job had 257 passed and one failed. The unresolved-intent regression inserted a manually chosen key, while runtime correctly derives a stable SHA-256 key from goal/iteration/step identity.
+- **Root cause:** the fixture represented a different idempotency identity, so the journal rejected it as an identity conflict before reaching the unresolved-intent guard.
+- **Fix:** make the fixture derive the exact same stable key as runtime. Production key derivation and fail-closed behavior remain unchanged.
+- **Packaging finding:** add `qae_step_journal` to setuptools `py-modules`; otherwise the source file is not installed as an importable module in built/editable package contexts.
+- **Verification:** latest head requires a fresh six-job Python matrix, repository CI, and staging smoke. Previous failure must not be treated as green.
