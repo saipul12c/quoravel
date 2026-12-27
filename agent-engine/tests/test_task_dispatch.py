@@ -72,7 +72,7 @@ async def test_queue_dispatch_runs_goal_and_persists_result(tmp_path):
     assert await worker.process_one()
     record = await queue.get(goal.id)
     assert record.status == "completed"
-    assert record.result["status"] == "completed"
+    assert record.result["status"] == "completed", record.result
     assert record.result["steps_executed"] == 1
     assert executor.calls == 1
 
@@ -86,7 +86,7 @@ async def test_terminal_envelope_recovers_after_queue_completion_gap(tmp_path):
     goal = make_goal()
 
     first = await runtime.run(goal, store=store, journal=journal)
-    assert first.status == "completed"
+    assert first.status == "completed", first.error
     assert executor.calls == 1
 
     await enqueue_autonomous_goal(queue, goal)
