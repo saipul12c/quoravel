@@ -105,7 +105,9 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
   const root = await realpath(resolve(options.projectRoot));
   const lockPath = resolve(root, LOCK);
   if (!within(root, lockPath)) throw new Error('Lokasi lock keluar dari project root.');
+  await rejectSymlink(root, '.quoravel');
   await mkdir(dirname(lockPath), { recursive: true });
+  await rejectSymlink(root, '.quoravel');
   const ownerId = randomUUID();
   const deadline = Date.now() + (options.timeoutMs ?? 10_000);
   const retry = options.retryMs ?? 50;
