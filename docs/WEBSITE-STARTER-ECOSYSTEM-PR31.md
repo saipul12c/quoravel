@@ -799,3 +799,11 @@ Source inspection of the production migrations and registered routes confirmed f
 **Remediation decision:** add explicit, validated production bootstrap credentials for blog/SaaS/ecommerce; hash credentials and preserve demo seeds only in development/test. For api-app, add a non-public local CLI/one-time command that generates a high-entropy bearer token, stores only SHA-256 hash, and displays the raw token once. Add generated-project regression coverage for each path. Do not expose public unauthenticated provisioning endpoints.
 
 These findings do not indicate authentication bypasses; they are production deployability/provisioning gaps. They are not fixed yet and must remain open until source, smoke tests, docs, full CI, and production staging verify the corrections. PR #31 remains Draft and unmerged.
+
+
+## Production bootstrap remediation — blog, SaaS, ecommerce (2026-12-27)
+- Implemented a production bootstrap administrator in the migrations for `blog-app`, `saas-app`, and `ecommerce-app`. Each requires a valid `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` (minimum 12 characters); `BOOTSTRAP_ADMIN_NAME` is optional. Missing/invalid values stop the production migration with a clear configuration error.
+- Passwords are hashed using Quoravel's `PasswordHasher`; demo account/team/product fixtures remain restricted to development/test. The SaaS bootstrap account is the initial user who can sign in and create the first team, then becomes its owner through the existing atomic team-creation flow.
+- Updated each starter's `.env.example` and README with first-production-migration instructions.
+- Extended the packed generated-project smoke to run each of the three production migrations twice against isolated SQLite databases: missing credentials must fail; valid credentials must create an admin account with a hashed password.
+- Status: source, docs, and regression harness implemented; full CI and production-mode staging pending. Do not mark these findings verified until both pass.

@@ -91,6 +91,38 @@ async function verifyAdminProductionBootstrap(projectDir) {
   console.log('✔ admin-app: production migration menolak bootstrap kosong dan membuat admin dari kredensial valid.');
 }
 
+
+async function verifyProductionBootstrap(projectDir, starter) {
+  const appKey = 'generated-smoke-production-app-key-32-characters';
+  const prefix = starter.replace(/-app$/, '');
+  const missingCredentialsEnv = {
+    ...process.env,
+    APP_ENV: 'production',
+    APP_KEY: appKey,
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(projectDir, 'database', prefix + '-production-missing.sqlite'),
+  };
+  delete missingCredentialsEnv.BOOTSTRAP_ADMIN_EMAIL;
+  delete missingCredentialsEnv.BOOTSTRAP_ADMIN_PASSWORD;
+
+  const requiredMessage = 'BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD';
+  await runExpectFailure('npm', ['run', 'migrate'], projectDir, missingCredentialsEnv, requiredMessage);
+
+  const email = 'generated-' + prefix + '-admin@example.test';
+  const configuredEnv = {
+    ...missingCredentialsEnv,
+    DB_DATABASE: join(projectDir, 'database', prefix + '-production-bootstrap.sqlite'),
+    BOOTSTRAP_ADMIN_NAME: 'Generated Production Admin',
+    BOOTSTRAP_ADMIN_EMAIL: email,
+    BOOTSTRAP_ADMIN_PASSWORD: 'generated-production-admin-password-123',
+  };
+  await run('npm', ['run', 'migrate'], projectDir, configuredEnv);
+  await run(process.execPath, ['-e',
+    "const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const user = db.prepare('SELECT name, email, password, role FROM users WHERE email = ?').get(process.env.BOOTSTRAP_ADMIN_EMAIL); db.close(); if (!user || user.role !== 'admin' || user.name !== 'Generated Production Admin' || user.password === process.env.BOOTSTRAP_ADMIN_PASSWORD) process.exit(2);",
+  ], projectDir, configuredEnv);
+  console.log('✔ ' + starter + ': production migration menolak bootstrap kosong dan membuat admin dengan password hash.');
+}
+
 async function readManifest(directory) {
   return JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
 }
@@ -687,6 +719,9 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
   }
   if (entry.starter === 'admin-app') {
     await verifyAdminProductionBootstrap(projectDir);
+  }
+  if (['blog-app', 'saas-app', 'ecommerce-app'].includes(entry.starter)) {
+    await verifyProductionBootstrap(projectDir, entry.starter);
   }
   await verifyGeneratedRuntime(entry, projectDir, runtimeEnv, port);
 

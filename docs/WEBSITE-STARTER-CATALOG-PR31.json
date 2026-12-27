@@ -4315,13 +4315,14 @@
       "id": "phase1b-blog-production-admin-provisioning",
       "date": "2026-12-27",
       "area": "blog-app production administrator provisioning",
-      "status": "confirmed-awaiting-remediation",
+      "status": "implemented-awaiting-ci",
       "finding": "The production blog migration creates the users table but seeds demo users only outside production. The inspected web routes provide login/logout and authenticated author management, but no registration or first-admin provisioning route. A fresh production deployment therefore has no documented application-level path to create its first administrator.",
       "decision": "Add an explicit production bootstrap administrator contract (validated email and strong password), hash the password, and add generated-project migration regression coverage for missing and valid bootstrap credentials. Keep demo users restricted to development/test.",
       "evidence": [
         "starters/blog-app/database/migrations/0001_init.ts: users are inserted only when getApplicationEnvironment() !== 'production'; no production bootstrap branch exists.",
         "starters/blog-app/routes/web.ts: inspected routes expose /login, /logout, and /admin author workflows; no /register or first-admin provisioning route exists.",
-        "The migration creates the posts table and requires an author_id, so an initial administrator account is needed before production author workflows can be used."
+        "The migration creates the posts table and requires an author_id, so an initial administrator account is needed before production author workflows can be used.",
+        "Implemented production migration bootstrap validation: valid email + password minimum 12 characters, hashed password, optional display name; generated-project smoke now tests missing credentials fail and valid credentials create an administrator."
       ],
       "files": [
         "starters/blog-app/database/migrations/0001_init.ts",
@@ -4330,19 +4331,20 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Implement and test production bootstrap configuration, document required environment variables, then rerun full CI and production staging. This is a confirmed provisioning gap, not evidence of an authentication bypass."
+      "remainingGap": "Run generated-project migration regression plus full CI and production staging; do not mark verified until both pass."
     },
     {
       "id": "phase1b-saas-production-owner-provisioning",
       "date": "2026-12-27",
       "area": "saas-app production initial account provisioning",
-      "status": "confirmed-awaiting-remediation",
+      "status": "implemented-awaiting-ci",
       "finding": "The SaaS production migration creates users, teams, memberships, and sessions tables but inserts demo users/team only outside production. The inspected web routes provide login and authenticated team creation but no registration or initial-user provisioning route. A fresh production install has no supported first-account path.",
       "decision": "Add a validated production bootstrap account (minimum strong password, hashed at rest) so the first owner-capable user can sign in and create a team. Add generated-project migration regression coverage for missing/valid credentials; preserve demo seeds only in development/test.",
       "evidence": [
         "starters/saas-app/database/migrations/0001_init.ts: users/team/team_members seed is inside getApplicationEnvironment() !== 'production'; no production account is provisioned.",
         "starters/saas-app/routes/web.ts: inspected routes include /login, /dashboard, /teams, /billing, but no registration or bootstrap route.",
-        "The team creation route requires auth(ctx).user(), so without a first user no team can be created through the application."
+        "The team creation route requires auth(ctx).user(), so without a first user no team can be created through the application.",
+        "Implemented production migration bootstrap validation: valid email + password minimum 12 characters, hashed password, optional display name; generated-project smoke now tests missing credentials fail and valid credentials create an administrator."
       ],
       "files": [
         "starters/saas-app/database/migrations/0001_init.ts",
@@ -4353,19 +4355,20 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Implement and test a production bootstrap user contract and documentation, then rerun full CI/staging. Existing team atomicity fix remains separately CI-verified."
+      "remainingGap": "Run generated-project migration regression plus full CI and production staging; do not mark verified until both pass."
     },
     {
       "id": "phase1b-ecommerce-production-admin-provisioning",
       "date": "2026-12-27",
       "area": "ecommerce-app production administrator provisioning",
-      "status": "confirmed-awaiting-remediation",
+      "status": "implemented-awaiting-ci",
       "finding": "The production ecommerce migration creates users/products/orders tables but inserts demo admin and buyer accounts only outside production. The inspected routes provide login and protected admin order management but no registration or first-admin provisioning route.",
       "decision": "Add a validated production bootstrap administrator contract and generated-project migration regression coverage; hash the password and keep demo account/product fixtures restricted to development/test.",
       "evidence": [
         "starters/ecommerce-app/database/migrations/0001_init.ts: demo users/products are inserted only when getApplicationEnvironment() !== 'production'; no production bootstrap branch exists.",
         "starters/ecommerce-app/routes/web.ts: inspected routes include /login, /orders, and /admin/orders; no registration or first-admin provisioning route exists.",
-        "Admin order management is protected by requireUser and requireAdmin, so a fresh production deployment needs an initial administrator account."
+        "Admin order management is protected by requireUser and requireAdmin, so a fresh production deployment needs an initial administrator account.",
+        "Implemented production migration bootstrap validation: valid email + password minimum 12 characters, hashed password, optional display name; generated-project smoke now tests missing credentials fail and valid credentials create an administrator."
       ],
       "files": [
         "starters/ecommerce-app/database/migrations/0001_init.ts",
@@ -4376,7 +4379,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Implement and test production bootstrap configuration and documentation, then rerun full CI/staging. Checkout transaction/error handling fixes remain separately CI-verified."
+      "remainingGap": "Run generated-project migration regression plus full CI and production staging; do not mark verified until both pass."
     },
     {
       "id": "phase1b-api-production-token-provisioning",
