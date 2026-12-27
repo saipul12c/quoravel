@@ -18,7 +18,7 @@ Buka http://localhost:3000. Akun demo (development/test):
 | `admin@quoravel.dev` | `password` | admin |
 | `member@quoravel.dev` | `password` | member |
 
-Akun demo tidak dibuat pada production. Isi `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` sebelum migrasi pertama di production.
+Akun demo tidak dibuat pada production. Isi `BOOTSTRAP_ADMIN_EMAIL` dengan email valid dan `BOOTSTRAP_ADMIN_PASSWORD` minimal 12 karakter sebelum migrasi pertama di production. Migrasi production akan gagal dengan pesan konfigurasi yang jelas jika salah satu tidak tersedia; akun administrator awal tidak boleh terlewat.
 
 ## Fitur
 

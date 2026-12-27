@@ -746,3 +746,12 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Production-mode staging run [52052748031](https://github.com/saipul12c/quoravel/actions/runs/52052748031) passed.
 - The backend public draft-visibility implementation and generated-project regression are now CI/staging verified. The preceding failed run was a test-harness context propagation defect; the generated project directory and isolated runtime environment are now explicitly passed to the workflow verifier.
 - This closes only the backend public-read regression. It is not a full security signoff, does not complete Phase 1b, and does not complete the 30-new-starter target or lifecycle/composition phases. PR #31 remains Draft and unmerged.
+
+
+
+## Phase 1b security review — require production administrator bootstrap (2026-12-27)
+- Audit pada admin-app production migration menemukan konfigurasi bootstrap admin bersifat diam-diam opsional: ketika BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD sama-sama kosong, migrasi tetap sukses tetapi tidak membuat akun administrator. Karena starter tidak menyediakan registrasi publik atau jalur UI untuk membuat administrator pertama, instalasi dapat terlihat berhasil namun dashboard tidak dapat digunakan.
+- Perbaikan: migrasi production sekarang wajib menerima email valid dan password minimal 12 karakter; migrasi berhenti dengan pesan konfigurasi yang jelas bila tidak terpenuhi. Seed akun demo development/test tetap tidak berubah.
+- README dan .env.example menjelaskan kewajiban bootstrap ini.
+- Regression pada generated-project smoke menjalankan migrasi production dua kali pada database SQLite terisolasi: tanpa kredensial harus gagal dengan pesan yang benar; dengan kredensial valid harus berhasil dan menghasilkan akun role admin dengan password hash (bukan plaintext).
+- Status: implementasi + regression smoke ditambahkan; menunggu CI dan production-mode staging. Ini adalah hardening provisioning, bukan full security signoff. Phase 1b, 30 starter baru, dan lifecycle/composition phases tetap terbuka.

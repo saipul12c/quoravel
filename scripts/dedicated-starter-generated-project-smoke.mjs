@@ -31,6 +31,66 @@ async function run(command, args, cwd, env = process.env) {
   });
 }
 
+
+async function runExpectFailure(command, args, cwd, env, expectedMessage) {
+  await new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      shell: process.platform === 'win32',
+    });
+    let output = '';
+    child.stdout?.on('data', (chunk) => { output += chunk.toString(); });
+    child.stderr?.on('data', (chunk) => { output += chunk.toString(); });
+    child.once('error', reject);
+    child.once('exit', (code, signal) => {
+      if (code === 0) {
+        reject(new Error(command + ' ' + args.join(' ') + ' seharusnya gagal, tetapi justru berhasil.'));
+      } else if (!output.includes(expectedMessage)) {
+        reject(new Error('Perintah gagal dengan pesan yang tidak diharapkan: ' + output));
+      } else {
+        resolvePromise();
+      }
+    });
+  });
+}
+
+async function verifyAdminProductionBootstrap(projectDir) {
+  const appKey = 'generated-smoke-production-app-key-32-characters';
+  const missingCredentialsEnv = {
+    ...process.env,
+    APP_ENV: 'production',
+    APP_KEY: appKey,
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: join(projectDir, 'database', 'admin-production-missing.sqlite'),
+  };
+  delete missingCredentialsEnv.BOOTSTRAP_ADMIN_EMAIL;
+  delete missingCredentialsEnv.BOOTSTRAP_ADMIN_PASSWORD;
+
+  const requiredMessage = 'BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD';
+  await runExpectFailure(
+    'npm',
+    ['run', 'migrate'],
+    projectDir,
+    missingCredentialsEnv,
+    requiredMessage,
+  );
+
+  const configuredEnv = {
+    ...missingCredentialsEnv,
+    DB_DATABASE: join(projectDir, 'database', 'admin-production-bootstrap.sqlite'),
+    BOOTSTRAP_ADMIN_NAME: 'Generated Production Admin',
+    BOOTSTRAP_ADMIN_EMAIL: 'generated-production-admin@example.test',
+    BOOTSTRAP_ADMIN_PASSWORD: 'generated-production-admin-password-123',
+  };
+  await run('npm', ['run', 'migrate'], projectDir, configuredEnv);
+  await run(process.execPath, ['-e',
+    "const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const user = db.prepare('SELECT name, email, password, role FROM users WHERE email = ?').get('generated-production-admin@example.test'); db.close(); if (!user || user.role !== 'admin' || user.name !== 'Generated Production Admin' || user.password === process.env.BOOTSTRAP_ADMIN_PASSWORD) process.exit(2);",
+  ], projectDir, configuredEnv);
+  console.log('✔ admin-app: production migration menolak bootstrap kosong dan membuat admin dari kredensial valid.');
+}
+
 async function readManifest(directory) {
   return JSON.parse(await readFile(join(directory, 'package.json'), 'utf8'));
 }
@@ -620,6 +680,9 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
   };
   if (typeof manifest.scripts?.migrate === 'string') {
     await run('npm', ['run', 'migrate'], projectDir, runtimeEnv);
+  }
+  if (entry.starter === 'admin-app') {
+    await verifyAdminProductionBootstrap(projectDir);
   }
   await verifyGeneratedRuntime(entry, projectDir, runtimeEnv, port);
 

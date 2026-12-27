@@ -4259,6 +4259,28 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Continue the bounded security review and final disposition of all nine dedicated generators. Phase 1b, the 30-new-starter target, and later lifecycle/composition phases remain incomplete."
+    },
+    {
+      "id": "phase1b-admin-production-bootstrap-required",
+      "date": "2026-12-27",
+      "area": "admin-app production provisioning and generated-project migration regression",
+      "status": "implemented-awaiting-ci",
+      "finding": "Production migration silently succeeded when BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD were both absent, leaving an admin dashboard with no initial administrator account or public registration path.",
+      "decision": "Require a valid bootstrap email and password of at least 12 characters for production migration. Add generated-project smoke coverage proving missing credentials fail with the expected message and valid credentials create a hashed admin account.",
+      "evidence": [
+        "starters/admin-app/database/migrations/0001_init.ts previously inserted a production administrator only inside if (email || password), silently skipping the administrator when both were empty.",
+        "starters/admin-app/routes/web.ts provides no public registration or first-admin provisioning route.",
+        "README instructs operators to provide bootstrap credentials before the first production migration, but .env.example described them as optional."
+      ],
+      "files": [
+        "starters/admin-app/database/migrations/0001_init.ts",
+        "starters/admin-app/.env.example",
+        "starters/admin-app/README.md",
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Fresh CI and staging must pass. Continue bounded security review and final A/B/C/D dispositions for all nine dedicated generators; Phase 1b and the 30-new-starter target remain incomplete."
     }
   ]
 }
