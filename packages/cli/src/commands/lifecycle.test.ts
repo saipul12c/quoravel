@@ -159,6 +159,21 @@ describe('quora component lifecycle commands', () => {
     await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
   });
 
+  it('rejects declared capability conflicts using installed component metadata', async () => {
+    const root = await tempProject();
+    await component(root, 'storage-s3'); await component(root, 'storage-local');
+    const firstPath = join(root, 'storage-s3', 'quoravel.component.json');
+    const first = JSON.parse(await readFile(firstPath, 'utf8')) as { manifest: Record<string, unknown> };
+    first.manifest.provides = ['storage.driver']; await writeFile(firstPath, JSON.stringify(first));
+    const secondPath = join(root, 'storage-local', 'quoravel.component.json');
+    const second = JSON.parse(await readFile(secondPath, 'utf8')) as { manifest: Record<string, unknown> };
+    second.manifest.conflicts = [{ capability: 'storage.driver' }]; await writeFile(secondPath, JSON.stringify(second));
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'storage-s3']))).toBe(0);
+    await expect(addCommand(parseArgs(['add', 'storage-local']))).rejects.toThrow('konflik dengan capability storage.driver');
+    expect(await readFile(join(root, '.quoravel/components.json'), 'utf8')).not.toContain('storage-local');
+  });
+
   it('rejects component ID conflicts with already installed components', async () => {
     const root = await tempProject();
     await component(root, 'base');

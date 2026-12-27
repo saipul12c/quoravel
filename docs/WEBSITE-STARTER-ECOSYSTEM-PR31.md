@@ -978,3 +978,13 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - CI head `43dbc11d` mengungkap narrowing TypeScript yang hilang untuk identitas direktori lock. Setelah `lstat`/akuisisi sukses, identitas kini disalin ke konstanta terverifikasi sebelum closure `release()` dibuat; guard eksplisit mencegah closure terbentuk tanpa identitas.
 - Assertion tes penggantian direktori dibuat case-insensitive karena pesan diagnostik diawali huruf kapital. Tidak ada perubahan perilaku keamanan dan tidak ada penurunan coverage threshold.
 - CI sebelumnya gagal pada build/typecheck dan satu assertion test. Seluruh pemeriksaan harus dijalankan ulang setelah koreksi ini.
+
+
+## Installed capability metadata and conflict enforcement — 2026-12-28
+
+- Ownership registry v1 component entries now optionally persist a `provides` string list. This is backward-compatible: older entries with only `id` and `version` remain valid.
+- `quora add` and `quora update` persist manifest-provided capabilities.
+- `conflicts[].capability` checks installed components' declared `provides` metadata and blocks installation/update when a matching provider exists.
+- Registry validation rejects malformed capability lists, whitespace-containing IDs and duplicate capabilities.
+- Added CLI regression coverage for provider/conflict behavior and manifest lifecycle tests for persistence, legacy compatibility and invalid metadata.
+- This remains declarative metadata: it does not install npm dependencies, execute hooks, or imply runtime behavior has been independently audited.

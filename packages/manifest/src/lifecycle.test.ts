@@ -200,3 +200,20 @@ describe('transactional component lifecycle', () => {
   });
 
 });
+
+
+describe('capability metadata in ownership registry', () => {
+  it('persists optional provides metadata while accepting legacy registry v1', async () => {
+    const root = await project(); const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await writeOwnershipRegistry(port, { version: 1, components: [{ id: 'legacy', version: '1.0.0' }], files: [] });
+    expect((await readOwnershipRegistry(port)).components[0]).toEqual({ id: 'legacy', version: '1.0.0' });
+    const installed = await installComponentInProject({ projectRoot: root, component: { id: 'storage', version: '1.0.0', provides: ['storage.driver', 'storage.local'] }, files: [{ path: 'src/storage.ts', content: 'export const storage = true;' }] });
+    expect(installed.registry.components.find((item) => item.id === 'storage')?.provides).toEqual(['storage.driver', 'storage.local']);
+    expect((await readOwnershipRegistry(port)).components.find((item) => item.id === 'storage')?.provides).toEqual(['storage.driver', 'storage.local']);
+  });
+  it('rejects malformed or duplicate capability metadata in the registry', async () => {
+    const root = await project(); const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await expect(writeOwnershipRegistry(port, { version: 1, components: [{ id: 'bad', version: '1.0.0', provides: ['storage.driver', 'storage.driver'] }], files: [] })).rejects.toThrow('registry');
+    await expect(writeOwnershipRegistry(port, { version: 1, components: [{ id: 'bad', version: '1.0.0', provides: ['invalid capability'] }], files: [] })).rejects.toThrow('registry');
+  });
+});

@@ -45,7 +45,7 @@ Place `quoravel.component.json` in the component directory:
 - Both paths must be relative, normalized paths. Absolute paths, empty segments, traversal, and the internal registry path are rejected.
 - Source files are read through the symlink-checking filesystem adapter. Target writes use the ownership-aware transactional lifecycle.
 - Required dependencies must already be installed in the target project's ownership registry; optional missing dependencies produce warnings. Version ranges and Node/Quoravel engine constraints are checked.
-- ID conflicts are rejected. Capability conflicts are currently reported as warnings because ownership registry v1 stores component IDs/versions and file ownership, not installed capability metadata.
+- ID conflicts and declared capability conflicts are rejected. Optional `manifest.provides` capability IDs are persisted on each installed component in the backward-compatible registry v1 record; older records without `provides` remain valid.
 - No package manager, shell, network installer, or arbitrary script is executed by `quora add`. The command installs the declared files only. External npm dependency installation and package-manager allowlisting are separate follow-up work.
 
 ## Safety guarantees and boundaries

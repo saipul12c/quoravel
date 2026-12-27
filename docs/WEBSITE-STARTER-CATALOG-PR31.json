@@ -4587,6 +4587,19 @@
         "packages/manifest/src/filesystem.test.ts"
       ],
       "remainingGap": "Full CI and production staging must pass."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "installed-capability-metadata",
+      "status": "implemented-awaiting-ci",
+      "details": "Backward-compatible optional provides metadata persisted in lifecycle ownership registry; add/update commands enforce declared capability conflicts; malformed capability IDs and duplicates rejected; regression coverage added.",
+      "files": [
+        "packages/cli/src/commands/lifecycle.test.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
+      ],
+      "remainingGap": "Run full CI and production staging; multi-component transactions and external package installation remain future phases."
     }
   ],
   "lifecycle": {
@@ -4641,6 +4654,16 @@
       "limitations": [
         "stale lock is not removed automatically",
         "manual inspection required before recovery"
+      ]
+    },
+    "capabilities": {
+      "status": "implemented-awaiting-ci",
+      "registryCompatibility": "version-1 optional component.provides field; legacy id/version entries remain valid",
+      "enforcement": "manifest.conflicts[].capability rejects installation/update when an installed component declares the capability",
+      "limitations": [
+        "metadata is declarative and does not prove runtime behavior",
+        "no package-manager or network execution",
+        "no atomic multi-component batch installation yet"
       ]
     }
   }
