@@ -4406,6 +4406,26 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Run generated-project production token issuance smoke plus full CI and production staging; verify Linux and Windows packed generator paths. Do not mark verified until both pass."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "manifest composition lockfile determinism regression",
+      "status": "fixed-awaiting-ci",
+      "finding": "CI test compared lockfiles from two non-equivalent catalogs: the second catalog omitted the crypto transitive dependency and the kind/provides metadata. The resolver returned the expected different lockfile; the fixture incorrectly asserted equality.",
+      "decision": "Use the same manifests and metadata in a different input order so the test validates deterministic lockfile output rather than equality across different dependency graphs.",
+      "evidence": [
+        "CI run 52101972427: build, lint, typecheck, package integrity, E2E, Linux/Windows packed generator CLI smoke, and clean scaffold smoke passed.",
+        "Unit/integration tests and coverage failed on the same single assertion at packages/manifest/src/index.test.ts:62.",
+        "Production-mode staging smoke run 52101972371 passed.",
+        "Corrected fixture committed as 98afd3f9d8ca632f0494e6c5e747a55e8ad90c8b."
+      ],
+      "files": [
+        "packages/manifest/src/index.test.ts",
+        "packages/manifest/src/index.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Re-run complete CI and coverage after the corrected fixture; keep status unverified until every required job passes."
     }
   ]
 }
