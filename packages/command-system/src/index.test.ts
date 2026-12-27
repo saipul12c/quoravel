@@ -209,3 +209,58 @@ describe('HTTP and natural-language adapters', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 });
+
+
+describe('managed command execution tracking', () => {
+  it('tracks completion and returns defensive status snapshots', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true, data: { message: 'done' } }));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const started = manager.start('test:echo', { message: 'run' }, { policy: { authorize: () => true } });
+    expect(started.status).toBe('running');
+    expect(manager.get(started.id)?.commandName).toBe('test:echo');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const completed = manager.get(started.id);
+    expect(completed?.status).toBe('succeeded');
+    expect(completed?.result?.ok).toBe(true);
+    if (completed?.result?.data && typeof completed.result.data === 'object' && !Array.isArray(completed.result.data)) {
+      (completed.result.data as Record<string, JsonValue>).message = 'tampered';
+    }
+    expect((manager.get(started.id)?.result?.data as { message: string }).message).toBe('done');
+  });
+
+  it('cancels running work and rejects repeated or unknown cancellation', async () => {
+    const registry = new CommandRegistry();
+    let started!: () => void;
+    const entered = new Promise<void>((resolve) => { started = resolve; });
+    registry.register(manifest(), (_input, context) => {
+      started();
+      return new Promise((resolve) => context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true }));
+    });
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'wait' }, { policy: { authorize: () => true } });
+    await entered;
+    expect(manager.cancel(execution.id)).toBe(true);
+    expect(manager.cancel(execution.id)).toBe(false);
+    expect(manager.cancel('missing')).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(manager.get(execution.id)?.status).toBe('cancelled');
+  });
+
+  it('bounds retained history without evicting active executions', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry), { maxRecords: 1 });
+    const first = manager.start('test:echo', { message: 'one' }, { policy: { authorize: () => true } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = manager.start('test:echo', { message: 'two' }, { policy: { authorize: () => true } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(manager.get(first.id)).toBeUndefined();
+    expect(manager.get(second.id)?.status).toBe('succeeded');
+    expect(manager.list()).toHaveLength(1);
+    expect(() => new CommandExecutionManager(new CommandExecutor(registry), { maxRecords: 0 })).toThrow();
+  });
+});
