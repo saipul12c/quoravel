@@ -72,3 +72,13 @@
 - **Tests:** persisted across separate store instances; verified create/update revisions, stale-write and stale-delete conflicts, deletion, missing records, and invalid in-memory database/revision inputs.
 - **Boundary:** this does not add runtime checkpoint hooks, resume, worker leases, a queue, migrations, or exactly-once side-effect semantics. Those remain explicit follow-up tasks.
 - **Mini note:** Context → schema v1 had no storage; Finding → a replaceable persistence seam is the next safe slice; Decision → stdlib SQLite adapter with compare-and-swap revisions; Next → runtime checkpoint boundaries and resume state design; Evidence → new tests in `agent-engine/tests/test_autonomous.py`.
+
+
+## Process log — 2026-12-27 (SQLite checkpoint CI lint correction)
+
+- **Head checked:** `fb5e59ad288e8fa5a60d871433e07c5ccec8014c`.
+- **Results:** repository CI run 52068939896 passed 9/9; staging smoke run 52068939892 passed; Agent Engine Python run 52068939902 failed all six matrix jobs at Ruff.
+- **Finding:** all six Python jobs completed the test suite with 244 passed before Ruff reported two `I001` import-order violations in `qae_autonomous.py` and `tests/test_autonomous.py`.
+- **Change:** reorder the standard-library `pathlib` import and alphabetize the `SQLiteCheckpointStore` test import; no runtime logic or test behavior changed.
+- **Next:** rerun the six-job Python matrix, repository CI, and staging smoke on the correction commit before treating SQLite persistence as verified.
+- **Mini note:** Context → SQLite adapter CI; Finding → shared lint gate rejected import ordering only; Decision → minimal import-only correction, preserve strict lint; Next → full CI rerun; Evidence → runs 52068939896, 52068939892, 52068939902.

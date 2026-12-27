@@ -10,8 +10,8 @@ import inspect
 import json
 import math
 import sqlite3
-from pathlib import Path
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
 

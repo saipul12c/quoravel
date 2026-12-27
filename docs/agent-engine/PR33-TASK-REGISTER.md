@@ -431,3 +431,13 @@ Append new entries; do not silently rewrite history.
 - **Finding:** the prior Ruff E501 issue was limited to line wrapping in three checkpoint validation expressions.
 - **Decision:** retain strict lint and the unchanged validation logic; the correction is verified. Checkpoint schema v1 may now be treated as CI-verified.
 - **Next:** add a persistence seam and keep runtime resume explicitly separate until its complete state contract is defined.
+
+
+## Process log — 2026-12-27 (SQLite checkpoint CI lint correction)
+
+- **Head checked:** `fb5e59ad288e8fa5a60d871433e07c5ccec8014c`.
+- **Results:** repository CI run 52068939896 passed 9/9; staging smoke run 52068939892 passed; Agent Engine Python run 52068939902 failed all six matrix jobs at Ruff.
+- **Finding:** all six Python jobs completed the test suite with 244 passed before Ruff reported two `I001` import-order violations in `qae_autonomous.py` and `tests/test_autonomous.py`.
+- **Change:** reorder the standard-library `pathlib` import and alphabetize the `SQLiteCheckpointStore` test import; no runtime logic or test behavior changed.
+- **Next:** rerun the six-job Python matrix, repository CI, and staging smoke on the correction commit before treating SQLite persistence as verified.
+- **Mini note:** Context → SQLite adapter CI; Finding → shared lint gate rejected import ordering only; Decision → minimal import-only correction, preserve strict lint; Next → full CI rerun; Evidence → runs 52068939896, 52068939892, 52068939902.
