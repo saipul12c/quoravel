@@ -1,0 +1,250 @@
+/**
+ * Transactional component lifecycle primitives.
+ *
+ * The host CLI supplies filesystem and hashing adapters. This module never
+ * invokes a shell or package manager and never trusts manifest paths.
+ */
+export interface OwnershipRecord {
+  readonly path: string;
+  readonly owners: readonly string[];
+  readonly generatedHash: string;
+}
+
+export interface OwnershipRegistry {
+  readonly version: 1;
+  readonly components: readonly { readonly id: string; readonly version: string }[];
+  readonly files: readonly OwnershipRecord[];
+}
+
+export interface LifecycleFilePort {
+  /** Reads UTF-8 text; returns null when the path does not exist. */
+  read(path: string): Promise<string | null>;
+  /** Must atomically replace one file or leave its previous contents intact. */
+  writeAtomic(path: string, content: string): Promise<void>;
+  /** Must remove only the named file; missing files are treated as success. */
+  remove(path: string): Promise<void>;
+}
+
+export type ContentHasher = (content: string) => Promise<string>;
+
+export interface InstallFile {
+  readonly path: string;
+  readonly content: string;
+}
+
+export interface InstallTransactionInput {
+  readonly component: { readonly id: string; readonly version: string };
+  readonly files: readonly InstallFile[];
+  readonly registry: OwnershipRegistry;
+  readonly registryPath?: string;
+}
+
+export interface LifecycleResult {
+  readonly registry: OwnershipRegistry;
+  readonly changed: readonly string[];
+  readonly preserved: readonly string[];
+}
+
+export interface UninstallTransactionInput {
+  readonly componentId: string;
+  readonly registry: OwnershipRegistry;
+  readonly registryPath?: string;
+}
+
+const DEFAULT_REGISTRY_PATH = '.quoravel/components.json';
+
+export function normalizeOwnedPath(path: string): string {
+  if (typeof path !== 'string' || path.length === 0 || path.includes('\0')) {
+    throw new Error('Path komponen tidak valid.');
+  }
+  const normalized = path.replace(/\\/g, '/');
+  if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) || normalized.startsWith('//')) {
+    throw new Error(`Path absolut tidak diizinkan: ${path}`);
+  }
+  const segments = normalized.split('/');
+  if (segments.some((part) => part === '' || part === '.' || part === '..')) {
+    throw new Error(`Path traversal atau segmen kosong tidak diizinkan: ${path}`);
+  }
+  if (normalized === DEFAULT_REGISTRY_PATH || normalized.startsWith(`${DEFAULT_REGISTRY_PATH}/`)) {
+    throw new Error('Komponen tidak boleh mengambil alih registry internal Quoravel.');
+  }
+  return normalized;
+}
+
+export function validateOwnershipRegistry(value: unknown): OwnershipRegistry {
+  if (typeof value !== 'object' || value === null) throw new Error('Registry komponen harus berupa objek.');
+  const candidate = value as Partial<OwnershipRegistry>;
+  if (candidate.version !== 1 || !Array.isArray(candidate.components) || !Array.isArray(candidate.files)) {
+    throw new Error('Format registry komponen tidak didukung.');
+  }
+  const componentIds = new Set<string>();
+  for (const component of candidate.components) {
+    if (!component || typeof component.id !== 'string' || !component.id.trim() ||
+        typeof component.version !== 'string' || !component.version.trim() || componentIds.has(component.id)) {
+      throw new Error('Daftar komponen di registry tidak valid atau duplikat.');
+    }
+    componentIds.add(component.id);
+  }
+  const paths = new Set<string>();
+  for (const file of candidate.files) {
+    if (!file || typeof file.path !== 'string' || typeof file.generatedHash !== 'string' ||
+        !Array.isArray(file.owners) || file.owners.length === 0) {
+      throw new Error('Entri kepemilikan file tidak valid.');
+    }
+    const path = normalizeOwnedPath(file.path);
+    if (paths.has(path)) throw new Error(`Path registry duplikat: ${path}`);
+    paths.add(path);
+    const owners = new Set<string>();
+    for (const owner of file.owners) {
+      if (typeof owner !== 'string' || !componentIds.has(owner) || owners.has(owner)) {
+        throw new Error(`Pemilik file tidak valid untuk ${path}.`);
+      }
+      owners.add(owner);
+    }
+  }
+  return candidate as OwnershipRegistry;
+}
+
+async function restoreSnapshots(
+  port: LifecycleFilePort,
+  snapshots: ReadonlyMap<string, string | null>,
+): Promise<void> {
+  const failures: string[] = [];
+  for (const [path, content] of [...snapshots.entries()].reverse()) {
+    try {
+      if (content === null) await port.remove(path);
+      else await port.writeAtomic(path, content);
+    } catch {
+      failures.push(path);
+    }
+  }
+  if (failures.length) throw new Error(`Rollback tidak lengkap; perlu pemulihan manual: ${failures.join(', ')}.`);
+}
+
+/**
+ * Applies component files and ownership registry as one rollback-capable
+ * transaction. Shared files may be claimed only when their bytes match.
+ */
+export async function installComponentTransaction(
+  port: LifecycleFilePort,
+  hash: ContentHasher,
+  input: InstallTransactionInput,
+): Promise<LifecycleResult> {
+  const registry = validateOwnershipRegistry(input.registry);
+  if (registry.components.some((item) => item.id === input.component.id)) {
+    throw new Error(`Komponen "${input.component.id}" sudah terpasang.`);
+  }
+  if (!input.component.id.trim() || !input.component.version.trim()) {
+    throw new Error('Identitas komponen tidak valid.');
+  }
+  const files = new Map<string, { content: string; digest: string }>();
+  for (const file of input.files) {
+    const path = normalizeOwnedPath(file.path);
+    if (files.has(path)) throw new Error(`Manifest menghasilkan path duplikat: ${path}`);
+    files.set(path, { content: file.content, digest: await hash(file.content) });
+  }
+
+  const ownership = new Map(registry.files.map((file) => [file.path, file]));
+  const snapshots = new Map<string, string | null>();
+  const changed: string[] = [];
+  const preserved: string[] = [];
+  const nextFiles = new Map(ownership);
+  const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  try {
+    for (const [path, file] of [...files.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+      const current = await port.read(path);
+      const prior = ownership.get(path);
+      if (prior) {
+        if (prior.generatedHash !== file.digest) {
+          throw new Error(`Konflik konten pada file yang sudah dimiliki: ${path}`);
+        }
+        if (current === null || await hash(current) !== prior.generatedHash) {
+          throw new Error(`File milik komponen telah diubah atau hilang: ${path}`);
+        }
+        nextFiles.set(path, { ...prior, owners: [...new Set([...prior.owners, input.component.id])].sort() });
+        preserved.push(path);
+        continue;
+      }
+      if (current !== null) throw new Error(`File sudah ada dan tidak tercatat sebagai milik Quoravel: ${path}`);
+      snapshots.set(path, null);
+      await port.writeAtomic(path, file.content);
+      changed.push(path);
+      nextFiles.set(path, { path, owners: [input.component.id], generatedHash: file.digest });
+    }
+    const nextRegistry: OwnershipRegistry = {
+      version: 1,
+      components: [...registry.components, input.component].sort((a, b) => a.id.localeCompare(b.id)),
+      files: [...nextFiles.values()].sort((a, b) => a.path.localeCompare(b.path)),
+    };
+    const previousRegistry = await port.read(registryPath);
+    snapshots.set(registryPath, previousRegistry);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    return { registry: nextRegistry, changed, preserved };
+  } catch (error) {
+    try {
+      await restoreSnapshots(port, snapshots);
+    } catch (rollbackError) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Removes ownership first and deletes only unchanged files whose final owner
+ * is being removed. Modified/shared files remain untouched and are reported.
+ */
+export async function uninstallComponentTransaction(
+  port: LifecycleFilePort,
+  hash: ContentHasher,
+  input: UninstallTransactionInput,
+): Promise<LifecycleResult> {
+  const registry = validateOwnershipRegistry(input.registry);
+  if (!registry.components.some((item) => item.id === input.componentId)) {
+    throw new Error(`Komponen "${input.componentId}" tidak terpasang.`);
+  }
+  const snapshots = new Map<string, string | null>();
+  const changed: string[] = [];
+  const preserved: string[] = [];
+  const nextFiles: OwnershipRecord[] = [];
+  const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  try {
+    for (const file of registry.files) {
+      if (!file.owners.includes(input.componentId)) {
+        nextFiles.push(file);
+        continue;
+      }
+      const remainingOwners = file.owners.filter((owner) => owner !== input.componentId);
+      if (remainingOwners.length > 0) {
+        nextFiles.push({ ...file, owners: remainingOwners });
+        preserved.push(file.path);
+        continue;
+      }
+      const current = await port.read(file.path);
+      if (current === null || await hash(current) !== file.generatedHash) {
+        // Drop this component's ownership record, but preserve user data.
+        preserved.push(file.path);
+        continue;
+      }
+      snapshots.set(file.path, current);
+      await port.remove(file.path);
+      changed.push(file.path);
+    }
+    const nextRegistry: OwnershipRegistry = {
+      version: 1,
+      components: registry.components.filter((item) => item.id !== input.componentId),
+      files: nextFiles.sort((a, b) => a.path.localeCompare(b.path)),
+    };
+    const previousRegistry = await port.read(registryPath);
+    snapshots.set(registryPath, previousRegistry);
+    await port.writeAtomic(registryPath, `${JSON.stringify(nextRegistry, null, 2)}\\n`);
+    return { registry: nextRegistry, changed, preserved };
+  } catch (error) {
+    try {
+      await restoreSnapshots(port, snapshots);
+    } catch (rollbackError) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+    }
+    throw error;
+  }
+}

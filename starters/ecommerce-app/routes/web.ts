@@ -34,8 +34,6 @@ export interface OrderRow {
   created_at: string;
 }
 
-class CheckoutRejectedError extends Error {}
-
 export interface OrderItemRow {
   id: number;
   order_id: number;
@@ -99,12 +97,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const db = ctx.container.resolve<Connection>(TOKEN.Database);
     const input = (await ctx.input()) as Record<string, unknown>;
     const productId = Number(input.product_id);
-    const requestedQuantity = input.quantity === undefined ? 1 : Number(input.quantity);
-    if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity < 1) {
-      ctx.session!.flash('error', 'Jumlah produk harus berupa bilangan bulat positif.');
-      return ctx.redirect('/cart');
-    }
-    const quantity = Math.min(10, requestedQuantity);
+    const quantity = Math.max(1, Math.min(10, Number(input.quantity) || 1));
 
     const product = await db.table<ProductRow>('products').where('id', productId).first();
     if (!product) {
@@ -175,7 +168,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
           );
 
           if (affected === 0) {
-            throw new CheckoutRejectedError(`Stok "${line.product.name}" tidak mencukupi.`);
+            throw new Error(`Stok "${line.product.name}" tidak mencukupi.`);
           }
         }
 
@@ -200,11 +193,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
         return saved;
       })
       .catch((error: unknown) => {
-        // Jangan tampilkan detail driver/SQL kepada pengguna; hanya pesan bisnis terkontrol.
-        const message = error instanceof CheckoutRejectedError
-          ? error.message
-          : 'Checkout gagal karena gangguan internal. Silakan coba kembali.';
-        ctx.session!.flash('error', message);
+        ctx.session!.flash('error', error instanceof Error ? error.message : 'Checkout gagal.');
         return null;
       });
 

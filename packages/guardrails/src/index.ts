@@ -37,10 +37,16 @@ export interface GuardrailVerdict {
   violations: GuardrailViolation[];
 }
 
+const severities = new Set<Severity>(['low', 'medium', 'high']);
+
 export class GuardrailError extends Error {
-  constructor(readonly violations: readonly GuardrailViolation[]) {
-    super(`Konten diblokir guardrail: ${violations.map((violation) => violation.guardrail).join(', ')}.`);
+  readonly violations: readonly GuardrailViolation[];
+
+  constructor(violations: readonly GuardrailViolation[]) {
+    const snapshot = violations.map((violation) => ({ ...violation }));
+    super(`Konten diblokir guardrail: ${snapshot.map((violation) => violation.guardrail).join(', ')}.`);
     this.name = 'GuardrailError';
+    this.violations = snapshot;
   }
 }
 
@@ -52,8 +58,15 @@ function block(reason: string, severity: Severity): GuardrailResult {
   return { allowed: false, severity, reason };
 }
 
+function validateLimit(max: number): void {
+  if (!Number.isFinite(max) || max < 0) {
+    throw new RangeError('Batas panjang harus berupa angka finite non-negatif.');
+  }
+}
+
 /** Rejects text longer than `max` characters. */
 export function maxLength(max: number): Guardrail {
+  validateLimit(max);
   return {
     name: 'max-length',
     check: ({ text }) => (text.length > max ? block(`Teks melebihi ${max} karakter.`, 'low') : pass()),
@@ -62,7 +75,10 @@ export function maxLength(max: number): Guardrail {
 
 /** Rejects text containing any forbidden term (case-insensitive). */
 export function blockedTerms(terms: readonly string[]): Guardrail {
-  const normalized = terms.map((term) => term.toLowerCase()).filter((term) => term.length > 0);
+  if (!Array.isArray(terms) || terms.some((term) => typeof term !== 'string')) {
+    throw new TypeError('Daftar istilah terlarang harus berupa array string.');
+  }
+  const normalized = [...new Set(terms.map((term) => term.trim().toLowerCase()).filter(Boolean))];
   return {
     name: 'blocked-terms',
     check: ({ text }) => {
@@ -80,6 +96,9 @@ const PII_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
 
 /** Detects common PII and optionally redacts it. */
 export function piiRedaction(options: { redact?: boolean } = {}): Guardrail {
+  if (typeof options.redact !== 'undefined' && typeof options.redact !== 'boolean') {
+    throw new TypeError('Opsi redact harus boolean.');
+  }
   return {
     name: 'pii',
     check: ({ text }) => {
@@ -108,9 +127,9 @@ export function piiRedaction(options: { redact?: boolean } = {}): Guardrail {
 /** Heuristic check for common prompt-injection phrases. */
 export function promptInjection(): Guardrail {
   const patterns = [
-    /ignore (all|previous) instructions/i,
-    /system prompt/i,
-    /abaikan (semua )?instruksi/i,
+    /ignore\s+(all|previous)\s+instructions/i,
+    /system\s+prompt/i,
+    /abaikan\s+(semua\s+)?instruksi/i,
   ];
   return {
     name: 'prompt-injection',
@@ -121,19 +140,58 @@ export function promptInjection(): Guardrail {
   };
 }
 
+function validateGuardrail(guardrail: Guardrail): void {
+  if (!guardrail || typeof guardrail !== 'object' ||
+    typeof guardrail.name !== 'string' || !guardrail.name.trim() ||
+    typeof guardrail.check !== 'function') {
+    throw new TypeError('Guardrail harus memiliki nama dan fungsi check yang valid.');
+  }
+}
+
+function validateResult(result: GuardrailResult, name: string): void {
+  if (!result || typeof result !== 'object' ||
+    typeof result.allowed !== 'boolean' ||
+    !severities.has(result.severity) ||
+    (result.reason !== null && typeof result.reason !== 'string') ||
+    (result.replacement !== undefined && typeof result.replacement !== 'string')) {
+    throw new TypeError(`Guardrail "${name}" mengembalikan hasil yang tidak valid.`);
+  }
+}
+
 export class GuardrailPipeline {
-  private readonly guardrails: Guardrail[] = [];
+  private readonly guardrails = new Map<string, Guardrail>();
 
   use(guardrail: Guardrail): this {
-    this.guardrails.push(guardrail);
+    validateGuardrail(guardrail);
+    if (this.guardrails.has(guardrail.name)) {
+      throw new Error(`Guardrail "${guardrail.name}" sudah terdaftar.`);
+    }
+    this.guardrails.set(guardrail.name, guardrail);
     return this;
   }
 
+  /** Removes a guardrail by name. */
+  remove(name: string): boolean {
+    return this.guardrails.delete(name);
+  }
+
+  has(name: string): boolean {
+    return this.guardrails.has(name);
+  }
+
+  list(): string[] {
+    return [...this.guardrails.keys()];
+  }
+
   async evaluate(text: string, direction: GuardrailInput['direction'] = 'input'): Promise<GuardrailVerdict> {
+    if (typeof text !== 'string') throw new TypeError('Teks yang diperiksa harus berupa string.');
+    if (direction !== 'input' && direction !== 'output') throw new TypeError('Arah guardrail harus input atau output.');
+
     const violations: GuardrailViolation[] = [];
     let current = text;
-    for (const guardrail of this.guardrails) {
+    for (const guardrail of this.guardrails.values()) {
       const result = await guardrail.check({ text: current, direction });
+      validateResult(result, guardrail.name);
       if (result.replacement !== undefined) current = result.replacement;
       if (!result.allowed) {
         violations.push({

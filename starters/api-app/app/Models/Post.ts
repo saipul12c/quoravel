@@ -24,7 +24,6 @@ export class PostRepository {
   page(page: number, perPage: number): Promise<PostRow[]> {
     return this.db
       .table<PostRow>('posts')
-      .where('published', 1)
       .orderBy('id', 'desc')
       .limit(perPage)
       .offset((page - 1) * perPage)
@@ -32,11 +31,11 @@ export class PostRepository {
   }
 
   count(): Promise<number> {
-    return this.db.table<PostRow>('posts').where('published', 1).count();
+    return this.db.table<PostRow>('posts').count();
   }
 
   find(id: number): Promise<PostRow | null> {
-    return this.db.table<PostRow>('posts').where('id', id).where('published', 1).first();
+    return this.db.table<PostRow>('posts').where('id', id).first();
   }
 
   async create(input: PostInput): Promise<PostRow> {

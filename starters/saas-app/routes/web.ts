@@ -163,23 +163,19 @@ export function registerWebRoutes(router: Router, _app: Application): void {
 
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
       const now = new Date().toISOString();
-      await db.transaction(async (transaction) => {
-        const rows = await transaction.table<TeamRow>('teams').insert({
-          name,
-          slug: slugify(name, randomBytes(3).toString('hex')),
-          plan: 'free',
-          owner_id: user.id,
-          created_at: now,
-        });
-        const team = rows[0];
-        if (!team) throw new Error('Pembuatan tim tidak mengembalikan record.');
+      const rows = await db.table<TeamRow>('teams').insert({
+        name,
+        slug: slugify(name, randomBytes(3).toString('hex')),
+        plan: 'free',
+        owner_id: user.id,
+        created_at: now,
+      });
 
-        await transaction.table('team_members').insert({
-          team_id: team.id,
-          user_id: user.id,
-          role: 'owner',
-          joined_at: now,
-        });
+      await db.table('team_members').insert({
+        team_id: rows[0]!.id,
+        user_id: user.id,
+        role: 'owner',
+        joined_at: now,
       });
 
       ctx.session!.flash('status', `Tim "${name}" dibuat.`);

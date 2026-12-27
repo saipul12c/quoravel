@@ -1,6 +1,6 @@
 # @quoravel/ai-models
 
-Registry metadata model AI untuk Quoravel: batas konteks, harga per token, dan kapabilitas. Dipakai untuk memilih model, memfilter berdasarkan kemampuan, dan memperkirakan biaya sebelum permintaan dikirim ke provider.
+Registry metadata model AI yang tidak terikat provider: batas konteks, batas output, kapabilitas, dan harga token. Paket ini membantu pemilihan model dan estimasi biaya; eksekusi request tetap menjadi tanggung jawab `@quoravel/ai-core` dan adapter provider.
 
 ## Instalasi
 
@@ -26,13 +26,28 @@ const models = createModelRegistry([
 
 const model = models.require('demo-small');
 const biaya = estimateCost(model, { inputTokens: 10_000, outputTokens: 2_000 });
-const termurah = models.cheapest({ inputTokens: 10_000, outputTokens: 2_000 }, { capability: 'chat' });
+const termurah = models.cheapest(
+  { inputTokens: 10_000, outputTokens: 2_000 },
+  { capability: 'chat' },
+);
 ```
 
-- `register` memvalidasi id dan `contextWindow`.
+## Kontrak dan validasi
+
+- `register` memvalidasi identitas provider/model, ukuran konteks, batas output, daftar kapabilitas, dan harga.
+- `maxOutputTokens` harus positif dan tidak boleh melebihi `contextWindow`.
+- Harga dinyatakan dalam USD per satu juta token dan harus finite serta non-negatif.
 - `list` memfilter berdasarkan provider, kapabilitas, atau ukuran konteks minimum.
-- `supports` mengecek satu kapabilitas model.
-- `estimateCost` mengembalikan `undefined` bila harga model tidak tersedia.
+- `supports` memeriksa satu kapabilitas; `cheapest` mengabaikan model yang tidak memiliki informasi harga.
+- Jumlah token pada estimasi harus berupa bilangan bulat aman non-negatif.
+- Data yang masuk dan metadata yang dikembalikan registry disalin secara defensif agar pemanggil tidak dapat mengubah isi registry dari luar.
+- `estimateCost` mengembalikan `undefined` bila harga tidak diketahui dan menolak input/hasil biaya yang tidak valid.
+
+Kapabilitas yang didukung: `chat`, `completion`, `tools`, `vision`, `embedding`, dan `reasoning`.
+
+## Batas tanggung jawab
+
+Paket ini hanya menyimpan metadata dan tidak menghubungi provider, memuat model, atau mengeksekusi inference. Provider cloud maupun lokal tetap opsional.
 
 ## Dokumentasi
 

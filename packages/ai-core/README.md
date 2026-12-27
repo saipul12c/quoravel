@@ -1,6 +1,6 @@
 # @quoravel/ai-core
 
-Abstraksi provider AI untuk Quoravel: pesan chat, opsi completion, hasil streaming, dan registry yang mengarahkan permintaan ke provider pemilik model. Tidak ada SDK vendor yang dibundel; provider cukup berupa objek yang disediakan aplikasi.
+Abstraksi provider AI untuk Quoravel: pesan chat, opsi completion, hasil streaming, dan registry provider. Tidak ada SDK vendor yang dibundel.
 
 ## Instalasi
 
@@ -8,43 +8,28 @@ Abstraksi provider AI untuk Quoravel: pesan chat, opsi completion, hasil streami
 npm install @quoravel/ai-core@beta
 ```
 
-## Contoh
+## Provider QAE lokal
+
+QAE (Quoravel Agent Engine) menyediakan runtime Python dan HTTP API lokal. Adapter berikut menghubungkan API tersebut ke kontrak `AIProvider` tanpa dependency vendor:
 
 ```ts
-import { createProviderRegistry } from '@quoravel/ai-core';
+import { createProviderRegistry, QAEProvider } from '@quoravel/ai-core';
 
 const registry = createProviderRegistry([
-  {
-    id: 'demo',
-    models: ['demo-small'],
-    capabilities: { streaming: false, tools: false, embeddings: false },
-    async complete({ model, messages }) {
-      const last = messages[messages.length - 1];
-      return {
-        model,
-        content: `Echo: ${last?.content ?? ''}`,
-        usage: { inputTokens: 0, outputTokens: 0 },
-        finishReason: 'stop',
-      };
-    },
-  },
+  new QAEProvider({
+    baseUrl: process.env.QAE_BASE_URL ?? 'http://127.0.0.1:8765',
+    ...(process.env.QAE_API_KEY ? { apiKey: process.env.QAE_API_KEY } : {}),
+    models: ['qwen2.5:7b'],
+  }),
 ]);
 
 const result = await registry.complete({
-  model: 'demo-small',
-  messages: [{ role: 'user', content: 'Halo' }],
+  model: 'qwen2.5:7b',
+  messages: [{ role: 'user', content: 'Halo QAE' }],
 });
+console.log(result.content);
 ```
 
-- `AIProvider` mendefinisikan `complete` wajib dan `stream` opsional.
-- `ProviderRegistry.resolve` memilih provider pertama yang mencantumkan model.
-- `AIError` membawa kode `no-provider`, `unsupported`, atau `provider-failed`.
+Simpan `QAE_API_KEY` hanya pada environment server. Jangan mengirimkannya ke browser. Adapter saat ini mendukung completion non-streaming; streaming, tool calling, dan embeddings belum didukung. Bila server tidak mengirim statistik token, nilai usage dikembalikan sebagai nol (belum tersedia), bukan estimasi.
 
-## Dokumentasi
-
-- [README ekosistem](https://github.com/saipul12c/quoravel#readme)
-- [Dokumentasi & arsitektur](https://github.com/saipul12c/quoravel/tree/main/docs)
-
-## Lisensi
-
-MIT
+Lihat [panduan QAE](../../agent-engine/README.md) untuk menjalankan server Python.

@@ -423,3 +423,5 @@ export function planUninstall(
     safe,
   };
 }
+
+export * from './lifecycle.js';

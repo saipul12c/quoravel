@@ -5,11 +5,11 @@
   "type": "module",
   "description": "SaaS starter for Quoravel: teams, members, plans and billing pages",
   "scripts": {
-    "dev": "quora dev",
-    "build": "quora build",
+    "dev": "node ../../packages/cli/dist/bin.js dev",
+    "build": "node ../../packages/cli/dist/bin.js build",
     "start": "node dist/server/server.js",
-    "migrate": "quora migrate",
-    "migrate:rollback": "quora migrate:rollback"
+    "migrate": "node ../../packages/cli/dist/bin.js migrate",
+    "migrate:rollback": "node ../../packages/cli/dist/bin.js migrate:rollback"
   },
   "dependencies": {
     "@quoravel/contracts": "workspace:*",

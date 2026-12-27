@@ -2,6 +2,7 @@ import type { Child } from '@quoravel/ui';
 import { h } from '@quoravel/ui';
 import { Counter } from '../components/Counter';
 import { TodoList } from '../components/TodoList';
+import { AIChat } from '../components/AIChat';
 import { layout } from '../layouts/base';
 
 export interface HomeProps {
@@ -56,6 +57,7 @@ export function HomePage(props: HomeProps): Child {
         ),
         h('div', { 'data-island': 'counter', 'data-initial': '0' }, h(Counter, { initial: 0 })),
         h('div', { 'data-island': 'todo-list' }, h(TodoList, { todos: props.todos })),
+        h('div', { 'data-island': 'ai-chat' }, h(AIChat, { csrfToken: props.csrfToken })),
       ),
     ],
   });

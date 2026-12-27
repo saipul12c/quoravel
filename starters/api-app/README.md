@@ -31,13 +31,7 @@ curl -X POST http://localhost:3000/api/posts \
   -d "{\"title\":\"Halo API\",\"body\":\"Dibuat lewat curl\"}"
 ```
 
-Token disimpan sebagai hash SHA-256 di tabel `api_tokens`; token mentah hanya ditampilkan sekali saat dibuat. Di production, setelah migrasi database, buat token dari terminal server tepercaya:
-
-```bash
-npm run token:create -- --name deploy-service --user-id 1
-```
-
-Salin nilai `TOKEN=...` ke secret manager pemanggil API. Jangan memasukkan token ke Git, file log, atau source code. Perintah menerima ID subjek positif yang disimpan sebagai `sub` pada payload autentikasi; starter API tidak menyediakan tabel akun pengguna sendiri. Token mentah tidak pernah disimpan ke database.
+Token disimpan sebagai hash SHA-256 di tabel `api_tokens`; token mentah hanya ditampilkan sekali saat dibuat.
 
 ## Struktur
 

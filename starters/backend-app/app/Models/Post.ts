@@ -13,11 +13,11 @@ export class PostRepository {
   constructor(private readonly db: Connection) {}
 
   all(): Promise<PostRow[]> {
-    return this.db.table<PostRow>('posts').where('published', 1).orderBy('id', 'desc').get();
+    return this.db.table<PostRow>('posts').orderBy('id', 'desc').get();
   }
 
   find(id: number): Promise<PostRow | null> {
-    return this.db.table<PostRow>('posts').where('id', id).where('published', 1).first();
+    return this.db.table<PostRow>('posts').where('id', id).first();
   }
 
   async create(input: { title: string; body: string }): Promise<PostRow> {

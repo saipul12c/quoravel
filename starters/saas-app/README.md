@@ -2,10 +2,6 @@
 
 Starter SaaS full-stack: landing + pricing, autentikasi, tim dengan anggota dan peran, serta halaman billing (paket disimpan di database, siap dihubungkan ke gateway pembayaran).
 
-## Provisioning production
-
-Sebelum migrasi pertama di production, atur `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` (minimal 12 karakter); `BOOTSTRAP_ADMIN_NAME` opsional. Migrasi akan gagal dengan pesan konfigurasi yang jelas jika email/password tidak valid. Password disimpan dalam bentuk hash. Seed akun demo hanya dibuat di development/test.
-
 ## Menjalankan (di dalam monorepo)
 
 ```bash
