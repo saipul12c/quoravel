@@ -251,13 +251,6 @@ function rangeVersionParts(version: string): number[] | undefined {
   return match ? [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)] : undefined;
 }
 
-function compareVersions(left: string, right: string): number | undefined {
-  const a = versionParts(left);
-  const b = versionParts(right);
-  if (!a || !b) return undefined;
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i]! - b[i]!;
-  return 0;
-}
 
 /** Supports exact, wildcard, ^, ~ and simple comparator ranges without executing package managers. */
 export function satisfiesVersion(version: string, range = '*'): boolean {
