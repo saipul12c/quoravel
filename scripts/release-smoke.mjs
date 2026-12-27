@@ -17,7 +17,6 @@ const packageDirectories = [
   'packages/orm',
   'packages/security',
   'packages/bridge',
-  'packages/ai-core',
   'packages/cli',
   'packages/create-quoravel',
   'packages/create-quoravel-cli',

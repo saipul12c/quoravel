@@ -66,7 +66,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const post = await db.table<PostRow>('posts').where('slug', ctx.param('slug') ?? '').first();
     const user = await auth(ctx).user();
 
-    if (!post || (!post.published && !user)) {
+    if (!post || (!post.published && (!user || !canManage(user, post)))) {
       return ctx.text('Post tidak ditemukan.', { status: 404 });
     }
 
@@ -122,14 +122,18 @@ export function registerWebRoutes(router: Router, _app: Application): void {
   router.get(
     '/admin',
     async (ctx) => {
+      const user = (await auth(ctx).user())!;
       const db = ctx.container.resolve<Connection>(TOKEN.Database);
-      const posts = await db.table<PostRow>('posts').orderBy('id', 'desc').get();
+      const postQuery = db.table<PostRow>('posts');
+      const posts = user.role === 'admin'
+        ? await postQuery.orderBy('id', 'desc').get()
+        : await postQuery.where('author_id', user.id).orderBy('id', 'desc').get();
 
       return renderPage(
         ctx,
         AdminPostsPage({
           posts,
-          user: (await auth(ctx).user())!,
+          user,
           csrfToken: csrf.token(ctx.session!),
           status: ctx.session!.flashed<string>('status') ?? null,
           error: ctx.session!.flashed<string>('error') ?? null,

@@ -2,6 +2,10 @@
 
 Toko online full-stack: katalog produk, halaman produk, keranjang berbasis sesi, checkout, riwayat pesanan pembeli, dan halaman pesanan untuk admin.
 
+## Provisioning production
+
+Sebelum migrasi pertama di production, atur `BOOTSTRAP_ADMIN_EMAIL` dan `BOOTSTRAP_ADMIN_PASSWORD` (minimal 12 karakter); `BOOTSTRAP_ADMIN_NAME` opsional. Migrasi akan gagal dengan pesan konfigurasi yang jelas jika email/password tidak valid. Password disimpan dalam bentuk hash. Seed akun demo hanya dibuat di development/test.
+
 ## Menjalankan (di dalam monorepo)
 
 ```bash

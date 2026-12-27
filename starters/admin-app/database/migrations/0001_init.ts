@@ -42,18 +42,19 @@ export async function up({ connection }: MigrationContext): Promise<void> {
 
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
   const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-  if (email || password) {
-    if (!email || !password || password.length < 12 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error('BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD (min. 12 karakter) harus diisi dengan benar.');
-    }
-    await connection.table('users').insert({
-      name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'Administrator',
-      email,
-      password: await hasher.hash(password),
-      role: 'admin',
-      created_at: now,
-    });
+  if (!email || !password || password.length < 12 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error(
+      'BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD (min. 12 karakter) wajib diisi dengan benar untuk migrasi production.',
+    );
   }
+
+  await connection.table('users').insert({
+    name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'Administrator',
+    email,
+    password: await hasher.hash(password),
+    role: 'admin',
+    created_at: now,
+  });
 }
 
 export async function down({ connection }: MigrationContext): Promise<void> {
