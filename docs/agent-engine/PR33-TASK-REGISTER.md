@@ -523,3 +523,11 @@ Append new entries; do not silently rewrite history.
 - Added cross-instance, revision/CAS, delete/missing, and invalid-configuration tests.
 - Runtime integration and resume remain deliberately deferred until settled iteration-boundary and approval/idempotency semantics are designed.
 - New head CI is pending; do not mark this slice verified until all required workflows pass.
+
+### CI follow-up — 2026-12-27 (run-envelope test import ordering)
+
+- **Failure evidence:** Agent Engine run `52099434497`, Python 3.11 / Ubuntu job `161096639322`: all **252 tests passed**; Ruff then reported one `I001` import-order violation in `tests/test_autonomous.py`.
+- **Root cause:** the newly added `StoredAutonomousRunEnvelope` import was placed before `StepExecutionResult`, contrary to Ruff's alphabetical ordering.
+- **Correction:** reorder those two imported names only. No production code, test assertions, or lint rules changed.
+- **Other workflows:** repository CI and staging smoke were still running at inspection; their results are not inferred from this failure.
+- **Next:** rerun the complete six-job Python matrix, repository CI, and staging smoke on the corrected head.

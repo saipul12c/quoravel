@@ -393,3 +393,11 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Boundary:** no runtime save/load hooks, restart/resume controller, migration framework, worker lease, durable queue, or exactly-once side-effect guarantee.
 - **Next:** verify the new head across all workflows. Only then proceed to design runtime resume at settled iteration boundaries, including approval recovery and side-effect idempotency.
 - **Scope:** Agent Engine autonomous module/tests/README and PR33 living documents only; PR28/PR30/PR31 remain untouched.
+
+### CI follow-up — 2026-12-27 (run-envelope test import ordering)
+
+- **Failure evidence:** Agent Engine run `52099434497`, Python 3.11 / Ubuntu job `161096639322`: all **252 tests passed**; Ruff then reported one `I001` import-order violation in `tests/test_autonomous.py`.
+- **Root cause:** the newly added `StoredAutonomousRunEnvelope` import was placed before `StepExecutionResult`, contrary to Ruff's alphabetical ordering.
+- **Correction:** reorder those two imported names only. No production code, test assertions, or lint rules changed.
+- **Other workflows:** repository CI and staging smoke were still running at inspection; their results are not inferred from this failure.
+- **Next:** rerun the complete six-job Python matrix, repository CI, and staging smoke on the corrected head.

@@ -19,8 +19,8 @@ from qae_autonomous import (
     PlanValidationError,
     SQLiteCheckpointStore,
     SQLiteRunEnvelopeStore,
-    StoredAutonomousRunEnvelope,
     StepExecutionResult,
+    StoredAutonomousRunEnvelope,
 )
 
 
