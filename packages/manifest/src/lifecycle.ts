@@ -92,6 +92,7 @@ export function validateOwnershipRegistry(value: unknown): OwnershipRegistry {
       throw new Error('Entri kepemilikan file tidak valid.');
     }
     const path = normalizeOwnedPath(file.path);
+    if (path !== file.path) throw new Error(`Path registry harus sudah dinormalisasi: ${file.path}`);
     if (paths.has(path)) throw new Error(`Path registry duplikat: ${path}`);
     paths.add(path);
     const owners = new Set<string>();

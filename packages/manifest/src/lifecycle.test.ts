@@ -109,6 +109,6 @@ describe('transactional component lifecycle', () => {
     expect(files.get('src/shared.ts')).toBe('shared');
     expect(files.get('src/custom.ts')).toBe('user edit');
     expect(result.registry.components.map((item) => item.id)).toEqual(['auth']);
-    expect(result.preserved.sort()).toEqual(['src/custom.ts', 'src/shared.ts']);
+    expect([...result.preserved].sort()).toEqual(['src/custom.ts', 'src/shared.ts']);
   });
 });
