@@ -81,7 +81,7 @@ export function validateOwnershipRegistry(value: unknown): OwnershipRegistry {
   for (const component of candidate.components) {
     if (!component || typeof component.id !== 'string' || !component.id.trim() ||
         typeof component.version !== 'string' || !component.version.trim() || componentIds.has(component.id) ||
-        (component.provides !== undefined && (!Array.isArray(component.provides) || component.provides.some((item) => typeof item !== 'string' || !item.trim() || item.includes(' ')) || new Set(component.provides).size !== component.provides.length))) {
+        (component.provides !== undefined && (!Array.isArray(component.provides) || component.provides.some((item: unknown) => typeof item !== 'string' || !item.trim() || item.includes(' ')) || new Set(component.provides).size !== component.provides.length))) {
       throw new Error('Daftar komponen di registry tidak valid atau duplikat.');
     }
     componentIds.add(component.id);
@@ -194,7 +194,7 @@ export async function installComponentTransaction(
 }
 
 export interface UpdateComponentTransactionInput {
-  readonly component: { readonly id: string; readonly version: string };
+  readonly component: { readonly id: string; readonly version: string; readonly provides?: readonly string[] };
   readonly files: readonly InstallFile[];
   readonly registry: OwnershipRegistry;
   readonly registryPath?: string;
@@ -308,7 +308,7 @@ export async function updateComponentTransaction(
     const nextRegistry: OwnershipRegistry = {
       version: 1,
       components: registry.components
-        .map((item) => item.id === input.component.id ? input.component : item)
+        .map((item) => item.id === input.component.id ? { ...input.component, provides: input.component.provides ?? installed.provides } : item)
         .sort((a, b) => a.id.localeCompare(b.id)),
       files: [...nextOwnership.values()].sort((a, b) => a.path.localeCompare(b.path)),
     };
