@@ -448,8 +448,12 @@ async function verifyEcommerceCheckoutWorkflow(baseUrl) {
   }
   const failedIndex = destinations.indexOf('/cart');
   const failedCart = await shoppers[failedIndex].request('/cart');
-  if (!(await failedCart.text()).includes('Kaos Quoravel')) {
+  const failedCartHtml = await failedCart.text();
+  if (!failedCartHtml.includes('Kaos Quoravel')) {
     throw new Error('ecommerce-app menghapus cart dari checkout yang gagal.');
+  }
+  if (!failedCartHtml.includes('Stok "Kaos Quoravel" tidak mencukupi.')) {
+    throw new Error('ecommerce-app tidak menampilkan pesan stok yang terkontrol untuk checkout yang ditolak.');
   }
   console.log('✔ ecommerce-app: cart, checkout bersamaan, satu order persisten, stok atomik dan cart gagal dipertahankan lulus.');
 }

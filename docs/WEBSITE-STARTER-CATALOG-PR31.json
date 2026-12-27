@@ -4286,6 +4286,26 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Await fresh full CI and staging verification after callback correction; continue bounded security review, generator disposition, Phase 1b, and 30-new-starter/lifecycle work."
+    },
+    {
+      "id": "phase1b-ecommerce-checkout-error-disclosure",
+      "date": "2026-12-27",
+      "area": "ecommerce-app checkout error handling and generated-project regression",
+      "status": "implemented-awaiting-ci",
+      "finding": "Checkout caught every transaction failure and rendered error.message directly into a user-visible flash message, which could disclose SQL or database-driver internals.",
+      "decision": "Use a typed CheckoutRejectedError for expected stock rejection and preserve its controlled message. Render a generic retry message for all unexpected transaction failures; never expose raw exception details to the user.",
+      "evidence": [
+        "starters/ecommerce-app/routes/web.ts: checkout transaction catch previously forwarded error.message directly to the session flash.",
+        "The existing generated-project smoke already races two 20-unit checkouts against 25 units of stock and verifies exactly one order, remaining stock, and preservation of the failed cart.",
+        "The regression now also asserts the rejected checkout presents the controlled stock message."
+      ],
+      "files": [
+        "starters/ecommerce-app/routes/web.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Await fresh full CI and production-mode staging verification; continue bounded security review and final dispositions for the nine dedicated generators. Phase 1b and the 30-new-starter target remain incomplete."
     }
   ]
 }

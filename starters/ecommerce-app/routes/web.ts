@@ -34,6 +34,8 @@ export interface OrderRow {
   created_at: string;
 }
 
+class CheckoutRejectedError extends Error {}
+
 export interface OrderItemRow {
   id: number;
   order_id: number;
@@ -173,7 +175,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
           );
 
           if (affected === 0) {
-            throw new Error(`Stok "${line.product.name}" tidak mencukupi.`);
+            throw new CheckoutRejectedError(`Stok "${line.product.name}" tidak mencukupi.`);
           }
         }
 
@@ -198,7 +200,11 @@ export function registerWebRoutes(router: Router, _app: Application): void {
         return saved;
       })
       .catch((error: unknown) => {
-        ctx.session!.flash('error', error instanceof Error ? error.message : 'Checkout gagal.');
+        // Jangan tampilkan detail driver/SQL kepada pengguna; hanya pesan bisnis terkontrol.
+        const message = error instanceof CheckoutRejectedError
+          ? error.message
+          : 'Checkout gagal karena gangguan internal. Silakan coba kembali.';
+        ctx.session!.flash('error', message);
         return null;
       });
 

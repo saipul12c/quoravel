@@ -771,3 +771,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Fresh full CI rerun is required. Production staging for the preceding admin bootstrap commit passed (run 52064660693), but it does not validate this follow-up test-harness correction.
 
 - **Correction to the follow-up patch:** the callback edits are now applied by function scope to avoid replacing the first matching signature twice. Verified source signatures: `run()` uses `(code, signal)`; `runExpectFailure()` uses `(code)`. CI rerun remains pending.
+
+
+## Phase 1b security review — prevent checkout error detail disclosure (2026-12-27)
+- Audit pada `ecommerce-app` menemukan blok `catch` checkout menampilkan langsung `error.message` untuk semua kegagalan transaksi. Pesan dari driver database/SQL dapat berisi detail internal dan diteruskan ke halaman pengguna.
+- Perbaikan: kegagalan bisnis stok yang diketahui memakai error bertipe `CheckoutRejectedError` dan tetap menampilkan pesan stok yang aman. Kegagalan lain menampilkan pesan generik; detail exception internal tidak dirender ke pengguna.
+- Regression generated-project smoke tetap menjalankan dua checkout bersamaan, memverifikasi hanya satu transaksi diterima, cart checkout gagal tetap tersimpan, dan pesan stok aman tetap tampil.
+- Status: implementasi dan regression smoke digabung dalam satu perubahan; CI dan production-mode staging menunggu. Ini hardening terbatas, bukan security signoff penuh.
