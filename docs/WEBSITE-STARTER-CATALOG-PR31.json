@@ -4493,6 +4493,37 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "CI/staging still required. Remaining CLI add/remove/update/inspect/doctor, package-manager allowlist, stale-lock recovery UX, and generated-project E2E."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "CLI local component lifecycle foundation",
+      "status": "implemented-awaiting-ci",
+      "finding": "The lifecycle engine and Node filesystem adapter were verified, but users could not invoke component install/remove or project diagnostics through the quora CLI.",
+      "decision": "Extend the existing @quoravel/cli and @quoravel/manifest packages. Add a declarative local component descriptor and expose safe add/remove/inspect/doctor commands. Keep package installation and shell execution out of this first CLI layer.",
+      "evidence": [
+        "Added @quoravel/manifest as a direct @quoravel/cli workspace dependency and updated the packages/cli importer in pnpm-lock.yaml.",
+        "Added packages/cli/src/commands/add.ts to validate quoravel.component.json, source and destination paths, symlink-safe source reads, dependency IDs/ranges, ID conflicts and Node/Quoravel runtime constraints.",
+        "Added locked install preflight callback so dependency checks run against the ownership registry after acquiring the project lock.",
+        "Added remove.ts, inspect.ts and doctor.ts and registered all four commands in CLI help/dispatch.",
+        "Added descriptor contract documentation at docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md.",
+        "Reserved all .quoravel/ internal metadata paths from component ownership, including lifecycle lock files.",
+        "Added packages/cli/src/commands/lifecycle.test.ts for local install, missing dependency rejection, shared-file reference ownership, modified-file preservation, diagnostics, traversal, runtime and conflict checks."
+      ],
+      "files": [
+        "packages/cli/package.json",
+        "packages/cli/src/index.ts",
+        "packages/cli/src/commands/add.ts",
+        "packages/cli/src/commands/remove.ts",
+        "packages/cli/src/commands/inspect.ts",
+        "packages/cli/src/commands/doctor.ts",
+        "packages/cli/src/commands/lifecycle.test.ts",
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "pnpm-lock.yaml",
+        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md"
+      ],
+      "remainingGap": "Await full CI/staging. CLI update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open. Historical changed-file overlap with merged PR28/PR30 is limited to pnpm-lock.yaml; this is a required workspace dependency update on current main, not a change to either merged PR's source scope."
     }
   ]
 }
