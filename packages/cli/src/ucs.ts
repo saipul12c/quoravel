@@ -45,3 +45,14 @@ export function parseCommandInput(args: ParsedArgs): Record<string, JsonValue> {
   }
   return {};
 }
+
+
+/** Search only executable manifests registered in the supplied CLI registry. */
+export function searchCliCommands(registry: CommandRegistry, query: string): ReadonlyArray<Readonly<CommandManifest>> {
+  const normalized = query.trim().toLocaleLowerCase();
+  if (!normalized) return [];
+  return registry.list().filter((manifest) =>
+    [manifest.name, manifest.description, manifest.domain, ...(manifest.tags ?? [])]
+      .some((field) => field.toLocaleLowerCase().includes(normalized)),
+  );
+}

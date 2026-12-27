@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs, flagBool } from './args.js';
 import type { JsonValue } from '@quoravel/command-system';
-import { createCliCommandRegistry, createCliExecutor, parseCommandInput } from './ucs.js';
+import { createCliCommandRegistry, createCliExecutor, parseCommandInput, searchCliCommands } from './ucs.js';
 
 export async function getVersion(): Promise<string> {
   try {
@@ -59,9 +59,7 @@ export async function runCli(argv: string[]): Promise<number> {
   if (command === 'command:search') {
     const query = args.positionals.join(' ').trim().toLocaleLowerCase();
     if (!query) { console.error('Penggunaan: quora command:search <kata-kunci>'); return 1; }
-    const matches = createCliCommandRegistry().list().filter((manifest) =>
-      [manifest.name, manifest.description, manifest.domain, ...(manifest.tags ?? [])].some((field) => field.toLocaleLowerCase().includes(query)),
-    );
+    const matches = searchCliCommands(createCliCommandRegistry(), query);
     if (flagBool(args, 'json')) printJson(matches);
     else if (matches.length) for (const manifest of matches) console.log(`${manifest.name.padEnd(20)} ${manifest.description}`);
     else console.log(`Tidak ada command yang cocok dengan: ${query}`);

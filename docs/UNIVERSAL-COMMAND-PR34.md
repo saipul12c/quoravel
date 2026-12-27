@@ -281,3 +281,20 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 ### 2026-12-27 — CLI discovery completion
 - Added `quora command:search <query>`, searching only registered executable manifests by canonical name, description, domain and tags; supports JSON output and reports empty results clearly.
 - Updated CLI help and regression tests. No placeholder command handlers were added for unimplemented ecosystem domains.
+
+
+### Current phase truth table (after the latest implementation batch)
+| Phase | Status | Evidence / remaining work |
+|---|---|---|
+| 0 — audit | Partial | Baseline CLI handlers and package inventory gates are reconciled; full source-backed inventory for every domain/package remains open. |
+| 1 — contracts/registry | Implemented foundation | Versioned manifest/schema, namespace/alias resolution, validation, conflict checks and tests; property/fuzz/compatibility matrix still needed. |
+| 2 — execution | Partial | Policy deny-by-default, approval, dry-run, cancellation, timeout, output schema validation and audit callbacks exist; durable audit, persistent status/recovery and OS sandbox remain open. |
+| 3 — CLI | Partial | Existing handlers use the executor; list/info/validate/plan/run/search are available; status/cancel/doctor/shell completion and broader provider loading remain open. |
+| 4 — provider SDK | Partial | Provider registration/disposal with atomic rollback exists; signing, provenance verification, package lifecycle and isolation remain open. |
+| 5 — real adapters | Partial | Local filesystem list/read/create provider exists with root/path/size controls; production API, DB, cloud, browser, SaaS and regulated-domain providers remain open. |
+| 6 — AI/workflow | Partial | Provider-neutral tool metadata/execution bridge and dry-run intent resolver contract exist; concrete QAE model resolver and checkpointed multi-step orchestration remain open. |
+| 7 — remote/device | Contract only | Remote transport and device interlock/emergency-stop wrapper contracts exist; authenticated remote gateways, actual drivers and hardware-in-loop validation remain open. |
+| 8 — API/SDK/docs | Partial | Framework-neutral HTTP request adapter and TypeScript contracts/docs exist; host auth middleware, dashboard, Python SDK and compatibility matrix remain open. |
+| 9 — validation/release | Not complete | Full cross-platform CI, package integrity, release smoke, security review and domain coverage report must all pass. |
+
+The phase table is authoritative for status; no phase is marked complete merely because a contract or placeholder exists.

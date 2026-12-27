@@ -147,7 +147,7 @@ export function validateInput(value: unknown, schema: JsonSchema, path = '$'): s
         if (Object.prototype.hasOwnProperty.call(object, key)) errors.push(...validateInput(object[key], child, `${path}.${key}`));
       }
       if (schema.additionalProperties === false) {
-        for (const key of Object.keys(object)) if (!(key in (schema.properties ?? {}))) errors.push(`${path}.${key}: properti tidak diizinkan.`);
+        for (const key of Object.keys(object)) if (!Object.prototype.hasOwnProperty.call(schema.properties ?? {}, key)) errors.push(`${path}.${key}: properti tidak diizinkan.`);
       }
       break;
     }

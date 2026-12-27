@@ -51,6 +51,14 @@ describe('CommandRegistry', () => {
   });
 });
 
+describe('JSON schema validation edge cases', () => {
+  it('rejects inherited required properties and prototype-named unknown keys', () => {
+    const inherited = Object.create({ message: 'inherited' }) as Record<string, unknown>;
+    expect(validateInput(inherited, { type: 'object', properties: { message: { type: 'string' } }, required: ['message'], additionalProperties: false })).toContain('$.message: wajib diisi.');
+    expect(validateInput({ toString: 'unexpected' }, { type: 'object', additionalProperties: false })).toContain('$.toString: properti tidak diizinkan.');
+  });
+});
+
 describe('CommandExecutor', () => {
   it('denies by default and audits denied attempts', async () => {
     const registry = new CommandRegistry();
