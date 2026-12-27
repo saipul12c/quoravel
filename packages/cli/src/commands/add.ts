@@ -1,0 +1,91 @@
+import { realpath, resolve } from 'node:path';
+import {
+  createNodeLifecycleFilePort,
+  installComponentInProject,
+  normalizeOwnedPath,
+  satisfiesVersion,
+  validateManifest,
+} from '@quoravel/manifest';
+import type { ApplicationManifest, OwnershipRegistry } from '@quoravel/manifest';
+import type { ParsedArgs } from '../args.js';
+
+interface ComponentFileSource { readonly source: string; readonly path: string }
+interface ComponentDescriptor {
+  readonly manifest: ApplicationManifest;
+  readonly files: readonly ComponentFileSource[];
+}
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+function parseDescriptor(value: unknown): ComponentDescriptor {
+  if (!isRecord(value) || !isRecord(value.manifest) || !Array.isArray(value.files)) {
+    throw new Error('Descriptor harus memiliki objek manifest dan array files.');
+  }
+  const validation = validateManifest(value.manifest);
+  if (!validation.valid) throw new Error(`Manifest komponen tidak valid: ${validation.errors.join(' ')}`);
+  const files: ComponentFileSource[] = value.files.map((item, index) => {
+    if (!isRecord(item) || typeof item.source !== 'string' || typeof item.path !== 'string') {
+      throw new Error(`files[${index}] wajib memiliki source dan path string.`);
+    }
+    return { source: normalizeOwnedPath(item.source), path: normalizeOwnedPath(item.path) };
+  });
+  if (files.length === 0) throw new Error('Komponen harus menyediakan minimal satu file.');
+  if (new Set(files.map((file) => file.path)).size !== files.length) {
+    throw new Error('Descriptor berisi target file duplikat.');
+  }
+  return { manifest: value.manifest as unknown as ApplicationManifest, files };
+}
+function validateAgainstInstalled(manifest: ApplicationManifest, registry: OwnershipRegistry): string[] {
+  const installed = new Map(registry.components.map((component) => [component.id, component.version]));
+  const warnings: string[] = [];
+  for (const dependency of manifest.requires ?? []) {
+    const version = installed.get(dependency.id);
+    if (!version) {
+      if (dependency.optional) warnings.push(`Dependensi opsional ${dependency.id} belum terpasang.`);
+      else throw new Error(`Dependensi wajib ${dependency.id} belum terpasang. Pasang dependensi tersebut terlebih dahulu.`);
+    } else if (dependency.range && !satisfiesVersion(version, dependency.range)) {
+      throw new Error(`Dependensi ${dependency.id} membutuhkan ${dependency.range}, tetapi versi terpasang ${version} tidak cocok.`);
+    }
+  }
+  for (const conflict of manifest.conflicts ?? []) {
+    if (conflict.id && installed.has(conflict.id)) {
+      throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan ${conflict.id}.`);
+    }
+  }
+  return warnings;
+}
+
+/** Installs a local, explicitly described component. No package manager or shell is invoked. */
+export async function addCommand(args: ParsedArgs): Promise<number> {
+  const sourceArg = args.positionals[0];
+  if (!sourceArg) {
+    console.error('Penggunaan: quora add <direktori-komponen>');
+    return 1;
+  }
+  const componentRoot = await realpath(resolve(process.cwd(), sourceArg));
+  const sourcePort = await createNodeLifecycleFilePort({ projectRoot: componentRoot });
+  const descriptorText = await sourcePort.read('quoravel.component.json');
+  if (descriptorText === null) throw new Error('File quoravel.component.json tidak ditemukan di direktori komponen.');
+  let raw: unknown;
+  try { raw = JSON.parse(descriptorText) as unknown; }
+  catch { throw new Error('quoravel.component.json bukan JSON yang valid.'); }
+  const descriptor = parseDescriptor(raw);
+  const files = [];
+  for (const entry of descriptor.files) {
+    const content = await sourcePort.read(entry.source);
+    if (content === null) throw new Error(`File sumber komponen tidak ditemukan: ${entry.source}`);
+    files.push({ path: entry.path, content });
+  }
+  const id = descriptor.manifest.id ?? descriptor.manifest.name;
+  const dependencyWarnings: string[] = [];
+  const result = await installComponentInProject({
+    projectRoot: process.cwd(),
+    component: { id, version: descriptor.manifest.version },
+    files,
+    validateRegistry(registry) { dependencyWarnings.push(...validateAgainstInstalled(descriptor.manifest, registry)); },
+  });
+  console.log(`✔ Komponen ${id}@${descriptor.manifest.version} dipasang (${result.changed.length} file).`);
+  for (const warning of dependencyWarnings) console.warn(`Peringatan: ${warning}`);
+  for (const path of result.preserved) console.log(`  Dipertahankan: ${path}`);
+  return 0;
+}
