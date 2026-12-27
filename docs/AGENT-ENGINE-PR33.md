@@ -488,3 +488,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Correction:** the regression now counts handler starts and requests worker shutdown only after all five tasks have been claimed. It still asserts the peak active handler count is exactly two and that all five queue records reach `completed`; no sleep-based synchronization or weakened assertion is used.
 - **Scope:** test-only correction plus this process record. Worker shutdown semantics remain unchanged.
 - **Verification:** corrected-head Agent Engine matrix, Ruff/benchmark smoke, repository CI, and staging smoke are pending. Do not mark the worker lifecycle verified until all required workflows pass.
+
+
+## CI follow-up — Windows worker claim contention (2026-12-27)
+
+- Failed head `454187cc9b9f8d2467311a15b90211bab456e8eb`: Agent Engine run `52126973610` failed Windows Python 3.11 and 3.12; Linux 3.11–3.13 and Windows 3.13 passed. Repository CI `52126973475` passed 9/9 and staging smoke `52126973493` passed.
+- Windows Python 3.11 timed out before observing two active handlers; Windows Python 3.12 observed the 60ms heartbeat lease expire under runner load. The test was not weakened.
+- Added per-worker async claim serialization to avoid same-instance SQLite claim contention while preserving concurrent task execution. Reworked the test around an explicit release barrier and all-five-started condition; it retains `peak == 2` and five-completed assertions. Increased heartbeat test timing margin while still requiring the handler to outlive the lease without renewal.
+- Commits: `133aebb8f7bd09e37f61e9747298a78a8decb606`, `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c`.
+- Latest-head full CI is pending; worker lifecycle is not considered verified until all Windows/Linux matrix jobs, repository CI, and staging smoke pass.
