@@ -264,3 +264,24 @@ describe('managed command execution tracking', () => {
     expect(() => new CommandExecutionManager(new CommandExecutor(registry), { maxRecords: 0 })).toThrow();
   });
 });
+
+
+describe('managed execution cancellation races', () => {
+  it('does not start a handler when cancellation occurs during async authorization', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest(), handler);
+    const { CommandExecutionManager } = await import('./index.js');
+    let releaseAuthorization!: (allowed: boolean) => void;
+    const authorization = new Promise<boolean>((resolve) => { releaseAuthorization = resolve; });
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'wait' }, {
+      policy: { authorize: () => authorization },
+    });
+    expect(manager.cancel(execution.id)).toBe(true);
+    releaseAuthorization(true);
+    await vi.waitFor(() => expect(manager.get(execution.id)?.status).toBe('cancelled'));
+    expect(handler).not.toHaveBeenCalled();
+    expect(manager.get(execution.id)?.result?.code).toBe('CANCELLED');
+  });
+});
