@@ -869,3 +869,7 @@ Regression tests cover ordinary read/write/remove, symlink parent rejection, pro
 **Important boundary:** this is the filesystem/locking/diagnostic adapter layer, not yet the complete user-facing lifecycle. CLI `add/remove/update/inspect/doctor`, package-manager allowlisting, integration of the project lock around every mutating transaction, stale-lock recovery UX, and generated-project end-to-end tests remain open. The adapter rejects symlink paths before operations, but concurrent hostile filesystem mutation outside Quoravel's lock is not a substitute for OS-level sandboxing. Do not claim production-grade race-proof filesystem isolation until the integration and platform tests pass.
 
 CI and production staging for this batch are pending. Keep PR #31 Draft/Open and do not merge without explicit approval.
+
+- Follow-up integration: added disk-backed `installComponentInProject` and `uninstallComponentInProject` wrappers. Both acquire the project lock, load/validate the on-disk registry, run the existing rollback-capable transaction, and release the lock in `finally`.
+- Added end-to-end adapter tests for successful disk-backed install/uninstall and preservation of user-modified files.
+- The lock directory's `.quoravel` parent is also checked for symlink redirection before and after creation.
