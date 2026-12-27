@@ -5,6 +5,7 @@
     "baseUrl": ".",
     "paths": {
       "@quoravel/bridge/server": ["packages/bridge/src/server-entry.ts"],
+      "@quoravel/manifest/node": ["packages/manifest/src/filesystem.ts"],
       "@quoravel/*": ["packages/*/src/index.ts"]
     }
   },
