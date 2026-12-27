@@ -263,7 +263,10 @@ async def test_worker_stats_record_heartbeat_success(queue):
     async def slow(task):
         await heartbeat_seen.wait()
         return {"ok": True}
-    worker = QAEWorker(queue, worker_id="stats-worker", handler=slow, lease_seconds=1.0, heartbeat_interval=0.02)
+    worker = QAEWorker(
+        queue, worker_id="stats-worker", handler=slow,
+        lease_seconds=1.0, heartbeat_interval=0.02,
+    )
     assert await worker.process_one()
     assert worker.stats.heartbeat_successes >= 1
     assert worker.stats.heartbeat_errors == 0
@@ -282,7 +285,10 @@ async def test_worker_stats_record_lease_loss(queue, monkeypatch):
     async def lose_lease(**kwargs):
         raise LeaseLostError("lease was fenced")
     monkeypatch.setattr(queue, "heartbeat", lose_lease)
-    worker = QAEWorker(queue, worker_id="stats-worker", handler=blocked, lease_seconds=1.0, heartbeat_interval=0.02)
+    worker = QAEWorker(
+        queue, worker_id="stats-worker", handler=blocked,
+        lease_seconds=1.0, heartbeat_interval=0.02,
+    )
     with pytest.raises(LeaseLostError):
         await worker.process_one()
     assert cancelled.is_set()
