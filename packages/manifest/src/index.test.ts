@@ -106,6 +106,7 @@ describe('safe uninstall planning', () => {
       { path: 'src/unknown.ts', owners: [], generatedHash: 'a', currentHash: 'a' },
     ]);
     expect(plan.remove).toEqual([]);
-    expect(plan.safe).toBe(true);
+    expect(plan.unknownOwnership).toEqual(['src/unknown.ts']);
+    expect(plan.safe).toBe(false);
   });
 });

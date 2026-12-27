@@ -393,6 +393,10 @@ export function planUninstall(
   const preserveShared: string[] = [];
   const unknownOwnership: string[] = [];
   for (const file of ownership) {
+    if (file.owners.length === 0) {
+      unknownOwnership.push(file.path);
+      continue;
+    }
     if (!file.owners.includes(componentId)) continue;
     if (file.owners.length === 0) {
       unknownOwnership.push(file.path);
@@ -404,7 +408,6 @@ export function planUninstall(
       remove.push(file.path);
     }
   }
-  const known = new Set(ownership.filter((file) => file.owners.includes(componentId)).map((file) => file.path));
   const safe = unknownOwnership.length === 0;
   return {
     componentId,
@@ -413,6 +416,6 @@ export function planUninstall(
     preserveShared: preserveShared.sort(),
     unknownOwnership: unknownOwnership.sort(),
     remainingComponents: installedComponents.filter((id) => id !== componentId).sort(),
-    safe: safe && known.size === ownership.filter((file) => file.owners.includes(componentId)).length,
+    safe,
   };
 }
