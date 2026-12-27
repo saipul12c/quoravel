@@ -898,13 +898,16 @@ Implemented:
 11. Added Node and Quoravel runtime compatibility checks.
 12. Added explicit warnings when capability conflicts cannot be proven from ownership registry v1 (which does not persist installed capability metadata).
 13. Added `quora remove <component-id>`, reusing ownership/hash-safe uninstall.
-14. Added `quora inspect [--json]` for registry, ownership, drift, and lock visibility.
-15. Added `quora doctor` with non-zero exit status for active locks, modified files, and missing owned files.
-16. Registered the commands in CLI help/dispatch.
-17. Reserved the entire internal `.quoravel/` directory from component-owned destination paths so components cannot overwrite registry, lock, or internal metadata.
-18. Added CLI regression tests for local install, missing dependencies, shared ownership, modified-file preservation, inspect/doctor drift reporting, traversal rejection, runtime mismatch, and ID conflicts.
-19. Documented the descriptor schema and current safety boundaries in `docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md`.
+14. Added `quora remove <component-id> --dry-run` with a read-only removal preview under the project lock.
+15. Added `quora list` for installed component IDs, versions, and owned-file counts.
+16. Added `quora inspect [--json]` for registry, ownership, drift, and lock visibility.
+17. Added `quora doctor` with non-zero exit status for active locks, modified files, and missing owned files.
+18. Registered the commands in CLI help/dispatch.
+19. Reserved the entire internal `.quoravel/` directory from component-owned destination paths so components cannot overwrite registry, lock, or internal metadata.
+20. Kept the manifest root entrypoint runtime-neutral and exposed Node filesystem APIs only from `@quoravel/manifest/node`; the build emits the corresponding lifecycle declarations.
+21. Added CLI regression tests for local install, missing dependencies, shared ownership, modified-file preservation, inspect/doctor drift reporting, traversal rejection, runtime mismatch, and ID conflicts.
+22. Documented the descriptor schema and current safety boundaries in `docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md`.
 
 **Safety boundary:** `quora add` installs only explicitly declared local files. It does not invoke npm/pnpm, execute arbitrary scripts, download remote packages, or resolve capability conflicts from registry v1. External dependency allowlisting, remote registry integration, atomic component update, stale-lock recovery UX, and broader generated-project E2E remain open. This is an initial CLI lifecycle foundation, not completion of Phase 6.
 
-The CLI batch is awaiting fresh CI and production staging on the expanded source head. PR remains Draft/Open.
+The CLI batch is awaiting fresh CI and production staging on the expanded source head. Vitest aliases explicitly resolve the Node subpath to source during workspace tests. PR remains Draft/Open.
