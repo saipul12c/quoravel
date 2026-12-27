@@ -1,1 +1,160 @@
-/* Node filesystem adapter; implementation follows in this file. */
+import { createHash, randomUUID } from 'node:crypto';
+import { constants } from 'node:fs';
+import { lstat, mkdir, open, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import type { ContentHasher, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
+import { normalizeOwnedPath, validateOwnershipRegistry } from './lifecycle.js';
+
+export interface NodeLifecycleFilePortOptions { readonly projectRoot: string; readonly registryPath?: string }
+export interface ProjectLockOptions { readonly projectRoot: string; readonly timeoutMs?: number; readonly retryMs?: number }
+export interface ProjectLock { readonly lockPath: string; readonly ownerId: string; release(): Promise<void> }
+const REGISTRY = '.quoravel/components.json';
+const LOCK = '.quoravel/lifecycle.lock';
+
+function within(root: string, target: string): boolean {
+  const rel = relative(root, target);
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !rel.startsWith(sep));
+}
+async function rejectSymlink(root: string, path: string, leaf = true): Promise<void> {
+  const parts = path.split('/');
+  const count = leaf ? parts.length : parts.length - 1;
+  let current = root;
+  for (let i = 0; i < count; i++) {
+    current = join(current, parts[i]!);
+    try {
+      const info = await lstat(current);
+      if (info.isSymbolicLink()) throw new Error(`Symlink tidak diizinkan pada jalur lifecycle: ${parts.slice(0, i + 1).join('/')}`);
+      if (i < count - 1 && !info.isDirectory()) throw new Error(`Komponen path bukan direktori: ${current}`);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+  }
+}
+
+/** Filesystem adapter: root containment, symlink rejection, regular-file checks and atomic replacement. */
+export async function createNodeLifecycleFilePort(options: NodeLifecycleFilePortOptions): Promise<LifecycleFilePort> {
+  const root = await realpath(resolve(options.projectRoot));
+  if ((options.registryPath ?? REGISTRY) !== REGISTRY) throw new Error('Registry lifecycle harus berada di .quoravel/components.json.');
+  const targetFor = (input: string) => {
+    const rel = input === REGISTRY ? REGISTRY : normalizeOwnedPath(input);
+    const path = resolve(root, ...rel.split('/'));
+    if (!within(root, path)) throw new Error(`Path keluar dari project root: ${input}`);
+    return { path, rel };
+  };
+  return {
+    async read(input) {
+      const target = targetFor(input);
+      await rejectSymlink(root, target.rel);
+      try {
+        const handle = await open(target.path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+        try {
+          if (!(await handle.stat()).isFile()) throw new Error(`Bukan file biasa: ${input}`);
+          return await handle.readFile('utf8');
+        } finally { await handle.close(); }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    },
+    async writeAtomic(input, content) {
+      const target = targetFor(input);
+      await rejectSymlink(root, target.rel);
+      await mkdir(dirname(target.path), { recursive: true });
+      await rejectSymlink(root, target.rel, false);
+      const temp = join(dirname(target.path), `.quoravel-tmp-${randomUUID()}`);
+      const handle = await open(temp, 'wx', 0o600);
+      try { await handle.writeFile(content, 'utf8'); await handle.sync(); }
+      catch (error) { await handle.close(); await rm(temp, { force: true }); throw error; }
+      await handle.close();
+      try { await rename(temp, target.path); }
+      catch (error) { await rm(temp, { force: true }); throw error; }
+    },
+    async remove(input) {
+      const target = targetFor(input);
+      await rejectSymlink(root, target.rel);
+      try {
+        const info = await lstat(target.path);
+        if (info.isSymbolicLink() || !info.isFile()) throw new Error(`Hanya file biasa yang boleh dihapus: ${input}`);
+        await rm(target.path);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+        throw error;
+      }
+    },
+  };
+}
+export const sha256Content: ContentHasher = async (content) =>
+  `sha256:${createHash('sha256').update(content, 'utf8').digest('hex')}`;
+
+export async function readOwnershipRegistry(port: LifecycleFilePort): Promise<OwnershipRegistry> {
+  const raw = await port.read(REGISTRY);
+  if (raw === null) return { version: 1, components: [], files: [] };
+  let value: unknown;
+  try { value = JSON.parse(raw) as unknown; }
+  catch { throw new Error('Registry .quoravel/components.json bukan JSON yang valid.'); }
+  return validateOwnershipRegistry(value);
+}
+export async function writeOwnershipRegistry(port: LifecycleFilePort, registry: OwnershipRegistry): Promise<void> {
+  const valid = validateOwnershipRegistry(registry);
+  await port.writeAtomic(REGISTRY, `${JSON.stringify(valid, null, 2)}\n`);
+}
+
+/** Exclusive atomic-directory lock; stale locks are never removed automatically. */
+export async function acquireProjectLock(options: ProjectLockOptions): Promise<ProjectLock> {
+  const root = await realpath(resolve(options.projectRoot));
+  const lockPath = resolve(root, LOCK);
+  if (!within(root, lockPath)) throw new Error('Lokasi lock keluar dari project root.');
+  await mkdir(dirname(lockPath), { recursive: true });
+  const ownerId = randomUUID();
+  const deadline = Date.now() + (options.timeoutMs ?? 10_000);
+  const retry = options.retryMs ?? 50;
+  while (true) {
+    try {
+      await mkdir(lockPath);
+      const handle = await open(join(lockPath, 'owner.json'), 'wx', 0o600);
+      try {
+        await handle.writeFile(JSON.stringify({ id: ownerId, pid: process.pid, createdAt: new Date().toISOString() }), 'utf8');
+        await handle.sync();
+      } finally { await handle.close(); }
+      let released = false;
+      return {
+        lockPath, ownerId,
+        async release() {
+          if (released) return;
+          const owner = JSON.parse(await readFile(join(lockPath, 'owner.json'), 'utf8')) as { id?: unknown };
+          if (owner.id !== ownerId) throw new Error('Lock proyek tidak lagi dimiliki proses ini; tidak akan dihapus.');
+          await rm(lockPath, { recursive: true });
+          released = true;
+        },
+      };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+        await rm(lockPath, { recursive: true, force: true }).catch(() => undefined);
+        throw error;
+      }
+      if (Date.now() >= deadline) throw new Error('Proyek sedang dikunci proses lain. Periksa .quoravel/lifecycle.lock; lock kedaluwarsa tidak dihapus otomatis.');
+      await new Promise((done) => setTimeout(done, retry));
+    }
+  }
+}
+
+export async function inspectLifecycleProject(projectRoot: string): Promise<{
+  readonly projectRoot: string; readonly registry: OwnershipRegistry; readonly lockPresent: boolean;
+  readonly modifiedFiles: readonly string[]; readonly missingFiles: readonly string[];
+}> {
+  const root = await realpath(resolve(projectRoot));
+  const port = await createNodeLifecycleFilePort({ projectRoot: root });
+  const registry = await readOwnershipRegistry(port);
+  const modifiedFiles: string[] = [];
+  const missingFiles: string[] = [];
+  for (const file of registry.files) {
+    const content = await port.read(file.path);
+    if (content === null) missingFiles.push(file.path);
+    else if (await sha256Content(content) !== file.generatedHash) modifiedFiles.push(file.path);
+  }
+  let lockPresent = false;
+  try { lockPresent = (await lstat(join(root, LOCK))).isDirectory(); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  return { projectRoot: root, registry, lockPresent, modifiedFiles: modifiedFiles.sort(), missingFiles: missingFiles.sort() };
+}
