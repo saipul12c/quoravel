@@ -320,3 +320,11 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - `command:info` now supports concise human-readable output by default and structured JSON with `--json`.
 - `command:validate` now catches invalid input/schema errors and returns exit code 1 with a clear message; automation can use a JSON error envelope instead of receiving an uncaught exception.
 - Added regression tests for doctor output, invalid input handling, and machine-readable validation errors. This advances Phase 3 but does not complete it; status/cancel, shell completion, and dynamic provider loading remain open.
+
+
+### 2026-12-28 — CI failure triage and CLI source repair
+- CI and staging for commit `41e4f1d` completed with failures. The earliest shared blocker was a malformed literal escape sequence in `packages/cli/src/index.ts`: the `command:info` branch contained literal `\\n` tokens in source, causing esbuild/TypeScript syntax errors. This cascaded into build, lint, coverage, package-integrity, E2E and staging jobs being unable to complete their later steps.
+- Rewrote the `command:info` branch as normal source lines and documented the already-implemented `command:doctor` in CLI help.
+- Fixed a separate test-source issue: `ucs.test.ts` used Vitest's `vi.spyOn` but did not import `vi`.
+- PostgreSQL integration also reported a missing `quoravel_security_sessions_integration` relation. This is an independent failure signal and remains under investigation; do not attribute it to the CLI syntax issue or mark the database suite healthy.
+- Fresh CI/staging on the repaired HEAD is required. Phase 9 remains blocked; no test result is inferred from source edits alone.
