@@ -276,3 +276,8 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Release smoke was still packing a hard-coded subset of runtime packages. Added `packages/command-system` to the local tarball set so the CLI's new runtime dependency is installed from the just-built local artifact instead of attempting to download an unpublished package from npm.
 - These are audit/release harness updates, not a claim that the new package has been published. Package publication remains a separate release action.
 - Previous CI status at commit `a38f272`: build, coverage, E2E and PostgreSQL passed; typecheck passed; inventory and local release-smoke dependency closure failed. Re-run full CI after these corrections; Phase 9 remains open until all jobs pass.
+
+
+### 2026-12-27 — CLI discovery completion
+- Added `quora command:search <query>`, searching only registered executable manifests by canonical name, description, domain and tags; supports JSON output and reports empty results clearly.
+- Updated CLI help and regression tests. No placeholder command handlers were added for unimplemented ecosystem domains.

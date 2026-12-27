@@ -23,6 +23,7 @@ Perintah:
   migrate              Jalankan migrasi database
   migrate:rollback     Batalkan batch migrasi terakhir (opsi: --approve)
   command:list         Daftar command yang benar-benar terdaftar
+  command:search <q>   Cari command berdasarkan nama, domain, atau deskripsi
   command:info <nama>  Detail manifest command
   command:validate <nama> Validasi input JSON (--input <json>)
   command:plan <nama>  Tampilkan rencana tanpa menjalankan handler
@@ -55,6 +56,17 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   const command = args.command!;
+  if (command === 'command:search') {
+    const query = args.positionals.join(' ').trim().toLocaleLowerCase();
+    if (!query) { console.error('Penggunaan: quora command:search <kata-kunci>'); return 1; }
+    const matches = createCliCommandRegistry().list().filter((manifest) =>
+      [manifest.name, manifest.description, manifest.domain, ...(manifest.tags ?? [])].some((field) => field.toLocaleLowerCase().includes(query)),
+    );
+    if (flagBool(args, 'json')) printJson(matches);
+    else if (matches.length) for (const manifest of matches) console.log(`${manifest.name.padEnd(20)} ${manifest.description}`);
+    else console.log(`Tidak ada command yang cocok dengan: ${query}`);
+    return 0;
+  }
   if (command === 'command:list') {
     const manifests = createCliCommandRegistry().list();
     if (flagBool(args, 'json')) printJson(manifests);

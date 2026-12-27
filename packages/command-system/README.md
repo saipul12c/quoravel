@@ -53,3 +53,6 @@ Executor menolak eksekusi secara default jika policy authorization tidak mengizi
 - `filesystem:create-file` creates new files only (no overwrite) and requires explicit approval.
 
 The provider rejects absolute paths, traversal segments and symlink escapes. It does not expose arbitrary shell execution or unrestricted filesystem access. The host application remains responsible for selecting a trusted root and authorizing actors.
+
+
+CLI juga menyediakan `quora command:search <kata-kunci>` untuk mencari command yang benar-benar terdaftar berdasarkan nama, domain, deskripsi, atau tag. Gunakan `--json` untuk keluaran terstruktur. Command yang belum memiliki handler tidak akan muncul sebagai command executable.
