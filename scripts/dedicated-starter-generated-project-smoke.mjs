@@ -156,7 +156,7 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       routeCount += 1;
     }
 
-    await verifyGeneratedDomainWorkflows(entry, baseUrl);
+    await verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, env);
     console.log('✔ ' + entry.starter + ': runtime health dan ' + routeCount + ' route lulus.');
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
@@ -439,7 +439,7 @@ async function verifySaasTeamWorkflow(baseUrl) {
   console.log('✔ saas-app: create team, owner membership, private-team denial dan owner-only plan update lulus.');
 }
 
-async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
+async function verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, runtimeEnv) {
   async function expectStatus(response, expected, label) {
     if (response.status !== expected) {
       throw new Error(entry.starter + ' ' + label + ' mengembalikan HTTP ' + response.status

@@ -733,3 +733,9 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Perbaikan: kedua query repository kini hanya membaca published = 1; endpoint write tetap memerlukan bearer token dan operasi delete tetap memakai ID record secara langsung.
 - Regression smoke pada generated packed project membuat post lewat bearer token, mengubah status record menjadi draft langsung di database SQLite test terisolasi (tanpa menambah endpoint publik), lalu memastikan detail mengembalikan 404 dan daftar publik tidak memuat ID draft. Setelah itu authenticated delete tetap diuji.
 - Perubahan source, smoke, plan dan katalog digabung dalam satu commit. Status menunggu CI/staging; ini bukan full security signoff.
+
+
+## Regression correction — backend generated smoke context (2026-12-27)
+- CI run 52045714447 caught a test-harness defect, not a backend implementation failure: the backend draft regression invoked `run()` with `projectDir` and `runtimeEnv` from a scope where those variables did not exist.
+- Corrected the runtime workflow boundary to pass the generated project directory and its isolated runtime environment into `verifyGeneratedDomainWorkflows()`. The backend workflow now updates only its generated SQLite database through those explicit parameters.
+- The staging deployment smoke for commit bacf51c passed, but CI had 4 failing jobs due to the undefined test variables (lint on Ubuntu/Windows Node 20/22 and generated clean-install runtime smoke). Re-run all CI after this correction; do not mark backend draft regression CI-verified until green.

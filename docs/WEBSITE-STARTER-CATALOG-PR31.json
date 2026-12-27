@@ -675,7 +675,7 @@
         "packageMetadataAudit": "reviewed-source",
         "packageMetadataFindings": "Manifest uses Node >=20, CLI bin, create-quoravel workspace dependency, beta publish config, and prepack prepare-package + sync-template; shared sync-template mapping supplies the corresponding dedicated starter. Generated app quality gates remain pending.",
         "packedCliCompatibility": "ci-verified-ubuntu-node20-and-windows-node22-run-51964713415",
-        "securityReview": "public-draft-visibility-fix-implemented-awaiting-ci"
+        "securityReview": "implementation-and-regression-test-corrected-awaiting-ci"
       },
       {
         "stableId": "create-quoravel-bi",
@@ -4223,13 +4223,14 @@
       "id": "phase1b-backend-public-draft-visibility",
       "date": "2026-12-27",
       "area": "backend-app public API authorization and generated-project regression",
-      "status": "implemented-awaiting-ci",
+      "status": "test-harness-correction-awaiting-ci",
       "finding": "Public GET /api/posts and GET /api/posts/:id returned records with published=0 because PostRepository.all() and find() did not scope reads to published posts.",
       "decision": "Filter both public repository reads to published=1. Extend the packed generated backend workflow to create a post using the bearer token, mutate its published flag to 0 in its isolated SQLite test database, assert public detail returns 404 and public collection excludes the draft, then verify authenticated deletion.",
       "evidence": [
         "starters/backend-app/routes/web.ts: public GET collection and detail call PostRepository.all() and find().",
         "starters/backend-app/app/Models/Post.ts: prior all() and find() queries had no published predicate.",
-        "scripts/dedicated-starter-generated-project-smoke.mjs: backend workflow already exercises authenticated create/read/delete against the generated project database."
+        "scripts/dedicated-starter-generated-project-smoke.mjs: backend workflow already exercises authenticated create/read/delete against the generated project database.",
+        "CI run 52045714447: staging passed; 7/11 CI jobs passed, while lint jobs and clean-install generated smoke failed from undefined projectDir/runtimeEnv in test harness. Corrected in follow-up commit."
       ],
       "files": [
         "starters/backend-app/app/Models/Post.ts",
@@ -4237,7 +4238,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Fresh CI and production-mode staging must pass. Continue the bounded security review and final disposition review of all nine dedicated generators; this is not a full security signoff."
+      "remainingGap": "Regression test initially failed because generated project context variables were not passed into verifyGeneratedDomainWorkflows. Fixed by explicit parameter propagation; rerun CI and staging before verification."
     }
   ]
 }
