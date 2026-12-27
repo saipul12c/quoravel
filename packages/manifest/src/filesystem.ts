@@ -218,7 +218,7 @@ export async function installComponentInProject(input: {
 /** Runs a complete disk-backed component update while holding the project lock. */
 export async function updateComponentInProject(input: {
   readonly projectRoot: string;
-  readonly component: { readonly id: string; readonly version: string };
+  readonly component: { readonly id: string; readonly version: string; readonly provides?: readonly string[] };
   readonly files: readonly InstallFile[];
   readonly validateRegistry?: (registry: OwnershipRegistry) => void;
 }): Promise<import('./lifecycle.js').LifecycleResult> {
