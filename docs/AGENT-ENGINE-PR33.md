@@ -479,3 +479,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Boundary:** the worker is not yet wired directly to AutonomousAgentRuntime or the step journal. It does not manage OS process health or remote fleets. Queue delivery remains at-least-once; cancellation cannot undo external side effects.
 - **Next:** integrate task IDs with run-envelope/step-journal identity, then add subprocess crash/restart and health/metrics tests.
 - **Scope:** PR33 only. PR28/PR30 merged foundations and PR31 remain untouched. This new head requires fresh CI; the baseline's green result is not evidence for the new code.
+
+
+## CI follow-up — worker concurrency test drain semantics (2026-12-27)
+
+- **Evidence:** Agent Engine run `52121314294` failed on all six matrix jobs at the same test assertion; the inspected Ubuntu/Python 3.13 and Windows/Python 3.13 jobs each reported 305 passed and one failed (Windows additionally skipped the privileged directory-symlink case).
+- **Root cause:** the event barrier correctly observed two simultaneous handlers, but the test immediately signaled graceful shutdown. The worker contract intentionally stops claiming new tasks after shutdown, so only the first active pair completed and the remaining three tasks correctly stayed queued. This was a test orchestration error, not a concurrency-limit violation.
+- **Correction:** the regression now counts handler starts and requests worker shutdown only after all five tasks have been claimed. It still asserts the peak active handler count is exactly two and that all five queue records reach `completed`; no sleep-based synchronization or weakened assertion is used.
+- **Scope:** test-only correction plus this process record. Worker shutdown semantics remain unchanged.
+- **Verification:** corrected-head Agent Engine matrix, Ruff/benchmark smoke, repository CI, and staging smoke are pending. Do not mark the worker lifecycle verified until all required workflows pass.
