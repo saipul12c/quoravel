@@ -1,0 +1,103 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseArgs } from '../args.js';
+import { addCommand } from './add.js';
+import { doctorCommand } from './doctor.js';
+import { inspectCommand } from './inspect.js';
+import { removeCommand } from './remove.js';
+
+let originalCwd = process.cwd();
+const roots: string[] = [];
+async function tempProject() {
+  const root = await mkdtemp(join(tmpdir(), 'quora-lifecycle-cli-'));
+  roots.push(root);
+  originalCwd = process.cwd();
+  process.chdir(root);
+  return root;
+}
+async function component(root: string, id: string, options: {
+  readonly requires?: Array<{ id: string; range?: string; optional?: boolean }>;
+  readonly conflicts?: Array<{ id?: string; capability?: string; reason?: string }>;
+  readonly target?: string;
+} = {}) {
+  const directory = join(root, id);
+  await mkdir(join(directory, 'src'), { recursive: true });
+  await writeFile(join(directory, 'src', 'widget.ts'), 'export const widget = 1;');
+  await writeFile(join(directory, 'quoravel.component.json'), JSON.stringify({
+    manifest: { id, name: id, version: '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [] },
+    files: [{ source: 'src/widget.ts', path: options.target ?? 'src/widget.ts' }],
+  }));
+  return directory;
+}
+afterEach(async () => {
+  process.chdir(originalCwd);
+  vi.restoreAllMocks();
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+});
+
+describe('quora component lifecycle commands', () => {
+  it('installs a local component from a validated descriptor without invoking a package manager', async () => {
+    const root = await tempProject();
+    await component(root, 'sample');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'sample']))).toBe(0);
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('export const widget = 1;');
+    const registry = JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')) as { components: Array<{ id: string }> };
+    expect(registry.components.map((item) => item.id)).toEqual(['sample']);
+  });
+
+  it('rejects required dependencies that are not installed before writing files', async () => {
+    const root = await tempProject();
+    await component(root, 'needs-auth', { requires: [{ id: 'auth', range: '^1.0.0' }] });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await expect(addCommand(parseArgs(['add', 'needs-auth']))).rejects.toThrow('belum terpasang');
+    await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
+  });
+
+  it('preserves a shared file when one of its owners is removed', async () => {
+    const root = await tempProject();
+    await component(root, 'first');
+    await component(root, 'second');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'first']))).toBe(0);
+    expect(await addCommand(parseArgs(['add', 'second']))).toBe(0);
+    expect(await removeCommand(parseArgs(['remove', 'first']))).toBe(0);
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('export const widget = 1;');
+    expect(await removeCommand(parseArgs(['remove', 'second']))).toBe(0);
+    await expect(readFile(join(root, 'src/widget.ts'), 'utf8')).rejects.toThrow();
+  });
+
+  it('does not delete user-modified files during component removal', async () => {
+    const root = await tempProject();
+    await component(root, 'editable');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'editable']))).toBe(0);
+    await writeFile(join(root, 'src/widget.ts'), 'user content');
+    expect(await removeCommand(parseArgs(['remove', 'editable']))).toBe(0);
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('user content');
+  });
+
+  it('reports modified files in inspect and fails doctor on drift', async () => {
+    const root = await tempProject();
+    await component(root, 'diagnostic');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'diagnostic']))).toBe(0);
+    await writeFile(join(root, 'src/widget.ts'), 'changed');
+    expect(await inspectCommand(parseArgs(['inspect', '--json']))).toBe(0);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(await doctorCommand()).toBe(1);
+  });
+
+  it('rejects descriptor traversal before reading or writing outside the component root', async () => {
+    const root = await tempProject();
+    const directory = await component(root, 'unsafe');
+    const descriptorPath = join(directory, 'quoravel.component.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { files: Array<{ path: string }> };
+    descriptor.files[0]!.path = '../escape.ts';
+    await writeFile(descriptorPath, JSON.stringify(descriptor));
+    await expect(addCommand(parseArgs(['add', 'unsafe']))).rejects.toThrow('traversal');
+    await expect(readFile(join(root, 'escape.ts'), 'utf8')).rejects.toThrow();
+  });
+});
