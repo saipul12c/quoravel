@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { realpath } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import {
   createNodeLifecycleFilePort,
   installComponentInProject,
@@ -52,6 +52,10 @@ function validateAgainstInstalled(manifest: ApplicationManifest, registry: Owner
     if (conflict.id && installed.has(conflict.id)) {
       throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan ${conflict.id}.`);
     }
+    if (conflict.capability) warnings.push(`Konflik capability "${conflict.capability}" belum dapat diverifikasi dari registry ownership versi 1.`);
+  }
+  if (manifest.engines?.node && !satisfiesVersion(process.versions.node, manifest.engines.node)) {
+    throw new Error(`Komponen membutuhkan Node ${manifest.engines.node}, runtime saat ini ${process.versions.node}.`);
   }
   return warnings;
 }
@@ -78,6 +82,12 @@ export async function addCommand(args: ParsedArgs): Promise<number> {
     files.push({ path: entry.path, content });
   }
   const id = descriptor.manifest.id ?? descriptor.manifest.name;
+  if (descriptor.manifest.engines?.quoravel) {
+    const ownPackage = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string };
+    if (!ownPackage.version || !satisfiesVersion(ownPackage.version, descriptor.manifest.engines.quoravel)) {
+      throw new Error(`Komponen membutuhkan Quoravel ${descriptor.manifest.engines.quoravel}, versi CLI saat ini ${ownPackage.version ?? 'tidak diketahui'}.`);
+    }
+  }
   const dependencyWarnings: string[] = [];
   const result = await installComponentInProject({
     projectRoot: process.cwd(),
