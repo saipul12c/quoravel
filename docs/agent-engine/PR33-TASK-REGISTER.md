@@ -543,3 +543,10 @@ Append new entries; do not silently rewrite history.
 - [x] Test interruption after committed boundary, prior-iteration non-replay, terminal-state rejection, and stale writer conflict.
 - [ ] Add step-level intent/result journal and executor idempotency-key contract before automatic recovery/retries.
 - [ ] Add worker leases and queue ownership before distributed execution.
+
+### CI follow-up — 2026-12-27 (runtime recovery test import)
+
+- **Failure evidence:** Agent Engine run `52102452028`; Python 3.12/Ubuntu and Python 3.13/Ubuntu each reported 253 passed and 2 failed in the new recovery tests.
+- **Root cause:** tests referenced `AutonomousError` for the explicit replay gate and terminal-state rejection but omitted it from the test module's imports. The runtime assertions were not reached at those two lines.
+- **Correction:** add the missing public exception import in alphabetical order. No runtime logic or test expectations changed.
+- **Next:** rerun the full six-job Python matrix, repository CI, and staging smoke on the corrected head. The prior base head passed all required workflows.

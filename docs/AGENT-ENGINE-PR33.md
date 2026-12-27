@@ -415,3 +415,10 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Tests:** simulated interruption after durable save, replay gate, next-iteration restoration without replaying prior settled work, terminal-state rejection, and stale CAS writer.
 - **Remaining:** step intent/result journal, idempotency keys, worker leases, durable queue, and exactly-once side-effect semantics are not claimed.
 - **Scope:** PR33 Agent Engine source/tests/docs only; PR28, PR30, and PR31 untouched.
+
+### CI follow-up — 2026-12-27 (runtime recovery test import)
+
+- **Failure evidence:** Agent Engine run `52102452028`; Python 3.12/Ubuntu and Python 3.13/Ubuntu each reported 253 passed and 2 failed in the new recovery tests.
+- **Root cause:** tests referenced `AutonomousError` for the explicit replay gate and terminal-state rejection but omitted it from the test module's imports. The runtime assertions were not reached at those two lines.
+- **Correction:** add the missing public exception import in alphabetical order. No runtime logic or test expectations changed.
+- **Next:** rerun the full six-job Python matrix, repository CI, and staging smoke on the corrected head. The prior base head passed all required workflows.
