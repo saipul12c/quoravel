@@ -4537,6 +4537,22 @@
         "packages/cli/README.md"
       ],
       "remainingGap": "Fresh CI/staging required for corrected source head. CLI atomic update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "Lifecycle lock ownership cleanup hardening",
+      "status": "implemented-awaiting-ci",
+      "finding": "Lock acquisition cleanup recursively removed the lock path after non-EEXIST errors without proving that the current attempt had created that directory.",
+      "decision": "Capture the lock directory device/inode immediately after successful mkdir. On acquisition failure, remove only when lstat still identifies the exact directory created by this attempt; otherwise preserve the path and original error.",
+      "evidence": [
+        "Source audit of packages/manifest/src/filesystem.ts identified the unowned cleanup path.",
+        "Commit 4eef40d177710706f35ca6b9831eb3e6d703a2b8 records the identity of the created lock directory and verifies it before cleanup.",
+        "Corrected CLI baseline head 89605b026a43f199473cc61bb8dafbbbbd1ca82a passed CI run 52121636413 (11/11) and production staging run 52121636386; these runs predate this hardening commit."
+      ],
+      "files": [
+        "packages/manifest/src/filesystem.ts"
+      ],
+      "remainingGap": "Run full CI and production staging on the new head. Add targeted regression coverage for acquisition failure cleanup before marking this hardening verified."
     }
   ]
 }
