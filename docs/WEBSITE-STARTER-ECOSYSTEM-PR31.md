@@ -924,3 +924,20 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Added a regression test for incompatible Quoravel engine constraints.
 - Restored `pnpm-lock.yaml`, `tsconfig.json`, and `vitest.config.ts` to PR base `5c1318d38a5823438caf07e24683a3973c407dd1`; no unrelated workspace lockfile drift or package alias is retained.
 - Corrected head is awaiting fresh CI and staging. Keep PR #31 Draft/Open.
+
+## Corrected CLI lifecycle verification — 2026-12-27
+- Corrected head `89605b026a43f199473cc61bb8dafbbbbd1ca82a` passed CI run [52121636413](https://github.com/saipul12c/quoravel/actions/runs/52121636413): **11/11 jobs passed**. This includes Linux Node 20/22 and Windows Node 22 lint/typecheck/tests, PostgreSQL 14 integration, Playwright + axe E2E, packed smoke for all 109 generator CLIs on Linux/Windows, clean install/scaffold, package integrity, build, and coverage **82.65%** (80% minimum).
+- Production staging run [52121636386](https://github.com/saipul12c/quoravel/actions/runs/52121636386) passed its SQLite production-mode deployment smoke, Docker Compose validation/build, and staging container health check.
+- This verifies the corrected CLI source-bundling boundary and current lifecycle baseline at that exact head. It does not complete Phase 1b, Phase 6, the 30-new-starter target, or the remaining security audit.
+
+## Additional lifecycle lock ownership hardening — implementation awaiting verification
+- Source review found a failure-path hazard in `acquireProjectLock`: after a non-`EEXIST` error, cleanup attempted recursive removal of the lock path without proving the current acquisition attempt created that directory. A permission/path error could therefore risk deleting a lock directory it did not own.
+- Updated acquisition cleanup to capture the created directory's device/inode identity and remove it only if the path still refers to that exact directory. If identity cannot be proven, cleanup is skipped and the original error is preserved.
+- Change commit: `4eef40d177710706f35ca6b9831eb3e6d703a2b8`.
+- Fresh CI and staging are required on the new head. Keep PR #31 Draft/Open and do not merge without explicit approval.
+
+## Next lifecycle batch — still open
+- Atomic component update transaction (replace/add/remove owned files under one lock and rollback boundary).
+- Explicit package-manager allowlist and safe dependency installation policy; no package manager or arbitrary script may run until this contract and tests exist.
+- Multi-component composition integration tests, including shared files, dependency graph compatibility, conflicts and rollback.
+- Generated-project lifecycle CLI E2E and stale-lock recovery UX.
