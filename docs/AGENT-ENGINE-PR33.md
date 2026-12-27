@@ -432,3 +432,12 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Limitation: read preflight cannot prevent a competing worker from claiming the run immediately afterward. A lease/claim protocol and step-level idempotency journal remain necessary before claiming duplicate-side-effect prevention.
 - Scope remains PR33; PR28/PR30 stay as merged dependencies and PR31 is not modified.
 - New preflight head is not yet CI-verified.
+
+
+## Process log — 2026-12-27 (write-ahead step journal)
+
+- Implemented durable per-step intent and result records in a separate SQLite table/module.
+- Stable key derives from goal ID, iteration, and step ID. Intent commits before the executor is invoked; result commits after the executor returns or raises a captured step failure.
+- Recovery reuses settled results without re-executing the same logical step. A started-without-result record fails closed for operator reconciliation.
+- This reduces duplicate execution risk but is not exactly-once: external side effects and local SQLite cannot share a transaction. Provider-level idempotency support and distributed worker leases are still needed.
+- New tests and code require fresh CI; no status is inferred from the previous green head.

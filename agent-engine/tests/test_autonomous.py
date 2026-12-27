@@ -655,3 +655,82 @@ async def test_runtime_checkpoint_compare_and_swap_rejects_stale_run(tmp_path) -
     latest = await store.load(current_goal.id)
     assert latest is not None and latest.revision == 1
 
+
+
+@pytest.mark.asyncio
+async def test_sqlite_step_journal_persists_intents_and_immutable_results(tmp_path) -> None:
+    journal = SQLiteStepExecutionJournal(tmp_path / "steps.sqlite3")
+    current_goal = goal()
+    step = PlanStep("draft", "Create draft", "writer")
+    args = {
+        "goal_id": current_goal.id, "iteration": 1, "step_id": step.id,
+        "description": step.description, "agent_name": step.assigned_to,
+        "idempotency_key": "stable-key",
+    }
+    first = await journal.begin(**args)
+    assert first.status == "started" and first.created
+    restored = await SQLiteStepExecutionJournal(
+        tmp_path / "steps.sqlite3"
+    ).begin(**args)
+    assert restored.status == "started" and not restored.created
+
+    result = {
+        "agent_name": "writer", "status": "completed",
+        "content": "draft ready", "error": None,
+    }
+    settled = await journal.complete(
+        goal_id=current_goal.id, iteration=1, step_id="draft", result=result,
+    )
+    assert settled.status == "completed"
+    assert settled.result == result
+    assert await journal.load(
+        goal_id=current_goal.id, iteration=1, step_id="draft"
+    ) == settled
+    with pytest.raises(StepJournalConflictError, match="immutable"):
+        await journal.complete(
+            goal_id=current_goal.id, iteration=1, step_id="draft",
+            result={**result, "content": "different"},
+        )
+
+
+@pytest.mark.asyncio
+async def test_runtime_journal_recovers_settled_step_without_executor_replay(tmp_path) -> None:
+    journal = SQLiteStepExecutionJournal(tmp_path / "runtime-steps.sqlite3")
+    current_goal = goal(max_iterations=1)
+    step = PlanStep("draft", "Create draft", "writer")
+    first_executor = Executor()
+    first = await AutonomousAgentRuntime(
+        Planner(plan(step)), first_executor,
+        Evaluator(GoalEvaluation(True, "Complete")),
+    ).run(current_goal, journal=journal)
+    assert first.status == "completed"
+    assert first_executor.calls == [(1, "draft")]
+
+    second_executor = Executor()
+    recovered = await AutonomousAgentRuntime(
+        Planner(plan(step)), second_executor,
+        Evaluator(GoalEvaluation(True, "Complete")),
+    ).run(current_goal, journal=journal)
+    assert recovered.status == "completed"
+    assert second_executor.calls == []
+    assert recovered.step_results[0].content == "done:draft"
+
+
+@pytest.mark.asyncio
+async def test_runtime_journal_blocks_unresolved_intent_without_replaying(tmp_path) -> None:
+    journal = SQLiteStepExecutionJournal(tmp_path / "unresolved.sqlite3")
+    current_goal = goal(max_iterations=1)
+    step = PlanStep("draft", "Create draft", "writer")
+    await journal.begin(
+        goal_id=current_goal.id, iteration=1, step_id=step.id,
+        description=step.description, agent_name=step.assigned_to,
+        idempotency_key="already-started",
+    )
+    executor = Executor()
+    result = await AutonomousAgentRuntime(
+        Planner(plan(step)), executor,
+        Evaluator(GoalEvaluation(True, "Complete")),
+    ).run(current_goal, journal=journal)
+    assert result.status == "failed"
+    assert "without a result" in (result.error or "")
+    assert executor.calls == []

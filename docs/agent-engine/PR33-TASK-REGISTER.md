@@ -558,3 +558,12 @@ Append new entries; do not silently rewrite history.
 - Next hardening: compare the stored envelope revision against `expected_revision` before planner/executor work. Regression asserts stale writers execute zero steps.
 - Preflight is not a worker lease: another worker may still race after the read. Step journal/idempotency keys and durable worker ownership remain mandatory future work.
 - New preflight code/tests require fresh CI; do not reuse the preceding head's green status.
+
+
+### Task 05 follow-up — durable step journal (2026-12-27)
+
+- Added `qae_step_journal.py` with SQLite write-ahead intent/result storage and stable idempotency keys.
+- Runtime now records intent before executor calls, persists settled results, reuses completed/failed entries without duplicate executor calls, and refuses unresolved started intents.
+- Added three regressions for persistent intent/result, settled-step recovery, and unresolved-intent fail-closed behavior.
+- Explicit limitation: a write-ahead journal cannot prove whether an external side effect happened immediately before a crash. No exactly-once claim; reconciliation/provider idempotency and worker leases remain open.
+- Fresh CI is required on the new head.
