@@ -7,6 +7,7 @@ import { addCommand } from './add.js';
 import { doctorCommand } from './doctor.js';
 import { inspectCommand } from './inspect.js';
 import { removeCommand } from './remove.js';
+import { listComponentsCommand } from './list.js';
 
 let originalCwd = process.cwd();
 const roots: string[] = [];
@@ -78,6 +79,26 @@ describe('quora component lifecycle commands', () => {
     await writeFile(join(root, 'src/widget.ts'), 'user content');
     expect(await removeCommand(parseArgs(['remove', 'editable']))).toBe(0);
     expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('user content');
+  });
+
+  it('previews removal without mutating files or the ownership registry', async () => {
+    const root = await tempProject();
+    await component(root, 'preview');
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'preview']))).toBe(0);
+    const before = await readFile(join(root, '.quoravel/components.json'), 'utf8');
+    expect(await removeCommand(parseArgs(['remove', 'preview', '--dry-run']))).toBe(0);
+    expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('export const widget = 1;');
+    expect(await readFile(join(root, '.quoravel/components.json'), 'utf8')).toBe(before);
+  });
+
+  it('lists installed components and reports an empty project', async () => {
+    const root = await tempProject();
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await listComponentsCommand()).toBe(0);
+    await component(root, 'listed');
+    expect(await addCommand(parseArgs(['add', 'listed']))).toBe(0);
+    expect(await listComponentsCommand()).toBe(0);
   });
 
   it('reports modified files in inspect and fails doctor on drift', async () => {
