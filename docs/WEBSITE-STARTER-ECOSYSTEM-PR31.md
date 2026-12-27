@@ -971,3 +971,10 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Lock release now verifies the directory is still the exact directory created by this acquisition before reading the owner marker or removing it. Replaced directories and symlink substitutions are refused and left untouched.
 - Added a regression test that renames the acquired lock directory, creates a replacement with a copied owner ID, and asserts release refuses to remove either directory.
 - This hardening does not add stale-lock auto-recovery; stale locks remain manual-review only. Fresh CI/staging required.
+
+
+## Koreksi CI lock identity — 2026-12-28
+
+- CI head `43dbc11d` mengungkap narrowing TypeScript yang hilang untuk identitas direktori lock. Setelah `lstat`/akuisisi sukses, identitas kini disalin ke konstanta terverifikasi sebelum closure `release()` dibuat; guard eksplisit mencegah closure terbentuk tanpa identitas.
+- Assertion tes penggantian direktori dibuat case-insensitive karena pesan diagnostik diawali huruf kapital. Tidak ada perubahan perilaku keamanan dan tidak ada penurunan coverage threshold.
+- CI sebelumnya gagal pada build/typecheck dan satu assertion test. Seluruh pemeriksaan harus dijalankan ulang setelah koreksi ini.

@@ -45,7 +45,7 @@ describe('Node lifecycle filesystem adapter', () => {
     await rename(lock.lockPath, displaced);
     await mkdir(lock.lockPath);
     await writeFile(join(lock.lockPath, 'owner.json'), JSON.stringify({ id: lock.ownerId }));
-    await expect(lock.release()).rejects.toThrow('direktori lifecycle lock telah diganti');
+    await expect(lock.release()).rejects.toThrow(/direktori lifecycle lock telah diganti/i);
     expect(await readFile(join(lock.lockPath, 'owner.json'), 'utf8')).toContain(lock.ownerId);
     expect(await readFile(join(displaced, 'owner.json'), 'utf8')).toContain(lock.ownerId);
   });

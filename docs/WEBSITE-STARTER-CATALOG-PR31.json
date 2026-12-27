@@ -4576,6 +4576,17 @@
         "packages/manifest/src/filesystem.test.ts"
       ],
       "remainingGap": "Run full CI and production staging on this head."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "lifecycle-lock-ci-correction",
+      "status": "implemented-awaiting-ci",
+      "details": "Narrow acquired lock identity before closure to satisfy strict TypeScript; make replacement-lock error assertion case-insensitive. No coverage threshold changes.",
+      "files": [
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/filesystem.test.ts"
+      ],
+      "remainingGap": "Full CI and production staging must pass."
     }
   ],
   "lifecycle": {

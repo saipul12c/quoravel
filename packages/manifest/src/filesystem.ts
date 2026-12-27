@@ -125,6 +125,8 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
         await handle.writeFile(JSON.stringify({ id: ownerId, pid: process.pid, createdAt: new Date().toISOString() }), 'utf8');
         await handle.sync();
       } finally { await handle.close(); }
+      const acquiredLockIdentity = createdLockIdentity;
+      if (!acquiredLockIdentity) throw new Error('Identitas direktori lifecycle lock tidak tersedia.');
       let released = false;
       return {
         lockPath, ownerId,
@@ -132,7 +134,7 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
           if (released) return;
           const currentLockInfo = await lstat(lockPath);
           if (!currentLockInfo.isDirectory() || currentLockInfo.isSymbolicLink() ||
-              currentLockInfo.dev !== createdLockIdentity.dev || currentLockInfo.ino !== createdLockIdentity.ino) {
+              currentLockInfo.dev !== acquiredLockIdentity.dev || currentLockInfo.ino !== acquiredLockIdentity.ino) {
             throw new Error('Direktori lifecycle lock telah diganti; lock tidak akan dihapus.');
           }
           const ownerPath = join(lockPath, 'owner.json');
