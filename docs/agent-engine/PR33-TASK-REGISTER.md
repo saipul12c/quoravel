@@ -583,3 +583,20 @@ Append new entries; do not silently rewrite history.
 - **Evidence:** Agent Engine run `52105853380`, Python 3.12 / Ubuntu: all 258 tests passed; Ruff then reported four autofixable issues: multiline import formatting (I001), unnecessary UTF-8 encode arguments (UP012, source and fixture), and `Mapping` imported from `typing` rather than `collections.abc` (UP035).
 - **Correction:** normalize the import block, use default UTF-8 `.encode()`, and move `Mapping` to `collections.abc`. No journal semantics or test expectations changed.
 - **Verification:** fresh CI required on the correction head; test success on the prior head does not imply lint success.
+
+
+
+### Task 05 — supervised worker lifecycle
+
+- [x] Add async worker supervisor with bounded concurrency and polling.
+- [x] Renew leases while handlers run; cancel handlers on lease loss/heartbeat failure.
+- [x] Route handler exceptions and invalid result shapes through retry/dead-letter policy.
+- [x] Stop claiming work on shutdown and drain in-flight handlers.
+- [x] Add 18 focused worker supervisor regression tests.
+- [ ] Connect worker task identity to autonomous run-envelope and step-journal identity.
+- [ ] Add subprocess crash/restart tests and process health/metrics.
+- [ ] Add deployment guidance for SQLite filesystem constraints and future network queue adapters.
+
+The worker supervisor is a lifecycle layer over the existing queue, not yet an
+autonomous runtime dispatcher. At-least-once delivery and external side-effect
+ambiguity remain explicit.

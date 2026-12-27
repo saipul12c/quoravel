@@ -264,3 +264,36 @@ for side-effecting tasks.
 **Next:** add a supervised worker loop (bounded concurrency, heartbeat task,
 graceful shutdown, lease-loss cancellation, poison-task isolation), integrate
 queue claims with the step journal/run envelope, and test process-level recovery.
+
+
+
+## Supervised worker lifecycle — 2026-12-27
+
+**Status:** IN_PROGRESS — async worker supervisor implemented; queue-to-autonomous
+runtime adapter and deployment-specific process orchestration remain open.
+
+Added `agent-engine/qae_worker.py`:
+- Injected async handler contract; task payload is never executed as code.
+- Bounded worker concurrency and polling loop.
+- Lease heartbeat runs while a handler is active.
+- Lost lease or heartbeat failure cancels the in-flight handler to fence stale work.
+- Handler exceptions and invalid result shapes feed the queue retry/dead-letter policy.
+- Graceful stop prevents new claims and drains active handlers.
+- Single serve-loop guard prevents accidental double-start of one worker instance.
+
+Added `agent-engine/tests/test_worker.py` with 18 test functions/parameterized
+cases for successful settlement, empty queue, handler failures, invalid result
+types, heartbeat renewal, lease-loss cancellation, concurrency limits, graceful
+drain, external stop, duplicate serving, configuration validation, and
+non-reexecution of completed tasks.
+
+**Safety boundary:** cancellation is cooperative. A handler that ignores task
+cancellation may continue an external operation after losing its lease. The
+supervisor therefore does not promise exactly-once effects; handlers must use
+provider-side idempotency/reconciliation. SQLite is suitable only for workers
+sharing a supported local database filesystem, not as a general network queue.
+
+**Next:** connect queue task IDs to the autonomous run/step journal identity,
+define worker process health/metrics, and test abrupt process termination and
+restart against a real subprocess. Do not enable automatic replay of unresolved
+step intents.

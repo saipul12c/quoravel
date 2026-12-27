@@ -820,3 +820,40 @@ if claimed is not None:
 The queue is deliberately a separate primitive in this milestone. Wiring it to
 the autonomous runtime requires a worker lifecycle, shutdown/drain semantics,
 heartbeat supervision, and a deployment-specific shared database strategy.
+
+
+
+### Supervised durable workers
+
+Use `QAEWorker` to consume the SQLite task queue with bounded concurrency,
+periodic lease heartbeats, cancellation when lease ownership is lost, and
+graceful draining on shutdown. The handler is an explicitly injected async
+function; queue payloads are data and are never evaluated as code.
+
+~~~python
+from qae_task_queue import SQLiteTaskQueue
+from qae_worker import QAEWorker
+
+queue = SQLiteTaskQueue("qae-queue.sqlite3")
+
+async def handle(task):
+    # Validate task.payload and call only explicitly authorized services.
+    return {"task_id": task.task_id, "status": "completed"}
+
+worker = QAEWorker(
+    queue,
+    worker_id="worker-a",
+    handler=handle,
+    concurrency=4,
+    lease_seconds=30,
+)
+await worker.serve()  # stop with worker.stop() from the owning application
+~~~
+
+The supervisor cancels the handler if a heartbeat reports a lost lease or a
+queue heartbeat fails. Handler exceptions are returned to the queue's bounded
+retry/dead-letter policy. Shutdown stops new claims and lets current handlers
+settle. The queue remains at-least-once; cancellation cannot undo an external
+side effect. Use provider idempotency keys and reconciliation for side-effecting
+handlers. This supervisor is a local async lifecycle primitive, not a network
+worker fleet manager or an autonomous-runtime integration.

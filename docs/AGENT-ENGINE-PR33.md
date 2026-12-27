@@ -467,3 +467,15 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Added the module to setuptools public `py-modules` and documented at-least-once delivery semantics.
 - Important limitation: this is a shared-SQLite worker-ownership primitive, not a network/distributed database. It does not claim exactly-once external effects. Runtime worker supervision and queue/journal integration remain.
 - Fresh CI is required on this new head; no verification is inferred from the preceding green commit.
+
+
+
+## Process log — 2026-12-27 (supervised worker lifecycle)
+
+- **Baseline verified:** head `a28d877c58820e2072994296109ff34771734c38` passed Agent Engine Python CI run `52112087400`, repository CI `52112087397`, and staging smoke `52112087423`.
+- **Finding:** the SQLite queue had claim/lease/retry primitives, but no supervised async worker loop to manage bounded concurrency, lease renewal, handler cancellation, or graceful shutdown.
+- **Implementation:** added `qae_worker.py` with an injected async handler, bounded polling slots, lease heartbeat, cancellation on lost ownership/heartbeat error, retry/dead-letter handoff, and graceful draining. Added the module to setuptools public modules.
+- **Tests:** added 18 worker-focused test functions/parameterized cases covering completion, empty queue, handler exceptions, invalid results, heartbeat, lease-loss cancellation, concurrency, graceful stop, external stop, double-start, config validation, and settled-task non-reexecution.
+- **Boundary:** the worker is not yet wired directly to AutonomousAgentRuntime or the step journal. It does not manage OS process health or remote fleets. Queue delivery remains at-least-once; cancellation cannot undo external side effects.
+- **Next:** integrate task IDs with run-envelope/step-journal identity, then add subprocess crash/restart and health/metrics tests.
+- **Scope:** PR33 only. PR28/PR30 merged foundations and PR31 remain untouched. This new head requires fresh CI; the baseline's green result is not evidence for the new code.
