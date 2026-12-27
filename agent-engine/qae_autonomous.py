@@ -1211,6 +1211,25 @@ class AutonomousAgentRuntime:
         if not isinstance(goal, GoalSpec):
             raise TypeError("goal must be a GoalSpec")
         SQLiteCheckpointStore._validate_revision(expected_revision)
+        if store is not None:
+            if not callable(getattr(store, "load", None)) or not callable(
+                getattr(store, "save", None)
+            ):
+                raise TypeError("store must implement the RunEnvelopeStore contract")
+            try:
+                stored = await store.load(goal.id)
+                current_revision = 0 if stored is None else stored.revision
+                if current_revision != expected_revision:
+                    raise CheckpointConflictError(
+                        f"run envelope revision conflict for {goal.id!r}: "
+                        f"expected {expected_revision}, found {current_revision}"
+                    )
+            except Exception as error:
+                self._emit("run_failed", goal.id, 1)
+                return AutonomousRunResult(
+                    goal.id, "failed", 0, 0, None, (), None,
+                    f"{type(error).__name__}: {error}", expected_revision,
+                )
         return await self._execute(
             goal, start_iteration=1,
             deadline=asyncio.get_running_loop().time() + float(goal.timeout_seconds),

@@ -641,15 +641,17 @@ async def test_runtime_checkpoint_compare_and_swap_rejects_stale_run(tmp_path) -
         remaining_timeout_seconds=10, status="ready",
     )
     assert await store.save(envelope) == 1
+    executor = Executor()
     runtime = AutonomousAgentRuntime(
         Planner(plan(PlanStep("draft", "Create draft", "writer"))),
-        Executor(), Evaluator(GoalEvaluation(True, "Done")),
+        executor, Evaluator(GoalEvaluation(True, "Done")),
     )
 
     result = await runtime.run(current_goal, store=store, expected_revision=0)
 
     assert result.status == "failed"
     assert "revision conflict" in (result.error or "")
+    assert executor.calls == []
     latest = await store.load(current_goal.id)
     assert latest is not None and latest.revision == 1
 
