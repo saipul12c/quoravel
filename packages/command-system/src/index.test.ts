@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CommandExecutor, CommandRegistry, CommandRegistryError, validateInput, validateManifest } from './index.js';
-import type { CommandManifest } from './index.js';
+import type { CommandManifest, JsonValue } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
   id: 'quoravel.test.echo', name: 'test:echo', version: '1.0.0',
