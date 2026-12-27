@@ -4,6 +4,10 @@ import { newCommand } from './commands/new.js';
 import { devCommand } from './commands/dev.js';
 import { buildCommand } from './commands/build.js';
 import { migrateCommand } from './commands/migrate.js';
+import { addCommand } from './commands/add.js';
+import { removeCommand } from './commands/remove.js';
+import { inspectCommand } from './commands/inspect.js';
+import { doctorCommand } from './commands/doctor.js';
 
 export async function getVersion(): Promise<string> {
   try {
@@ -24,7 +28,7 @@ Perintah:
   new <app>            Buat proyek baru dari templat starter (opsi: --install)
   dev                  Jalankan dev server dengan reload otomatis (opsi: --port <n>)
   build                Hasilkan artefak produksi (dist/server, dist/client)
-  migrate              Jalankan migrasi database
+  add <directory>      Pasang komponen lokal dengan quoravel.component.json\n  remove <component>   Lepas komponen tanpa menghapus file yang berubah/dipakai bersama\n  inspect              Periksa komponen dan kepemilikan file\n  doctor               Diagnosis drift, file hilang, dan lifecycle lock\n  migrate              Jalankan migrasi database
   migrate:rollback     Batalkan batch migrasi terakhir
   version              Tampilkan versi
   help                 Tampilkan bantuan ini
@@ -64,6 +68,14 @@ export async function runCli(argv: string[]): Promise<number> {
       return devCommand(args);
     case 'build':
       return buildCommand();
+    case 'add':
+      return addCommand(args);
+    case 'remove':
+      return removeCommand(args);
+    case 'inspect':
+      return inspectCommand(args);
+    case 'doctor':
+      return doctorCommand();
     case 'migrate':
       return migrateCommand(false);
     case 'migrate:rollback':
