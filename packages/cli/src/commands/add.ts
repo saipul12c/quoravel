@@ -1,4 +1,5 @@
-import { realpath, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { realpath } from 'node:fs/promises';
 import {
   createNodeLifecycleFilePort,
   installComponentInProject,
