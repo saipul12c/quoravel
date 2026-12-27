@@ -3,8 +3,8 @@ import pytest
 from qae import AgentResult
 from qae_autonomous import (
     AutonomousAgentRuntime,
-    GoalEvaluation,
     ExecutionPlan,
+    GoalEvaluation,
     GoalSpec,
     SQLiteRunEnvelopeStore,
 )
