@@ -7,7 +7,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@quoravel/manifest': pkg('manifest'),
-      '@quoravel/manifest/node': fileURLToPath(new URL('./packages/manifest/src/filesystem.ts', import.meta.url)),
       '@quoravel/contracts': pkg('contracts'),
       '@quoravel/core': pkg('core'),
       '@quoravel/kernel': pkg('kernel'),
