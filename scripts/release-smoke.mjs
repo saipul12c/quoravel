@@ -56,6 +56,26 @@ try {
   const tarballs = new Map();
   const packageManifests = new Map();
 
+  function applyLocalTarballClosure(manifest) {
+    const sections = ['dependencies', 'devDependencies', 'optionalDependencies'];
+    const queue = sections.flatMap((section) => Object.keys(manifest[section] ?? {}));
+    const visited = new Set();
+    manifest.dependencies ??= {};
+    while (queue.length) {
+      const name = queue.shift();
+      if (visited.has(name)) continue;
+      visited.add(name);
+      const tarball = tarballs.get(name);
+      const dependencyManifest = packageManifests.get(name);
+      if (!tarball || !dependencyManifest) continue;
+      manifest.dependencies[name] = `file:${tarball}`;
+      for (const section of ['dependencies', 'optionalDependencies']) {
+        for (const dependency of Object.keys(dependencyManifest[section] ?? {})) if (tarballs.has(dependency) && !visited.has(dependency)) queue.push(dependency);
+      }
+    }
+  }
+
+
   // Pack real publishable artifacts in dependency order. create-quoravel's
   // prepack hook synchronizes the starter into the package archive.
   for (const directory of [...packageDirectories, ...generatorDirectories]) {
@@ -153,6 +173,7 @@ try {
       `Scaffold hasil quora new masih mengandung workspace protocol: ${cliWorkspaceDependencies.map(([name]) => name).join(', ')}`,
     );
   }
+  applyLocalTarballClosure(cliAppPackage);
   const cliInternalDependencies = ['dependencies', 'devDependencies']
     .flatMap((section) => Object.entries(cliAppPackage[section] ?? {}))
     .filter(([name]) => name.startsWith('@quoravel/'));
@@ -221,6 +242,10 @@ try {
   if (installedCliManifest.devDependencies?.['@quoravel/cli'] !== expectedVersion) {
     throw new Error('create-quoravel-cli tidak menambahkan versi @quoravel/cli yang sesuai.');
   }
+  applyLocalTarballClosure(installedCliManifest);
+  await writeFile(join(temp, cliInstallTarget, 'package.json'), `${JSON.stringify(installedCliManifest, null, 2)}\n`);
+  await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock'], join(temp, cliInstallTarget));
+  await run(join(temp, cliInstallTarget, 'node_modules', '.bin', 'quora'), ['--help'], join(temp, cliInstallTarget));
   for (const script of ['dev', 'build', 'migrate']) {
     if (typeof installedCliManifest.scripts?.[script] !== 'string') {
       throw new Error(`create-quoravel-cli tidak menambahkan script ${script}.`);
@@ -247,13 +272,7 @@ try {
     );
   }
 
-  for (const section of ['dependencies', 'devDependencies']) {
-    for (const dependency of Object.keys(appPackage[section] ?? {})) {
-      if (tarballs.has(dependency)) {
-        appPackage[section][dependency] = `file:${tarballs.get(dependency)}`;
-      }
-    }
-  }
+  applyLocalTarballClosure(appPackage);
   await writeFile(appPackagePath, `${JSON.stringify(appPackage, null, 2)}\n`);
 
   await run('npm', ['install', '--no-audit', '--no-fund', '--no-package-lock'], appDir);

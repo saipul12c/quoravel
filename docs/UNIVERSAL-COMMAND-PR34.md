@@ -298,3 +298,10 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 | 9 — validation/release | Not complete | Full cross-platform CI, package integrity, release smoke, security review and domain coverage report must all pass. |
 
 The phase table is authoritative for status; no phase is marked complete merely because a contract or placeholder exists.
+
+
+### 2026-12-27 — release consumer dependency closure
+- Traced the release-smoke failure to the CLI installer fixture: generated project declared `@quoravel/cli`, whose transitive `@quoravel/command-system` dependency was not yet published. Smoke setup previously rewrote only direct app dependencies and then attempted npm registry resolution.
+- Added a transitive local-tarball closure resolver for generated consumer manifests. It follows local package `dependencies` and `optionalDependencies`, injects matching local tarballs, and prevents smoke tests requiring unpublished Quoravel artifacts.
+- CLI-installer and `quora new` fixtures now receive local artifact install and CLI entrypoint checks. Await CI/staging reruns; Phase 9 remains open.
+- Recursive command schema validation was added in the preceding commit, with 22 regression cases for invalid nested schemas, incompatible bounds, enums, regex definitions, cyclic graphs and output schemas.

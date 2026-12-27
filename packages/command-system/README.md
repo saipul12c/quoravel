@@ -56,3 +56,6 @@ The provider rejects absolute paths, traversal segments and symlink escapes. It 
 
 
 CLI juga menyediakan `quora command:search <kata-kunci>` untuk mencari command yang benar-benar terdaftar berdasarkan nama, domain, deskripsi, atau tag. Gunakan `--json` untuk keluaran terstruktur. Command yang belum memiliki handler tidak akan muncul sebagai command executable.
+
+
+Manifest schemas are validated at provider registration. Invalid property maps, required-key references, enum definitions, incompatible constraints, malformed patterns, and cyclic schema graphs are rejected before a command becomes executable.
