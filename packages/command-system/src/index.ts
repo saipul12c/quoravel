@@ -111,6 +111,41 @@ function cloneManifest(manifest: CommandManifest): Readonly<CommandManifest> {
   });
 }
 
+function validateSchema(schema: JsonSchema, path = '$schema', ancestors = new Set<object>()): string[] {
+  const errors: string[] = [];
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return [`${path}: schema harus berupa object.`];
+  if (ancestors.has(schema)) return [`${path}: schema tidak boleh memiliki referensi siklik.`];
+  ancestors.add(schema);
+  const types = ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'];
+  if (!types.includes(schema.type)) errors.push(`${path}.type: tipe schema tidak dikenal.`);
+  if (schema.enum !== undefined) {
+    if (!Array.isArray(schema.enum) || schema.enum.some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) errors.push(`${path}.enum: enum hanya boleh berisi nilai primitif JSON.`);
+    else if (new Set(schema.enum.map((item) => JSON.stringify(item))).size !== schema.enum.length) errors.push(`${path}.enum: nilai enum tidak boleh duplikat.`);
+  }
+  if (schema.properties !== undefined) {
+    if (schema.type !== 'object') errors.push(`${path}.properties hanya berlaku untuk object.`);
+    if (!schema.properties || typeof schema.properties !== 'object' || Array.isArray(schema.properties)) errors.push(`${path}.properties harus berupa object.`);
+    else for (const [key, child] of Object.entries(schema.properties)) errors.push(...validateSchema(child, `${path}.properties.${key}`, ancestors));
+  }
+  if (schema.required !== undefined) {
+    if (!Array.isArray(schema.required) || schema.required.some((key) => typeof key !== 'string')) errors.push(`${path}.required harus berupa array string.`);
+    else {
+      if (new Set(schema.required).size !== schema.required.length) errors.push(`${path}.required tidak boleh duplikat.`);
+      for (const key of schema.required) if (!schema.properties || !Object.prototype.hasOwnProperty.call(schema.properties, key)) errors.push(`${path}.required memuat properti yang tidak didefinisikan: ${key}.`);
+    }
+  }
+  if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') errors.push(`${path}.additionalProperties harus boolean.`);
+  if (schema.items !== undefined) { if (schema.type !== 'array') errors.push(`${path}.items hanya berlaku untuk array.`); errors.push(...validateSchema(schema.items, `${path}.items`, ancestors)); }
+  const bounds = ['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems'] as const;
+  for (const key of bounds) { const value = schema[key]; if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || ((key.endsWith('Length') || key.endsWith('Items')) && (!Number.isInteger(value) || value < 0)))) errors.push(`${path}.${key}: batas schema tidak valid.`); }
+  if (schema.minimum !== undefined && schema.maximum !== undefined && schema.minimum > schema.maximum) errors.push(`${path}: minimum tidak boleh melebihi maximum.`);
+  if (schema.minLength !== undefined && schema.maxLength !== undefined && schema.minLength > schema.maxLength) errors.push(`${path}: minLength tidak boleh melebihi maxLength.`);
+  if (schema.minItems !== undefined && schema.maxItems !== undefined && schema.minItems > schema.maxItems) errors.push(`${path}: minItems tidak boleh melebihi maxItems.`);
+  if (schema.pattern !== undefined) { if (schema.type !== 'string') errors.push(`${path}.pattern hanya berlaku untuk string.`); if (typeof schema.pattern !== 'string' || schema.pattern.length > 512) errors.push(`${path}.pattern harus berupa regex maksimal 512 karakter.`); else { try { new RegExp(schema.pattern); } catch { errors.push(`${path}.pattern bukan regex yang valid.`); } } }
+  ancestors.delete(schema);
+  return errors;
+}
+
 export function validateManifest(manifest: CommandManifest): string[] {
   const errors: string[] = [];
   if (!manifest || typeof manifest !== 'object') return ['Manifest harus berupa object.'];
@@ -121,6 +156,8 @@ export function validateManifest(manifest: CommandManifest): string[] {
   if (!manifest.domain?.trim()) errors.push('domain wajib diisi.');
   if (!manifest.owner?.trim()) errors.push('owner wajib diisi.');
   if (!manifest.input || manifest.input.type !== 'object') errors.push('input harus berupa JSON schema object.');
+  if (manifest.input) errors.push(...validateSchema(manifest.input, 'input'));
+  if (manifest.output) errors.push(...validateSchema(manifest.output, 'output'));
   if (!['read', 'write', 'destructive', 'financial', 'sensitive', 'physical'].includes(manifest.risk)) errors.push('risk tidak dikenal.');
   if (manifest.timeoutMs !== undefined && (!Number.isInteger(manifest.timeoutMs) || manifest.timeoutMs < 1 || manifest.timeoutMs > 86_400_000)) errors.push('timeoutMs harus antara 1 dan 86400000.');
   if (new Set(manifest.aliases ?? []).size !== (manifest.aliases ?? []).length) errors.push('aliases tidak boleh duplikat.');

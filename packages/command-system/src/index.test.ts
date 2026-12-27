@@ -20,6 +20,42 @@ describe('command manifest and schema', () => {
   });
 });
 
+describe('schema definition validation', () => {
+  const invalidSchemas: Array<[string, any]> = [
+    ["unknown type", {"type":"unknown"}],
+    ["properties on scalar", {"type":"string","properties":{}}],
+    ["properties as array", {"type":"object","properties":[]}],
+    ["required property missing", {"type":"object","required":["missing"]}],
+    ["duplicate required keys", {"type":"object","properties":{"x":{"type":"string"}},"required":["x","x"]}],
+    ["non-string required key", {"type":"object","required":[1]}],
+    ["additionalProperties not boolean", {"type":"object","additionalProperties":"no"}],
+    ["items on non-array", {"type":"string","items":{"type":"string"}}],
+    ["negative minLength", {"type":"string","minLength":-1}],
+    ["fractional maxLength", {"type":"string","maxLength":1.5}],
+    ["reversed string bounds", {"type":"string","minLength":4,"maxLength":2}],
+    ["invalid regex", {"type":"string","pattern":"["}],
+    ["oversized regex", {"type":"string","pattern":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
+    ["duplicate enum values", {"type":"string","enum":["a","a"]}],
+    ["object enum values", {"type":"object","enum":[{}]}],
+    ["negative minItems", {"type":"array","minItems":-1}],
+    ["reversed array bounds", {"type":"array","minItems":5,"maxItems":2}],
+    ["non-finite numeric bound", {"type":"number","minimum":null}],
+    ["reversed numeric bounds", {"type":"number","minimum":9,"maximum":2}],
+    ["pattern on non-string", {"type":"integer","pattern":"^1$"}],
+  ];
+  it.each(invalidSchemas)('rejects %s', (_label, schema) => {
+    expect(validateManifest(manifest({ input: schema as never })).length).toBeGreaterThan(0);
+  });
+  it('rejects cyclic schema objects', () => {
+    const cyclic: any = { type: 'object', properties: {} };
+    cyclic.properties.self = cyclic;
+    expect(validateManifest(manifest({ input: cyclic })).join(' ')).toContain('siklik');
+  });
+  it('validates output schemas', () => {
+    expect(validateManifest(manifest({ output: { type: 'object', required: ['absent'] } })).join(' ')).toContain('output.required');
+  });
+});
+
 describe('CommandRegistry', () => {
   it('resolves aliases deterministically and unregisters commands', () => {
     const registry = new CommandRegistry();
