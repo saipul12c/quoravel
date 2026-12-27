@@ -4507,7 +4507,10 @@
         "Added remove.ts, inspect.ts and doctor.ts and registered all four commands in CLI help/dispatch.",
         "Added descriptor contract documentation at docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md.",
         "Reserved all .quoravel/ internal metadata paths from component ownership, including lifecycle lock files.",
-        "Added packages/cli/src/commands/lifecycle.test.ts for local install, missing dependency rejection, shared-file reference ownership, modified-file preservation, diagnostics, traversal, runtime and conflict checks."
+        "Added packages/cli/src/commands/lifecycle.test.ts for local install, missing dependency rejection, shared-file reference ownership, modified-file preservation, diagnostics, traversal, runtime and conflict checks.",
+        "Added quora list and quora remove --dry-run; preview is read-only and holds the project lock while computing ownership/hash outcomes.",
+        "Kept @quoravel/manifest root entrypoint runtime-neutral; Node filesystem APIs are exported only through @quoravel/manifest/node, with explicit Vitest aliases for source-level workspace tests.",
+        "Updated @quoravel/manifest build entries to emit index, filesystem and lifecycle declarations needed by the Node subpath."
       ],
       "files": [
         "packages/cli/package.json",
@@ -4521,9 +4524,13 @@
         "packages/manifest/src/lifecycle.ts",
         "packages/manifest/src/lifecycle.test.ts",
         "pnpm-lock.yaml",
-        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md"
+        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md",
+        "packages/manifest/package.json",
+        "packages/manifest/README.md",
+        "vitest.config.ts",
+        "packages/cli/src/commands/list.ts"
       ],
-      "remainingGap": "Await full CI/staging. CLI update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open. Historical changed-file overlap with merged PR28/PR30 is limited to pnpm-lock.yaml; this is a required workspace dependency update on current main, not a change to either merged PR's source scope."
+      "remainingGap": "Await full CI/staging. CLI update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open. Historical overlap with merged PR28/PR30 is limited to pnpm-lock.yaml, required for the CLI workspace dependency."
     }
   ]
 }
