@@ -103,26 +103,35 @@ async def test_concurrency_is_bounded(queue):
         await queue.enqueue(task_id=str(index), goal_id="g", payload={})
     active = 0
     peak = 0
+    started_count = 0
     lock = asyncio.Lock()
     two_started = asyncio.Event()
+    all_claimed = asyncio.Event()
+    worker = QAEWorker(queue, worker_id="w", handler=None, concurrency=2)
+
     async def handler(task):
-        nonlocal active, peak
+        nonlocal active, peak, started_count
         async with lock:
             active += 1
+            started_count += 1
             peak = max(peak, active)
             if active >= 2:
                 two_started.set()
+            if started_count == 5:
+                all_claimed.set()
+        if all_claimed.is_set():
+            worker.stop()
         try:
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(0.05)
             return {"ok": True}
         finally:
             async with lock:
                 active -= 1
-    worker = QAEWorker(queue, worker_id="w", handler=handler, concurrency=2)
-    stopper = asyncio.Event()
-    serving = asyncio.create_task(worker.serve(stopper))
+
+    worker.handler = handler
+    serving = asyncio.create_task(worker.serve())
     await asyncio.wait_for(two_started.wait(), timeout=5)
-    stopper.set()
+    await asyncio.wait_for(all_claimed.wait(), timeout=5)
     await serving
     assert peak == 2
     statuses = [(await queue.get(str(i))).status for i in range(5)]
