@@ -4553,6 +4553,42 @@
         "packages/manifest/src/filesystem.ts"
       ],
       "remainingGap": "Run full CI and production staging on the new head. Add targeted regression coverage for acquisition failure cleanup before marking this hardening verified."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "transactional-component-update",
+      "status": "implemented-awaiting-ci",
+      "details": "Added lifecycle update transaction, lock-protected filesystem adapter, quora update command, and regression tests. No package-manager or shell execution was introduced."
     }
-  ]
+  ],
+  "lifecycle": {
+    "componentUpdate": {
+      "status": "implemented-awaiting-ci",
+      "command": "quora update <component-directory>",
+      "capabilities": [
+        "installed-component-version-reconciliation",
+        "owned-file-add-replace-remove",
+        "preflight-modified-and-missing-file-protection",
+        "shared-file-change-conflict-protection",
+        "registry-last-commit",
+        "rollback-on-write-failure",
+        "project-lock",
+        "local-descriptor-validation"
+      ],
+      "limitations": [
+        "does-not-install-or-remove-package-manager-dependencies",
+        "does-not-run-shell-scripts",
+        "does-not-run-migrations-or-mutate-application-data",
+        "capability-conflicts-are-not-persisted-in-ownership-registry-v1"
+      ],
+      "regressionTests": [
+        "manifest update reconciliation and obsolete file removal",
+        "modified file preflight refusal",
+        "shared file update conflict refusal",
+        "rollback when registry commit fails",
+        "CLI update success and user-edit protection"
+      ],
+      "auditedAt": "2026-12-27"
+    }
+  }
 }
