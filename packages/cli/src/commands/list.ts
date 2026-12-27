@@ -1,0 +1,16 @@
+import { readOwnershipRegistry, createNodeLifecycleFilePort } from '@quoravel/manifest';
+
+export async function listComponentsCommand(): Promise<number> {
+  const port = await createNodeLifecycleFilePort({ projectRoot: process.cwd() });
+  const registry = await readOwnershipRegistry(port);
+  if (registry.components.length === 0) {
+    console.log('Belum ada komponen Quoravel yang terpasang.');
+    return 0;
+  }
+  console.log(`Komponen terpasang (${registry.components.length}):`);
+  for (const component of [...registry.components].sort((a, b) => a.id.localeCompare(b.id))) {
+    const ownedFiles = registry.files.filter((file) => file.owners.includes(component.id)).length;
+    console.log(`- ${component.id}@${component.version} — ${ownedFiles} file`);
+  }
+  return 0;
+}
