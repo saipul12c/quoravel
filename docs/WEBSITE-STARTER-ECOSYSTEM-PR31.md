@@ -873,3 +873,7 @@ CI and production staging for this batch are pending. Keep PR #31 Draft/Open and
 - Follow-up integration: added disk-backed `installComponentInProject` and `uninstallComponentInProject` wrappers. Both acquire the project lock, load/validate the on-disk registry, run the existing rollback-capable transaction, and release the lock in `finally`.
 - Added end-to-end adapter tests for successful disk-backed install/uninstall and preservation of user-modified files.
 - The lock directory's `.quoravel` parent is also checked for symlink redirection before and after creation.
+
+- Follow-up integration: added disk-backed `installComponentInProject` and `uninstallComponentInProject` wrappers. Both acquire the project lock, load/validate the on-disk registry, run the existing rollback-capable transaction, and release the lock in `finally`.
+- Added adapter integration tests for successful disk-backed install/uninstall and preservation of user-modified files.
+- The lock directory's `.quoravel` parent is checked for symlink redirection before and after creation.
