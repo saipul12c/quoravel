@@ -953,3 +953,13 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Regression coverage added for successful version/file reconciliation, removal of obsolete owned files, preflight protection for user edits, shared-file conflict prevention, rollback on registry-write failure, and CLI-level update success/drift refusal.
 - Remaining limitations: the component descriptor still has no package-manager execution contract; update does not install/remove npm dependencies, run migrations, or mutate application data. These must remain explicit future lifecycle phases rather than implicit shell execution.
 - Verification status: implementation and tests added; fresh CI/staging verification is required for the resulting PR head. PR remains Draft/Open and must not be merged without explicit approval.
+
+
+## CI failure analysis and correction — component update batch
+
+- CI run `52129155487` exposed two regression-test defects, repeated across Linux/Windows and Node 20/22:
+  1. The shared in-memory test adapter intentionally injects a write failure on write #3 for rollback tests. The successful update test also reaches write #3 (registry commit), so its fixture was incorrectly configured to fail. The helper now accepts a per-test failure index; the success fixture disables injection while rollback coverage retains the failure.
+  2. The update transaction serialized the ownership registry with a literal backslash-n suffix instead of a newline, producing invalid JSON when the CLI test parsed `.quoravel/components.json`. Serialization now writes a real newline.
+- The PostgreSQL integration job's test command failed for the same two lifecycle tests; the database log also included a missing integration-session relation during test execution, but the captured Vitest failure summary identifies the same two lifecycle tests as the failing suites. No separate database schema fix is inferred from that log alone.
+- Coverage failure was downstream of the two failing tests; no coverage threshold was reduced.
+- Corrections committed in `4985b0076fa5c6c925fef4a76b690a43dc87f3bf` and `59999286242c28093ecb35da8575b9e06af739a3`. Fresh CI and staging runs are required before declaring the batch verified.
