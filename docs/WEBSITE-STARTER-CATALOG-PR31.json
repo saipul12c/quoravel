@@ -4264,7 +4264,7 @@
       "id": "phase1b-admin-production-bootstrap-required",
       "date": "2026-12-27",
       "area": "admin-app production provisioning and generated-project migration regression",
-      "status": "test-harness-lint-corrected-awaiting-ci",
+      "status": "callback-fix-corrected-awaiting-ci",
       "finding": "Production migration silently succeeded when BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD were both absent, leaving an admin dashboard with no initial administrator account or public registration path.",
       "decision": "Require a valid bootstrap email and password of at least 12 characters for production migration. Add generated-project smoke coverage proving missing credentials fail with the expected message and valid credentials create a hashed admin account.",
       "evidence": [
@@ -4272,7 +4272,9 @@
         "starters/admin-app/routes/web.ts provides no public registration or first-admin provisioning route.",
         "README instructs operators to provide bootstrap credentials before the first production migration, but .env.example described them as optional.",
         "CI run 52064660628 isolated the only three failing jobs to ESLint no-unused-vars for the unused signal parameter in scripts/dedicated-starter-generated-project-smoke.mjs; production-mode staging run 52064660693 passed.",
-        "The exit callback now accepts only the used code argument; production migration and bootstrap regression assertions are unchanged. Fresh full CI/staging rerun pending."
+        "The exit callback now accepts only the used code argument; production migration and bootstrap regression assertions are unchanged. Fresh full CI/staging rerun pending.",
+        "CI run 52066839170 showed the previous lint edit changed the wrong callback. Corrected run() to retain (code, signal) because signal is used in its error message, and runExpectFailure() to accept only code because signal is unused.",
+        "All non-lint jobs passed in run 52066839170 (8/11 total); fresh full CI rerun pending. Production staging run 52064660693 passed for the preceding admin bootstrap change."
       ],
       "files": [
         "starters/admin-app/database/migrations/0001_init.ts",
@@ -4282,7 +4284,7 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Fresh full CI and staging rerun must pass. Continue bounded security review and final A/B/C/D dispositions for all nine dedicated generators; Phase 1b and the 30-new-starter target remain incomplete."
+      "remainingGap": "Await fresh full CI and staging verification after callback correction; continue bounded security review, generator disposition, Phase 1b, and 30-new-starter/lifecycle work."
     }
   ]
 }

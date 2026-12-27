@@ -762,3 +762,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The production-mode staging run 52064660693 passed. The other CI gates, including packed generator compatibility, PostgreSQL, Playwright + axe, package integrity, coverage (82.65%), build, and clean-install/scaffold smoke passed.
 - Corrected the callback to accept only the used `code` argument. This is a lint-only test-harness correction; production bootstrap implementation and assertions are unchanged.
 - Fresh full CI and staging verification are required. Do not mark the admin bootstrap finding CI-verified until those reruns pass. Phase 1b and the 30-starter/lifecycle targets remain incomplete.
+
+
+## Follow-up correction: preserve signal only where referenced (2026-12-27)
+- CI run 52066839170 exposed that the previous lint edit changed the wrong exit callback: `run()` still interpolates `signal` in its error message, while `runExpectFailure()` does not use its `signal` parameter.
+- Corrected both signatures precisely: `run()` receives `(code, signal)`; `runExpectFailure()` receives only `code`. No lint suppression and no production behavior changes.
+- CI run 52066839170: 8/11 jobs passed; the three platform lint jobs failed on these two ESLint findings. All other jobs passed, including packed generator smoke on Linux/Windows, build, PostgreSQL, E2E + axe, package integrity, clean install/scaffold smoke, and coverage 82.65%.
+- Fresh full CI rerun is required. Production staging for the preceding admin bootstrap commit passed (run 52064660693), but it does not validate this follow-up test-harness correction.
