@@ -332,3 +332,13 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Tests:** envelope round-trip, goal mismatch, timeout bounds, unknown schema, and duplicate-key rejection.
 - **Boundary:** envelope is serialization only. Runtime hooks, envelope store, resume controller, pending approval recovery, worker leases, and idempotent side effects remain open.
 - **Next:** extend storage to envelopes and define safe resume transitions before runtime integration.
+
+
+### CI follow-up — 2026-12-27 (run-envelope test import correction)
+
+- **Failure evidence:** Agent Engine Python run `52072225426` failed all six Python/OS matrix jobs at three new run-envelope tests; 243 tests passed and one platform-specific symlink test was skipped in the inspected job.
+- **Root cause:** `AutonomousRunEnvelope` was implemented and exported by `qae_autonomous.py`, but the test module's explicit import list omitted the class. The resulting `NameError` was repeated in all three tests; implementation behavior was not reached.
+- **Fix:** add the missing `AutonomousRunEnvelope` import to `agent-engine/tests/test_autonomous.py`; preserve all assertions and runtime code.
+- **Other workflows:** repository CI `52072225422` passed 9/9; staging smoke `52072225432` passed.
+- **Verification gate:** rerun the full six-job Python matrix, Ruff, benchmark smoke, repository CI, and staging smoke on the corrected head. Do not mark the run-envelope contract verified until they pass.
+- **Scope:** test import and PR33 living documentation only; PR28, PR30, and PR31 implementation remains untouched.

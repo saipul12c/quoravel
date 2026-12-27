@@ -6,6 +6,7 @@ from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
 from qae_autonomous import (
     AutonomousAgentRuntime,
     AutonomousCheckpoint,
+    AutonomousRunEnvelope,
     CheckpointConflictError,
     ExecutionPlan,
     GoalEvaluation,

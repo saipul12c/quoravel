@@ -461,3 +461,13 @@ Append new entries; do not silently rewrite history.
 - **Safety boundary:** serialization only, not runtime resume. In-flight work, pending approval, and side-effect idempotency remain unresolved.
 - **Next:** add envelope storage and define restart transitions before runtime hooks.
 - **Mini note:** Context → checkpoint lacked goal/budget envelope; Finding → monotonic deadline is not portable; Decision → store remaining duration with GoalSpec and checkpoint; Next → envelope persistence and safe resume; Evidence → envelope regression tests.
+
+
+### CI follow-up — 2026-12-27 (run-envelope test import correction)
+
+- **Failure evidence:** Agent Engine Python run `52072225426` failed all six Python/OS matrix jobs at three new run-envelope tests; 243 tests passed and one platform-specific symlink test was skipped in the inspected job.
+- **Root cause:** `AutonomousRunEnvelope` was implemented and exported by `qae_autonomous.py`, but the test module's explicit import list omitted the class. The resulting `NameError` was repeated in all three tests; implementation behavior was not reached.
+- **Fix:** add the missing `AutonomousRunEnvelope` import to `agent-engine/tests/test_autonomous.py`; preserve all assertions and runtime code.
+- **Other workflows:** repository CI `52072225422` passed 9/9; staging smoke `52072225432` passed.
+- **Verification gate:** rerun the full six-job Python matrix, Ruff, benchmark smoke, repository CI, and staging smoke on the corrected head. Do not mark the run-envelope contract verified until they pass.
+- **Scope:** test import and PR33 living documentation only; PR28, PR30, and PR31 implementation remains untouched.
