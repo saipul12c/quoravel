@@ -591,3 +591,116 @@ export async function planCommandIntent(
 
 export { createFilesystemProvider } from './providers/filesystem.js';
 export type { FilesystemProviderOptions } from './providers/filesystem.js';
+
+
+export type ManagedExecutionStatus = 'running' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface ManagedExecutionSnapshot {
+  id: string;
+  commandName: string;
+  status: ManagedExecutionStatus;
+  createdAt: string;
+  updatedAt: string;
+  result?: CommandResult;
+}
+
+interface ManagedExecutionRecord extends ManagedExecutionSnapshot {
+  controller: AbortController;
+}
+
+/**
+ * Process-local execution tracking for status/cancel workflows.
+ * This is intentionally not durable: hosts needing restart recovery must
+ * provide persistent storage and reconcile interrupted executions themselves.
+ */
+export class CommandExecutionManager {
+  readonly #records = new Map<string, ManagedExecutionRecord>();
+  #sequence = 0;
+
+  constructor(
+    private readonly executor: CommandExecutor,
+    private readonly options: { maxRecords?: number } = {},
+  ) {
+    const maxRecords = options.maxRecords ?? 500;
+    if (!Number.isInteger(maxRecords) || maxRecords < 1) {
+      throw new CommandRegistryError('maxRecords harus bilangan bulat positif.', 'INVALID_MANAGER_OPTIONS');
+    }
+  }
+
+  start(
+    name: string,
+    input: Record<string, JsonValue> = {},
+    options: Omit<ExecuteOptions, 'signal'> = {},
+  ): ManagedExecutionSnapshot {
+    const now = new Date().toISOString();
+    const id = `qexec-${Date.now().toString(36)}-${(++this.#sequence).toString(36)}`;
+    const record: ManagedExecutionRecord = {
+      id,
+      commandName: name,
+      status: 'running',
+      createdAt: now,
+      updatedAt: now,
+      controller: new AbortController(),
+    };
+    this.#records.set(id, record);
+    this.#prune();
+    void this.executor.execute(name, input, { ...options, signal: record.controller.signal })
+      .then((result) => {
+        record.result = result;
+        record.status = result.code === 'CANCELLED' ? 'cancelled' : result.ok ? 'succeeded' : 'failed';
+        record.updatedAt = new Date().toISOString();
+        this.#prune();
+      })
+      .catch((error: unknown) => {
+        record.result = {
+          ok: false,
+          code: 'MANAGER_ERROR',
+          message: error instanceof Error ? error.message : String(error),
+        };
+        record.status = 'failed';
+        record.updatedAt = new Date().toISOString();
+        this.#prune();
+      });
+    return this.#snapshot(record);
+  }
+
+  get(id: string): ManagedExecutionSnapshot | undefined {
+    const record = this.#records.get(id);
+    return record ? this.#snapshot(record) : undefined;
+  }
+
+  list(): ManagedExecutionSnapshot[] {
+    return [...this.#records.values()]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((record) => this.#snapshot(record));
+  }
+
+  cancel(id: string, reason = 'Execution cancelled by caller.'): boolean {
+    const record = this.#records.get(id);
+    if (!record || record.status !== 'running') return false;
+    record.controller.abort(new Error(reason));
+    return true;
+  }
+
+  #snapshot(record: ManagedExecutionRecord): ManagedExecutionSnapshot {
+    return {
+      id: record.id,
+      commandName: record.commandName,
+      status: record.status,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+      ...(record.result ? { result: structuredClone(record.result) } : {}),
+    };
+  }
+
+  #prune(): void {
+    const maxRecords = this.options.maxRecords ?? 500;
+    const terminal = [...this.#records.values()]
+      .filter((record) => record.status !== 'running')
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    while (this.#records.size > maxRecords && terminal.length) {
+      const oldest = terminal.shift()!;
+      this.#records.delete(oldest.id);
+    }
+  }
+}
