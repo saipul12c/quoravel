@@ -703,3 +703,11 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - The public repository read methods now filter to published=1; pagination totals use the same filter so page metadata does not count hidden drafts. Drafts remain writable through the bearer-protected mutation endpoints but are not exposed by public read routes.
 - Extended the generated API workflow smoke to unpublish a previously public post, assert its detail endpoint returns 404, and verify it is absent from the public collection while preserving authenticated update/delete checks.
 - Status: implementation and regression added; fresh CI/staging verification pending. This is a focused API privacy correction, not a complete security signoff for every starter.
+
+
+## API public draft visibility — smoke contract correction (2026-12-27)
+- Fresh CI run [52025729341](https://github.com/saipul12c/quoravel/actions/runs/52025729341) found the new API draft-visibility regression assertion was reading the wrong JSON nesting level.
+- The API controller wraps `paginate(...)` with `ok(...)`; the actual public response is `{ data: { data: Post[], meta: PaginationMeta } }`, not `{ data: Post[] }`. The test therefore called `.some()` on an object and failed before evaluating draft visibility.
+- Corrected the generated-project smoke to read `publicData.data.data`, explicitly validate that it is an array, and then assert the unpublished post ID is absent. This preserves the API response contract and does not weaken the privacy assertion.
+- CI run 52025729341: 10/11 jobs passed; only the clean-install/scaffold release smoke failed at this test assertion. Staging run 52025729348 passed. Fresh CI and staging rerun is required for the correction.
+- The API repository filtering change from commit `4611c70bd306e52395f21a91464bfc0e6b1a4d74` remains unchanged.

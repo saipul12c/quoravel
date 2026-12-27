@@ -491,7 +491,11 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl) {
     const publicListing = await fetch(baseUrl + '/api/posts');
     await expectStatus(publicListing, 200, 'GET public posts');
     const publicData = await publicListing.json();
-    if (publicData.data?.some((post) => post.id === id)) {
+    const publicPosts = publicData.data?.data;
+    if (!Array.isArray(publicPosts)) {
+      throw new Error('api-app mengembalikan bentuk pagination yang tidak sesuai kontrak { data: { data: [] } }.');
+    }
+    if (publicPosts.some((post) => post.id === id)) {
       throw new Error('api-app membocorkan draft melalui daftar post publik.');
     }
 

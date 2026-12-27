@@ -4179,6 +4179,23 @@
       ],
       "decision": "Filter public repository page/count/find methods to published=1. Extend generated-project smoke to assert unpublished detail returns 404 and the draft is absent from public collection results.",
       "remainingGap": "Fresh CI and staging must pass the new generated API draft-visibility regression. Continue security review of all dedicated starters; this is not a full security signoff."
+    },
+    {
+      "id": "phase1b-api-public-draft-visibility-smoke-envelope",
+      "date": "2026-12-27",
+      "area": "api-app generated-project regression smoke",
+      "status": "implemented-awaiting-ci",
+      "finding": "The paginated API response is nested by ok(paginate(...)) as { data: { data: Post[], meta: PaginationMeta } }; the test incorrectly treated data as the posts array.",
+      "decision": "Read publicData.data.data, assert Array.isArray before checking the unpublished post ID, and keep the public draft visibility assertion.",
+      "evidence": [
+        "CI run 52025729341: 10/11 jobs passed; clean-install/scaffold smoke failed only at TypeError publicData.data?.some is not a function.",
+        "Staging run 52025729348 passed."
+      ],
+      "files": [
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ]
     }
   ]
 }
