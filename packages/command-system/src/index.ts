@@ -90,6 +90,14 @@ export class CommandRegistryError extends Error {
 const NAME_PATTERN = /^[a-z][a-z0-9]*(?::[a-z][a-z0-9-]*)*$/;
 const ID_PATTERN = /^[a-z0-9][a-z0-9._/-]*$/;
 
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 function cloneManifest(manifest: CommandManifest): Readonly<CommandManifest> {
   return Object.freeze({
     ...manifest,
@@ -98,8 +106,8 @@ function cloneManifest(manifest: CommandManifest): Readonly<CommandManifest> {
     capabilities: Object.freeze([...(manifest.capabilities ?? [])]),
     platforms: Object.freeze([...(manifest.platforms ?? [])]),
     tags: Object.freeze([...(manifest.tags ?? [])]),
-    input: structuredClone(manifest.input),
-    ...(manifest.output ? { output: structuredClone(manifest.output) } : {}),
+    input: deepFreeze(structuredClone(manifest.input)),
+    ...(manifest.output ? { output: deepFreeze(structuredClone(manifest.output)) } : {}),
   });
 }
 
@@ -134,9 +142,9 @@ export function validateInput(value: unknown, schema: JsonSchema, path = '$'): s
     case 'object': {
       if (!value || typeof value !== 'object' || Array.isArray(value)) { fail('harus berupa object.'); break; }
       const object = value as Record<string, unknown>;
-      for (const key of schema.required ?? []) if (!(key in object)) errors.push(`${path}.${key}: wajib diisi.`);
+      for (const key of schema.required ?? []) if (!Object.prototype.hasOwnProperty.call(object, key)) errors.push(`${path}.${key}: wajib diisi.`);
       for (const [key, child] of Object.entries(schema.properties ?? {})) {
-        if (key in object) errors.push(...validateInput(object[key], child, `${path}.${key}`));
+        if (Object.prototype.hasOwnProperty.call(object, key)) errors.push(...validateInput(object[key], child, `${path}.${key}`));
       }
       if (schema.additionalProperties === false) {
         for (const key of Object.keys(object)) if (!(key in (schema.properties ?? {}))) errors.push(`${path}.${key}: properti tidak diizinkan.`);
@@ -185,6 +193,7 @@ export class CommandRegistry {
   register(manifest: CommandManifest, handler: CommandHandler): void {
     const errors = validateManifest(manifest);
     if (errors.length) throw new CommandRegistryError(errors.join(' '), 'INVALID_MANIFEST');
+    if (typeof handler !== 'function') throw new CommandRegistryError('Handler command harus berupa function.', 'INVALID_HANDLER');
     if (this.#commands.has(manifest.id)) throw new CommandRegistryError(`Command id sudah terdaftar: ${manifest.id}`, 'DUPLICATE_ID');
     const names = [manifest.name, ...(manifest.aliases ?? [])];
     for (const name of names) {

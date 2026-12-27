@@ -29,6 +29,20 @@ describe('CommandRegistry', () => {
     expect(registry.unregister('quoravel.test.echo')).toBe(true);
     expect(registry.resolve('echo')).toBeUndefined();
   });
+  it('keeps registered schema snapshots immutable and independent from caller objects', () => {
+    const registry = new CommandRegistry();
+    const source = manifest();
+    registry.register(source, () => ({ ok: true }));
+    source.input.properties!.message!.minLength = 99;
+    const registered = registry.resolve('test:echo')!;
+    expect(registered.manifest.input.properties?.message?.minLength).toBe(1);
+    expect(Object.isFrozen(registered.manifest.input)).toBe(true);
+    expect(Object.isFrozen(registered.manifest.input.properties)).toBe(true);
+  });
+  it('rejects non-function handlers', () => {
+    const registry = new CommandRegistry();
+    expect(() => registry.register(manifest(), null as never)).toThrowError(CommandRegistryError);
+  });
   it('rejects duplicate names and aliases', () => {
     const registry = new CommandRegistry();
     registry.register(manifest(), () => ({ ok: true }));

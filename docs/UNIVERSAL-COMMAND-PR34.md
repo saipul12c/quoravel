@@ -261,3 +261,6 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Filesystem provider security tests now cover root traversal and symlink escape; create-file enforces byte limits and create-only semantics. Full CI is required to validate platform-specific path behavior.
 
 - CI rerun on commit `fb8d320` found the remaining lint error was an unused handler parameter in the filesystem provider; it was removed in commit `60069f2`. A fresh run for `60069f2` is pending and must be reviewed before release readiness.
+
+- Hardened registry snapshots by deep-freezing cloned input/output schemas, rejecting non-function handlers, and checking required object properties as own properties (not inherited prototype values). Added regression tests for immutable schema snapshots and invalid handlers.
+- Filesystem confinement is a provider-level path boundary, not an OS sandbox or defense against a privileged/concurrent local attacker; host applications must run it with least-privilege OS accounts and trusted roots.
