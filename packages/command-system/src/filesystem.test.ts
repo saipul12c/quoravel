@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -24,6 +24,13 @@ describe('first-party filesystem provider', () => {
     expect((read.data as { content: string }).content).toBe('hello');
     const traversal = await executor.execute('filesystem:read', { path: '../outside.txt' }, { policy });
     expect(traversal.ok).toBe(false);
+    const outside = await mkdtemp(join(tmpdir(), 'quoravel-outside-'));
+    try {
+      await writeFile(join(outside, 'secret.txt'), 'secret');
+      await symlink(outside, join(root, 'escape'));
+      const symlinkEscape = await executor.execute('filesystem:read', { path: 'escape/secret.txt' }, { policy });
+      expect(symlinkEscape.ok).toBe(false);
+    } finally { await rm(outside, { recursive: true, force: true }); }
     const listing = await executor.execute('filesystem:list', {}, { policy });
     expect(listing.ok).toBe(true);
     provider.dispose();

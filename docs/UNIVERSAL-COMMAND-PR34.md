@@ -257,3 +257,5 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 ### 2026-12-27 — First-party local provider pack
 - Added a real local filesystem provider pack with list/read/create-file commands, root confinement, traversal and symlink-escape checks, bounded reads, create-only writes, output schemas and approval for file creation.
 - This is the first executable Phase 5 provider in the UCS package. Cloud, payment, CRM, browser, regulated-domain and hardware integrations remain unavailable until their dedicated providers are implemented and tested.
+
+- Filesystem provider security tests now cover root traversal and symlink escape; create-file enforces byte limits and create-only semantics. Full CI is required to validate platform-specific path behavior.

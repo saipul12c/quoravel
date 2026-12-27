@@ -71,7 +71,7 @@ export function createFilesystemProvider(options: FilesystemProviderOptions): Co
           idempotent: true,
           capabilities: ['filesystem.read'],
         },
-        handler: async (input, context) => {
+        handler: async (input) => {
           try {
             const root = await base();
             const directory = await resolveExisting(root, input.path ?? '.');
@@ -129,6 +129,7 @@ export function createFilesystemProvider(options: FilesystemProviderOptions): Co
           try {
             const root = await base();
             const path = await resolveNewFile(root, input.path);
+            if (new TextEncoder().encode(String(input.content)).byteLength > maxReadBytes) return { ok: false, code: 'CONTENT_TOO_LARGE', message: 'Konten melewati batas ukuran provider.' };
             await writeFile(path, String(input.content), { encoding: 'utf8', flag: 'wx', signal: context.signal });
             return { ok: true, data: { path: relative(root, path), created: true } };
           } catch (error) {
