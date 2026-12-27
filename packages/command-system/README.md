@@ -59,3 +59,10 @@ CLI juga menyediakan `quora command:search <kata-kunci>` untuk mencari command y
 
 
 Manifest schemas are validated at provider registration. Invalid property maps, required-key references, enum definitions, incompatible constraints, malformed patterns, and cyclic schema graphs are rejected before a command becomes executable.
+
+
+## Managed execution status and cancellation
+
+`CommandExecutionManager` provides process-local `start`, `get`, `list`, and `cancel` operations for hosts that need asynchronous execution tracking. Every started command still runs through `CommandExecutor`, so authorization and approval checks are not bypassed. Completed history is bounded by `maxRecords` (default 500), and returned snapshots are defensive copies.
+
+This manager is intentionally in-memory: records disappear on process restart and it is not a durable job queue. Production hosts needing recovery must supply persistent storage, worker coordination, ownership checks, and reconciliation for interrupted jobs.
