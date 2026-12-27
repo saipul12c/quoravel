@@ -314,7 +314,7 @@ class AutonomousCheckpoint:
         }
         _exact_keys(payload, expected, "checkpoint")
         version = payload["schema_version"]
-        if isinstance(version, bool) or version != cls.SCHEMA_VERSION:
+        if isinstance(version, bool) or not isinstance(version, int) or version != cls.SCHEMA_VERSION:
             raise PlanValidationError(f"unsupported checkpoint schema version: {version!r}")
 
         def integer(value: Any, label: str, minimum: int) -> int:
@@ -495,6 +495,14 @@ class AutonomousRunEnvelope:
              "max_iterations", "max_steps", "timeout_seconds"},
             "run envelope goal",
         )
+        if not isinstance(raw_goal["success_criteria"], list):
+            raise PlanValidationError("run envelope success_criteria must be an array")
+        if not isinstance(raw_goal["constraints"], list):
+            raise PlanValidationError("run envelope constraints must be an array")
+        if not isinstance(raw_goal["context"], dict):
+            raise PlanValidationError("run envelope context must be an object")
+        if not isinstance(payload["status"], str):
+            raise PlanValidationError("run envelope status must be a string")
         try:
             goal_value = GoalSpec(
                 id=raw_goal["id"], description=raw_goal["description"],

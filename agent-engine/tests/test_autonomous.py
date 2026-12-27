@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import pytest
 
@@ -442,6 +443,43 @@ def test_autonomous_run_envelope_rejects_goal_mismatch_and_bad_budget() -> None:
         AutonomousRunEnvelope(goal(), AutonomousCheckpoint("other-goal", 1, 0), 10)
     with pytest.raises(ValueError, match="remaining timeout"):
         AutonomousRunEnvelope(goal(timeout_seconds=5), AutonomousCheckpoint("goal-1", 1, 0), 6)
+
+
+def test_autonomous_run_envelope_rejects_malformed_goal_field_types() -> None:
+    envelope = AutonomousRunEnvelope(
+        goal(timeout_seconds=20), AutonomousCheckpoint("goal-1", 1, 0), 10
+    )
+    payload = json.loads(envelope.to_json())
+
+    malformed_payloads = []
+    for field, invalid_value in (
+        ("success_criteria", "one criterion"),
+        ("constraints", "one constraint"),
+        ("success_criteria", None),
+        ("constraints", {}),
+    ):
+        malformed = json.loads(json.dumps(payload))
+        malformed["goal"][field] = invalid_value
+        malformed_payloads.append(malformed)
+
+    for malformed in malformed_payloads:
+        with pytest.raises(PlanValidationError, match="must be an array"):
+            AutonomousRunEnvelope.from_json(json.dumps(malformed))
+
+    malformed = json.loads(json.dumps(payload))
+    malformed["status"] = []
+    with pytest.raises(PlanValidationError, match="status must be a string"):
+        AutonomousRunEnvelope.from_json(json.dumps(malformed))
+
+
+def test_autonomous_run_envelope_rejects_non_integer_schema_version() -> None:
+    envelope = AutonomousRunEnvelope(
+        goal(timeout_seconds=20), AutonomousCheckpoint("goal-1", 1, 0), 10
+    )
+    payload = json.loads(envelope.to_json())
+    payload["schema_version"] = 1.0
+    with pytest.raises(PlanValidationError, match="unsupported run envelope schema"):
+        AutonomousRunEnvelope.from_json(json.dumps(payload))
 
 
 def test_autonomous_run_envelope_rejects_duplicate_keys_and_unknown_schema() -> None:

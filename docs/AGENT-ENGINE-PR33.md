@@ -360,3 +360,11 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Other workflows:** repository CI run `52087353078` passed 9/9; staging smoke `52087353102` passed.
 - **Verification:** rerun the six Python/OS jobs, lint, benchmark smoke, repository CI, and staging smoke. Run-envelope serialization remains unverified until all required checks pass.
 - **Scope:** formatting of the PR33 module export and living documentation only; PR28, PR30, and PR31 remain untouched.
+
+### Hardening — strict run-envelope deserialization
+
+- **Verified preceding head:** Agent Engine Python CI `52096867970` passed all 6/6 Python 3.11/3.12/3.13 × Ubuntu/Windows jobs. Repository CI `52096867995` and staging smoke `52096867985` were still running at the time of this change; their final conclusions are tracked separately.
+- **Finding:** `tuple(raw_goal[...])` would accept a string and silently turn it into a tuple of characters. Schema version `1.0` also compared equal to integer version `1`; non-string status values could trigger a low-level membership TypeError.
+- **Change:** require success_criteria and constraints to be JSON arrays, context to be an object, status to be a string, and schema_version to be an actual integer (not bool/float). Checkpoint schema version receives the same integer-only check.
+- **Regression tests:** malformed strings/null/objects for array fields, non-string status, and floating-point schema version are rejected.
+- **Safety boundary:** strict parsing only; no runtime resume, approvals recovery, in-flight operation replay, or exactly-once guarantee is introduced.
