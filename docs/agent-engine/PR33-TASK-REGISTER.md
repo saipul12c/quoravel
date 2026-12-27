@@ -619,3 +619,22 @@ ambiguity remain explicit.
 - Commits: `133aebb8f7bd09e37f61e9747298a78a8decb606`, `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c`.
 - Latest head requires fresh complete CI; no success is inferred.
 
+
+
+### Task 05 — autonomous queue dispatch integration (2026-12-28)
+
+- [x] Add a versioned queue payload adapter from `GoalSpec` to the existing durable task queue.
+- [x] Enforce matching task ID, queue goal ID, and payload goal ID.
+- [x] Dispatch new goals through `AutonomousAgentRuntime.run` with the run-envelope store and step journal.
+- [x] Recover terminal run envelopes after the runtime persisted but before the worker completed the queue record; do not execute settled steps again.
+- [x] Require explicit `allow_replay=True` before resuming a stored `ready` envelope.
+- [x] Add regression tests for dispatch, terminal-envelope recovery, replay denial, and identity mismatch.
+- [ ] Add subprocess crash/restart and two-process ownership/fencing tests.
+- [ ] Add explicit worker-to-runtime lease cancellation/fencing proof and health metrics.
+
+**Safety boundary:** this is queue-to-runtime dispatch, not exactly-once execution.
+The worker queue remains at-least-once. The step journal fails closed on unresolved
+intents; terminal envelopes prevent replay after a completed runtime save. A
+crash between external side effect and journal settlement remains ambiguous and
+requires provider idempotency or manual reconciliation. SQLite is still a
+shared-local-filesystem primitive, not a network queue.
