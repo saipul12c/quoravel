@@ -1,11 +1,11 @@
 import {
   acquireProjectLock,
   createNodeLifecycleFilePort,
-  planUninstall,
   readOwnershipRegistry,
   sha256Content,
   uninstallComponentInProject,
-} from '@quoravel/manifest';
+} from '@quoravel/manifest/node';
+import { planUninstall } from '@quoravel/manifest';
 import type { InstalledOwnership } from '@quoravel/manifest';
 import type { ParsedArgs } from '../args.js';
 
