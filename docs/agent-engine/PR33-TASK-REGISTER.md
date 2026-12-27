@@ -441,3 +441,12 @@ Append new entries; do not silently rewrite history.
 - **Change:** reorder the standard-library `pathlib` import and alphabetize the `SQLiteCheckpointStore` test import; no runtime logic or test behavior changed.
 - **Next:** rerun the six-job Python matrix, repository CI, and staging smoke on the correction commit before treating SQLite persistence as verified.
 - **Mini note:** Context → SQLite adapter CI; Finding → shared lint gate rejected import ordering only; Decision → minimal import-only correction, preserve strict lint; Next → full CI rerun; Evidence → runs 52068939896, 52068939892, 52068939902.
+
+## Process log — 2026-12-27 (follow-up Ruff import-order correction)
+
+- **Head checked:** `822daab50ea2bf3be18d484879fc18e885cd267f`.
+- **CI evidence:** Agent Engine Python run `52070030933` failed all six Python/OS jobs at Ruff; each reported one remaining `I001` in `qae_autonomous.py`. The previous correction fixed the test import block but left `dataclasses` and `pathlib` imports reversed.
+- **Root cause:** standard-library `from` imports were not fully alphabetized. This is a lint-only issue; no test or runtime failure was reported in these job logs.
+- **Correction:** place `from dataclasses import ...` before `from pathlib import Path`; preserve all runtime behavior and strict lint.
+- **Verification gate:** rerun the six-job Python matrix, repository CI, and staging smoke on the new head. SQLite persistence remains unverified until all required workflows pass.
+- **Mini note:** Context → follow-up import correction; Finding → one residual Ruff I001; Decision → one-line import reorder, no lint suppression; Next → inspect fresh CI; Evidence → run `52070030933`, six jobs.
