@@ -138,3 +138,11 @@
 - **Change:** require success_criteria and constraints to be JSON arrays, context to be an object, status to be a string, and schema_version to be an actual integer (not bool/float). Checkpoint schema version receives the same integer-only check.
 - **Regression tests:** malformed strings/null/objects for array fields, non-string status, and floating-point schema version are rejected.
 - **Safety boundary:** strict parsing only; no runtime resume, approvals recovery, in-flight operation replay, or exactly-once guarantee is introduced.
+
+### CI follow-up — 2026-12-27 (envelope schema version type guard)
+
+- **Failure evidence:** Agent Engine run `52097052910` exposed one failure in Python 3.12 / Ubuntu: 248 tests passed and the new float-version regression test failed because `1.0 == 1` in Python.
+- **Root cause:** the initial strict-version edit matched the checkpoint parser but left the corresponding run-envelope parser's equality-only check unchanged.
+- **Fix:** apply the integer-only schema version guard to the remaining run-envelope parser. Both checkpoint and envelope now reject booleans and floats as schema versions.
+- **Verification:** the six-job matrix was still running when the first failure was inspected; rerun the complete Python matrix and all repository/staging workflows on the corrected head.
+- **Scope:** one parser guard plus process documentation; no runtime execution behavior or PR28/PR30/PR31 files changed.
