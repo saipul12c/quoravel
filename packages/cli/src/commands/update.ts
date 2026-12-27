@@ -108,7 +108,6 @@ export async function updateCommand(args: ParsedArgs): Promise<number> {
       if (!registry.components.some((component) => component.id === id)) {
         throw new Error(`Komponen "${id}" belum terpasang.`);
       }
-      validateAgainstInstalled(descriptor.manifest, registry);
       warnings.push(...validateAgainstInstalled(descriptor.manifest, registry));
     },
   });
