@@ -24,7 +24,7 @@ async function run(command, args, cwd, env = process.env) {
   await new Promise((resolvePromise, reject) => {
     const child = spawn(command, args, { cwd, env, stdio: 'inherit', shell: process.platform === 'win32' });
     child.once('error', reject);
-    child.once('exit', (code, signal) => {
+    child.once('exit', (code) => {
       if (code === 0) resolvePromise();
       else reject(new Error(command + ' ' + args.join(' ') + ' gagal (code=' + code + ', signal=' + signal + ').'));
     });

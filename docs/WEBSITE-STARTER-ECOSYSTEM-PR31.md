@@ -755,3 +755,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - README dan .env.example menjelaskan kewajiban bootstrap ini.
 - Regression pada generated-project smoke menjalankan migrasi production dua kali pada database SQLite terisolasi: tanpa kredensial harus gagal dengan pesan yang benar; dengan kredensial valid harus berhasil dan menghasilkan akun role admin dengan password hash (bukan plaintext).
 - Status: implementasi + regression smoke ditambahkan; menunggu CI dan production-mode staging. Ini adalah hardening provisioning, bukan full security signoff. Phase 1b, 30 starter baru, dan lifecycle/composition phases tetap terbuka.
+
+
+## Admin bootstrap smoke lint correction (2026-12-27)
+- CI run 52064660628 completed with 8/11 jobs successful; the three lint/typecheck/test jobs (Ubuntu Node 20, Ubuntu Node 22, Windows Node 22) failed on the same ESLint finding: unused `signal` parameter in the generated-project smoke helper's child-process exit callback.
+- The production-mode staging run 52064660693 passed. The other CI gates, including packed generator compatibility, PostgreSQL, Playwright + axe, package integrity, coverage (82.65%), build, and clean-install/scaffold smoke passed.
+- Corrected the callback to accept only the used `code` argument. This is a lint-only test-harness correction; production bootstrap implementation and assertions are unchanged.
+- Fresh full CI and staging verification are required. Do not mark the admin bootstrap finding CI-verified until those reruns pass. Phase 1b and the 30-starter/lifecycle targets remain incomplete.
