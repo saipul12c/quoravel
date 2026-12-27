@@ -26,6 +26,7 @@ describe('application manifest contracts', () => {
       files: [{ path: '../outside', hash: 'x' }],
     })).valid).toBe(false);
     expect(parseManifest({ name: 'legacy', version: '1' }).name).toBe('legacy');
+    expect(validateManifest(manifest('windows-path', '1.0.0', { files: [{ path: 'C:\\\\outside.ts', hash: 'x' }] })).valid).toBe(false);
   });
 
   it('supports deterministic semver range checks', () => {
@@ -34,6 +35,8 @@ describe('application manifest contracts', () => {
     expect(satisfiesVersion('1.2.9', '~1.2.0')).toBe(true);
     expect(satisfiesVersion('1.3.0', '~1.2.0')).toBe(false);
     expect(satisfiesVersion('1.2.0', '>=1.0.0 <2.0.0')).toBe(true);
+    expect(satisfiesVersion('20.12.0', '>=20')).toBe(true);
+    expect(satisfiesVersion('20.12.0', '^20')).toBe(true);
     expect(satisfiesVersion('not-semver', '*')).toBe(false);
   });
 

@@ -178,7 +178,7 @@ export function validateManifest(value: unknown): ManifestValidationResult {
     else for (const [index, file] of value['files'].entries()) {
       if (!isRecord(file) || !isNonEmptyString(file['path']) || !isNonEmptyString(file['hash'])) {
         errors.push(`"files[${index}]" wajib memiliki path dan hash.`);
-      } else if (file['path'].startsWith('/') || file['path'].split(/[\\/]/).includes('..')) {
+      } else if (file['path'].startsWith('/') || /^[A-Za-z]:[\\/]/.test(file['path']) || file['path'].startsWith('\\\\') || file['path'].includes('\0') || file['path'].split(/[\\/]/).includes('..')) {
         errors.push(`"files[${index}].path" harus relatif dan tidak boleh keluar dari proyek.`);
       }
     }
@@ -213,14 +213,17 @@ function firstDefined<T>(...values: Array<T | undefined>): T | undefined {
 /** Merges two manifests; override wins for scalars and dependency IDs are unioned. */
 export function mergeManifests(base: ApplicationManifest, override: ApplicationManifest): ApplicationManifest {
   const description = firstDefined(override.description, base.description);
+  const id = firstDefined(override.id, base.id);
+  const kind = firstDefined(override.kind, base.kind);
+  const engines = firstDefined(override.engines, base.engines);
   const metadata = { ...(base.metadata ?? {}), ...(override.metadata ?? {}) };
   const requires = new Map<string, ManifestDependency>();
   for (const dependency of [...(base.requires ?? []), ...(override.requires ?? [])]) requires.set(dependency.id, dependency);
   return {
     name: override.name || base.name,
     version: override.version || base.version,
-    ...(firstDefined(override.id, base.id) !== undefined ? { id: firstDefined(override.id, base.id) } : {}),
-    ...(firstDefined(override.kind, base.kind) !== undefined ? { kind: firstDefined(override.kind, base.kind) } : {}),
+    ...(id !== undefined ? { id } : {}),
+    ...(kind !== undefined ? { kind } : {}),
     ...(description !== undefined ? { description } : {}),
     providers: mergeList(base.providers, override.providers),
     modules: mergeList(base.modules, override.modules),
@@ -228,7 +231,7 @@ export function mergeManifests(base: ApplicationManifest, override: ApplicationM
     requires: [...requires.values()].sort((a, b) => a.id.localeCompare(b.id)),
     provides: mergeList(base.provides, override.provides),
     conflicts: [...(base.conflicts ?? []), ...(override.conflicts ?? [])],
-    ...(firstDefined(override.engines, base.engines) !== undefined ? { engines: firstDefined(override.engines, base.engines) } : {}),
+    ...(engines !== undefined ? { engines } : {}),
     files: [...(base.files ?? []), ...(override.files ?? [])],
     ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
   };
@@ -241,6 +244,11 @@ export function serializeManifest(manifest: ApplicationManifest): string {
 function versionParts(version: string): number[] | undefined {
   const match = version.trim().match(/^v?(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$/);
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : undefined;
+}
+
+function rangeVersionParts(version: string): number[] | undefined {
+  const match = version.trim().match(/^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?$/);
+  return match ? [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)] : undefined;
 }
 
 function compareVersions(left: string, right: string): number | undefined {
@@ -261,15 +269,18 @@ export function satisfiesVersion(version: string, range = '*'): boolean {
     if (!match) return false;
     const operator = match[1] ?? '=';
     const target = match[2]!;
-    const comparison = compareVersions(version, target);
-    if (comparison === undefined) return false;
+    const current = versionParts(version);
+    const expected = rangeVersionParts(target);
+    if (!current || !expected) return false;
+    let comparison = 0;
+    for (let index = 0; index < 3; index++) {
+      if (current[index] !== expected[index]) { comparison = current[index]! - expected[index]!; break; }
+    }
     if (operator === '=') return comparison === 0;
     if (operator === '>=') return comparison >= 0;
     if (operator === '<=') return comparison <= 0;
     if (operator === '>') return comparison > 0;
     if (operator === '<') return comparison < 0;
-    const current = versionParts(version)!;
-    const expected = versionParts(target)!;
     if (operator === '~') return current[0] === expected[0] && current[1] === expected[1] && comparison >= 0;
     if (expected[0] > 0) return current[0] === expected[0] && comparison >= 0;
     if (expected[1] > 0) return current[0] === 0 && current[1] === expected[1] && comparison >= 0;
