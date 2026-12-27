@@ -1,6 +1,6 @@
 # Task 05 — Durable Execution and Recovery
 
-**Status:** IN_PROGRESS — checkpoint and run-envelope schemas plus separate SQLite persistence adapters are implemented; latest head CI verification is pending. Runtime hooks, resume, leases, and queue recovery remain open.
+**Status:** IN_PROGRESS — iteration-boundary persistence and explicit resume are implemented and CI-verified on head `a3abc380`; stale-revision preflight is the next hardening slice. Worker leases, step journal/idempotency, and queue recovery remain open.
 
 ## Before PR33
 - AgentOrchestrator was in-process and had no durable queue/worker ownership.
@@ -194,3 +194,24 @@
 - **Root cause:** tests referenced `AutonomousError` for the explicit replay gate and terminal-state rejection but omitted it from the test module's imports. The runtime assertions were not reached at those two lines.
 - **Correction:** add the missing public exception import in alphabetical order. No runtime logic or test expectations changed.
 - **Next:** rerun the full six-job Python matrix, repository CI, and staging smoke on the corrected head. The prior base head passed all required workflows.
+
+
+## Process log — 2026-12-27 (runtime recovery CI verification and stale-revision preflight)
+
+- **Verified head:** `a3abc380640ca1991f1908fcc41f19267f2a88c4` passed Agent Engine Python CI run `52102605415` (6/6), repository CI run `52102605431` (9/9), and staging smoke run `52102605421`.
+- **Finding:** the runtime previously discovered a stale expected revision only when saving the first settled iteration. That meant planner/executor work—and potentially external side effects—could happen before the conflict was detected.
+- **Change:** add a read-only store revision preflight in `run()` before entering the autonomous loop. A missing envelope is revision 0; an existing envelope must match `expected_revision`. Invalid store contracts fail before execution.
+- **Regression:** stale-revision test now asserts the executor receives zero calls. This narrows the side-effect window but does not eliminate a race after preflight; worker leases and idempotency keys are still required for ownership/replay safety.
+- **Verification:** this new change requires fresh CI; the preceding head is green, not this uncommitted head.
+- **Scope:** PR33 only; PR28/PR30 merged code and PR31 remain untouched.
+
+
+## Process log — 2026-12-27 (durable step journal)
+
+- **Finding:** iteration-boundary envelopes still leave a crash window between an external step side effect and the next settled envelope save.
+- **Change:** add a separate SQLite write-ahead step journal. Each logical step receives a stable SHA-256 idempotency key; the intent is committed before executor invocation and the result is committed immediately after the executor settles.
+- **Recovery:** completed/failed journal results are reused without invoking the executor again. An existing `started` intent with no result fails closed and requires side-effect reconciliation; it is never silently replayed.
+- **Atomicity:** SQLite `BEGIN IMMEDIATE` serializes intent creation and result settlement; step identity and idempotency-key reuse are checked. Settled results are immutable.
+- **Boundary:** this is not exactly-once external execution. A crash after a side effect but before journal settlement leaves an ambiguous intent; safe automated retry requires executor/provider idempotency support or explicit reconciliation. Worker leases and queue ownership remain future work.
+- **Tests added:** journal persistence across instances, stable intent recovery, immutable results, runtime reuse of settled steps, and fail-closed handling of unresolved intents.
+- **Verification:** fresh CI required for this commit; preceding head `8a3a01c` was green (Python 6/6, repository 9/9, staging passed).

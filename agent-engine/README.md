@@ -773,3 +773,18 @@ operations, pending approvals, and external side-effect idempotency are not
 represented; no exactly-once execution guarantee is made. Use a persistent
 SQLite file path; in-memory databases are rejected because each operation may
 run on a worker thread.
+
+
+### Durable step execution journal
+
+For stronger recovery than iteration-boundary snapshots, pass a
+`SQLiteStepExecutionJournal` to `run` and `resume`. The runtime stores a
+stable per-step idempotency key and commits a write-ahead intent before calling
+the executor, then stores the result immediately after it settles. Previously
+settled results are reused without invoking the executor again.
+
+A crash after an external side effect but before the result commit leaves an
+ambiguous `started` record. The runtime fails closed instead of replaying it;
+reconcile the external system before deciding how to proceed. This journal is
+not exactly-once execution and does not replace provider idempotency keys,
+worker leases, or a durable queue.

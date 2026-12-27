@@ -1,6 +1,6 @@
 # Quoravel Agent Engine — PR #33 Plan
 
-> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; checkpoint and run-envelope SQLite adapters are implemented; latest head verification is pending.
+> Status: Draft / implementation in progress. Autonomous runtime, SQLite checkpoint/run-envelope persistence, and explicit settled-boundary resume are implemented. Head `a3abc380` is verified (Agent Engine 6/6, repository CI 9/9, staging smoke passed); stale-revision preflight is the current hardening slice and requires fresh CI.
 > Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
 > Base: `main`
 > Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
@@ -422,3 +422,22 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Root cause:** tests referenced `AutonomousError` for the explicit replay gate and terminal-state rejection but omitted it from the test module's imports. The runtime assertions were not reached at those two lines.
 - **Correction:** add the missing public exception import in alphabetical order. No runtime logic or test expectations changed.
 - **Next:** rerun the full six-job Python matrix, repository CI, and staging smoke on the corrected head. The prior base head passed all required workflows.
+
+
+## Process log — 2026-12-27 (runtime recovery verification + preflight hardening)
+
+- Corrected runtime recovery head `a3abc380640ca1991f1908fcc41f19267f2a88c4` is green: Agent Engine Python run `52102605415` (6/6), repository CI `52102605431` (9/9), staging smoke `52102605421` passed. Python suite: 255 tests; Ruff clean.
+- Finding: optimistic CAS at checkpoint save detects stale writers too late to prevent first-iteration side effects.
+- Current change: preflight the run-envelope revision before planning/execution; stale revision returns a failed result and executor is asserted untouched.
+- Limitation: read preflight cannot prevent a competing worker from claiming the run immediately afterward. A lease/claim protocol and step-level idempotency journal remain necessary before claiming duplicate-side-effect prevention.
+- Scope remains PR33; PR28/PR30 stay as merged dependencies and PR31 is not modified.
+- New preflight head is not yet CI-verified.
+
+
+## Process log — 2026-12-27 (write-ahead step journal)
+
+- Implemented durable per-step intent and result records in a separate SQLite table/module.
+- Stable key derives from goal ID, iteration, and step ID. Intent commits before the executor is invoked; result commits after the executor returns or raises a captured step failure.
+- Recovery reuses settled results without re-executing the same logical step. A started-without-result record fails closed for operator reconciliation.
+- This reduces duplicate execution risk but is not exactly-once: external side effects and local SQLite cannot share a transaction. Provider-level idempotency support and distributed worker leases are still needed.
+- New tests and code require fresh CI; no status is inferred from the previous green head.
