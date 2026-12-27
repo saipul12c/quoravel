@@ -4497,11 +4497,10 @@
     {
       "date": "2026-12-27",
       "area": "CLI local component lifecycle foundation",
-      "status": "implemented-awaiting-ci",
+      "status": "corrected-awaiting-ci",
       "finding": "The lifecycle engine and Node filesystem adapter were verified, but users could not invoke component install/remove or project diagnostics through the quora CLI.",
-      "decision": "Extend the existing @quoravel/cli and @quoravel/manifest packages. Add a declarative local component descriptor and expose safe add/remove/inspect/doctor commands. Keep package installation and shell execution out of this first CLI layer.",
+      "decision": "Extend existing CLI commands while preserving the standalone published CLI contract. The CLI bundles manifest/lifecycle source modules by relative workspace imports instead of depending at runtime on @quoravel/manifest before that package is published. Keep Node-only filesystem APIs out of the manifest root entrypoint.",
       "evidence": [
-        "Added @quoravel/manifest as a direct @quoravel/cli workspace dependency and updated the packages/cli importer in pnpm-lock.yaml.",
         "Added packages/cli/src/commands/add.ts to validate quoravel.component.json, source and destination paths, symlink-safe source reads, dependency IDs/ranges, ID conflicts and Node/Quoravel runtime constraints.",
         "Added locked install preflight callback so dependency checks run against the ownership registry after acquiring the project lock.",
         "Added remove.ts, inspect.ts and doctor.ts and registered all four commands in CLI help/dispatch.",
@@ -4511,10 +4510,15 @@
         "Added quora list and quora remove --dry-run; preview is read-only and holds the project lock while computing ownership/hash outcomes.",
         "Kept @quoravel/manifest root entrypoint runtime-neutral; Node filesystem APIs are exported only through @quoravel/manifest/node, with explicit Vitest aliases for source-level workspace tests.",
         "Updated @quoravel/manifest build entries to emit index, filesystem and lifecycle declarations needed by the Node subpath.",
-        "Updated the published CLI README with lifecycle command examples, local-only install scope and the component descriptor safety documentation link."
+        "Updated the published CLI README with lifecycle command examples, local-only install scope and the component descriptor safety documentation link.",
+        "Initial CI 52118806287 failed because TypeScript wildcard path mapping did not resolve @quoravel/manifest/node and Vitest could not resolve the unpublished subpath; staging 52118806337 passed but did not replace CI.",
+        "Initial packed npm smoke failed with E404 for @quoravel/manifest@0.2.0-beta.3 because the published CLI acquired a runtime dependency on a package not yet published; PR #28-owned scripts/release-smoke.mjs was deliberately not modified.",
+        "Corrected CLI commands to import manifest/lifecycle source modules through relative workspace paths so tsup bundles the code into @quoravel/cli; removed the direct runtime dependency and restored pnpm-lock.yaml to PR base main.",
+        "Added robust CLI package-version discovery from the bundled/source module path and a regression test for incompatible Quoravel engine constraints.",
+        "Restored tsconfig.json and vitest.config.ts to the PR base; no stale subpath aliases remain.",
+        "Fresh CI and staging are required for the corrected head."
       ],
       "files": [
-        "packages/cli/package.json",
         "packages/cli/src/index.ts",
         "packages/cli/src/commands/add.ts",
         "packages/cli/src/commands/remove.ts",
@@ -4524,15 +4528,15 @@
         "packages/manifest/src/filesystem.ts",
         "packages/manifest/src/lifecycle.ts",
         "packages/manifest/src/lifecycle.test.ts",
-        "pnpm-lock.yaml",
         "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md",
         "packages/manifest/package.json",
         "packages/manifest/README.md",
-        "vitest.config.ts",
         "packages/cli/src/commands/list.ts",
+        "packages/cli/README.md",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "packages/cli/README.md"
       ],
-      "remainingGap": "Await full CI/staging. CLI update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open. Historical overlap with merged PR28/PR30 is limited to pnpm-lock.yaml, required for the CLI workspace dependency."
+      "remainingGap": "Fresh CI/staging required for corrected source head. CLI atomic update transaction, external package-manager allowlist, remote registry integration, installed capability metadata, stale-lock recovery UX, and generated-project CLI E2E remain open."
     }
   ]
 }
