@@ -77,3 +77,40 @@ describe('CommandExecutor', () => {
     expect(result.code).toBe('HANDLER_ERROR');
   });
 });
+
+
+describe('provider, tool and device adapters', () => {
+  it('registers and disposes a provider atomically', async () => {
+    const registry = new CommandRegistry();
+    const { registerProvider } = await import('./index.js');
+    const provider = registerProvider(registry, {
+      id: 'example.provider', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'example.provider.echo', name: 'example:echo', owner: 'example.provider' }), handler: () => ({ ok: true }) }],
+    });
+    expect(registry.resolve('example:echo')).toBeDefined();
+    provider.dispose();
+    provider.dispose();
+    expect(registry.resolve('example:echo')).toBeUndefined();
+  });
+
+  it('routes tool calls through the policy-protected executor', async () => {
+    const registry = new CommandRegistry();
+    const { listCommandTools, executeCommandTool } = await import('./index.js');
+    registry.register(manifest(), ({ message }) => ({ ok: true, data: message ?? null }));
+    const executor = new CommandExecutor(registry);
+    expect(listCommandTools(registry)[0]?.name).toBe('test:echo');
+    const result = await executeCommandTool(executor, 'test:echo', { message: 'hello' }, { policy: { authorize: () => true } });
+    expect(result.ok).toBe(true);
+  });
+
+  it('blocks unsafe device state and calls emergency stop on actuator failure', async () => {
+    const { createInterlockedDeviceHandler } = await import('./index.js');
+    const emergencyStop = vi.fn(async () => undefined);
+    const blocked = createInterlockedDeviceHandler({ verifySafeState: async () => false, emergencyStop }, async () => ({ ok: true }));
+    const context = { commandId: 'device.test', signal: new AbortController().signal, cwd: '.', metadata: {} };
+    expect((await blocked({}, context)).code).toBe('INTERLOCK_BLOCKED');
+    const failed = createInterlockedDeviceHandler({ verifySafeState: async () => true, emergencyStop }, async () => ({ ok: false, message: 'actuator fault' }));
+    expect((await failed({}, context)).ok).toBe(false);
+    expect(emergencyStop).toHaveBeenCalledWith('actuator fault');
+  });
+});

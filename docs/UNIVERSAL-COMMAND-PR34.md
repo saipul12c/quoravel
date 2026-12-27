@@ -232,5 +232,7 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - Added `command:list`, `command:info`, `command:validate`, `command:plan` and `command:run`; only commands with real handlers are registered. Candidate commands such as `deploy`, `ai:train` and `commerce:sync` remain unavailable until real adapters exist.
 - Added focused tests for manifest/schema validation, alias/collision handling, deny-by-default, approval, dry-run, cancellation, malformed handler results and CLI registration/input parsing.
 - Updated workspace lockfile and Vitest alias for the new package.
-- Phase 1 and Phase 3 have initial implementations. Phase 2 and Phase 4 are partial. Phases 5–9 cannot honestly be marked complete without real provider integrations, dashboard/API/device work and full CI/security evidence.
+- Phase 1 and Phase 3 have initial implementations. Phase 2 and Phase 4 are partial. Phase 6 has a provider-neutral tool adapter contract and Phase 7 has interlock/remote transport contracts only. Phases 5–9 cannot honestly be marked complete without real provider integrations, dashboard/API/device work and full CI/security evidence.
 - No files under `agent-engine/` were changed; PR #33 boundary is preserved.
+
+- Added declarative provider registration/disposal, AI/workflow tool metadata and executor-backed tool invocation, remote transport interface, and device safe-state/emergency-stop wrapper. These are integration contracts; no real external provider or hardware device is shipped.

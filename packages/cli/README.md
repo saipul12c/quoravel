@@ -26,3 +26,17 @@ npx quora build
 ## Lisensi
 
 MIT
+
+## Universal Command System (UCS)
+
+Perintah penemuan:
+```bash
+quora command:list
+quora command:info build
+quora command:validate new --input '{"name":"demo"}'
+quora command:plan migrate:rollback
+quora command:run new --input '{"name":"demo"}'
+quora migrate:rollback --approve
+```
+
+Daftar hanya menampilkan handler yang benar-benar terdaftar. Domain seperti cloud, payment, health, browser automation, AI training, dan hardware tidak otomatis tersedia; pasang provider yang sesuai. Semua pemanggilan melalui UCS mengikuti policy executor. Perintah berisiko membutuhkan approval eksplisit.

@@ -29,3 +29,10 @@ const result = await executor.execute('example:echo', { message: 'hello' }, {
 ```
 
 Executor menolak eksekusi secara default jika policy authorization tidak mengizinkan. Risiko destructive, financial, sensitive, dan physical memerlukan approval eksplisit. Provider wajib mengimplementasikan pembatasan spesifik domain; kontrak generik bukan sandbox OS atau sertifikasi keselamatan perangkat.
+
+## Extension, AI, remote and device adapters
+
+- `registerProvider` validates provider ownership and registers its commands atomically; its disposer unregisters all provider commands.
+- `listCommandTools` and `executeCommandTool` expose metadata and execution for AI/workflow integrations. Tool execution still passes through the same policy engine.
+- `RemoteCommandTransport` is a transport interface. Implementations must provide authentication, TLS, replay protection, timeouts and endpoint allowlists; the core does not create a network client.
+- `createInterlockedDeviceHandler` requires a provider-supplied safe-state check and emergency-stop callback. It is a contract helper, not a hardware safety certification.

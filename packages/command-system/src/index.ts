@@ -336,3 +336,114 @@ export class CommandExecutor {
     }
   }
 }
+
+
+/** Declarative provider contract used by first- and third-party extensions. */
+export interface CommandProvider {
+  id: string;
+  version: string;
+  commands: ReadonlyArray<{ manifest: CommandManifest; handler: CommandHandler }>;
+}
+
+export interface ProviderRegistration {
+  providerId: string;
+  commandIds: string[];
+  dispose(): void;
+}
+
+/** Registers a provider atomically and returns an idempotent disposer. */
+export function registerProvider(registry: CommandRegistry, provider: CommandProvider): ProviderRegistration {
+  if (!provider.id.trim() || !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
+    throw new CommandRegistryError('Provider harus memiliki id dan versi semver yang valid.', 'INVALID_PROVIDER');
+  }
+  const ids = provider.commands.map(({ manifest }) => manifest.id);
+  if (new Set(ids).size !== ids.length) throw new CommandRegistryError('Provider mendeklarasikan command id duplikat.', 'DUPLICATE_ID');
+  for (const { manifest } of provider.commands) {
+    if (manifest.owner !== provider.id) throw new CommandRegistryError(`Owner manifest ${manifest.id} harus sama dengan provider ${provider.id}.`, 'PROVIDER_OWNER_MISMATCH');
+    if (registry.resolve(manifest.id)) throw new CommandRegistryError(`Command id sudah terdaftar: ${manifest.id}`, 'DUPLICATE_ID');
+    for (const name of [manifest.name, ...(manifest.aliases ?? [])]) {
+      if (registry.resolve(name)) throw new CommandRegistryError(`Nama command/alias bentrok: ${name}`, 'NAME_CONFLICT');
+    }
+  }
+  const registered: string[] = [];
+  try {
+    for (const entry of provider.commands) {
+      registry.register(entry.manifest, entry.handler);
+      registered.push(entry.manifest.id);
+    }
+  } catch (error) {
+    for (const id of registered) registry.unregister(id);
+    throw error;
+  }
+  let disposed = false;
+  return {
+    providerId: provider.id,
+    commandIds: [...registered],
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const id of registered) registry.unregister(id);
+    },
+  };
+}
+
+export interface CommandToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: JsonSchema;
+  commandId: string;
+}
+
+/** Converts registered commands into provider-neutral AI/workflow tool metadata. */
+export function listCommandTools(registry: CommandRegistry): CommandToolDefinition[] {
+  return registry.list().map((manifest) => ({
+    name: manifest.name,
+    description: manifest.description,
+    inputSchema: structuredClone(manifest.input),
+    commandId: manifest.id,
+  }));
+}
+
+/** Tool calls use the same policy/executor as CLI commands; no bypass path exists. */
+export function executeCommandTool(
+  executor: CommandExecutor,
+  name: string,
+  input: Record<string, JsonValue>,
+  options: ExecuteOptions,
+): Promise<CommandResult> {
+  return executor.execute(name, input, options);
+}
+
+/** Transport contract only: provider supplies authenticated, bounded I/O implementation. */
+export interface RemoteCommandTransport {
+  invoke(commandId: string, input: Record<string, JsonValue>, context: CommandContext): Promise<CommandResult>;
+}
+
+export function createRemoteCommandHandler(commandId: string, transport: RemoteCommandTransport): CommandHandler {
+  return (input, context) => transport.invoke(commandId, input, context);
+}
+
+/** Device adapters must implement their own validated interlocks and emergency stop. */
+export interface DeviceSafetyInterlock {
+  verifySafeState(context: CommandContext): Promise<boolean>;
+  emergencyStop(reason: string): Promise<void>;
+}
+
+export function createInterlockedDeviceHandler(
+  interlock: DeviceSafetyInterlock,
+  actuate: CommandHandler,
+): CommandHandler {
+  return async (input, context) => {
+    if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled before preflight.' };
+    const safe = await interlock.verifySafeState(context);
+    if (!safe) return { ok: false, code: 'INTERLOCK_BLOCKED', message: 'Device interlock did not confirm a safe state.' };
+    try {
+      const result = await actuate(input, context);
+      if (!result.ok) await interlock.emergencyStop(result.message ?? 'Device action failed.');
+      return result;
+    } catch (error) {
+      await interlock.emergencyStop(error instanceof Error ? error.message : String(error));
+      throw error;
+    }
+  };
+}
