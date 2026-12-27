@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { readFile, realpath } from 'node:fs/promises';
 import { createNodeLifecycleFilePort, installComponentInProject } from '../../../manifest/src/filesystem.js';
 import { normalizeOwnedPath, satisfiesVersion, validateManifest } from '../../../manifest/src/index.js';
@@ -10,6 +11,22 @@ interface ComponentDescriptor {
   readonly manifest: ApplicationManifest;
   readonly files: readonly ComponentFileSource[];
 }
+async function getCliPackageVersion(): Promise<string | undefined> {
+  let directory = dirname(fileURLToPath(import.meta.url));
+  for (let depth = 0; depth < 5; depth++) {
+    try {
+      const value = JSON.parse(await readFile(resolve(directory, 'package.json'), 'utf8')) as { name?: string; version?: string };
+      if (value.name === '@quoravel/cli') return value.version;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+    }
+    const parent = resolve(directory, '..');
+    if (parent === directory) break;
+    directory = parent;
+  }
+  return undefined;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -78,9 +95,9 @@ export async function addCommand(args: ParsedArgs): Promise<number> {
   }
   const id = descriptor.manifest.id ?? descriptor.manifest.name;
   if (descriptor.manifest.engines?.quoravel) {
-    const ownPackage = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as { version?: string };
-    if (!ownPackage.version || !satisfiesVersion(ownPackage.version, descriptor.manifest.engines.quoravel)) {
-      throw new Error(`Komponen membutuhkan Quoravel ${descriptor.manifest.engines.quoravel}, versi CLI saat ini ${ownPackage.version ?? 'tidak diketahui'}.`);
+    const cliVersion = await getCliPackageVersion();
+    if (!cliVersion || !satisfiesVersion(cliVersion, descriptor.manifest.engines.quoravel)) {
+      throw new Error(`Komponen membutuhkan Quoravel ${descriptor.manifest.engines.quoravel}, versi CLI saat ini ${cliVersion ?? 'tidak diketahui'}.`);
     }
   }
   const dependencyWarnings: string[] = [];
