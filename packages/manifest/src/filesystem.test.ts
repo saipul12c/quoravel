@@ -1,0 +1,62 @@
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, readOwnershipRegistry, sha256Content, writeOwnershipRegistry } from './filesystem.js';
+const roots: string[] = [];
+async function project() { const root = await mkdtemp(join(tmpdir(), 'qrv-life-')); roots.push(root); return root; }
+afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
+
+describe('Node lifecycle filesystem adapter', () => {
+  it('writes atomically, reads UTF-8 and removes files', async () => {
+    const root = await project(); const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await port.writeAtomic('src/a.txt', 'hello'); expect(await port.read('src/a.txt')).toBe('hello');
+    await port.remove('src/a.txt'); expect(await port.read('src/a.txt')).toBeNull();
+  });
+  it('rejects symlinked parent directories', async () => {
+    const root = await project(); const outside = await project();
+    await writeFile(join(outside, 'secret'), 'secret'); await symlink(outside, join(root, 'linked'), 'dir');
+    const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await expect(port.read('linked/secret')).rejects.toThrow('Symlink');
+    await expect(port.writeAtomic('linked/new', 'bad')).rejects.toThrow('Symlink');
+  });
+  it('loads, validates and atomically writes the protected registry path', async () => {
+    const root = await project(); const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    expect(await readOwnershipRegistry(port)).toEqual({ version: 1, components: [], files: [] });
+    await writeOwnershipRegistry(port, { version: 1, components: [{ id: 'web', version: '1.0.0' }], files: [] });
+    expect(JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')).components).toHaveLength(1);
+    await port.writeAtomic('.quoravel/components.json', '{broken');
+    await expect(readOwnershipRegistry(port)).rejects.toThrow('JSON');
+  });
+  it('computes deterministic SHA-256 hashes', async () => {
+    expect(await sha256Content('hello')).toMatch(/^sha256:[a-f0-9]{64}$/);
+    expect(await sha256Content('hello')).toBe(await sha256Content('hello'));
+    expect(await sha256Content('hello')).not.toBe(await sha256Content('world'));
+  });
+  it('serializes competing project operations', async () => {
+    const root = await project(); const first = await acquireProjectLock({ projectRoot: root, timeoutMs: 100, retryMs: 5 });
+    await expect(acquireProjectLock({ projectRoot: root, timeoutMs: 20, retryMs: 5 })).rejects.toThrow('dikunci');
+    await first.release(); const second = await acquireProjectLock({ projectRoot: root }); await second.release();
+  });
+  it('refuses to release a lock after its owner marker changes', async () => {
+    const root = await project(); const lock = await acquireProjectLock({ projectRoot: root });
+    await writeFile(join(lock.lockPath, 'owner.json'), JSON.stringify({ id: 'foreign' }));
+    await expect(lock.release()).rejects.toThrow('tidak lagi dimiliki');
+  });
+  it('reports drift and missing owned files without deleting user data', async () => {
+    const root = await project(); const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await port.writeAtomic('src/changed.ts', 'user edit');
+    await writeOwnershipRegistry(port, { version: 1, components: [{ id: 'web', version: '1.0.0' }], files: [
+      { path: 'src/changed.ts', owners: ['web'], generatedHash: await sha256Content('original') },
+      { path: 'src/missing.ts', owners: ['web'], generatedHash: await sha256Content('missing') },
+    ] });
+    const report = await inspectLifecycleProject(root);
+    expect(report.modifiedFiles).toEqual(['src/changed.ts']); expect(report.missingFiles).toEqual(['src/missing.ts']);
+    expect(await port.read('src/changed.ts')).toBe('user edit');
+  });
+  it('reports active locks to diagnostics', async () => {
+    const root = await project(); const lock = await acquireProjectLock({ projectRoot: root });
+    expect((await inspectLifecycleProject(root)).lockPresent).toBe(true);
+    await lock.release(); expect((await inspectLifecycleProject(root)).lockPresent).toBe(false);
+  });
+});
