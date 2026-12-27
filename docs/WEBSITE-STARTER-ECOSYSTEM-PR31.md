@@ -840,3 +840,32 @@ These findings do not indicate authentication bypasses; they are production depl
 - Corrected the assertion to sort a copied array and tightened registry validation to require canonical normalized stored paths.
 - Correction commit: `741e7a11a87782fc01189dd5c885f6d02a85cea9`.
 - Corrected-head verification completed: CI run `52106791805` passed all 11 jobs (build, lint/typecheck/test on Linux Node 20/22 and Windows Node 22, package integrity, coverage, E2E, ORM PostgreSQL, packed CLI smoke on Linux/Windows, clean install/scaffold); staging run `52106791762` passed production-mode SQLite deployment smoke. The intermediate canceled runs are not treated as failures.
+
+
+## Lifecycle filesystem + project safety batch (2026-12-27) — implementation added; CI/staging pending
+
+Extended the existing `@quoravel/manifest` package without introducing a workspace package or dependency/lockfile churn.
+
+Implemented in `packages/manifest/src/filesystem.ts` and `filesystem.test.ts`:
+
+1. Node filesystem adapter rooted at a canonicalized project root.
+2. Project-root containment checks for every owned path.
+3. Symlink rejection for existing path segments and leaf entries.
+4. `O_NOFOLLOW` on file reads where supported by the platform.
+5. Regular-file checks before reading/removing owned paths.
+6. Atomic replacement via unique same-directory temporary files and rename.
+7. Temporary file permissions restricted to owner read/write and file content sync before rename.
+8. SHA-256 content hashing compatible with the ownership registry hash contract.
+9. Validated registry loading, including empty-registry behavior and corrupt-JSON diagnostics.
+10. Validated atomic registry persistence at the reserved `.quoravel/components.json` path.
+11. Exclusive project lifecycle lock using atomic directory creation.
+12. Bounded lock wait/retry with actionable timeout diagnostics.
+13. Owner-token verification before lock release; a foreign/replaced owner marker is not deleted.
+14. Stale locks are not automatically removed, avoiding unsafe recovery while another process may still be active.
+15. Read-only project inspection reports modified files, missing owned files, and active lock state without deleting user data.
+
+Regression tests cover ordinary read/write/remove, symlink parent rejection, protected registry handling, stable SHA-256, lock contention/release, foreign owner protection, drift/missing-file diagnostics, and lock-state reporting.
+
+**Important boundary:** this is the filesystem/locking/diagnostic adapter layer, not yet the complete user-facing lifecycle. CLI `add/remove/update/inspect/doctor`, package-manager allowlisting, integration of the project lock around every mutating transaction, stale-lock recovery UX, and generated-project end-to-end tests remain open. The adapter rejects symlink paths before operations, but concurrent hostile filesystem mutation outside Quoravel's lock is not a substitute for OS-level sandboxing. Do not claim production-grade race-proof filesystem isolation until the integration and platform tests pass.
+
+CI and production staging for this batch are pending. Keep PR #31 Draft/Open and do not merge without explicit approval.
