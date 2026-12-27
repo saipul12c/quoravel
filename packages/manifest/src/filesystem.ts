@@ -112,8 +112,14 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
   const deadline = Date.now() + (options.timeoutMs ?? 10_000);
   const retry = options.retryMs ?? 50;
   while (true) {
+    let createdLockIdentity: { readonly dev: number; readonly ino: number } | undefined;
     try {
       await mkdir(lockPath);
+      const createdInfo = await lstat(lockPath);
+      if (!createdInfo.isDirectory() || createdInfo.isSymbolicLink()) {
+        throw new Error('Direktori lifecycle lock berubah saat proses akuisisi.');
+      }
+      createdLockIdentity = { dev: createdInfo.dev, ino: createdInfo.ino };
       const handle = await open(join(lockPath, 'owner.json'), 'wx', 0o600);
       try {
         await handle.writeFile(JSON.stringify({ id: ownerId, pid: process.pid, createdAt: new Date().toISOString() }), 'utf8');
@@ -138,7 +144,22 @@ export async function acquireProjectLock(options: ProjectLockOptions): Promise<P
       };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
-        await rm(lockPath, { recursive: true, force: true }).catch(() => undefined);
+        // Never remove a lock directory unless this attempt created that exact
+        // directory inode. In particular, EACCES/ENOTDIR must not trigger
+        // cleanup of a lock owned by another process.
+        if (createdLockIdentity) {
+          try {
+            const currentInfo = await lstat(lockPath);
+            if (currentInfo.isDirectory() && !currentInfo.isSymbolicLink() &&
+                currentInfo.dev === createdLockIdentity.dev && currentInfo.ino === createdLockIdentity.ino) {
+              await rm(lockPath, { recursive: true });
+            }
+          } catch (cleanupError) {
+            if ((cleanupError as NodeJS.ErrnoException).code !== 'ENOENT') {
+              // Preserve the original acquisition error; manual inspection is safer.
+            }
+          }
+        }
         throw error;
       }
       if (Date.now() >= deadline) throw new Error('Proyek sedang dikunci proses lain. Periksa .quoravel/lifecycle.lock; lock kedaluwarsa tidak dihapus otomatis.');
