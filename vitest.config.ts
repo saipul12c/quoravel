@@ -6,7 +6,6 @@ const pkg = (name: string) => fileURLToPath(new URL(`./packages/${name}/src/inde
 export default defineConfig({
   resolve: {
     alias: {
-      '@quoravel/manifest': pkg('manifest'),
       '@quoravel/contracts': pkg('contracts'),
       '@quoravel/core': pkg('core'),
       '@quoravel/kernel': pkg('kernel'),
