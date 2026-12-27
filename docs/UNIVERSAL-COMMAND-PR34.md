@@ -338,3 +338,11 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - Fresh CI and staging are required for the new implementation. This does not complete Phases 2, 3 or 9.
 
 - Follow-up race review found cancellation could arrive while asynchronous authorization was pending, before the executor attached its abort listener. The executor now rechecks cancellation after authorization and approval and safely forwards an already-aborted signal. A regression test verifies the handler never starts in this race. CI for this follow-up commit is pending.
+
+
+### 2026-12-28 — managed execution CI failure triage and correction
+- CI HEAD `8ff5e514` failed in typecheck because the new manager snapshot test referenced `JsonValue` without importing the type. Added the missing type-only import; no runtime dependency is introduced.
+- Unit, coverage and PostgreSQL integration jobs exposed the same underlying regression: repeated cancellation returned true because the manager checked only the asynchronous terminal status, not whether the AbortController had already been aborted. `cancel()` now rejects repeated cancellation immediately by checking `signal.aborted`.
+- PostgreSQL job's reported test failure was the same command-system cancellation assertion; the database container emitted a missing integration-table log while the suite was running. Re-check after the command-system failure is removed; do not classify it as a confirmed ORM defect from the log line alone.
+- Build, package integrity, E2E, clean-install/scaffold smoke and staging passed on HEAD `8ff5e514`; typecheck, unit/coverage and ORM integration require a fresh run after these fixes.
+- Next batch targets more than 25 cohesive implementation/test/documentation tasks across manager lifecycle, API status/cancel routes, CLI status/cancel, provider lifecycle, audit persistence contracts, and security regression coverage. No task is counted complete until code and tests exist.
