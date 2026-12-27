@@ -4467,6 +4467,29 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "No remaining typecheck issue; proceed with the filesystem adapter, CLI wiring, concurrency guard, and integration tests."
+    },
+    {
+      "date": "2026-12-27",
+      "area": "Node lifecycle filesystem adapter, project lock and diagnostics",
+      "status": "implemented-awaiting-ci",
+      "finding": "The transactional lifecycle engine had only an injected filesystem/hash adapter contract; it lacked a concrete project-root adapter, persistent registry I/O, concurrency guard and non-mutating project diagnostics.",
+      "decision": "Implement a Node adapter inside the existing @quoravel/manifest package. Reject symlinked paths, constrain all paths to the canonical project root, use atomic same-directory writes and SHA-256 hashes, serialize cooperating lifecycle operations with an exclusive lock, and never auto-delete stale locks.",
+      "evidence": [
+        "Added packages/manifest/src/filesystem.ts and exported its public APIs from packages/manifest/src/index.ts.",
+        "Added NodeLifecycleFilePort with project-root containment, symlink rejection, O_NOFOLLOW reads where supported, regular-file checks, atomic temp-file replacement and safe file removal.",
+        "Added sha256Content plus validated readOwnershipRegistry/writeOwnershipRegistry for the reserved .quoravel/components.json path.",
+        "Added acquireProjectLock with atomic directory acquisition, bounded wait/retry, owner-token checked release and conservative stale-lock behavior.",
+        "Added inspectLifecycleProject reporting active lock, modified owned files and missing owned files without mutation.",
+        "Added packages/manifest/src/filesystem.test.ts covering file operations, symlink rejection, registry validation, SHA-256, contention, owner protection and drift diagnostics."
+      ],
+      "files": [
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/filesystem.test.ts",
+        "packages/manifest/src/index.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Await full CI/staging. Integrate the project lock around every mutating lifecycle transaction; implement CLI add/remove/update/inspect/doctor, package-manager allowlist, stale-lock recovery UX and generated-project end-to-end tests. The adapter is not claimed to be race-proof against hostile concurrent filesystem mutation."
     }
   ]
-}
+}\n
