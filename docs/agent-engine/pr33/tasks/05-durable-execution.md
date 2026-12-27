@@ -231,3 +231,36 @@
 - **Evidence:** Agent Engine run `52105853380`, Python 3.12 / Ubuntu: all 258 tests passed; Ruff then reported four autofixable issues: multiline import formatting (I001), unnecessary UTF-8 encode arguments (UP012, source and fixture), and `Mapping` imported from `typing` rather than `collections.abc` (UP035).
 - **Correction:** normalize the import block, use default UTF-8 `.encode()`, and move `Mapping` to `collections.abc`. No journal semantics or test expectations changed.
 - **Verification:** fresh CI required on the correction head; test success on the prior head does not imply lint success.
+
+
+## Distributed worker queue — initial implementation (2026-12-27)
+
+**Status:** IN_PROGRESS — queue primitive and focused regression suite added; runtime worker supervisor and deployment integration remain.
+
+Implemented in `agent-engine/qae_task_queue.py`:
+- Persistent SQLite queue with atomic `BEGIN IMMEDIATE` claims.
+- Stable task identity and idempotent enqueue; conflicting payload reuse rejected.
+- Multiple-worker claim serialization and worker ownership tokens.
+- Expiring leases, heartbeat renewal, and stale-worker fencing on heartbeat/completion/failure.
+- Automatic reclaim after worker lease expiry, with attempt accounting.
+- Bounded exponential retry delay and explicit non-retryable failure path.
+- Dead-letter transition on retry exhaustion or expired final lease.
+- Dead-letter listing and explicit operator requeue.
+- Persistent JSON payload/result records and queue indexes.
+- Input validation for IDs, attempt budgets, lease durations, timestamps, JSON values, and list bounds.
+- SQLite operations run via `asyncio.to_thread`; persistent DB required.
+
+Regression coverage includes idempotent enqueue, identity conflicts, claim ownership,
+empty/delayed queue, concurrent workers, heartbeat, stale worker rejection,
+lease expiry/reclaim, result persistence, retry backoff, retry exhaustion,
+non-retryable failures, dead-letter recovery, persistence across instances,
+and invalid inputs.
+
+**Delivery semantics:** at-least-once. A lease token fences stale workers from
+mutating queue state, but it cannot roll back external side effects. Exactly-once
+execution is not claimed. Provider idempotency/reconciliation remains mandatory
+for side-effecting tasks.
+
+**Next:** add a supervised worker loop (bounded concurrency, heartbeat task,
+graceful shutdown, lease-loss cancellation, poison-task isolation), integrate
+queue claims with the step journal/run envelope, and test process-level recovery.

@@ -788,3 +788,35 @@ ambiguous `started` record. The runtime fails closed instead of replaying it;
 reconcile the external system before deciding how to proceed. This journal is
 not exactly-once execution and does not replace provider idempotency keys,
 worker leases, or a durable queue.
+
+
+### Distributed-ready durable task queue
+
+ `SQLiteTaskQueue` provides atomic task claims, expiring worker leases,
+lease heartbeats, stale-worker fencing, bounded exponential retries, dead-letter
+inspection/requeue, and persistent results. It is suitable for multiple workers
+sharing a local SQLite database; it is not a network queue or a distributed
+database. Tasks are delivered at least once. If a worker performs an external
+side effect and crashes before committing completion, the task may be reclaimed;
+executors must use provider idempotency keys or reconcile the side effect.
+
+```python
+from qae_task_queue import SQLiteTaskQueue
+
+queue = SQLiteTaskQueue("qae-queue.sqlite3")
+task = await queue.enqueue(
+    task_id="goal-001:step-1", goal_id="goal-001",
+    payload={"step": "research"}, max_attempts=4,
+)
+claimed = await queue.claim(worker_id="worker-a", lease_seconds=30)
+if claimed is not None:
+    # Execute through an explicitly permissioned executor; do not eval payloads.
+    await queue.complete(
+        task_id=claimed.task_id, worker_id="worker-a",
+        lease_token=claimed.lease_token, result={"status": "completed"},
+    )
+```
+
+The queue is deliberately a separate primitive in this milestone. Wiring it to
+the autonomous runtime requires a worker lifecycle, shutdown/drain semantics,
+heartbeat supervision, and a deployment-specific shared database strategy.

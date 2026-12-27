@@ -457,3 +457,13 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Evidence:** Agent Engine run `52105853380`, Python 3.12 / Ubuntu: all 258 tests passed; Ruff then reported four autofixable issues: multiline import formatting (I001), unnecessary UTF-8 encode arguments (UP012, source and fixture), and `Mapping` imported from `typing` rather than `collections.abc` (UP035).
 - **Correction:** normalize the import block, use default UTF-8 `.encode()`, and move `Mapping` to `collections.abc`. No journal semantics or test expectations changed.
 - **Verification:** fresh CI required on the correction head; test success on the prior head does not imply lint success.
+
+
+## Process log — 2026-12-27 (durable task queue / worker ownership foundation)
+
+- Previous validation head `ceb5b4e5478ca8550c496acb1bd8af9c87a27f98` is green: Agent Engine Python 6/6, repository CI 9/9, and staging smoke passed.
+- Added `qae_task_queue.py`: SQLite atomic claim, worker lease token, lease expiry/reclaim, heartbeat, stale-owner fencing, bounded exponential retry, dead-letter list/requeue, durable JSON payload/result, and idempotent enqueue conflict detection.
+- Added a dedicated queue test module covering concurrency, leases, retry and dead-letter lifecycle, persistence, and invalid inputs.
+- Added the module to setuptools public `py-modules` and documented at-least-once delivery semantics.
+- Important limitation: this is a shared-SQLite worker-ownership primitive, not a network/distributed database. It does not claim exactly-once external effects. Runtime worker supervision and queue/journal integration remain.
+- Fresh CI is required on this new head; no verification is inferred from the preceding green commit.
