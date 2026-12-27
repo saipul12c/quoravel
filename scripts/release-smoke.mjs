@@ -173,13 +173,15 @@ try {
       `Scaffold hasil quora new masih mengandung workspace protocol: ${cliWorkspaceDependencies.map(([name]) => name).join(', ')}`,
     );
   }
-  applyLocalTarballClosure(cliAppPackage);
-  const cliInternalDependencies = ['dependencies', 'devDependencies']
+  const cliInternalDependencies = ['dependencies', 'devDependencies', 'optionalDependencies']
     .flatMap((section) => Object.entries(cliAppPackage[section] ?? {}))
     .filter(([name]) => name.startsWith('@quoravel/'));
   if (cliInternalDependencies.some(([, version]) => version !== expectedVersion)) {
     throw new Error(`Versi dependensi internal hasil quora new tidak sinkron; seharusnya ${expectedVersion}.`);
   }
+  // Validate the scaffold's published semver contract before replacing local
+  // package ranges with file: tarballs for the isolated offline installation.
+  applyLocalTarballClosure(cliAppPackage);
 
   // Exercise every published create-quoravel-* executable, not only the
   // umbrella creator. This catches missing packed templates, broken bin names,

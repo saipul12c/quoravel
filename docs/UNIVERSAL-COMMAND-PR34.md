@@ -305,3 +305,10 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - Added a transitive local-tarball closure resolver for generated consumer manifests. It follows local package `dependencies` and `optionalDependencies`, injects matching local tarballs, and prevents smoke tests requiring unpublished Quoravel artifacts.
 - CLI-installer and `quora new` fixtures now receive local artifact install and CLI entrypoint checks. Await CI/staging reruns; Phase 9 remains open.
 - Recursive command schema validation was added in the preceding commit, with 22 regression cases for invalid nested schemas, incompatible bounds, enums, regex definitions, cyclic graphs and output schemas.
+
+
+### 2026-12-27 — release-smoke version assertion ordering
+- Full CI for HEAD `92803eb` passed build, lint, typecheck, unit tests, coverage (82.65%), package integrity, Node 20/22 Linux, Windows, PostgreSQL and Playwright E2E. Staging production smoke also passed.
+- The only failing job was clean install/scaffold release smoke. Root cause: the fixture rewrote Quoravel dependencies to local `file:` tarball paths before asserting their published semver, so the assertion compared local paths against `0.2.0-beta.3`.
+- Corrected the order: first validate all Quoravel dependency sections (dependencies, devDependencies, optionalDependencies) against the expected release version; only then rewrite the dependency closure to local tarballs for offline installation. The assertion remains strict; no checks are disabled or relaxed.
+- Phase 9 remains open until a fresh full CI run and staging run pass on the corrected commit.
