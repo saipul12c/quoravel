@@ -941,3 +941,15 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Explicit package-manager allowlist and safe dependency installation policy; no package manager or arbitrary script may run until this contract and tests exist.
 - Multi-component composition integration tests, including shared files, dependency graph compatibility, conflicts and rollback.
 - Generated-project lifecycle CLI E2E and stale-lock recovery UX.
+
+
+## Transactional component update — implementation batch (2026-12-27)
+
+- Added `updateComponentTransaction` to the existing `@quoravel/manifest` lifecycle primitives; no new workspace package or dependency was introduced.
+- Update requires an already-installed component and a different target version. It validates the complete old ownership set before the first mutation, rejects modified/missing owned files, rejects untracked destination files, and blocks content changes to files shared with another component.
+- The transaction reconciles added, replaced, obsolete, and shared files; updates the installed component version; writes the ownership registry last; and restores file/registry snapshots if a write fails.
+- Added a disk-backed `updateComponentInProject` wrapper that holds the existing project lifecycle lock for the complete operation.
+- Added `quora update <component-directory>`. It reads the same local `quoravel.component.json` descriptor contract as `quora add`, checks runtime/dependency constraints, and delegates all file mutations to the transactional lifecycle layer. It does not invoke a shell or package manager.
+- Regression coverage added for successful version/file reconciliation, removal of obsolete owned files, preflight protection for user edits, shared-file conflict prevention, rollback on registry-write failure, and CLI-level update success/drift refusal.
+- Remaining limitations: the component descriptor still has no package-manager execution contract; update does not install/remove npm dependencies, run migrations, or mutate application data. These must remain explicit future lifecycle phases rather than implicit shell execution.
+- Verification status: implementation and tests added; fresh CI/staging verification is required for the resulting PR head. PR remains Draft/Open and must not be merged without explicit approval.
