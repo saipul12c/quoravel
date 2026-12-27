@@ -40,8 +40,7 @@
     "@quoravel/core": "workspace:*",
     "@quoravel/http": "workspace:*",
     "@quoravel/orm": "workspace:*",
-    "esbuild": "^0.24.2",
-    "@quoravel/manifest": "workspace:*"
+    "esbuild": "^0.24.2"
   },
   "scripts": {
     "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs",
