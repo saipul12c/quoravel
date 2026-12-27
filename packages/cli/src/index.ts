@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs, flagBool } from './args.js';
+import { validateManifest } from '@quoravel/command-system';
 import type { JsonValue } from '@quoravel/command-system';
 import { createCliCommandRegistry, createCliExecutor, parseCommandInput, searchCliCommands } from './ucs.js';
 
@@ -65,6 +66,29 @@ export async function runCli(argv: string[]): Promise<number> {
     else console.log(`Tidak ada command yang cocok dengan: ${query}`);
     return 0;
   }
+  if (command === 'command:doctor') {
+    const registry = createCliCommandRegistry();
+    const manifests = registry.list();
+    const diagnostics = manifests.flatMap((manifest) => validateManifest(manifest).map((message) => ({
+      command: manifest.name, code: 'INVALID_MANIFEST', message,
+    })));
+    const report = {
+      ok: diagnostics.length === 0,
+      registry: { commandCount: manifests.length, domainCount: new Set(manifests.map((item) => item.domain)).size },
+      commands: manifests.map((manifest) => ({ name: manifest.name, domain: manifest.domain, owner: manifest.owner, risk: manifest.risk })),
+      diagnostics,
+      note: 'Pemeriksaan lokal manifest dan registry; tidak menguji kredensial, koneksi provider, atau kesiapan layanan eksternal.',
+    };
+    if (flagBool(args, 'json')) printJson(report);
+    else {
+      console.log(`Registry sehat: ${report.ok ? 'ya' : 'tidak'}`);
+      console.log(`Command terdaftar: ${report.registry.commandCount}; domain: ${report.registry.domainCount}`);
+      if (diagnostics.length) for (const item of diagnostics) console.error(`${item.command}: ${item.message}`);
+      else console.log('Semua manifest command lolos validasi.');
+      console.log(report.note);
+    }
+    return report.ok ? 0 : 1;
+  }
   if (command === 'command:list') {
     const manifests = createCliCommandRegistry().list();
     if (flagBool(args, 'json')) printJson(manifests);
@@ -77,7 +101,7 @@ export async function runCli(argv: string[]): Promise<number> {
     const registry = createCliCommandRegistry();
     const registered = registry.resolve(target);
     if (!registered) { console.error(`Command tidak tersedia: ${target}. Gunakan quora command:list.`); return 1; }
-    if (command === 'command:info') { printJson(registered.manifest); return 0; }
+    if (command === 'command:info') {\n      if (flagBool(args, 'json')) printJson(registered.manifest);\n      else console.log(`${registered.manifest.name} — ${registered.manifest.description}\\nDomain: ${registered.manifest.domain}\\nOwner: ${registered.manifest.owner}\\nRisk: ${registered.manifest.risk}\\nInput schema: ${JSON.stringify(registered.manifest.input)}`);\n      return 0;\n    }
     const executor = createCliExecutor();
     let input: Record<string, JsonValue>;
     try { input = parseCommandInput(args); }

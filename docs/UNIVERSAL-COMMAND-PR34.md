@@ -312,3 +312,11 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - The only failing job was clean install/scaffold release smoke. Root cause: the fixture rewrote Quoravel dependencies to local `file:` tarball paths before asserting their published semver, so the assertion compared local paths against `0.2.0-beta.3`.
 - Corrected the order: first validate all Quoravel dependency sections (dependencies, devDependencies, optionalDependencies) against the expected release version; only then rewrite the dependency closure to local tarballs for offline installation. The assertion remains strict; no checks are disabled or relaxed.
 - Phase 9 remains open until a fresh full CI run and staging run pass on the corrected commit.
+
+
+### 2026-12-27 — CLI diagnostics and validation ergonomics
+- Added `quora command:doctor` to inspect the actual in-process registry, count registered commands/domains, validate each manifest, and emit human-readable or JSON diagnostics.
+- The doctor report explicitly limits its claim: it checks local registry/manifest consistency, not provider credentials, network connectivity, or external service health.
+- `command:info` now supports concise human-readable output by default and structured JSON with `--json`.
+- `command:validate` now catches invalid input/schema errors and returns exit code 1 with a clear message; automation can use a JSON error envelope instead of receiving an uncaught exception.
+- Added regression tests for doctor output, invalid input handling, and machine-readable validation errors. This advances Phase 3 but does not complete it; status/cancel, shell completion, and dynamic provider loading remain open.
