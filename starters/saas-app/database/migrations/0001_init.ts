@@ -62,7 +62,7 @@ export async function up({ connection }: MigrationContext): Promise<void> {
     const hasher = new PasswordHasher({ warnOnFallback: environment === 'production' });
     const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
     const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
-    if (!email || !password || password.length < 12 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || !password || password.length < 12 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new Error(
         'BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD (min. 12 karakter) wajib diisi dengan benar untuk migrasi production.',
       );
