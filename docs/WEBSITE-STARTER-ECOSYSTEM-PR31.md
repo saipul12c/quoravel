@@ -726,3 +726,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - Production-mode staging run [52043149308](https://github.com/saipul12c/quoravel/actions/runs/52043149308) passed, including isolated production smoke, Docker Compose validation/build, and staging container health check.
 - The SaaS team + owner-membership transaction fix is now CI/staging verified. This closes verification for this focused correction only; it is not a full security signoff or completion of Phase 1b.
 - Remaining: continue the bounded security review and final dispositions for nine dedicated generators; 100 generic metadata presets remain preliminary C. The 30-new-starter target and later lifecycle/composition phases remain open. PR stays Draft and unmerged.
+
+
+## Phase 1b security review — backend public draft visibility (2026-12-27)
+- Audit lanjutan menemukan backend-app masih mengekspos record published = 0 melalui GET publik /api/posts dan /api/posts/:id. PostRepository.all() dan find() dipakai langsung oleh kedua endpoint tanpa filter publik.
+- Perbaikan: kedua query repository kini hanya membaca published = 1; endpoint write tetap memerlukan bearer token dan operasi delete tetap memakai ID record secara langsung.
+- Regression smoke pada generated packed project membuat post lewat bearer token, mengubah status record menjadi draft langsung di database SQLite test terisolasi (tanpa menambah endpoint publik), lalu memastikan detail mengembalikan 404 dan daftar publik tidak memuat ID draft. Setelah itu authenticated delete tetap diuji.
+- Perubahan source, smoke, plan dan katalog digabung dalam satu commit. Status menunggu CI/staging; ini bukan full security signoff.
