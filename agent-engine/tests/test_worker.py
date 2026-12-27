@@ -225,3 +225,14 @@ async def test_completed_task_is_not_reexecuted(queue):
     await worker.process_one()
     await worker.process_one()
     assert calls == 1
+
+
+## CI follow-up — Windows worker claim contention (2026-12-27)
+
+- **Failed head:** `454187cc9b9f8d2467311a15b90211bab456e8eb`. Agent Engine run `52126973610` failed on Windows Python 3.11 and 3.12; Linux 3.11–3.13 and Windows 3.13 passed. Repository CI `52126973475` passed 9/9 and staging smoke `52126973493` passed.
+- **Findings:** Windows Python 3.11 timed out before observing two active handlers; Windows Python 3.12 observed the short 60ms lease expire under runner load, leaving the task leased. These were timing/SQLite claim-contention weaknesses exposed by the tests, not reasons to relax the concurrency requirement.
+- **Runtime hardening:** serialize claim calls within one `QAEWorker` instance using an `asyncio.Lock`. This serializes only queue acquisition; claimed handlers still run concurrently up to the configured limit. Cross-process atomicity remains provided by SQLite transactions and lease tokens.
+- **Test hardening:** replace the time-based handler window with an explicit release barrier; wait until all five tasks have entered handlers before graceful stop; retain `peak == 2` and all-five-completed assertions. Increase the heartbeat regression's lease/handler window to tolerate CI scheduling while still requiring heartbeat renewal.
+- **Commits:** `133aebb8f7bd09e37f61e9747298a78a8decb606` (worker claim serialization) and `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c` (deterministic concurrency/heartbeat tests).
+- **Verification gate:** fresh Agent Engine Python matrix, Ruff/benchmark smoke, repository CI, and staging smoke for head `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c` are pending. Do not call the worker supervisor verified until all required checks pass.
+
