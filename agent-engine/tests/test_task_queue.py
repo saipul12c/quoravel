@@ -3,7 +3,10 @@ import asyncio
 import pytest
 
 from qae_task_queue import (
-    LeaseLostError, SQLiteTaskQueue, TaskConflictError, TaskQueueError,
+    LeaseLostError,
+    SQLiteTaskQueue,
+    TaskConflictError,
+    TaskQueueError,
 )
 
 
