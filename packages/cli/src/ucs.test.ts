@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCliCommandRegistry, parseCommandInput, searchCliCommands } from './ucs.js';
 import { helpText, runCli } from './index.js';
 import { parseArgs } from './args.js';
