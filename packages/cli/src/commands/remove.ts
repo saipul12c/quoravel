@@ -20,6 +20,7 @@ export async function removeCommand(args: ParsedArgs): Promise<number> {
     try {
       const port = await createNodeLifecycleFilePort({ projectRoot: process.cwd() });
       const registry = await readOwnershipRegistry(port);
+      if (!registry.components.some((item) => item.id === componentId)) throw new Error(`Komponen "${componentId}" tidak terpasang.`);
       const ownership: InstalledOwnership[] = [];
       for (const file of registry.files) {
         const content = await port.read(file.path);
