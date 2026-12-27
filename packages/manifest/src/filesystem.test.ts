@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, readOwnershipRegistry, sha256Content, writeOwnershipRegistry } from './filesystem.js';
+import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, installComponentInProject, readOwnershipRegistry, sha256Content, uninstallComponentInProject, writeOwnershipRegistry } from './filesystem.js';
 const roots: string[] = [];
 async function project() { const root = await mkdtemp(join(tmpdir(), 'qrv-life-')); roots.push(root); return root; }
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
@@ -58,5 +58,33 @@ describe('Node lifecycle filesystem adapter', () => {
     const root = await project(); const lock = await acquireProjectLock({ projectRoot: root });
     expect((await inspectLifecycleProject(root)).lockPresent).toBe(true);
     await lock.release(); expect((await inspectLifecycleProject(root)).lockPresent).toBe(false);
+  });
+});
+
+describe('disk-backed lifecycle orchestration', () => {
+  it('installs and uninstalls owned files while managing the registry', async () => {
+    const root = await project();
+    const installed = await installComponentInProject({
+      projectRoot: root, component: { id: 'web', version: '1.0.0' },
+      files: [{ path: 'src/web.ts', content: 'export const web = true;' }],
+    });
+    expect(installed.registry.components.map((item) => item.id)).toEqual(['web']);
+    const removed = await uninstallComponentInProject({ projectRoot: root, componentId: 'web' });
+    expect(removed.registry.components).toEqual([]);
+    const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    expect(await port.read('src/web.ts')).toBeNull();
+  });
+
+  it('preserves a user-modified file during disk-backed uninstall', async () => {
+    const root = await project();
+    await installComponentInProject({
+      projectRoot: root, component: { id: 'web', version: '1.0.0' },
+      files: [{ path: 'src/web.ts', content: 'generated' }],
+    });
+    const port = await createNodeLifecycleFilePort({ projectRoot: root });
+    await port.writeAtomic('src/web.ts', 'user change');
+    const result = await uninstallComponentInProject({ projectRoot: root, componentId: 'web' });
+    expect(result.preserved).toContain('src/web.ts');
+    expect(await port.read('src/web.ts')).toBe('user change');
   });
 });
