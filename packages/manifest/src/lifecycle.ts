@@ -12,7 +12,7 @@ export interface OwnershipRecord {
 
 export interface OwnershipRegistry {
   readonly version: 1;
-  readonly components: readonly { readonly id: string; readonly version: string }[];
+  readonly components: readonly { readonly id: string; readonly version: string; readonly provides?: readonly string[] }[];
   readonly files: readonly OwnershipRecord[];
 }
 
@@ -33,7 +33,7 @@ export interface InstallFile {
 }
 
 export interface InstallTransactionInput {
-  readonly component: { readonly id: string; readonly version: string };
+  readonly component: { readonly id: string; readonly version: string; readonly provides?: readonly string[] };
   readonly files: readonly InstallFile[];
   readonly registry: OwnershipRegistry;
   readonly registryPath?: string;
@@ -80,7 +80,8 @@ export function validateOwnershipRegistry(value: unknown): OwnershipRegistry {
   const componentIds = new Set<string>();
   for (const component of candidate.components) {
     if (!component || typeof component.id !== 'string' || !component.id.trim() ||
-        typeof component.version !== 'string' || !component.version.trim() || componentIds.has(component.id)) {
+        typeof component.version !== 'string' || !component.version.trim() || componentIds.has(component.id) ||
+        (component.provides !== undefined && (!Array.isArray(component.provides) || component.provides.some((item) => typeof item !== 'string' || !item.trim() || item.includes(' ')) || new Set(component.provides).size !== component.provides.length))) {
       throw new Error('Daftar komponen di registry tidak valid atau duplikat.');
     }
     componentIds.add(component.id);

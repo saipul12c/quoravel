@@ -63,7 +63,7 @@ function validateAgainstInstalled(manifest: ApplicationManifest, registry: Owner
     if (conflict.id && installed.has(conflict.id)) {
       throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan ${conflict.id}.`);
     }
-    if (conflict.capability) warnings.push(`Konflik capability "${conflict.capability}" belum dapat diverifikasi dari registry ownership versi 1.`);
+    if (conflict.capability && registry.components.some((component) => component.provides?.includes(conflict.capability!))) throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan capability ${conflict.capability}.`);
   }
   if (manifest.engines?.node && !satisfiesVersion(process.versions.node, manifest.engines.node)) {
     throw new Error(`Komponen membutuhkan Node ${manifest.engines.node}, runtime saat ini ${process.versions.node}.`);
@@ -102,7 +102,7 @@ export async function updateCommand(args: ParsedArgs): Promise<number> {
   const warnings: string[] = [];
   const result = await updateComponentInProject({
     projectRoot: process.cwd(),
-    component: { id, version: descriptor.manifest.version },
+    component: { id, version: descriptor.manifest.version, provides: [...(descriptor.manifest.provides ?? [])].sort() },
     files,
     validateRegistry(registry) {
       if (!registry.components.some((component) => component.id === id)) {
