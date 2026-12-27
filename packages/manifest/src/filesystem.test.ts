@@ -88,3 +88,16 @@ describe('disk-backed lifecycle orchestration', () => {
     expect(await port.read('src/web.ts')).toBe('user change');
   });
 });
+
+describe('lock owner symlink protection', () => {
+  it('refuses to follow a symlinked owner marker during release', async () => {
+    const root = await project();
+    const outside = await project();
+    const lock = await acquireProjectLock({ projectRoot: root });
+    await rm(join(lock.lockPath, 'owner.json'));
+    await writeFile(join(outside, 'owner.json'), JSON.stringify({ id: lock.ownerId }));
+    await symlink(join(outside, 'owner.json'), join(lock.lockPath, 'owner.json'), 'file');
+    await expect(lock.release()).rejects.toThrow('tidak aman');
+    expect(await readFile(join(outside, 'owner.json'), 'utf8')).toContain(lock.ownerId);
+  });
+});
