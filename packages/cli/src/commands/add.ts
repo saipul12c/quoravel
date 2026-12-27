@@ -6,7 +6,8 @@ import {
   normalizeOwnedPath,
   satisfiesVersion,
   validateManifest,
-} from '@quoravel/manifest';
+} from '@quoravel/manifest/node';
+import { normalizeOwnedPath, satisfiesVersion, validateManifest } from '@quoravel/manifest';
 import type { ApplicationManifest, OwnershipRegistry } from '@quoravel/manifest';
 import type { ParsedArgs } from '../args.js';
 
