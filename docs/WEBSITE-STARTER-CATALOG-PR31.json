@@ -4393,7 +4393,8 @@
         "starters/api-app/routes/api.ts: POST/PUT/PATCH/DELETE routes require requireToken; no token-management route is registered.",
         "starters/api-app/app/Support/auth.ts: token lookup compares SHA-256 hashes against api_tokens.token_hash.",
         "starters/api-app/README.md: documents demo-token and says raw tokens are shown once when created, but inspected starter scripts/routes do not expose a production token creation workflow.",
-        "Added starter-local scripts/create-api-token.mjs and npm run token:create. It generates a 256-bit random qrv_ token, stores only SHA-256 hash, accepts a positive subject user ID and token name, and prints the raw token once. Generated-project smoke creates a production SQLite database, invokes the command with captured output, and verifies the stored hash/user subject without leaking the token into CI logs."
+        "Added starter-local scripts/create-api-token.mjs and npm run token:create. It generates a 256-bit random qrv_ token, stores only SHA-256 hash, accepts a positive subject user ID and token name, and prints the raw token once. Generated-project smoke creates a production SQLite database, invokes the command with captured output, and verifies the stored hash/user subject without leaking the token into CI logs.",
+        "Audit lanjutan menemukan CLI sebelumnya menyimpan expires_at=null walaupun middleware mendukung expiry. CLI kini menetapkan default 90 hari dan opsi --expires-in-days 1..3650; generated-project smoke memverifikasi expiry 30 hari."
       ],
       "files": [
         "starters/api-app/database/migrations/0001_init.ts",
@@ -4405,7 +4406,28 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
-      "remainingGap": "Run generated-project production token issuance smoke plus full CI and production staging; verify Linux and Windows packed generator paths. Do not mark verified until both pass."
+      "remainingGap": "Jalankan full CI dan production staging untuk verifikasi token issuance + expiry; jangan menandai verified sebelum keduanya lulus."
+    },
+    {
+      "id": "phase1b-api-token-default-expiry",
+      "date": "2026-12-27",
+      "area": "api-app bearer token expiry policy",
+      "status": "implemented-awaiting-ci",
+      "finding": "The production token CLI initially wrote expires_at=null for every issued token, resulting in non-expiring credentials even though the bearer middleware supports exp validation.",
+      "decision": "Issue tokens with a 90-day default lifetime and support a validated --expires-in-days override from 1 to 3650 days. Keep SHA-256-only token storage and verify the expiry in generated-project smoke.",
+      "evidence": [
+        "starters/api-app/app/Support/auth.ts already maps expires_at to exp and rejects expired tokens.",
+        "The CLI now persists an ISO expiry timestamp; invalid expiry values and token names longer than 100 characters are rejected.",
+        "Generated-project smoke requests a 30-day token and checks the persisted timestamp is within a one-day tolerance."
+      ],
+      "files": [
+        "starters/api-app/scripts/create-api-token.mjs",
+        "starters/api-app/README.md",
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Run full CI and production staging for the generated token-expiry regression."
     }
   ]
 }

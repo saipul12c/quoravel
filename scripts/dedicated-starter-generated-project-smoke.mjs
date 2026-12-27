@@ -153,16 +153,16 @@ async function verifyApiProductionTokenProvisioning(projectDir) {
   await run('npm', ['run', 'migrate'], projectDir, runtimeEnv);
   const output = await runCapture(
     'npm',
-    ['run', 'token:create', '--', '--name', 'Generated Production Smoke', '--user-id', '73'],
+    ['run', 'token:create', '--', '--name', 'Generated Production Smoke', '--user-id', '73', '--expires-in-days', '30'],
     projectDir,
     runtimeEnv,
   );
   const token = /^TOKEN=(qrv_[A-Za-z0-9_-]+)$/m.exec(output)?.[1];
   if (!token) throw new Error('api-app token:create tidak menampilkan token satu kali dengan format yang diharapkan.');
   await run(process.execPath, ['-e',
-    "const { createHash } = require('node:crypto'); const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const row = db.prepare('SELECT name, token_hash, user_id FROM api_tokens WHERE name = ?').get('Generated Production Smoke'); db.close(); const hash = createHash('sha256').update(process.env.GENERATED_TOKEN, 'utf8').digest('hex'); if (!row || row.user_id !== 73 || row.token_hash !== hash || row.token_hash === process.env.GENERATED_TOKEN) process.exit(2);",
+    "const { createHash } = require('node:crypto'); const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const row = db.prepare('SELECT name, token_hash, user_id, expires_at FROM api_tokens WHERE name = ?').get('Generated Production Smoke'); db.close(); const hash = createHash('sha256').update(process.env.GENERATED_TOKEN, 'utf8').digest('hex'); const expiresAt = row?.expires_at ? Date.parse(row.expires_at) : NaN; const daysRemaining = (expiresAt - Date.now()) / 86400000; if (!row || row.user_id !== 73 || row.token_hash !== hash || row.token_hash === process.env.GENERATED_TOKEN || !Number.isFinite(expiresAt) || daysRemaining < 29 || daysRemaining > 31) process.exit(2);",
   ], projectDir, { ...runtimeEnv, GENERATED_TOKEN: token });
-  console.log('✔ api-app: token production dibuat lewat CLI, hanya hash SHA-256 tersimpan, dan token mentah ditangkap sekali oleh smoke.');
+  console.log('✔ api-app: token production dibuat lewat CLI, hash SHA-256 tersimpan, token mentah ditangkap sekali, dan masa berlaku 30 hari diverifikasi.');
 }
 
 async function readManifest(directory) {

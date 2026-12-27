@@ -35,9 +35,11 @@ Token disimpan sebagai hash SHA-256 di tabel `api_tokens`; token mentah hanya di
 
 ```bash
 npm run token:create -- --name deploy-service --user-id 1
+# Opsional: atur masa berlaku (default 90 hari, maksimum 3650 hari)
+npm run token:create -- --name deploy-service --user-id 1 --expires-in-days 30
 ```
 
-Salin nilai `TOKEN=...` ke secret manager pemanggil API. Jangan memasukkan token ke Git, file log, atau source code. Perintah menerima ID subjek positif yang disimpan sebagai `sub` pada payload autentikasi; starter API tidak menyediakan tabel akun pengguna sendiri. Token mentah tidak pernah disimpan ke database.
+Salin nilai `TOKEN=...` ke secret manager pemanggil API. Jangan memasukkan token ke Git, file log, atau source code. Perintah menerima ID subjek positif yang disimpan sebagai `sub` pada payload autentikasi; starter API tidak menyediakan tabel akun pengguna sendiri. Token mentah tidak pernah disimpan ke database. Setiap token memiliki masa berlaku default 90 hari; gunakan `--expires-in-days` (1–3650) untuk mengubahnya. Token kedaluwarsa ditolak oleh middleware bearer.
 
 ## Struktur
 

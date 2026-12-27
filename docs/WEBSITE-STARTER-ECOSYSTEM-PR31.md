@@ -815,3 +815,10 @@ These findings do not indicate authentication bypasses; they are production depl
 - Command usage: `npm run token:create -- --name deploy-service --user-id 1`. The subject ID is stored as the auth `sub` claim; this API-only starter has no local users table. The command does not create a public HTTP token endpoint.
 - Updated the README with secret-handling guidance. Generated-project smoke creates an isolated production database, invokes the CLI with captured output, and verifies the stored token hash and subject without writing the raw token to CI logs.
 - Status: implementation and regression added; full CI and production staging pending. Keep this finding open until both pass.
+
+
+## API token hardening — expiry by default (2026-12-27)
+- Audit lanjutan pada `api-app/app/Support/auth.ts` mengonfirmasi middleware sudah menolak token dengan claim kedaluwarsa melalui `isTokenExpired`, tetapi CLI produksi sebelumnya selalu menyimpan `expires_at = null`. Token yang diterbitkan lewat jalur resmi karena itu berlaku tanpa batas waktu.
+- Perbaikan: `npm run token:create` kini menerbitkan token dengan masa berlaku default 90 hari; `--expires-in-days` menerima bilangan bulat 1–3650. Nama token dibatasi maksimal 100 karakter. Nilai `expires_at` disimpan sebagai ISO timestamp dan diperiksa middleware yang sudah ada.
+- Generated-project smoke kini meminta masa berlaku 30 hari dan memverifikasi expiry di database berada dalam rentang 29–31 hari, selain memastikan token mentah tidak tersimpan dan hash SHA-256 cocok.
+- README API menjelaskan default dan opsi override. Status implementasi menunggu full CI dan production staging; jangan tandai CI-verified sebelum keduanya hijau.
