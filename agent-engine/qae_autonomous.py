@@ -314,7 +314,11 @@ class AutonomousCheckpoint:
         }
         _exact_keys(payload, expected, "checkpoint")
         version = payload["schema_version"]
-        if isinstance(version, bool) or not isinstance(version, int) or version != cls.SCHEMA_VERSION:
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version != cls.SCHEMA_VERSION
+        ):
             raise PlanValidationError(f"unsupported checkpoint schema version: {version!r}")
 
         def integer(value: Any, label: str, minimum: int) -> int:
@@ -484,7 +488,11 @@ class AutonomousRunEnvelope:
             "run envelope",
         )
         version = payload["schema_version"]
-        if isinstance(version, bool) or not isinstance(version, int) or version != cls.SCHEMA_VERSION:
+        if (
+            isinstance(version, bool)
+            or not isinstance(version, int)
+            or version != cls.SCHEMA_VERSION
+        ):
             raise PlanValidationError(f"unsupported run envelope schema version: {version!r}")
         raw_goal = payload["goal"]
         if not isinstance(raw_goal, dict):

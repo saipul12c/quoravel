@@ -146,3 +146,10 @@
 - **Fix:** apply the integer-only schema version guard to the remaining run-envelope parser. Both checkpoint and envelope now reject booleans and floats as schema versions.
 - **Verification:** the six-job matrix was still running when the first failure was inspected; rerun the complete Python matrix and all repository/staging workflows on the corrected head.
 - **Scope:** one parser guard plus process documentation; no runtime execution behavior or PR28/PR30/PR31 files changed.
+
+### CI follow-up — 2026-12-27 (strict schema guard Ruff formatting)
+
+- **Failure evidence:** Agent Engine run `52097190114` failed completed Ubuntu jobs at Ruff E501. The two new integer-only schema checks (checkpoint and envelope) were each 102 characters, exceeding the 100-character limit. The Python tests did not reach a completed lint gate on those jobs.
+- **Fix:** wrap both boolean/type/version conditions across multiple lines without changing validation semantics.
+- **Verification:** remaining matrix jobs were still running when the failure was inspected; run all six Python/OS jobs and repository/staging workflows on the corrected head.
+- **Scope:** formatting only plus PR33 process log; no validation semantics or unrelated PRs changed.
