@@ -1,4 +1,4 @@
-import { inspectLifecycleProject } from '@quoravel/manifest/node';
+import { inspectLifecycleProject } from '../../../manifest/src/filesystem.js';
 import type { ParsedArgs } from '../args.js';
 
 export async function inspectCommand(args: ParsedArgs): Promise<number> {
