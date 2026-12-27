@@ -282,8 +282,8 @@ export function satisfiesVersion(version: string, range = '*'): boolean {
     if (operator === '>') return comparison > 0;
     if (operator === '<') return comparison < 0;
     if (operator === '~') return current[0] === expected[0] && current[1] === expected[1] && comparison >= 0;
-    if (expected[0] > 0) return current[0] === expected[0] && comparison >= 0;
-    if (expected[1] > 0) return current[0] === 0 && current[1] === expected[1] && comparison >= 0;
+    if (expected[0]! > 0) return current[0] === expected[0] && comparison >= 0;
+    if (expected[1]! > 0) return current[0] === 0 && current[1] === expected[1] && comparison >= 0;
     return current[0] === 0 && current[1] === 0 && current[2] === expected[2] && comparison >= 0;
   });
 }
@@ -375,7 +375,7 @@ export function resolveComposition(options: ResolveCompositionOptions): Composit
     return {
       id,
       version: manifest.version,
-      ...(manifest.kind !== undefined ? { kind: manifest.kind } : {}),
+      kind: manifest.kind ?? 'package',
       requires: [...(manifest.requires ?? [])].sort((a, b) => a.id.localeCompare(b.id)),
       provides: [...(manifest.provides ?? [])].sort(),
     };
