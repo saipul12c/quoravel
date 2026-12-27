@@ -686,7 +686,7 @@ export class CommandExecutionManager {
 
   cancel(id: string, reason = 'Execution cancelled by caller.'): boolean {
     const record = this.#records.get(id);
-    if (!record || record.status !== 'running') return false;
+    if (!record || record.status !== 'running' || record.controller.signal.aborted) return false;
     record.controller.abort(new Error(reason));
     return true;
   }
