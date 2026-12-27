@@ -6,6 +6,7 @@ from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
 from qae_autonomous import (
     AutonomousAgentRuntime,
     AutonomousCheckpoint,
+    CheckpointConflictError,
     ExecutionPlan,
     GoalEvaluation,
     GoalSpec,
@@ -15,6 +16,7 @@ from qae_autonomous import (
     PlanStep,
     PlanValidationError,
     StepExecutionResult,
+    SQLiteCheckpointStore,
 )
 
 
@@ -376,3 +378,41 @@ def test_autonomous_checkpoint_rejects_inconsistent_failure_state() -> None:
     )
     with pytest.raises(PlanValidationError, match="failure signature"):
         AutonomousCheckpoint.from_json(payload)
+
+
+
+@pytest.mark.asyncio
+async def test_sqlite_checkpoint_store_persists_across_store_instances(tmp_path) -> None:
+    database = tmp_path / "qae-checkpoints.sqlite3"
+    checkpoint = AutonomousCheckpoint(
+        goal_id="persisted-goal",
+        iteration=2,
+        steps_executed=1,
+        observations=({"iteration": 1, "feedback": "continue"},),
+    )
+    first_store = SQLiteCheckpointStore(database)
+
+    revision = await first_store.save(checkpoint)
+
+    assert revision == 1
+    restored = await SQLiteCheckpointStore(database).load("persisted-goal")
+    assert restored is not None
+    assert restored.revision == 1
+    assert restored.checkpoint == checkpoint
+
+
+@pytest.mark.asyncio
+async def test_sqlite_checkpoint_store_uses_optimistic_revision_checks(tmp_path) -> None:
+    store = SQLiteCheckpointStore(tmp_path / "qae-checkpoints.sqlite3")
+    checkpoint = AutonomousCheckpoint("goal-cas", 1, 0)
+
+    assert await store.save(checkpoint, expected_revision=0) == 1
+    with pytest.raises(CheckpointConflictError, match="revision conflict"):
+        await store.save(checkpoint, expected_revision=0)
+    assert await store.save(checkpoint, expected_revision=1) == 2
+    with pytest.raises(CheckpointConflictError, match="revision conflict"):
+        await store.delete("goal-cas", expected_revision=1)
+
+    assert await store.delete("goal-cas", expected_revision=2) is True
+    assert await store.load("goal-cas") is None
+    assert await store.delete("goal-cas", expected_revision=0) is False

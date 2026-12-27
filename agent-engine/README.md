@@ -652,3 +652,33 @@ existing AgentOrchestrator for subtask dispatch. This first milestone is a
 bounded text-planning/execution loop: it does not execute shell commands or
 model-generated code, and it does not yet provide persistent memory, external
 tool execution, durable queues, or multi-process recovery.
+
+
+### SQLite checkpoint persistence
+
+The autonomous layer also exposes a replaceable `CheckpointStore` protocol and
+an optional `SQLiteCheckpointStore` implementation. SQLite uses Python's
+standard library; checkpoint reads/writes run off the event loop, and writes
+use optimistic revisions to reject stale updates:
+
+```python
+from qae_autonomous import AutonomousCheckpoint, SQLiteCheckpointStore
+
+async def persist_checkpoint(database_path):
+    store = SQLiteCheckpointStore(database_path)
+    checkpoint = AutonomousCheckpoint(
+        goal_id="report-001",
+        iteration=1,
+        steps_executed=2,
+    )
+    revision = await store.save(checkpoint)  # expected revision defaults to 0
+    stored = await store.load("report-001")
+    assert stored is not None
+    assert stored.revision == revision
+```
+
+This stores checkpoint snapshots, not a complete autonomous job. Runtime
+checkpoint hooks, restart/resume orchestration, worker leases, durable queues,
+schema migrations, and exactly-once side-effect handling are not implemented
+by this storage slice. Use a persistent SQLite file path; in-memory databases
+are intentionally rejected because each operation may run on a worker thread.

@@ -9,6 +9,8 @@ import asyncio
 import inspect
 import json
 import math
+import sqlite3
+from pathlib import Path
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
@@ -418,6 +420,188 @@ class AutonomousCheckpoint:
             )
         except (TypeError, ValueError) as error:
             raise PlanValidationError(f"invalid checkpoint state: {error}") from error
+
+
+
+@dataclass(frozen=True, slots=True)
+class StoredAutonomousCheckpoint:
+    """A checkpoint and its monotonically increasing storage revision."""
+
+    checkpoint: AutonomousCheckpoint
+    revision: int
+
+
+class CheckpointConflictError(AutonomousError):
+    """Raised when a checkpoint write uses a stale storage revision."""
+
+
+class CheckpointStore(Protocol):
+    """Replaceable persistence contract for autonomous checkpoints."""
+
+    async def save(
+        self, checkpoint: AutonomousCheckpoint, *, expected_revision: int = 0
+    ) -> int: ...
+
+    async def load(self, goal_id: str) -> StoredAutonomousCheckpoint | None: ...
+
+    async def delete(self, goal_id: str, *, expected_revision: int) -> bool: ...
+
+
+class SQLiteCheckpointStore:
+    """SQLite-backed checkpoint persistence using only the Python standard library.
+
+    One row is stored per goal ID. Writes use optimistic revision checks so two
+    workers cannot silently overwrite a newer checkpoint. This is a checkpoint
+    store, not a queue, worker lease, or exactly-once side-effect mechanism.
+    """
+
+    def __init__(
+        self, database: str | Path, *, timeout_seconds: float = 5.0
+    ) -> None:
+        database_path = str(database)
+        if not database_path.strip() or database_path == ":memory:":
+            raise ValueError("database must be a persistent SQLite file path")
+        if (
+            isinstance(timeout_seconds, bool)
+            or not isinstance(timeout_seconds, (int, float))
+            or not math.isfinite(float(timeout_seconds))
+            or timeout_seconds <= 0
+        ):
+            raise ValueError("timeout_seconds must be a finite positive number")
+        self.database = database_path
+        self.timeout_seconds = float(timeout_seconds)
+
+    @staticmethod
+    def _validate_revision(revision: int) -> None:
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+            raise ValueError("expected_revision must be a non-negative integer")
+
+    @staticmethod
+    def _validate_goal_id(goal_id: str) -> None:
+        if not isinstance(goal_id, str) or not goal_id.strip():
+            raise ValueError("goal_id must be a non-empty string")
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(
+            self.database, timeout=self.timeout_seconds
+        )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS qae_autonomous_checkpoints (
+                goal_id TEXT PRIMARY KEY,
+                revision INTEGER NOT NULL CHECK (revision >= 1),
+                payload TEXT NOT NULL
+            )
+            """
+        )
+        return connection
+
+    async def save(
+        self, checkpoint: AutonomousCheckpoint, *, expected_revision: int = 0
+    ) -> int:
+        if not isinstance(checkpoint, AutonomousCheckpoint):
+            raise TypeError("checkpoint must be an AutonomousCheckpoint")
+        self._validate_revision(expected_revision)
+        payload = checkpoint.to_json()
+        return await asyncio.to_thread(
+            self._save_sync, checkpoint.goal_id, payload, expected_revision
+        )
+
+    def _save_sync(
+        self, goal_id: str, payload: str, expected_revision: int
+    ) -> int:
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT revision FROM qae_autonomous_checkpoints WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+            current_revision = 0 if row is None else int(row[0])
+            if current_revision != expected_revision:
+                raise CheckpointConflictError(
+                    f"checkpoint revision conflict for {goal_id!r}: "
+                    f"expected {expected_revision}, found {current_revision}"
+                )
+            next_revision = current_revision + 1
+            if row is None:
+                connection.execute(
+                    "INSERT INTO qae_autonomous_checkpoints "
+                    "(goal_id, revision, payload) VALUES (?, ?, ?)",
+                    (goal_id, next_revision, payload),
+                )
+            else:
+                connection.execute(
+                    "UPDATE qae_autonomous_checkpoints "
+                    "SET revision = ?, payload = ? WHERE goal_id = ?",
+                    (next_revision, payload, goal_id),
+                )
+            connection.commit()
+            return next_revision
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    async def load(self, goal_id: str) -> StoredAutonomousCheckpoint | None:
+        self._validate_goal_id(goal_id)
+        return await asyncio.to_thread(self._load_sync, goal_id)
+
+    def _load_sync(self, goal_id: str) -> StoredAutonomousCheckpoint | None:
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                "SELECT revision, payload FROM qae_autonomous_checkpoints "
+                "WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+        finally:
+            connection.close()
+        if row is None:
+            return None
+        checkpoint = AutonomousCheckpoint.from_json(row[1])
+        if checkpoint.goal_id != goal_id:
+            raise PlanValidationError(
+                "stored checkpoint goal_id does not match its storage key"
+            )
+        return StoredAutonomousCheckpoint(checkpoint, int(row[0]))
+
+    async def delete(self, goal_id: str, *, expected_revision: int) -> bool:
+        self._validate_goal_id(goal_id)
+        self._validate_revision(expected_revision)
+        return await asyncio.to_thread(
+            self._delete_sync, goal_id, expected_revision
+        )
+
+    def _delete_sync(self, goal_id: str, expected_revision: int) -> bool:
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT revision FROM qae_autonomous_checkpoints WHERE goal_id = ?",
+                (goal_id,),
+            ).fetchone()
+            if row is None:
+                connection.commit()
+                return False
+            current_revision = int(row[0])
+            if current_revision != expected_revision:
+                raise CheckpointConflictError(
+                    f"checkpoint revision conflict for {goal_id!r}: "
+                    f"expected {expected_revision}, found {current_revision}"
+                )
+            connection.execute(
+                "DELETE FROM qae_autonomous_checkpoints WHERE goal_id = ?",
+                (goal_id,),
+            )
+            connection.commit()
+            return True
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
 
 class PlanGenerator(Protocol):
@@ -887,9 +1071,10 @@ class AutonomousAgentRuntime:
 
 __all__ = [
     "ApprovalHandler", "AutonomousAgentRuntime", "AutonomousCheckpoint", "AutonomousError",
+    "CheckpointConflictError", "CheckpointStore",
     "AutonomousEvent", "AutonomousRunResult", "ExecutionPlan",
     "GoalEvaluation", "GoalEvaluator", "GoalSpec", "ModelGoalEvaluator",
     "ModelPlanGenerator", "OrchestratorStepExecutor", "PlanGenerator",
     "PlanStep", "PlanValidationError", "RunStatus", "StepExecutionResult",
-    "StepExecutor", "StepStatus",
+    "SQLiteCheckpointStore", "StepExecutor", "StepStatus", "StoredAutonomousCheckpoint",
 ]

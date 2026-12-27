@@ -1,22 +1,26 @@
 # Task 05 — Durable Execution and Recovery
 
-**Status:** IN_PROGRESS — versioned checkpoint serialization contract added; durable storage and resume remain unimplemented.
+**Status:** IN_PROGRESS — versioned checkpoint schema and a SQLite persistence adapter are implemented and CI-verified; runtime checkpoint hooks, resume, leases, and queue recovery remain open.
 
 ## Before PR33
 - AgentOrchestrator was in-process and had no durable queue/worker ownership.
 - @quoravel/ai-workflows provides in-process checkpoints and resume, but not a distributed queue with worker leases/locks.
 
 ## Completed in PR33
-- No durable task store or queue has been added.
 - Added `AutonomousCheckpoint` schema version 1 with strict JSON serialization, exact-field validation, duplicate-key rejection, and typed plan/result/evaluation snapshots.
-- Checkpoints represent iteration-boundary state; no persistence adapter or runtime resume path is wired yet.
+- Added the `CheckpointStore` protocol and standard-library `SQLiteCheckpointStore`; persistence uses one row per goal ID and optimistic revision checks to reject stale writes/deletes.
+- SQLite operations run via `asyncio.to_thread`, keeping blocking database calls off the event loop.
+- Cross-instance persistence, revision conflicts, deletion, and invalid configuration are covered by regression tests.
+- The adapter stores checkpoint snapshots only; it is not yet wired into the autonomous runtime.
 
 ## To do
 - [x] Define the first versioned iteration-boundary checkpoint contract and round-trip/schema rejection tests.
+- [x] Define a replaceable checkpoint persistence protocol.
+- [x] Implement SQLite checkpoint persistence with optimistic revision checks and async offloading.
+- [x] Test persistence across independent store instances, stale revision rejection, and deletion.
 - [ ] Add schema migration policy and compatibility tests before changing checkpoint fields.
-- Define persistence and queue adapter protocols.
-- Add worker leases/locks, idempotency keys, retry/dead-letter semantics, and cleanup.
-- Add checkpoint/resume and crash recovery.
+- [ ] Wire checkpoint creation/loading into safe runtime iteration boundaries and implement restart/resume.
+- [ ] Add worker leases/locks, idempotency keys, retry/dead-letter semantics, and cleanup.
 - Reuse @quoravel/ai-workflows for local workflow checkpointing through a host adapter; implement only missing distributed durability semantics in QAE.
 - Add fault-injection tests proving side effects are not duplicated.
 
@@ -58,3 +62,13 @@
 - **Change:** split the three expressions over multiple lines; no logic, schema fields, or test expectations changed.
 - **Next:** require a fresh six-job Python matrix and benchmark smoke before marking Task 5 checkpoint slice verified.
 - **Mini note:** Context → lint gate; Finding → long validation lines; Decision → preserve strict Ruff and reformat source; Next → rerun CI; Evidence → run 52064546643.
+
+
+## Process log — 2026-12-27 (CI verification and SQLite checkpoint store)
+
+- **CI verification:** fix head `51c528c2db2dfdee986c7b06298b9019e7c811ea` passed Agent Engine Python CI run 52066735587 (6/6 Python/OS jobs), repository CI run 52066735605 (9/9 jobs), and staging smoke run 52066735585.
+- **Finding:** schema v1 was serializable but had no persistence adapter; synchronous SQLite calls must not block the async agent event loop.
+- **Change:** added `CheckpointStore` protocol and `SQLiteCheckpointStore` using the standard library, `asyncio.to_thread`, one checkpoint row per goal, and optimistic revision checks for save/delete.
+- **Tests:** persisted across separate store instances; verified create/update revisions, stale-write and stale-delete conflicts, deletion, missing records, and invalid in-memory database/revision inputs.
+- **Boundary:** this does not add runtime checkpoint hooks, resume, worker leases, a queue, migrations, or exactly-once side-effect semantics. Those remain explicit follow-up tasks.
+- **Mini note:** Context → schema v1 had no storage; Finding → a replaceable persistence seam is the next safe slice; Decision → stdlib SQLite adapter with compare-and-swap revisions; Next → runtime checkpoint boundaries and resume state design; Evidence → new tests in `agent-engine/tests/test_autonomous.py`.

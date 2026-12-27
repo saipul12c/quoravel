@@ -198,28 +198,36 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 
 ## Task 5 — Durable Execution and Recovery
 
-**Status:** NOT_STARTED
+**Status:** IN_PROGRESS — checkpoint schema v1 and SQLite persistence adapter verified; runtime resume/worker durability remain open.
 
 **Already done before PR33**
 - Orchestration is in-process; durable queue/persistent agent state are not documented.
+- `@quoravel/ai-workflows` provides in-process checkpoint/resume, not distributed worker leases.
+
+**Completed in PR33**
+- [x] Versioned `AutonomousCheckpoint` schema v1 with strict JSON parsing and round-trip tests.
+- [x] Replaceable `CheckpointStore` protocol.
+- [x] Standard-library `SQLiteCheckpointStore` with async thread offloading and optimistic revision checks.
+- [x] Persistence across independent store instances, stale revision conflict, delete, and invalid-input tests.
+- [x] CI verified: Agent Engine 6/6, repository CI 9/9, staging smoke passed (runs 52066735587, 52066735605, 52066735585).
 
 **To do**
-- [ ] Define versioned serializable task/agent state.
-- [ ] Define persistence and queue adapter protocols.
-- [ ] Implement lease/lock and worker ownership semantics.
-- [ ] Add checkpoint/resume and schema migration.
-- [ ] Add retry/dead-letter policy and idempotency.
-- [ ] Add crash/fault injection tests.
-- [ ] Verify side-effecting tool calls are not repeated on recovery.
+- [ ] Define migration policy and compatibility tests before changing checkpoint fields.
+- [ ] Include sufficient goal/budget/approval state in a resumable run envelope.
+- [ ] Wire checkpoint writes/loads into safe runtime iteration boundaries.
+- [ ] Implement restart/resume without replaying completed side effects.
+- [ ] Define worker leases/ownership and queue adapter only where needed.
+- [ ] Add idempotency keys, retry/dead-letter policy, and fault-injection tests.
+- [ ] Verify cancellation and cleanup after process interruption.
 
 **Acceptance**
-- Restart can resume eligible tasks.
+- Restart can resume eligible tasks from a persisted checkpoint.
+- Stale writers cannot silently overwrite newer state.
 - Duplicate side effects are prevented or explicitly reconciled.
-- Storage/queue backend remains replaceable.
+- Storage and queue backends remain replaceable.
 
 **Mini note**
-> Context: current dispatcher is process-local. Decision: persistence is an adapter boundary, not a mandatory broker/database choice. Next: define state schema and idempotency model.
-
+> Context: schema v1 existed only as JSON. Finding: a store is needed before runtime recovery, but it must not block the event loop or lose concurrent updates. Decision: standard-library SQLite adapter with optimistic revisions; no queue/lease claims. Next: runtime checkpoint boundaries and resumable envelope design.
 ## Task 6 — Rust Runtime Acceleration
 
 **Status:** NOT_STARTED
@@ -339,6 +347,7 @@ Append new entries; do not silently rewrite history.
 | 2026-12-27 | `ai-memory` provides scoped keyword search and a persistence adapter; `ai-tools` provides authorization callback, validation, timeout, cancellation, and audit. | `packages/ai-memory/src/index.ts`, `packages/ai-tools/src/index.ts` | PR33 can consume mature contracts, but Python↔TypeScript bridge is required. | Define transport boundary and preserve package ownership. |
 | 2026-12-27 | Permission strings in `ai-tools` are descriptive metadata; actual allow/deny is enforced by the registry `authorize` callback. | `packages/ai-tools/README.md`, `src/index.ts` | Security design must not treat a declared permission label as enforcement by itself. | Bridge must pass policy context and fail closed on missing authorization. |
 | 2026-12-27 | Observability packages in current main tree are `@quoravel/telemetry` and `@quoravel/tracing`; no `@quoravel/ai-observability` package directory was found. | Recursive main tree; `packages/telemetry`, `packages/tracing` | Earlier package naming assumption was inaccurate. | Use actual telemetry/tracing package APIs in Phase 9. |
+| 2026-12-27 | Checkpoint schema v1 now has a standard-library SQLite persistence adapter with optimistic revisions, but runtime resume, leases, and durable queue semantics remain absent. | `agent-engine/qae_autonomous.py`, `agent-engine/tests/test_autonomous.py`; CI runs 52066735587, 52066735605, 52066735585 | Checkpoint records can survive process restart and reject stale writes; this is not an end-to-end resumable agent or exactly-once executor. | Wire safe runtime checkpoint boundaries and resumable run envelope before adding leases/retries. |
 | 2026-12-27 | `@quoravel/ai-workflows` already implements dependency-aware DAG execution, retry, timeout, cancellation, checkpoint, and resume in-process. | `packages/ai-workflows/README.md`, `src/index.ts` | Generic workflow execution must not be rebuilt inside PR33. | QAE owns autonomous goal reasoning; reuse workflows through host adapter where available. |
 | 2026-12-27 | `@quoravel/ai-tools` has optional authorization and best-effort audit; timeout/cancellation is cooperative and handlers run in-process without sandbox isolation. | `packages/ai-tools/README.md`, `src/index.ts` | Tool bridge requires fail-closed authorization, reliable audit, and separate sandbox boundary. | Phase 4 security design must not assume the registry itself isolates code. |
 | 2026-12-27 | Memory package is scoped keyword retrieval with explicit persistence adapter; embeddings/vector store/RAG are separate packages. | `packages/ai-memory/src/index.ts`, `packages/embeddings/src/index.ts`, `packages/ai-vector-stores/src/index.ts`, `packages/ai-rag/src/index.ts` | Avoid claiming semantic memory from ai-memory alone. | Compose memory and RAG adapters according to task need. |
@@ -413,3 +422,12 @@ Append new entries; do not silently rewrite history.
 - **Other workflows:** repository CI run 52064546565 passed all 9 jobs; staging smoke run 52064546580 passed.
 - **Verification:** rerun the complete six-job Python matrix, Ruff, and benchmark smoke on the correction commit. Do not mark schema v1 VERIFIED until all jobs pass.
 - **Mini note:** Context → checkpoint schema CI; Finding → three Ruff E501 violations; Decision → formatting-only source correction without weakening lint; Next → rerun matrix; Evidence → run 52064546643, `qae_autonomous.py` lines 340, 365, and 378.
+
+
+## Process log — 2026-12-27 (Checkpoint CI verification)
+
+- **Verified head:** `51c528c2db2dfdee986c7b06298b9019e7c811ea`.
+- **Results:** Agent Engine Python CI run 52066735587 passed all six Python 3.11/3.12/3.13 × Ubuntu/Windows jobs; repository CI run 52066735605 passed all nine jobs; staging smoke run 52066735585 passed.
+- **Finding:** the prior Ruff E501 issue was limited to line wrapping in three checkpoint validation expressions.
+- **Decision:** retain strict lint and the unchanged validation logic; the correction is verified. Checkpoint schema v1 may now be treated as CI-verified.
+- **Next:** add a persistence seam and keep runtime resume explicitly separate until its complete state contract is defined.

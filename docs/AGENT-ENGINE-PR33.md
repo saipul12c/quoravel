@@ -241,7 +241,7 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - [ ] Remaining Phase 1 work: schema migrations, persistence adapter/runtime hooks, expanded state-machine tests, idempotency-aware retries, pause/resume, token accounting, and host integration.
 - [ ] Phases 2–9 implementation and acceptance gates.
 
-**Current progress:** the bounded autonomous runtime and checkpoint schema v1 are implemented. The last verified autonomous head passed the six-job matrix; the latest checkpoint-fix head passed repository CI (9/9) and staging smoke, but its Agent Engine matrix exposed three Ruff E501 violations. Those lines are being corrected; schema v1 is not yet marked verified on the latest head. The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
+**Current progress:** bounded autonomous execution and checkpoint schema v1 are CI-verified. The Ruff correction head `51c528c` passed Agent Engine Python CI (6/6), repository CI (9/9), and staging smoke. A standard-library SQLite checkpoint store with optimistic revisions is now implemented with regression coverage; runtime checkpoint hooks, restart/resume, worker leases, and durable queue semantics remain future work. External tool execution, persistent agent memory, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
 
 
 ## 11. Process log — 2026-12-27 (Phase 1 hardening)
@@ -284,3 +284,22 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Change:** split the three expressions over multiple lines; no logic, schema fields, or test expectations changed.
 - **Next:** require a fresh six-job Python matrix and benchmark smoke before marking Task 5 checkpoint slice verified.
 - **Mini note:** Context → lint gate; Finding → long validation lines; Decision → preserve strict Ruff and reformat source; Next → rerun CI; Evidence → run 52064546643.
+
+
+## 14. Process log — 2026-12-27 (Checkpoint CI verification)
+
+- **Verified head:** `51c528c2db2dfdee986c7b06298b9019e7c811ea`.
+- **Agent Engine Python CI:** run 52066735587 — all six Python/OS matrix jobs passed.
+- **Repository CI:** run 52066735605 — all nine jobs passed.
+- **Staging smoke:** run 52066735585 — passed.
+- **Finding:** the three Ruff E501 findings were line-length issues only; the checkpoint validation behavior and tests remained intact.
+- **Decision:** checkpoint schema v1 is now CI-verified. Do not confuse schema verification with durable runtime resume.
+
+## 15. Process log — 2026-12-27 (SQLite checkpoint persistence)
+
+- **Finding:** a versioned JSON checkpoint could not survive process restart without a storage adapter; synchronous database calls could block the async runtime.
+- **Change:** introduced the `CheckpointStore` protocol and `SQLiteCheckpointStore` backed by Python's standard library. Calls use `asyncio.to_thread`; each goal has one stored checkpoint and a monotonically increasing revision.
+- **Concurrency:** save and delete require an expected revision, and stale writers receive `CheckpointConflictError`; SQLite transactions serialize competing updates.
+- **Tests:** independent store instance reload, create/update revision progression, stale write/delete rejection, delete/missing-row behavior, and invalid database/revision inputs.
+- **Boundary:** no runtime checkpoint hook, resumable run envelope, worker lease, durable queue, schema migration, or exactly-once side-effect guarantee has been added.
+- **Mini note:** Context → schema v1 was not persisted; Finding → store needed safe cross-instance update semantics; Decision → stdlib SQLite + optimistic revision; Next → runtime integration and crash-recovery design; Evidence → `agent-engine/tests/test_autonomous.py`.
