@@ -343,6 +343,10 @@ export class CommandExecutor {
     }
     if (options.signal?.aborted) return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum dimulai.' };
     const allowed = await options.policy?.authorize?.(manifest, options.actor) ?? false;
+    if (options.signal?.aborted) {
+      await emit('cancelled', 'Eksekusi dibatalkan saat pemeriksaan izin.');
+      return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum handler dimulai.' };
+    }
     if (!allowed) {
       await emit('denied', 'Policy tidak memberikan izin.');
       return { ok: false, code: 'FORBIDDEN', message: 'Izin command tidak diberikan oleh policy.' };
@@ -358,9 +362,14 @@ export class CommandExecutor {
         return { ok: false, code: 'APPROVAL_REQUIRED', message: 'Command membutuhkan approval eksplisit.' };
       }
     }
+    if (options.signal?.aborted) {
+      await emit('cancelled', 'Eksekusi dibatalkan sebelum handler dimulai.');
+      return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum handler dimulai.' };
+    }
     const controller = new AbortController();
     const forwardAbort = (): void => controller.abort(options.signal?.reason);
-    options.signal?.addEventListener('abort', forwardAbort, { once: true });
+    if (options.signal?.aborted) forwardAbort();
+    else options.signal?.addEventListener('abort', forwardAbort, { once: true });
     const timeout = manifest.timeoutMs ? setTimeout(() => controller.abort(new Error('Command timeout')), manifest.timeoutMs) : undefined;
     await emit('started');
     let abortListener: (() => void) | undefined;
