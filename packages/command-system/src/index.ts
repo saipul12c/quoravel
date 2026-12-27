@@ -306,12 +306,21 @@ export class CommandExecutor {
     options.signal?.addEventListener('abort', forwardAbort, { once: true });
     const timeout = manifest.timeoutMs ? setTimeout(() => controller.abort(new Error('Command timeout')), manifest.timeoutMs) : undefined;
     await emit('started');
+    const abortPromise = new Promise<never>((_resolve, reject) => {
+      if (controller.signal.aborted) reject(controller.signal.reason ?? new Error('Command aborted'));
+      else controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Command aborted')), { once: true });
+    });
     try {
-      const result = await command.handler(input, {
+      const handlerPromise = Promise.resolve(command.handler(input, {
         commandId: manifest.id, signal: controller.signal, cwd: options.cwd ?? process.cwd(),
         ...(options.actor ? { actor: options.actor } : {}), metadata: Object.freeze({ ...(options.metadata ?? {}) }),
-      });
+      }));
+      const result = await Promise.race([handlerPromise, abortPromise]);
       if (!result || typeof result.ok !== 'boolean') throw new CommandRegistryError('Handler menghasilkan CommandResult yang tidak valid.', 'INVALID_RESULT');
+      if (manifest.output && result.data !== undefined) {
+        const outputErrors = validateInput(result.data, manifest.output);
+        if (outputErrors.length) throw new CommandRegistryError('Output handler tidak valid: ' + outputErrors.join(' '), 'INVALID_RESULT');
+      }
       if (result.ok) await emit('succeeded');
       else await emit('failed', result.message);
       return result;

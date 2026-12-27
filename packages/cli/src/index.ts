@@ -1,9 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs, flagBool } from './args.js';
-import { newCommand } from './commands/new.js';
-import { devCommand } from './commands/dev.js';
-import { buildCommand } from './commands/build.js';
-import { migrateCommand } from './commands/migrate.js';
+import type { JsonValue } from '@quoravel/command-system';
 import { createCliCommandRegistry, createCliExecutor, parseCommandInput } from './ucs.js';
 
 export async function getVersion(): Promise<string> {
@@ -72,7 +69,7 @@ export async function runCli(argv: string[]): Promise<number> {
     if (!registered) { console.error(`Command tidak tersedia: ${target}. Gunakan quora command:list.`); return 1; }
     if (command === 'command:info') { printJson(registered.manifest); return 0; }
     const executor = createCliExecutor();
-    let input: Record<string, import('@quoravel/command-system').JsonValue>;
+    let input: Record<string, JsonValue>;
     try { input = parseCommandInput(args); }
     catch (error) { console.error(error instanceof Error ? error.message : String(error)); return 1; }
     if (command === 'command:validate') {
@@ -102,7 +99,7 @@ export async function runCli(argv: string[]): Promise<number> {
   const registry = createCliCommandRegistry();
   const executor = createCliExecutor();
   if (registry.resolve(command)) {
-    let input: Record<string, import('@quoravel/command-system').JsonValue> = {};
+    let input: Record<string, JsonValue> = {};
     if (command === 'new') input = { name: args.positionals[0] ?? '' };
     if (command === 'dev') {
       const port = args.flags.port;

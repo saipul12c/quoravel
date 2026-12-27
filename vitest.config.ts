@@ -28,6 +28,7 @@ export default defineConfig({
       '@quoravel/state': pkg('state'),
       '@quoravel/router-client': pkg('router-client'),
       '@quoravel/cli': pkg('cli'),
+      '@quoravel/command-system': pkg('command-system'),
       '@quoravel/testing': pkg('testing'),
       '@quoravel/logger': pkg('logger'),
       '@quoravel/cache': pkg('cache'),

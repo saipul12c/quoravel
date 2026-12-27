@@ -134,6 +134,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@quoravel/command-system':
+        specifier: workspace:*
+        version: link:../command-system
       '@quoravel/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -149,6 +152,8 @@ importers:
       esbuild:
         specifier: ^0.24.2
         version: 0.24.2
+
+  packages/command-system: {}
 
   packages/client: {}
 
