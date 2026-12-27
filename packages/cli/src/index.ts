@@ -8,6 +8,7 @@ import { addCommand } from './commands/add.js';
 import { removeCommand } from './commands/remove.js';
 import { inspectCommand } from './commands/inspect.js';
 import { doctorCommand } from './commands/doctor.js';
+import { listComponentsCommand } from './commands/list.js';
 
 export async function getVersion(): Promise<string> {
   try {
@@ -28,7 +29,7 @@ Perintah:
   new <app>            Buat proyek baru dari templat starter (opsi: --install)
   dev                  Jalankan dev server dengan reload otomatis (opsi: --port <n>)
   build                Hasilkan artefak produksi (dist/server, dist/client)
-  add <directory>      Pasang komponen lokal dengan quoravel.component.json\n  remove <component>   Lepas komponen tanpa menghapus file yang berubah/dipakai bersama\n  inspect              Periksa komponen dan kepemilikan file\n  doctor               Diagnosis drift, file hilang, dan lifecycle lock\n  migrate              Jalankan migrasi database
+  add <directory>      Pasang komponen lokal dengan quoravel.component.json\n  remove <component>   Lepas komponen tanpa menghapus file yang berubah/dipakai bersama\n  list                 Daftar komponen yang terpasang\n  inspect              Periksa komponen dan kepemilikan file\n  doctor               Diagnosis drift, file hilang, dan lifecycle lock\n  migrate              Jalankan migrasi database
   migrate:rollback     Batalkan batch migrasi terakhir
   version              Tampilkan versi
   help                 Tampilkan bantuan ini
@@ -72,6 +73,8 @@ export async function runCli(argv: string[]): Promise<number> {
       return addCommand(args);
     case 'remove':
       return removeCommand(args);
+    case 'list':
+      return listComponentsCommand();
     case 'inspect':
       return inspectCommand(args);
     case 'doctor':
