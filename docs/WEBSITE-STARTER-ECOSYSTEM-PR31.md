@@ -739,3 +739,10 @@ The latest Ubuntu Node 20 and Windows Node 22 matrix reached the final installer
 - CI run 52045714447 caught a test-harness defect, not a backend implementation failure: the backend draft regression invoked `run()` with `projectDir` and `runtimeEnv` from a scope where those variables did not exist.
 - Corrected the runtime workflow boundary to pass the generated project directory and its isolated runtime environment into `verifyGeneratedDomainWorkflows()`. The backend workflow now updates only its generated SQLite database through those explicit parameters.
 - The staging deployment smoke for commit bacf51c passed, but CI had 4 failing jobs due to the undefined test variables (lint on Ubuntu/Windows Node 20/22 and generated clean-install runtime smoke). Re-run all CI after this correction; do not mark backend draft regression CI-verified until green.
+
+
+## Backend draft-visibility regression — CI/staging verified (2026-12-27)
+- Commit `094fa684779192f47ca6ab4b0248f71c99975263` passed [CI run 52052748067](https://github.com/saipul12c/quoravel/actions/runs/52052748067): **11/11 jobs passed**. This includes Ubuntu Node 20/22 and Windows Node 22 lint/typecheck/tests, PostgreSQL 14, package integrity, 82.65% coverage (80% minimum), packed all-109 generator CLI compatibility on Ubuntu Node 20 and Windows Node 22, build, Playwright + axe, and clean-install/scaffold release smoke.
+- Production-mode staging run [52052748031](https://github.com/saipul12c/quoravel/actions/runs/52052748031) passed.
+- The backend public draft-visibility implementation and generated-project regression are now CI/staging verified. The preceding failed run was a test-harness context propagation defect; the generated project directory and isolated runtime environment are now explicitly passed to the workflow verifier.
+- This closes only the backend public-read regression. It is not a full security signoff, does not complete Phase 1b, and does not complete the 30-new-starter target or lifecycle/composition phases. PR #31 remains Draft and unmerged.

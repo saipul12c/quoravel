@@ -4239,6 +4239,26 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Regression test initially failed because generated project context variables were not passed into verifyGeneratedDomainWorkflows. Fixed by explicit parameter propagation; rerun CI and staging before verification."
+    },
+    {
+      "id": "phase1b-backend-public-draft-visibility-ci-verification",
+      "date": "2026-12-27",
+      "area": "backend-app public API authorization and generated-project regression",
+      "status": "ci-verified",
+      "finding": "Public collection and detail reads previously exposed posts marked published=0.",
+      "decision": "Filter public repository reads to published=1 and verify draft invisibility using the packed generated backend project and its isolated SQLite database.",
+      "evidence": [
+        "Commit 094fa684779192f47ca6ab4b0248f71c99975263 passed CI run 52052748067: 11/11 jobs succeeded.",
+        "Production-mode staging run 52052748031 passed.",
+        "The regression harness now receives projectDir and runtimeEnv explicitly; the earlier failure was context propagation in the test harness."
+      ],
+      "files": [
+        "starters/backend-app/app/Models/Post.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Continue the bounded security review and final disposition of all nine dedicated generators. Phase 1b, the 30-new-starter target, and later lifecycle/composition phases remain incomplete."
     }
   ]
 }
