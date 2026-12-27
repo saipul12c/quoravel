@@ -247,7 +247,7 @@ function versionParts(version: string): number[] | undefined {
 }
 
 function rangeVersionParts(version: string): number[] | undefined {
-  const match = version.trim().match(/^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?$/);
+  const match = version.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
   return match ? [Number(match[1]), Number(match[2] ?? 0), Number(match[3] ?? 0)] : undefined;
 }
 
@@ -265,7 +265,7 @@ export function satisfiesVersion(version: string, range = '*'): boolean {
   const clauses = range.trim().split(/\s+/).filter(Boolean);
   if (clauses.length === 0) return false;
   return clauses.every((clause) => {
-    const match = clause.match(/^(\^|~|>=|<=|>|<)?\s*(v?\d+\.\d+\.\d+)$/);
+    const match = clause.match(/^(\^|~|>=|<=|>|<)?\s*(v?\d+(?:\.\d+)?(?:\.\d+)?)$/);
     if (!match) return false;
     const operator = match[1] ?? '=';
     const target = match[2]!;
