@@ -425,4 +425,3 @@ export function planUninstall(
 }
 
 export * from './lifecycle.js';
-export * from './filesystem.js';
