@@ -35,6 +35,20 @@ console.log(merged.modules); // ['auth']
 - `mergeManifests` memenangkan nilai skalar dari manifest kedua dan menggabungkan daftar.
 - `serializeManifest` menghasilkan JSON berindentasi dua spasi.
 
+## Node lifecycle adapter
+
+Untuk aplikasi Node.js dan CLI, adapter filesystem lifecycle diekspor terpisah agar entrypoint utama `@quoravel/manifest` tetap netral dari modul filesystem Node:
+
+```ts
+import {
+  createNodeLifecycleFilePort,
+  installComponentInProject,
+  uninstallComponentInProject,
+} from '@quoravel/manifest/node';
+```
+
+Subpath ini menyediakan filesystem adapter, ownership registry persistence, project lock, inspection, serta install/uninstall berbasis transaksi. Jangan impor subpath Node ini dari kode browser.
+
 ## Dokumentasi
 
 - [README ekosistem](https://github.com/saipul12c/quoravel#readme)
