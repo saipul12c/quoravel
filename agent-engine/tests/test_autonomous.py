@@ -307,3 +307,33 @@ async def test_provider_timeout_is_a_failed_step_not_goal_deadline() -> None:
     assert result.step_results[0].status == "failed"
     assert "provider request timed out" in (result.step_results[0].error or "")
     assert evaluator.calls == 1
+
+    
+@pytest.mark.asyncio
+async def test_runtime_stops_after_repeated_identical_step_failures() -> None:
+    current = plan(PlanStep("unstable", "Retry a failing task", "worker"))
+    planner = Planner(current, current, current)
+    evaluator = Evaluator(
+        GoalEvaluation(False, "The task still failed"),
+        GoalEvaluation(False, "The same task still failed"),
+    )
+    events = []
+    result = await AutonomousAgentRuntime(
+        planner, Executor(failures={"unstable"}), evaluator,
+        event_sink=events.append,
+    ).run(goal(max_iterations=3))
+
+    assert result.status == "failed"
+    assert result.iterations == 2
+    assert planner.calls == 2
+    assert evaluator.calls == 2
+    assert "repeated step failure pattern" in (result.error or "")
+    assert events[-1].event_type == "repeated_failure_detected"
+
+
+def test_runtime_validates_repeated_failure_limit() -> None:
+    with pytest.raises(ValueError, match="positive integer"):
+        AutonomousAgentRuntime(
+            Planner(), Executor(), Evaluator(),
+            repeated_failure_limit=0,
+        )

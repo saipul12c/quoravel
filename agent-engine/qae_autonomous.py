@@ -452,12 +452,20 @@ class AutonomousAgentRuntime:
         self, planner: PlanGenerator, executor: StepExecutor,
         evaluator: GoalEvaluator, *, approval: ApprovalHandler | None = None,
         event_sink: EventSink | None = None,
+        repeated_failure_limit: int = 2,
     ) -> None:
+        if (
+            isinstance(repeated_failure_limit, bool)
+            or not isinstance(repeated_failure_limit, int)
+            or repeated_failure_limit < 1
+        ):
+            raise ValueError("repeated_failure_limit must be a positive integer")
         self.planner = planner
         self.executor = executor
         self.evaluator = evaluator
         self.approval = approval
         self.event_sink = event_sink
+        self.repeated_failure_limit = repeated_failure_limit
 
     def _emit(
         self, event_type: str, goal_id: str, iteration: int, *,
@@ -497,6 +505,8 @@ class AutonomousAgentRuntime:
         plan: ExecutionPlan | None = None
         evaluation: GoalEvaluation | None = None
         executed = 0
+        previous_failure_signature: tuple[tuple[str, str], ...] | None = None
+        repeated_failure_count = 0
 
         for iteration in range(1, goal.max_iterations + 1):
             try:
@@ -594,6 +604,36 @@ class AutonomousAgentRuntime:
                         goal.id, "completed", iteration, executed,
                         plan, tuple(results), evaluation,
                     )
+
+                failure_signature = tuple(sorted(
+                    (item.step_id, item.error or "")
+                    for item in iteration_results.values()
+                    if item.status == "failed"
+                ))
+                if failure_signature:
+                    if failure_signature == previous_failure_signature:
+                        repeated_failure_count += 1
+                    else:
+                        previous_failure_signature = failure_signature
+                        repeated_failure_count = 1
+                    if repeated_failure_count >= self.repeated_failure_limit:
+                        reason = (
+                            "repeated step failure pattern reached "
+                            f"{self.repeated_failure_limit} consecutive iterations"
+                        )
+                        self._emit(
+                            "repeated_failure_detected", goal.id, iteration,
+                            detail={"failure_count": repeated_failure_count,
+                                    "failed_steps": [item[0] for item in failure_signature]},
+                        )
+                        return AutonomousRunResult(
+                            goal.id, "failed", iteration, executed,
+                            plan, tuple(results), evaluation, reason,
+                        )
+                else:
+                    previous_failure_signature = None
+                    repeated_failure_count = 0
+
                 observations.append({
                     "iteration": iteration,
                     "reason": evaluation.reason,

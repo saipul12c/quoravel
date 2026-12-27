@@ -12,12 +12,13 @@
 - Added dependency validation and stable topological ordering.
 - Added OrchestratorStepExecutor to reuse existing QAE dispatch.
 - Added bounded Observe → Plan → Act → Evaluate, re-planning after incomplete evaluation, step/iteration/time budgets, cancellation, optional approval, and event callbacks.
-- Added tests for completion, re-planning, dependency failure, approval, cancellation, deadlines, strict JSON, and provider compatibility.
+- Added configurable consecutive repeated-failure detection (default: stop after the same failed-step/error signature repeats twice); this is a stop guard, not an automatic retry mechanism.
+- Added tests for completion, re-planning, dependency failure, approval, cancellation, deadlines, strict JSON, provider compatibility, repeated identical failure termination, and failure-limit validation.
 - Verified 237 pytest items and Ruff across the six-job Python matrix.
 
 ## Remaining work
 - Versioned plan/state schema and migrations.
-- Bounded retries and repeated-failure detection.
+- Explicit retry policy with idempotency-aware opt-in; automatic retries remain disabled by default to avoid repeating side effects.
 - Durable pause/resume and token/tool budgets.
 - Broader state-machine/property tests and provider integration tests.
 - Host bridge integration with existing TypeScript packages.
@@ -30,3 +31,13 @@
 
 ## Mini note
 > Context: one-shot dispatch existed. Finding: planning and evaluation were missing. Decision: add a separate autonomous layer and reuse the provider/orchestrator. Next: strengthen state, recovery, and integration without rewriting QAE foundations.
+
+
+## Process log — 2026-12-27 (Phase 1 hardening)
+
+- **Before:** autonomous loop could re-plan after an incomplete evaluation but had no repeated-failure circuit breaker.
+- **Finding:** retrying a failed executor step automatically could repeat external side effects because the current executor contract has no idempotency key/guarantee.
+- **Decision:** implement a conservative stop guard, not automatic retries. The runtime compares consecutive iteration failure signatures (step_id + error); after the configured threshold (default 2), it returns failed and emits repeated_failure_detected. A clean iteration resets the counter.
+- **Validation added:** repeated identical failures terminate on iteration 2; invalid thresholds are rejected.
+- **Still pending:** idempotency-aware retry policy, versioned state, durable pause/resume, token accounting, and host bridge.
+- **Mini note:** Context → replanning existed; Finding → repeated identical failures could consume the full iteration budget; Decision → stop rather than blindly retry side effects; Next → design retries only after idempotency semantics; Evidence → test_runtime_stops_after_repeated_identical_step_failures.

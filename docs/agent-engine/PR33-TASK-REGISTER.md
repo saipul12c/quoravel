@@ -109,6 +109,7 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 - [x] Add optional approval callback before each step; durable pause/resume remains open.
 - [x] Re-plan when evaluator reports incomplete; bounded retries and repeated-failure detection remain open.
 - [x] Emit lightweight plan/step/goal event callbacks; integrate full telemetry/tracing in Phase 9.
+- [x] Add a configurable repeated-failure circuit breaker (default 2 consecutive identical failed-step/error signatures) and regression tests; automatic retries intentionally remain disabled pending idempotency guarantees.
 - [x] Test compatibility by dispatching through the existing AgentOrchestrator/AgentRuntime without changing the one-shot API.
 
 **Acceptance**
@@ -369,3 +370,14 @@ Append new entries; do not silently rewrite history.
 - GPU backend: pending.
 - PR33 now includes the first bounded autonomous runtime slice in `agent-engine/qae_autonomous.py`; no external tool execution, persistent memory, durable queue, Rust, or GPU backend is claimed yet.
 - PR33 includes the roadmap, task register, benchmark CI improvement, corrected package metadata, and first autonomous runtime implementation. No external tool execution, persistent memory, durable queue, Rust extension, or GPU kernel is claimed.
+
+
+## Process log — 2026-12-27 (Phase 1 hardening)
+
+- Previous head 2977b5342c7b4a5b969c83bcae7852979587a2f8: Agent Engine Python CI, repository CI, and staging smoke all completed successfully.
+- Finding: replanning after failure had no repeated-failure circuit breaker. Blind automatic retries are unsafe until executor side effects have idempotency guarantees.
+- Implemented: configurable repeated-failure detection in qae_autonomous.py; default threshold is two consecutive iterations with the same failed step IDs and error text. It emits repeated_failure_detected and terminates with failed; a failure-free iteration resets the detector.
+- Tests added: repeated failure stops at iteration 2; invalid threshold rejected.
+- Safety boundary: this is not an automatic retry feature; no step is re-executed by the detector.
+- Pending: versioned state/migrations, idempotency-aware retries, durable pause/resume, token accounting, and Python↔TypeScript host bridge.
+- Mini note: Context → bounded replanning loop; Finding → identical failures could repeat until budget exhaustion; Decision → fail fast without replaying side effects; Next → design retry only with idempotency; Evidence → new autonomous regression tests.

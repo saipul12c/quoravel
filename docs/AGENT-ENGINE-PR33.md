@@ -1,6 +1,6 @@
 # Quoravel Agent Engine — PR #33 Plan
 
-> Status: Planning / Draft. No runtime implementation is included in the initial planning commit.
+> Status: Draft / implementation in progress. Initial autonomous core and Phase 1 hardening are implemented; latest changes await CI verification.
 > Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
 > Base: `main`
 > Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
@@ -102,7 +102,8 @@ Each task has a corresponding entry in `docs/agent-engine/PR33-TASK-REGISTER.md`
 - [x] Re-planning when evaluation reports an incomplete goal.
 - [x] Iteration/step/time budgets, cancellation, optional approval callback, and lightweight event callbacks.
 - [x] Initial implementation verified by all six Python CI jobs (237 tests/job, Ruff clean).
-- [ ] Versioned plan/task state, retries and repeated-failure detection, durable pause/resume, token/tool budgets, and full tracing remain future work.
+- [x] Consecutive repeated-failure circuit breaker with configurable threshold (default 2) and regression tests; this stops repeated failures but does not automatically retry steps.
+- [ ] Versioned plan/task state, idempotency-aware retries, durable pause/resume, token/tool budgets, and full tracing remain future work.
 **Exit:** deterministic tests prove multi-step execution, bounded termination, cancellation, approval pause/resume, and provider-independent operation.
 
 ### Phase 2 — Multi-agent coordination
@@ -235,7 +236,20 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - [x] Initial roadmap and task register created.
 - [x] Phase 0 baseline inventory, public API, CI matrix, pytest/Ruff, attention+generation benchmark smoke, and first PR30 contract map.
 - [x] Initial Phase 1 bounded autonomous loop, strict plan/evaluation contracts, cancellation, approval callback, and core tests.
-- [ ] Remaining Phase 1 work: expanded state-machine/property tests, retries/repeated-failure detection, pause/resume, token accounting, and host integration.
+- [x] Phase 1 hardening: stop repeated identical failed-step/error signatures rather than blindly replaying potentially side-effecting steps.
+- [ ] Remaining Phase 1 work: expanded state-machine/property tests, idempotency-aware retries, pause/resume, token accounting, and host integration.
 - [ ] Phases 2–9 implementation and acceptance gates.
 
 **Current progress:** the first bounded autonomous runtime slice is implemented and passes the six-job Python CI matrix (237 tests/job, Ruff clean). The PR has been consolidated to one commit. External tool execution, memory persistence, durable queues, multi-agent supervision, Rust runtime, GPU backend, and training optimizer improvements remain future work.
+
+
+## 11. Process log — 2026-12-27 (Phase 1 hardening)
+
+- **Prior verified head:** 2977b5342c7b4a5b969c83bcae7852979587a2f8; Agent Engine Python CI, repository-wide CI, and staging smoke test all completed successfully.
+- **Finding:** the autonomous loop could repeatedly re-plan the same failed step until its iteration budget was exhausted. Automatically retrying executor calls is unsafe while side-effect idempotency is not guaranteed.
+- **Change:** added a configurable consecutive failure-signature detector in qae_autonomous.py. Default threshold: two consecutive iterations with the same failed step IDs and error text. It emits repeated_failure_detected and returns failed; an iteration without failed steps resets the detector.
+- **Tests:** regression for repeated identical failures terminating at iteration 2; validation for non-positive thresholds.
+- **Decision:** no automatic retries in this slice. Retry semantics require idempotency metadata/keys and explicit retryable-error policy first.
+- **Scope:** no PR28/PR30 internals, PR31 starter/generator files, external shell execution, or mandatory runtime dependency changed.
+- **Mini note:** Context → bounded autonomous loop; Finding → repeated identical failures could waste the remaining budget; Decision → fail fast without replaying side effects; Next → define idempotency-aware retry and versioned state; Evidence → new tests in agent-engine/tests/test_autonomous.py.
+- **Verification:** previous head's three workflows were green; CI for this new head must complete before this slice is marked verified.
