@@ -4428,6 +4428,28 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Run full CI and production staging for the generated token-expiry regression."
+    },
+    {
+      "id": "phase4-manifest-dependency-resolution-and-safe-uninstall-planning",
+      "date": "2026-12-27",
+      "area": "composable starter manifest and lifecycle foundation",
+      "status": "implemented-awaiting-ci",
+      "finding": "Existing application manifests only modeled name/version and broad provider/module/extension strings. They lacked a stable component identity, explicit dependency ranges, capabilities, conflicts, runtime constraints and generated-file ownership metadata required for deterministic composition and safe removal.",
+      "decision": "Extend the existing @quoravel/manifest package backward-compatibly and add pure deterministic dependency resolution, compatibility diagnostics, lockfile generation and a non-mutating safe-uninstall planner. Defer filesystem writes and shell execution until transactional lifecycle APIs are designed and tested.",
+      "evidence": [
+        "Legacy name/version manifests remain valid and parseable.",
+        "Resolver supports transitive dependencies, optional dependencies, version constraints, runtime compatibility, cycle detection, duplicate IDs and declared conflicts.",
+        "Lockfile output sorts roots, components, dependency declarations and capabilities for reproducibility.",
+        "Uninstall planner only proposes removal for unchanged files exclusively owned by the target component; shared and modified files are preserved.",
+        "Unit tests cover compatibility, dependency graphs, lockfile stability, conflict cases and ownership protections."
+      ],
+      "files": [
+        "packages/manifest/src/index.ts",
+        "packages/manifest/src/index.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Run CI and production staging. Follow-up work must add persistent project ownership metadata, transactional filesystem staging/rollback, CLI add/remove/inspect/doctor commands and package-manager adapters; no destructive action may execute before those controls exist."
     }
   ]
 }

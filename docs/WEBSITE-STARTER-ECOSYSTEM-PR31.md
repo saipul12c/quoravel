@@ -822,3 +822,13 @@ These findings do not indicate authentication bypasses; they are production depl
 - Perbaikan: `npm run token:create` kini menerbitkan token dengan masa berlaku default 90 hari; `--expires-in-days` menerima bilangan bulat 1–3650. Nama token dibatasi maksimal 100 karakter. Nilai `expires_at` disimpan sebagai ISO timestamp dan diperiksa middleware yang sudah ada.
 - Generated-project smoke kini meminta masa berlaku 30 hari dan memverifikasi expiry di database berada dalam rentang 29–31 hari, selain memastikan token mentah tidak tersimpan dan hash SHA-256 cocok.
 - README API menjelaskan default dan opsi override. Status implementasi menunggu full CI dan production staging; jangan tandai CI-verified sebelum keduanya hijau.
+
+
+## Batch implementation — manifest, dependency resolver, lockfile and safe uninstall planning (2026-12-27)
+- Added backward-compatible component metadata to `@quoravel/manifest`: stable IDs, kind (starter/module/integration/theme/package), required components with version ranges and optional flags, provided capabilities, explicit conflicts, Node/Quoravel engine constraints, and generated-file ownership hashes. Legacy application manifests remain valid.
+- Added deterministic version-range evaluation (exact, `^`, `~`, comparator clauses), transitive dependency resolution, stable dependency order, missing/incompatible dependency diagnostics, cycle detection, capability-conflict checks, and runtime compatibility checks.
+- Added reproducible lockfile generation with sorted roots/components/dependency/capability entries. The resolver is pure and performs no package-manager or shell execution.
+- Added safe uninstall planning: only unchanged files exclusively owned by the selected component are candidates for removal; modified files and shared files are preserved. Unknown ownership is surfaced separately and must never be deleted. This is a preview/planning contract only; no filesystem mutation is performed yet.
+- Added focused regression coverage for backward compatibility, invalid ownership paths, semantic version ranges, transitive resolution, stable lockfiles, missing/incompatible dependencies, cycles, conflicts, runtime mismatch, optional dependencies, and safe uninstall decisions.
+- Boundaries: this batch establishes the metadata/resolution/planning core. CLI lifecycle, persistent ownership registry, atomic filesystem transactions, rollback, package-manager adapters, and the 30 new starter implementations remain separate roadmap work. Do not claim install/uninstall execution is implemented.
+- Verification: fresh CI and production staging are required for the batch commit before marking this batch verified.
