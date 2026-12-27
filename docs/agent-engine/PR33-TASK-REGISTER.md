@@ -531,3 +531,15 @@ Append new entries; do not silently rewrite history.
 - **Correction:** reorder those two imported names only. No production code, test assertions, or lint rules changed.
 - **Other workflows:** repository CI and staging smoke were still running at inspection; their results are not inferred from this failure.
 - **Next:** rerun the complete six-job Python matrix, repository CI, and staging smoke on the corrected head.
+
+
+### Runtime durable-boundary integration (2026-12-27)
+
+- [x] Wire optional run-envelope storage into autonomous runtime at settled iteration boundaries.
+- [x] Restore next iteration, observations/results, failure detector, and remaining active-runtime budget.
+- [x] Require explicit `allow_replay=True`; never silently replay potentially side-effecting work.
+- [x] Re-run approval callbacks for replayed steps; do not persist or bypass pending approval.
+- [x] Expose persisted revision and preserve optimistic CAS.
+- [x] Test interruption after committed boundary, prior-iteration non-replay, terminal-state rejection, and stale writer conflict.
+- [ ] Add step-level intent/result journal and executor idempotency-key contract before automatic recovery/retries.
+- [ ] Add worker leases and queue ownership before distributed execution.

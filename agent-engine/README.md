@@ -88,6 +88,37 @@ Ollama defaults to \`http://127.0.0.1:11434\`. Configure a different
 \`base_url\` when needed. This adapter is optional and is not part of the
 native inference path.
 
+## Durable autonomous execution and recovery
+
+Pass a `RunEnvelopeStore` to `AutonomousAgentRuntime.run` to persist
+settled iteration boundaries. Each snapshot includes the goal, observations,
+plan/results, evaluation, failure-detector state, and remaining active-runtime
+budget. The result exposes `checkpoint_revision`.
+
+~~~python
+from qae_autonomous import SQLiteRunEnvelopeStore
+
+store = SQLiteRunEnvelopeStore("qae-runs.sqlite3")
+result = await runtime.run(goal, store=store)
+print(result.status, result.checkpoint_revision)
+~~~
+
+A `ready` envelope can be resumed with
+`await runtime.resume(goal_id, store=store, allow_replay=True)`. The explicit
+acknowledgement is mandatory: a crash during an iteration may happen after an
+external side effect but before its result is checkpointed. Resuming can replay
+that iteration and duplicate side effects. Opt in only when executor operations
+are idempotent or replay is acceptable. Approval callbacks run again for
+replayed steps; pending approvals are never silently approved.
+
+Snapshots are written only after all steps and evaluation for an iteration
+settle. Mid-iteration cancellation, timeout, approval denial, and max-step
+exhaustion do not replace the previous settled snapshot. Completed, failed,
+and iteration-budget-incomplete envelopes are terminal. Remaining timeout is
+active-runtime duration; process downtime is paused. Optimistic revisions reject
+stale concurrent writers. This is not a distributed queue, worker lease,
+exactly-once execution, or transactional side-effect mechanism.
+
 ## Quoravel-owned model engine
 
 The \`quoravel_model\` package is a dependency-free, pure-Python CPU reference

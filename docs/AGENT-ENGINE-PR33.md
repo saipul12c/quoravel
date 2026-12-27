@@ -401,3 +401,17 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - **Correction:** reorder those two imported names only. No production code, test assertions, or lint rules changed.
 - **Other workflows:** repository CI and staging smoke were still running at inspection; their results are not inferred from this failure.
 - **Next:** rerun the complete six-job Python matrix, repository CI, and staging smoke on the corrected head.
+
+
+## Process log — 2026-12-27 (integrated runtime persistence and explicit resume)
+
+- **Verified base head:** `04ae8bd304e65b2cb5898214a988a4f78a9f3a74` passed Agent Engine Python CI `52099554312` (6/6), repository CI `52099554294` (9/9), and staging smoke `52099554279`.
+- **Finding:** SQLite run-envelope persistence was not connected to autonomous execution; accumulated observations, completed results, next iteration, and failure-circuit state could not be restored.
+- **Decision:** persist only after every step and evaluation in an iteration has settled. Store the next iteration index and all prior settled results.
+- **Implementation:** optional `store` on `run`; `resume` restores the envelope and carries the optimistic revision; result exposes `checkpoint_revision`.
+- **Replay safety:** resume requires explicit `allow_replay=True`. A crash during the current iteration can leave an external side effect unrecorded and cause it to repeat. Approval callbacks run again; no pending approval is silently accepted.
+- **Terminal handling:** completed, repeated-failure failed, and iteration-budget incomplete states persist. Mid-iteration cancellation, timeout, approval denial, and max-step exhaustion do not overwrite the last settled snapshot.
+- **Timeout:** remaining active-runtime duration becomes a fresh monotonic deadline; process downtime is paused.
+- **Tests:** simulated interruption after durable save, replay gate, next-iteration restoration without replaying prior settled work, terminal-state rejection, and stale CAS writer.
+- **Remaining:** step intent/result journal, idempotency keys, worker leases, durable queue, and exactly-once side-effect semantics are not claimed.
+- **Scope:** PR33 Agent Engine source/tests/docs only; PR28, PR30, and PR31 untouched.

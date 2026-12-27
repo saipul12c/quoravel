@@ -176,3 +176,14 @@
 - **Correction:** reorder those two imported names only. No production code, test assertions, or lint rules changed.
 - **Other workflows:** repository CI and staging smoke were still running at inspection; their results are not inferred from this failure.
 - **Next:** rerun the complete six-job Python matrix, repository CI, and staging smoke on the corrected head.
+
+
+## Runtime integration — settled-boundary persistence and explicit resume
+
+- **Implementation:** `AutonomousAgentRuntime.run(..., store=...)` persists the complete run envelope after every fully settled iteration. The snapshot includes next iteration, observations/results, evaluation, failure detector, and remaining active-runtime duration.
+- **Recovery:** `resume(goal_id, store=..., allow_replay=True)` restores state and continues from the next iteration using optimistic storage revision. Replay consent is mandatory because an interrupted iteration may have performed an external side effect before crashing.
+- **Terminal states:** completed, repeated-failure failed, and iteration-budget incomplete are persisted as terminal. Mid-iteration cancellation, timeout, approval denial, and max-step exhaustion do not overwrite the last settled snapshot.
+- **Approvals:** approval callbacks run again for replayed steps; pending approval is not persisted or silently accepted.
+- **Tests:** simulated interruption after committed boundary, explicit replay gate, no replay of prior settled iteration, terminal-state rejection, and stale CAS conflict.
+- **Boundary:** no exactly-once claim. Step-level intent journal, idempotency keys, worker leases, durable queue, and in-flight operation recovery remain future work.
+- **Timeout policy:** remaining active-runtime duration is restored as a fresh monotonic deadline; downtime is paused.

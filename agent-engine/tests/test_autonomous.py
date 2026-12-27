@@ -544,3 +544,111 @@ def test_sqlite_run_envelope_store_rejects_invalid_configuration(tmp_path) -> No
     with pytest.raises(ValueError, match="non-negative integer"):
         SQLiteRunEnvelopeStore(tmp_path / "runs.sqlite3")._validate_revision(True)
 
+@pytest.mark.asyncio
+async def test_runtime_persists_settled_boundary_and_resumes_with_explicit_replay(
+    tmp_path,
+) -> None:
+    store = SQLiteRunEnvelopeStore(tmp_path / "runtime-resume.sqlite3")
+    current_goal = goal(max_iterations=2, timeout_seconds=30)
+    first_executor = Executor()
+
+    class CommitThenInterruptStore:
+        def __init__(self, inner):
+            self.inner = inner
+            self.interrupted = False
+
+        async def save(self, envelope, *, expected_revision=0):
+            revision = await self.inner.save(envelope, expected_revision=expected_revision)
+            if not self.interrupted:
+                self.interrupted = True
+                raise RuntimeError("simulated interruption after durable save")
+            return revision
+
+        async def load(self, goal_id):
+            return await self.inner.load(goal_id)
+
+    interrupted = await AutonomousAgentRuntime(
+        Planner(plan(PlanStep("draft", "Create draft", "writer"))),
+        first_executor,
+        Evaluator(GoalEvaluation(False, "Needs review", "Continue")),
+    ).run(current_goal, store=CommitThenInterruptStore(store))
+    assert interrupted.status == "failed"
+    assert first_executor.calls == [(1, "draft")]
+
+    saved = await store.load(current_goal.id)
+    assert saved is not None and saved.revision == 1
+    assert saved.envelope.status == "ready"
+    assert saved.envelope.checkpoint.iteration == 2
+    assert saved.envelope.checkpoint.steps_executed == 1
+
+    second_executor = Executor()
+    events = []
+    resumed_runtime = AutonomousAgentRuntime(
+        Planner(plan(PlanStep("review", "Review draft", "reviewer"))),
+        second_executor,
+        Evaluator(GoalEvaluation(True, "Review complete")),
+        event_sink=events.append,
+    )
+    with pytest.raises(AutonomousError, match="allow_replay=True"):
+        await resumed_runtime.resume(current_goal.id, store=store)
+
+    resumed = await resumed_runtime.resume(
+        current_goal.id, store=store, allow_replay=True
+    )
+    assert resumed.status == "completed"
+    assert resumed.iterations == 2
+    assert resumed.steps_executed == 2
+    assert second_executor.calls == [(2, "review")]
+    assert events[0].event_type == "run_resumed"
+    assert resumed.checkpoint_revision == 2
+
+    terminal = await store.load(current_goal.id)
+    assert terminal is not None and terminal.revision == 2
+    assert terminal.envelope.status == "completed"
+    assert [item.step_id for item in terminal.envelope.checkpoint.step_results] == [
+        "draft", "review"
+    ]
+
+
+@pytest.mark.asyncio
+async def test_runtime_persists_incomplete_terminal_state_and_rejects_resume(
+    tmp_path,
+) -> None:
+    store = SQLiteRunEnvelopeStore(tmp_path / "incomplete.sqlite3")
+    current_goal = goal(max_iterations=1, timeout_seconds=20)
+    runtime = AutonomousAgentRuntime(
+        Planner(plan(PlanStep("draft", "Create draft", "writer"))),
+        Executor(), Evaluator(GoalEvaluation(False, "More work needed")),
+    )
+
+    result = await runtime.run(current_goal, store=store)
+
+    assert result.status == "incomplete"
+    assert result.checkpoint_revision == 1
+    stored = await store.load(current_goal.id)
+    assert stored is not None and stored.envelope.status == "incomplete"
+    with pytest.raises(AutonomousError, match="not resumable"):
+        await runtime.resume(current_goal.id, store=store, allow_replay=True)
+
+
+@pytest.mark.asyncio
+async def test_runtime_checkpoint_compare_and_swap_rejects_stale_run(tmp_path) -> None:
+    store = SQLiteRunEnvelopeStore(tmp_path / "stale-runtime.sqlite3")
+    current_goal = goal(max_iterations=1, timeout_seconds=20)
+    envelope = AutonomousRunEnvelope(
+        current_goal, AutonomousCheckpoint(current_goal.id, 1, 0),
+        remaining_timeout_seconds=10, status="ready",
+    )
+    assert await store.save(envelope) == 1
+    runtime = AutonomousAgentRuntime(
+        Planner(plan(PlanStep("draft", "Create draft", "writer"))),
+        Executor(), Evaluator(GoalEvaluation(True, "Done")),
+    )
+
+    result = await runtime.run(current_goal, store=store, expected_revision=0)
+
+    assert result.status == "failed"
+    assert "revision conflict" in (result.error or "")
+    latest = await store.load(current_goal.id)
+    assert latest is not None and latest.revision == 1
+

@@ -207,14 +207,12 @@ class AutonomousRunResult:
     step_results: tuple[StepExecutionResult, ...]
     evaluation: GoalEvaluation | None = None
     error: str | None = None
+    checkpoint_revision: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class AutonomousCheckpoint:
-    """Versioned JSON snapshot at an autonomous iteration boundary.
-
-    Serialization contract only; durable storage and runtime resume are later work.
-    """
+    """Versioned JSON snapshot captured after a fully settled iteration boundary."""
 
     goal_id: str
     iteration: int
@@ -435,7 +433,9 @@ class AutonomousRunEnvelope:
     goal: GoalSpec
     checkpoint: AutonomousCheckpoint
     remaining_timeout_seconds: float
-    status: Literal["ready", "completed", "failed", "cancelled", "approval_denied"] = "ready"
+    status: Literal[
+        "ready", "completed", "incomplete", "failed", "cancelled", "approval_denied"
+    ] = "ready"
 
     SCHEMA_VERSION: ClassVar[int] = 1
 
@@ -454,7 +454,9 @@ class AutonomousRunEnvelope:
             or self.remaining_timeout_seconds > self.goal.timeout_seconds
         ):
             raise ValueError("remaining timeout must be finite, positive, and within goal budget")
-        if self.status not in {"ready", "completed", "failed", "cancelled", "approval_denied"}:
+        if self.status not in {
+            "ready", "completed", "incomplete", "failed", "cancelled", "approval_denied"
+        }:
             raise ValueError("envelope status is invalid")
         if self.status == "ready" and self.checkpoint.evaluation is not None:
             if self.checkpoint.evaluation.completed:
@@ -1124,7 +1126,7 @@ async def _await_cancellable(
 
 
 class AutonomousAgentRuntime:
-    """Bounded Observe → Plan → Act → Evaluate loop over injected QAE contracts."""
+    """Bounded autonomous loop with optional durable iteration-boundary recovery."""
 
     def __init__(
         self, planner: PlanGenerator, executor: StepExecutor,
@@ -1156,7 +1158,6 @@ class AutonomousAgentRuntime:
                 event_type, goal_id, iteration, step_id, dict(detail or {})
             ))
         except Exception:
-            # Event sinks are observers, not part of the execution control plane.
             pass
 
     async def _invoke(
@@ -1168,25 +1169,111 @@ class AutonomousAgentRuntime:
             if inspect.iscoroutine(awaitable):
                 awaitable.close()
             raise _DeadlineExceeded("goal execution budget exhausted")
-        return await _await_cancellable(
-            awaitable, cancel_event, timeout=remaining
+        return await _await_cancellable(awaitable, cancel_event, timeout=remaining)
+
+    async def _save_boundary(
+        self, store: RunEnvelopeStore | None, goal: GoalSpec, *,
+        deadline: float, iteration: int, executed: int,
+        observations: Sequence[Mapping[str, Any]], plan: ExecutionPlan | None,
+        results: Sequence[StepExecutionResult], evaluation: GoalEvaluation | None,
+        failure_signature: tuple[tuple[str, str], ...] | None,
+        failure_count: int,
+        status: Literal["ready", "completed", "incomplete", "failed"],
+        expected_revision: int,
+    ) -> int:
+        if store is None:
+            return expected_revision
+        remaining = deadline - asyncio.get_running_loop().time()
+        if remaining <= 0:
+            raise _DeadlineExceeded("goal execution budget exhausted before checkpoint")
+        checkpoint = AutonomousCheckpoint(
+            goal_id=goal.id, iteration=iteration, steps_executed=executed,
+            observations=tuple(observations), plan=plan,
+            step_results=tuple(results), evaluation=evaluation,
+            repeated_failure_signature=failure_signature or (),
+            repeated_failure_count=failure_count,
         )
+        envelope = AutonomousRunEnvelope(
+            goal, checkpoint, remaining_timeout_seconds=remaining, status=status
+        )
+        revision = await store.save(envelope, expected_revision=expected_revision)
+        self._emit(
+            "checkpoint_saved", goal.id, iteration,
+            detail={"revision": revision, "status": status},
+        )
+        return revision
 
     async def run(
-        self, goal: GoalSpec, *, cancel_event: asyncio.Event | None = None
+        self, goal: GoalSpec, *, cancel_event: asyncio.Event | None = None,
+        store: RunEnvelopeStore | None = None, expected_revision: int = 0,
     ) -> AutonomousRunResult:
+        """Start a goal and optionally persist each settled iteration boundary."""
         if not isinstance(goal, GoalSpec):
             raise TypeError("goal must be a GoalSpec")
-        deadline = asyncio.get_running_loop().time() + float(goal.timeout_seconds)
-        observations: list[Mapping[str, Any]] = []
-        results: list[StepExecutionResult] = []
-        plan: ExecutionPlan | None = None
-        evaluation: GoalEvaluation | None = None
-        executed = 0
-        previous_failure_signature: tuple[tuple[str, str], ...] | None = None
-        repeated_failure_count = 0
+        SQLiteCheckpointStore._validate_revision(expected_revision)
+        return await self._execute(
+            goal, start_iteration=1,
+            deadline=asyncio.get_running_loop().time() + float(goal.timeout_seconds),
+            observations=[], results=[], plan=None, evaluation=None, executed=0,
+            previous_failure_signature=None, repeated_failure_count=0,
+            cancel_event=cancel_event, store=store, revision=expected_revision,
+        )
 
-        for iteration in range(1, goal.max_iterations + 1):
+    async def resume(
+        self, goal_id: str, *, store: RunEnvelopeStore,
+        allow_replay: bool = False,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AutonomousRunResult:
+        """Resume from a settled boundary, requiring explicit replay consent.
+
+        A crash during the current iteration may occur after an external side
+        effect but before its result is checkpointed. Replaying that iteration
+        can duplicate the side effect; this method never opts in silently.
+        """
+        SQLiteCheckpointStore._validate_goal_id(goal_id)
+        if not all(callable(getattr(store, name, None)) for name in ("load", "save")):
+            raise TypeError("store must implement the RunEnvelopeStore contract")
+        if allow_replay is not True:
+            raise AutonomousError(
+                "resume may replay an interrupted iteration; pass allow_replay=True "
+                "only when executor side effects are idempotent or replay is acceptable"
+            )
+        stored = await store.load(goal_id)
+        if stored is None:
+            raise AutonomousError(f"no stored autonomous run exists for {goal_id!r}")
+        envelope = stored.envelope
+        if envelope.status != "ready":
+            raise AutonomousError(
+                f"run {goal_id!r} is not resumable (stored status: {envelope.status})"
+            )
+        checkpoint = envelope.checkpoint
+        if checkpoint.iteration > envelope.goal.max_iterations:
+            raise PlanValidationError("stored checkpoint exceeds the goal iteration budget")
+        self._emit(
+            "run_resumed", goal_id, checkpoint.iteration,
+            detail={"revision": stored.revision, "replay_acknowledged": True},
+        )
+        return await self._execute(
+            envelope.goal, start_iteration=checkpoint.iteration,
+            deadline=asyncio.get_running_loop().time()
+            + envelope.remaining_timeout_seconds,
+            observations=list(checkpoint.observations),
+            results=list(checkpoint.step_results), plan=checkpoint.plan,
+            evaluation=checkpoint.evaluation, executed=checkpoint.steps_executed,
+            previous_failure_signature=checkpoint.repeated_failure_signature or None,
+            repeated_failure_count=checkpoint.repeated_failure_count,
+            cancel_event=cancel_event, store=store, revision=stored.revision,
+        )
+
+    async def _execute(
+        self, goal: GoalSpec, *, start_iteration: int, deadline: float,
+        observations: list[Mapping[str, Any]], results: list[StepExecutionResult],
+        plan: ExecutionPlan | None, evaluation: GoalEvaluation | None, executed: int,
+        previous_failure_signature: tuple[tuple[str, str], ...] | None,
+        repeated_failure_count: int, cancel_event: asyncio.Event | None,
+        store: RunEnvelopeStore | None, revision: int,
+    ) -> AutonomousRunResult:
+        for iteration in range(start_iteration, goal.max_iterations + 1):
             try:
                 plan = await self._invoke(
                     self.planner.create_plan(goal, tuple(observations)),
@@ -1195,7 +1282,8 @@ class AutonomousAgentRuntime:
                 if not isinstance(plan, ExecutionPlan) or plan.goal_id != goal.id:
                     raise PlanValidationError("planner returned an invalid plan or goal ID")
                 ordered = plan.topological_steps()
-                self._emit("plan_created", goal.id, iteration, detail={"steps": len(ordered)})
+                self._emit("plan_created", goal.id, iteration,
+                           detail={"steps": len(ordered)})
                 iteration_results: dict[str, StepExecutionResult] = {}
 
                 for step in ordered:
@@ -1215,7 +1303,8 @@ class AutonomousAgentRuntime:
                     if executed >= goal.max_steps:
                         return AutonomousRunResult(
                             goal.id, "budget_exhausted", iteration, executed,
-                            plan, tuple(results), evaluation, "maximum step budget exhausted",
+                            plan, tuple(results), evaluation,
+                            "maximum step budget exhausted", revision if store else None,
                         )
 
                     if self.approval is not None:
@@ -1232,6 +1321,7 @@ class AutonomousAgentRuntime:
                                 goal.id, "approval_denied", iteration, executed,
                                 plan, tuple(results), evaluation,
                                 f"approval denied for step {step.id!r}",
+                                revision if store else None,
                             )
 
                     self._emit("step_started", goal.id, iteration, step_id=step.id)
@@ -1276,12 +1366,6 @@ class AutonomousAgentRuntime:
                     "goal_evaluated", goal.id, iteration,
                     detail={"completed": evaluation.completed},
                 )
-                if evaluation.completed:
-                    self._emit("run_completed", goal.id, iteration)
-                    return AutonomousRunResult(
-                        goal.id, "completed", iteration, executed,
-                        plan, tuple(results), evaluation,
-                    )
 
                 failure_signature = tuple(sorted(
                     (item.step_id, item.error or "")
@@ -1294,27 +1378,12 @@ class AutonomousAgentRuntime:
                     else:
                         previous_failure_signature = failure_signature
                         repeated_failure_count = 1
-                    if repeated_failure_count >= self.repeated_failure_limit:
-                        reason = (
-                            "repeated step failure pattern reached "
-                            f"{self.repeated_failure_limit} consecutive iterations"
-                        )
-                        self._emit(
-                            "repeated_failure_detected", goal.id, iteration,
-                            detail={"failure_count": repeated_failure_count,
-                                    "failed_steps": [item[0] for item in failure_signature]},
-                        )
-                        return AutonomousRunResult(
-                            goal.id, "failed", iteration, executed,
-                            plan, tuple(results), evaluation, reason,
-                        )
                 else:
                     previous_failure_signature = None
                     repeated_failure_count = 0
 
                 observations.append({
-                    "iteration": iteration,
-                    "reason": evaluation.reason,
+                    "iteration": iteration, "reason": evaluation.reason,
                     "feedback": evaluation.feedback,
                     "step_results": [
                         {"step_id": item.step_id, "status": item.status,
@@ -1322,31 +1391,81 @@ class AutonomousAgentRuntime:
                         for item in results
                     ],
                 })
+
+                if evaluation.completed:
+                    revision = await self._save_boundary(
+                        store, goal, deadline=deadline, iteration=iteration,
+                        executed=executed, observations=observations, plan=plan,
+                        results=results, evaluation=evaluation,
+                        failure_signature=previous_failure_signature,
+                        failure_count=repeated_failure_count, status="completed",
+                        expected_revision=revision,
+                    )
+                    self._emit("run_completed", goal.id, iteration)
+                    return AutonomousRunResult(
+                        goal.id, "completed", iteration, executed, plan,
+                        tuple(results), evaluation, None, revision if store else None,
+                    )
+
+                if failure_signature and repeated_failure_count >= self.repeated_failure_limit:
+                    reason = (
+                        "repeated step failure pattern reached "
+                        f"{self.repeated_failure_limit} consecutive iterations"
+                    )
+                    self._emit(
+                        "repeated_failure_detected", goal.id, iteration,
+                        detail={"failure_count": repeated_failure_count,
+                                "failed_steps": [item[0] for item in failure_signature]},
+                    )
+                    revision = await self._save_boundary(
+                        store, goal, deadline=deadline, iteration=iteration,
+                        executed=executed, observations=observations, plan=plan,
+                        results=results, evaluation=evaluation,
+                        failure_signature=previous_failure_signature,
+                        failure_count=repeated_failure_count, status="failed",
+                        expected_revision=revision,
+                    )
+                    return AutonomousRunResult(
+                        goal.id, "failed", iteration, executed, plan,
+                        tuple(results), evaluation, reason, revision if store else None,
+                    )
+
+                status = "ready" if iteration < goal.max_iterations else "incomplete"
+                revision = await self._save_boundary(
+                    store, goal, deadline=deadline, iteration=iteration + 1,
+                    executed=executed, observations=observations, plan=plan,
+                    results=results, evaluation=evaluation,
+                    failure_signature=previous_failure_signature,
+                    failure_count=repeated_failure_count, status=status,
+                    expected_revision=revision,
+                )
             except _RunCancelled:
                 self._emit("run_cancelled", goal.id, iteration)
                 return AutonomousRunResult(
-                    goal.id, "cancelled", iteration, executed,
-                    plan, tuple(results), evaluation,
+                    goal.id, "cancelled", iteration, executed, plan,
+                    tuple(results), evaluation, None, revision if store else None,
                 )
             except _DeadlineExceeded:
                 self._emit("run_budget_exhausted", goal.id, iteration)
                 return AutonomousRunResult(
-                    goal.id, "budget_exhausted", iteration, executed,
-                    plan, tuple(results), evaluation, "goal execution timeout reached",
+                    goal.id, "budget_exhausted", iteration, executed, plan,
+                    tuple(results), evaluation, "goal execution timeout reached",
+                    revision if store else None,
                 )
             except Exception as error:
                 self._emit("run_failed", goal.id, iteration)
                 return AutonomousRunResult(
-                    goal.id, "failed", iteration, executed,
-                    plan, tuple(results), evaluation,
-                    f"{type(error).__name__}: {error}",
+                    goal.id, "failed", iteration, executed, plan,
+                    tuple(results), evaluation, f"{type(error).__name__}: {error}",
+                    revision if store else None,
                 )
 
         self._emit("run_incomplete", goal.id, goal.max_iterations)
         return AutonomousRunResult(
-            goal.id, "incomplete", goal.max_iterations, executed,
-            plan, tuple(results), evaluation,
+            goal.id, "incomplete", goal.max_iterations, executed, plan,
+            tuple(results), evaluation,
             evaluation.reason if evaluation else "iteration budget exhausted",
+            revision if store else None,
         )
 
 
