@@ -5,6 +5,7 @@ import { devCommand } from './commands/dev.js';
 import { buildCommand } from './commands/build.js';
 import { migrateCommand } from './commands/migrate.js';
 import { addCommand } from './commands/add.js';
+import { updateCommand } from './commands/update.js';
 import { removeCommand } from './commands/remove.js';
 import { inspectCommand } from './commands/inspect.js';
 import { doctorCommand } from './commands/doctor.js';
@@ -71,6 +72,8 @@ export async function runCli(argv: string[]): Promise<number> {
       return buildCommand();
     case 'add':
       return addCommand(args);
+    case 'update':
+      return updateCommand(args);
     case 'remove':
       return removeCommand(args);
     case 'list':
