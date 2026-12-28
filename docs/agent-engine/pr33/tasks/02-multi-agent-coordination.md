@@ -65,3 +65,12 @@
 - Deserialization now accepts the original required schema-v1 fields and treats the new timeout field as optional; unknown fields remain rejected. Added a legacy-envelope regression test.
 - `DelegationOutcome` now rejects a completed result that is not an `AgentResult`, with a focused test.
 - The final test file also received the required top-level spacing for Ruff. These latest source/test commits have not yet produced a confirmed full CI run; item 36 remains unchecked.
+
+
+## Capability-aware delegation — 2026-12-28
+
+- Finding: `AgentProfile.capabilities` was descriptive metadata only; the coordinator previously accepted any registered specialist regardless of the task's required capabilities.
+- Added optional `required_capabilities` to delegation envelopes. It is serialized in schema v1, while remaining optional when reading older schema-v1 payloads.
+- The coordinator now rejects a delegation before provider execution if the selected specialist lacks any required capability. Missing capabilities are reported deterministically in sorted order.
+- Added regression coverage for round-trip, invalid/duplicate capability values, rejection before provider invocation, and successful dispatch when the specialist has the requested capability.
+- Fresh Agent Engine matrix, Ruff, repository CI, and staging smoke are required. This slice is not marked verified yet.
