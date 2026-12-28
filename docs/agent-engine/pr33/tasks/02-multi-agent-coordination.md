@@ -95,3 +95,10 @@
 - IDs remain reserved when execution is cancelled or fails: budget accounting is conservative and does not silently recycle potentially side-effecting work.
 - Added tests for budget exhaustion across separate batches, ID reuse rejection, and invalid budget configuration.
 - Fresh CI is pending; this implementation is not yet verified.
+
+
+## Delegation DAG preflight hardening (2026-12-28)
+- `delegate_waves` now validates the entire graph before dispatching any specialist: envelope types, correlation/parent identity, unique run IDs, depth, registered specialist role, required capabilities, and total run budget.
+- This prevents partial side effects when a later dependency wave contains an invalid capability or would exceed the total run budget.
+- Added tests proving invalid correlation, capability, and total-budget conditions fail before the provider is invoked.
+- Fresh CI remains pending for the latest source/test changes.
