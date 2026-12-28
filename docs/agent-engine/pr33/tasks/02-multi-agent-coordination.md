@@ -85,3 +85,13 @@
 - A dependent whose prerequisite failed is marked failed with a `DependencyFailed` diagnostic and is never sent to its specialist.
 - Added regression tests for prerequisite ordering, failure blocking, unknown dependencies, cycles, and legacy schema compatibility.
 - Fresh Agent Engine matrix, Ruff, repository CI, and staging smoke are pending for this new slice.
+
+
+## Run-wide delegation budget — implementation (2026-12-28)
+
+- Added a coordinator-run total delegation budget (`max_total_delegations`, default 64), separate from the per-batch cap.
+- Added read-only `delegations_used` and `delegations_remaining` counters.
+- Budget and globally unique delegation/task IDs are reserved synchronously before the first await, preventing concurrent calls on one coordinator from oversubscribing the budget.
+- IDs remain reserved when execution is cancelled or fails: budget accounting is conservative and does not silently recycle potentially side-effecting work.
+- Added tests for budget exhaustion across separate batches, ID reuse rejection, and invalid budget configuration.
+- Fresh CI is pending; this implementation is not yet verified.
