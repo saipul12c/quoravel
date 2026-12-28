@@ -66,6 +66,7 @@ class AgentProfile:
     agent_name: str
     role: AgentRoleName
     capabilities: tuple[str, ...] = ()
+    priority: int = 0
 
     def __post_init__(self) -> None:
         if not isinstance(self.agent_name, str) or not self.agent_name.strip():
@@ -79,6 +80,8 @@ class AgentProfile:
             raise CoordinationError("profile capabilities must be non-empty strings")
         if len(set(capabilities)) != len(capabilities):
             raise CoordinationError("profile capabilities must be unique")
+        if isinstance(self.priority, bool) or not isinstance(self.priority, int):
+            raise CoordinationError("profile priority must be an integer")
         object.__setattr__(self, "capabilities", capabilities)
 
 
@@ -289,6 +292,45 @@ class AgentCoordinator:
     @property
     def max_concurrency(self) -> int:
         return self._max_concurrency
+
+    def select_specialist(
+        self,
+        required_capabilities: Sequence[str] = (),
+        *,
+        preferred_agents: Sequence[str] = (),
+        excluded_agents: Sequence[str] = (),
+    ) -> str:
+        """Choose an eligible specialist deterministically without model-side routing."""
+        for label, values in (
+            ("required_capabilities", required_capabilities),
+            ("preferred_agents", preferred_agents),
+            ("excluded_agents", excluded_agents),
+        ):
+            if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+                raise CoordinationError(f"{label} must be a sequence of strings")
+            if any(not isinstance(value, str) or not value.strip() for value in values):
+                raise CoordinationError(f"{label} must contain non-empty strings")
+            if len(set(values)) != len(values):
+                raise CoordinationError(f"{label} entries must be unique")
+        required = set(required_capabilities)
+        preferred_rank = {name: index for index, name in enumerate(preferred_agents)}
+        excluded = set(excluded_agents)
+        eligible = [
+            profile for profile in self.profiles.values()
+            if profile.role == "specialist"
+            and profile.agent_name not in excluded
+            and required.issubset(profile.capabilities)
+        ]
+        if not eligible:
+            raise CoordinationError(
+                "no registered specialist satisfies the requested capabilities"
+            )
+        eligible.sort(key=lambda profile: (
+            preferred_rank.get(profile.agent_name, len(preferred_rank)),
+            -profile.priority,
+            profile.agent_name,
+        ))
+        return eligible[0].agent_name
 
     async def delegate(
         self, envelopes: Sequence[DelegationEnvelope]
