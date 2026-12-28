@@ -43,7 +43,7 @@ const generators = packages.filter(({ manifest }) =>
 const implementations = packages.filter(({ manifest }) =>
   manifest.name !== 'create-quoravel' && !manifest.name.startsWith('create-quoravel-'));
 
-assertCount('paket implementasi', implementations.length, 128);
+assertCount('paket implementasi', implementations.length, 135);
 assertCount('paket generator/installer', generators.length, 111);
 
 const packagesWithoutTests = [];
@@ -59,7 +59,7 @@ const starterEntries = (await readdir(startersRoot, { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
-assertCount('starter aplikasi', starterEntries.length, 10);
+assertCount('starter aplikasi', starterEntries.length, 11);
 
 const e2eSource = await readFile(join(root, 'e2e', 'starters.spec.ts'), 'utf8');
 const startersMissingE2E = starterEntries.filter((starter) => !e2eSource.includes(`'${starter}'`));
@@ -72,7 +72,7 @@ for (const { manifest } of generators) {
 
 console.log([
   'Inventaris ekosistem tervalidasi:',
-  `- ${implementations.length}/128 paket implementasi; seluruhnya memiliki tes lokal.`,
+  `- ${implementations.length}/135 paket implementasi; seluruhnya memiliki tes lokal.`,
   `- ${generators.length}/111 paket generator/installer; seluruhnya mendeklarasikan executable.`,
-  `- ${starterEntries.length}/10 starter; seluruhnya tercantum dalam E2E.`,
+  `- ${starterEntries.length}/11 starter; seluruhnya tercantum dalam E2E.`,
 ].join('\n'));
