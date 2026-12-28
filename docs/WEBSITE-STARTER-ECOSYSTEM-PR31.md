@@ -1187,7 +1187,7 @@ The canonical existing `create-quoravel-lms` package previously selected `defaul
 - **Progress:** learners can mark a lesson complete; a unique `(lesson_id, learner_id)` constraint and existence check prevent duplicate sequential completion records.
 - **Production provisioning:** production migration requires valid bootstrap admin credentials (password minimum 12 characters). Demo instructor, learner, course and lessons are inserted only outside production.
 - **Generated-project workflow smoke:** instructor creates course and lesson, publishes, learner is denied before enrollment, learner enrolls, opens the lesson, and records completion.
-- **Template distribution:** `sync-template.mjs` copies `lms-app` to `create-quoravel-lms/template`; package files include the template and prepack runs both manifest preparation and template synchronization. Template parity and generated-project smoke inventories now include LMS.
+- **Template distribution:** `sync-template.mjs` copies `lms-app` to `create-quoravel-lms/template`; package files include the template and prepack runs both manifest preparation and template synchronization. Template parity and generated-project smoke inventories now include LMS. The workspace lockfile now contains the `starters/lms-app` importer matching the existing blog foundation, so frozen installs remain deterministic.
 
 ### Explicitly not implemented
 
