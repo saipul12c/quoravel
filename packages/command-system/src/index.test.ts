@@ -399,3 +399,42 @@ describe('concurrent execution observers', () => {
     expect(completed.every((snapshot) => snapshot?.status === 'succeeded')).toBe(true);
   });
 });
+
+
+describe('execution capacity and audit policy integration', () => {
+  it('enforces global and per-actor active execution limits without evicting active work', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry), { maxRecords: 2, maxActive: 2, maxActivePerActor: 1 });
+    const first = manager.start('test:echo', { message: 'one' }, { actor: 'alice', policy: { authorize: () => true } });
+    expect(() => manager.start('test:echo', { message: 'two' }, { actor: 'alice', policy: { authorize: () => true } })).toThrowError(/actor/);
+    const second = manager.start('test:echo', { message: 'three' }, { actor: 'bob', policy: { authorize: () => true } });
+    expect(() => manager.start('test:echo', { message: 'four' }, { actor: 'carol', policy: { authorize: () => true } })).toThrowError(/global/);
+    expect(manager.list().map((item) => item.id)).toContain(first.id);
+    expect(manager.list().map((item) => item.id)).toContain(second.id);
+    expect(manager.cancelAll('test shutdown')).toBe(2);
+    await vi.waitFor(() => expect(manager.list({ status: 'cancelled' })).toHaveLength(2));
+  });
+
+  it('rejects invalid active capacity settings', async () => {
+    const registry = new CommandRegistry();
+    const { CommandExecutionManager } = await import('./index.js');
+    expect(() => new CommandExecutionManager(new CommandExecutor(registry), { maxActive: 2, maxActivePerActor: 3 })).toThrowError(CommandRegistryError);
+  });
+
+  it('composes audit store policy with explicit authorization and approval', async () => {
+    const { InMemoryCommandAuditStore, createAuditStorePolicy } = await import('./index.js');
+    const store = new InMemoryCommandAuditStore();
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'audited' }, {
+      actor: 'auditor',
+      policy: { authorize: () => true, ...createAuditStorePolicy(store) },
+    });
+    expect(result.ok).toBe(true);
+    expect(store.list({ actor: 'auditor' }).map((event) => event.phase)).toEqual(['succeeded', 'started']);
+  });
+});
