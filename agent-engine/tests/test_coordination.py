@@ -1,0 +1,197 @@
+import asyncio
+import json
+
+import pytest
+
+from qae import AgentOrchestrator, AgentRuntime, AgentSpec
+from qae_coordination import (
+    AgentCoordinator,
+    AgentProfile,
+    CoordinationError,
+    DelegationEnvelope,
+)
+
+
+class RecordingProvider:
+    def __init__(self, *, delay=0.0, fail_for=()):
+        self.delay = delay
+        self.fail_for = set(fail_for)
+        self.prompts = []
+        self.active = 0
+        self.peak = 0
+
+    async def complete(self, *, model, system, prompt):
+        self.active += 1
+        self.peak = max(self.peak, self.active)
+        try:
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            payload = json.loads(prompt)
+            self.prompts.append(payload)
+            if payload["task"] in self.fail_for:
+                raise RuntimeError("specialist failed")
+            return f"done:{payload['task']}"
+        finally:
+            self.active -= 1
+
+
+def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2):
+    provider = RecordingProvider(delay=delay, fail_for=fail_for)
+    orchestrator = AgentOrchestrator(AgentRuntime(provider, "local"))
+    orchestrator.register(AgentSpec("researcher", "research", "Research carefully."))
+    orchestrator.register(AgentSpec("writer", "writing", "Write clearly."))
+    profiles = (
+        AgentProfile("researcher", "specialist", ("research",)),
+        AgentProfile("writer", "specialist", ("writing",)),
+    )
+    coordinator = AgentCoordinator(
+        orchestrator, profiles, max_concurrency=max_concurrency
+    )
+    return coordinator, provider
+
+
+def envelope(
+    task_id="task-1", *, delegation_id=None, assigned_to="researcher",
+    context=None, depth=1, correlation_id="corr-1", parent_task_id="parent-1",
+):
+    return DelegationEnvelope(
+        delegation_id=delegation_id or f"delegation-{task_id}",
+        correlation_id=correlation_id,
+        parent_task_id=parent_task_id,
+        task_id=task_id,
+        assigned_to=assigned_to,
+        description=f"perform {task_id}",
+        context={} if context is None else context,
+        depth=depth,
+    )
+
+
+def test_delegation_envelope_round_trip_is_stable():
+    item = envelope(context={"topic": "quoravel", "tags": ["agent", "runtime"]})
+    assert DelegationEnvelope.from_json(item.to_json()) == item
+
+
+def test_delegation_envelope_rejects_duplicate_json_keys():
+    raw = '{"schema_version":1,"delegation_id":"a","delegation_id":"b"}'
+    with pytest.raises(CoordinationError, match="duplicate JSON field"):
+        DelegationEnvelope.from_json(raw)
+
+
+def test_delegation_envelope_rejects_unknown_or_missing_fields():
+    item = envelope().to_dict()
+    item["unexpected"] = True
+    with pytest.raises(CoordinationError, match="missing or unknown"):
+        DelegationEnvelope.from_json(json.dumps(item))
+
+
+@pytest.mark.parametrize("bad_context", [
+    {"number": float("nan")},
+    {"nested": object()},
+    {1: "non-string-key"},
+])
+def test_delegation_context_rejects_non_json_values(bad_context):
+    with pytest.raises(CoordinationError):
+        envelope(context=bad_context)
+
+
+def test_profile_must_reference_registered_agent():
+    from qae import AgentRuntime
+    coordinator_orchestrator = AgentOrchestrator(
+        AgentRuntime(RecordingProvider(), "local")
+    )
+    with pytest.raises(CoordinationError, match="unregistered agent"):
+        AgentCoordinator(
+            coordinator_orchestrator,
+            (AgentProfile("missing", "specialist"),),
+        )
+
+
+@pytest.mark.asyncio
+async def test_delegation_preserves_input_order_and_correlation():
+    coordinator, _ = make_coordinator(delay=0.01)
+    items = (
+        envelope("first"),
+        envelope("second", assigned_to="writer"),
+        envelope("third"),
+    )
+    outcomes = await coordinator.delegate(items)
+    assert [outcome.envelope.task_id for outcome in outcomes] == [
+        "first", "second", "third"
+    ]
+    assert all(outcome.status == "completed" for outcome in outcomes)
+    assert all(outcome.envelope.correlation_id == "corr-1" for outcome in outcomes)
+
+
+@pytest.mark.asyncio
+async def test_delegation_enforces_concurrency_limit():
+    coordinator, provider = make_coordinator(delay=0.02, max_concurrency=2)
+    items = tuple(envelope(f"task-{index}") for index in range(6))
+    outcomes = await coordinator.delegate(items)
+    assert all(outcome.status == "completed" for outcome in outcomes)
+    assert provider.peak == 2
+
+
+@pytest.mark.asyncio
+async def test_specialist_failure_is_reported_without_losing_other_results():
+    coordinator, _ = make_coordinator(fail_for={"perform bad"})
+    outcomes = await coordinator.delegate((
+        envelope("good"),
+        envelope("bad"),
+        envelope("also-good", assigned_to="writer"),
+    ))
+    assert [outcome.status for outcome in outcomes] == [
+        "completed", "failed", "completed"
+    ]
+    assert "RuntimeError" in outcomes[1].error
+
+
+@pytest.mark.asyncio
+async def test_batch_rejects_duplicate_ids_and_mixed_correlation():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(CoordinationError, match="delegation IDs"):
+        await coordinator.delegate((
+            envelope("one", delegation_id="duplicate"),
+            envelope("two", delegation_id="duplicate"),
+        ))
+    with pytest.raises(CoordinationError, match="correlation_id"):
+        await coordinator.delegate((
+            envelope("one"),
+            envelope("two", correlation_id="other"),
+        ))
+
+
+@pytest.mark.asyncio
+async def test_batch_rejects_supervisor_target_and_depth_overflow():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(CoordinationError, match="not a registered specialist"):
+        await coordinator.delegate((envelope(assigned_to="missing"),))
+    limited, _ = make_coordinator()
+    limited.max_depth = 1
+    with pytest.raises(CoordinationError, match="max_depth"):
+        await limited.delegate((envelope(depth=2),))
+
+
+@pytest.mark.asyncio
+async def test_each_specialist_receives_an_isolated_context_copy():
+    coordinator, provider = make_coordinator()
+    shared = {"items": ["original"]}
+    first = envelope("one", context=shared)
+    second = envelope("two", context=shared, assigned_to="writer")
+    shared["items"].append("mutated-after-envelope")
+    await coordinator.delegate((first, second))
+    assert all(
+        call["context"] == {"items": ["original"]}
+        for call in provider.prompts
+    )
+
+
+@pytest.mark.asyncio
+async def test_cancellation_is_not_converted_into_a_failed_outcome():
+    coordinator, _ = make_coordinator(delay=1.0)
+    running = asyncio.create_task(
+        coordinator.delegate((envelope("slow"),))
+    )
+    await asyncio.sleep(0)
+    running.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await running
