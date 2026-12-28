@@ -77,6 +77,13 @@ def test_delegation_envelope_rejects_duplicate_json_keys():
         DelegationEnvelope.from_json(raw)
 
 
+def test_delegation_envelope_rejects_boolean_schema_version():
+    item = envelope().to_dict()
+    item["schema_version"] = True
+    with pytest.raises(CoordinationError, match="schema version"):
+        DelegationEnvelope.from_json(json.dumps(item))
+
+
 def test_delegation_envelope_rejects_unknown_or_missing_fields():
     item = envelope().to_dict()
     item["unexpected"] = True
