@@ -660,14 +660,22 @@ export class CommandExecutionManager {
   readonly #records = new Map<string, ManagedExecutionRecord>();
   #sequence = 0;
 
-  constructor(private readonly executor: CommandExecutor, private readonly options: { maxRecords?: number } = {}) {
+  constructor(private readonly executor: CommandExecutor, private readonly options: { maxRecords?: number; maxActive?: number; maxActivePerActor?: number } = {}) {
     const maxRecords = options.maxRecords ?? 500;
-    if (!Number.isInteger(maxRecords) || maxRecords < 1) {
-      throw new CommandRegistryError('maxRecords harus bilangan bulat positif.', 'INVALID_MANAGER_OPTIONS');
+    const maxActive = options.maxActive ?? 100;
+    const maxActivePerActor = options.maxActivePerActor ?? 20;
+    if (!Number.isInteger(maxRecords) || maxRecords < 1 || !Number.isInteger(maxActive) || maxActive < 1 ||
+      !Number.isInteger(maxActivePerActor) || maxActivePerActor < 1 || maxActivePerActor > maxActive) {
+      throw new CommandRegistryError('Batas manager harus bilangan bulat positif dan maxActivePerActor tidak boleh melebihi maxActive.', 'INVALID_MANAGER_OPTIONS');
     }
   }
 
   start(name: string, input: Record<string, JsonValue> = {}, options: Omit<ExecuteOptions, 'signal'> = {}): ManagedExecutionSnapshot {
+    const active = [...this.#records.values()].filter((record) => record.status === 'running');
+    if (active.length >= (this.options.maxActive ?? 100)) throw new CommandRegistryError('Batas eksekusi aktif global tercapai.', 'EXECUTION_CAPACITY');
+    if (options.actor && active.filter((record) => record.actor === options.actor).length >= (this.options.maxActivePerActor ?? 20)) {
+      throw new CommandRegistryError('Batas eksekusi aktif untuk actor tercapai.', 'ACTOR_EXECUTION_CAPACITY');
+    }
     const now = new Date().toISOString();
     const id = `qexec-${Date.now().toString(36)}-${(++this.#sequence).toString(36)}`;
     const record: ManagedExecutionRecord = {
