@@ -145,12 +145,12 @@ class DelegationEnvelope:
             raise CoordinationError("invalid delegation JSON") from error
         if not isinstance(data, dict):
             raise CoordinationError("delegation JSON must be an object")
-        expected = {
+        required = {
             "schema_version", "delegation_id", "correlation_id", "parent_task_id",
             "task_id", "assigned_to", "description", "context", "depth",
-            "timeout_seconds",
         }
-        if set(data) != expected:
+        allowed = required | {"timeout_seconds"}
+        if not required.issubset(data) or not set(data).issubset(allowed):
             raise CoordinationError("delegation JSON has missing or unknown fields")
         if (
             isinstance(data["schema_version"], bool)
@@ -169,7 +169,7 @@ class DelegationEnvelope:
             description=data["description"],
             context=data["context"],
             depth=data["depth"],
-            timeout_seconds=data["timeout_seconds"],
+            timeout_seconds=data.get("timeout_seconds"),
         )
 
 
@@ -182,8 +182,8 @@ class DelegationOutcome:
 
     def __post_init__(self) -> None:
         if self.status == "completed":
-            if self.result is None or self.error is not None:
-                raise CoordinationError("completed outcome requires only a result")
+            if not isinstance(self.result, AgentResult) or self.error is not None:
+                raise CoordinationError("completed outcome requires only an AgentResult")
         elif self.status == "failed":
             if self.result is not None or not isinstance(self.error, str) or not self.error:
                 raise CoordinationError("failed outcome requires only a non-empty error")
