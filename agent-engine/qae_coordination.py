@@ -348,9 +348,17 @@ class AgentCoordinator:
             raise TypeError("every candidate must be an AgentResult")
         if strategy not in ("first_success", "priority", "consensus"):
             raise CoordinationError("unsupported conflict resolution strategy")
+        if any(
+            not isinstance(item.task_id, str) or not item.task_id.strip()
+            or not isinstance(item.agent_name, str) or not item.agent_name.strip()
+            or not isinstance(item.content, str) or not item.content.strip()
+            or not isinstance(item.success, bool)
+            for item in candidates
+        ):
+            raise CoordinationError("conflict candidates contain invalid result fields")
         task_ids = {item.task_id for item in candidates}
-        if len(task_ids) != 1 or any(not isinstance(item.task_id, str) or not item.task_id.strip() for item in candidates):
-            raise CoordinationError("conflict candidates must share one non-empty task_id")
+        if len(task_ids) != 1:
+            raise CoordinationError("conflict candidates must share one task_id")
         successful = tuple(item for item in candidates if item.success)
         if not successful:
             raise CoordinationError("no successful specialist result is available")
