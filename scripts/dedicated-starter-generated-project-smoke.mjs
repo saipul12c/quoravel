@@ -269,6 +269,7 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       'admin-app': ['/login', '/', '/admin/users'],
       'auth-app': ['/', '/login', '/register', '/account'],
       'blog-app': ['/', '/posts/selamat-datang-di-quoravel-blog', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
+      'lms-app': ['/', '/courses/membangun-aplikasi-quoravel', '/login', '/instructor/courses'],
       'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
       'frontend-app': ['/'],
       'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
