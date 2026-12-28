@@ -230,6 +230,7 @@ class AgentCoordinator:
         profiles: Sequence[AgentProfile],
         *,
         max_delegations: int = 16,
+        max_total_delegations: int = 64,
         max_depth: int = 4,
         max_concurrency: int = 4,
     ) -> None:
@@ -237,6 +238,7 @@ class AgentCoordinator:
             raise TypeError("orchestrator must be an AgentOrchestrator")
         for name, value in (
             ("max_delegations", max_delegations),
+            ("max_total_delegations", max_total_delegations),
             ("max_depth", max_depth),
             ("max_concurrency", max_concurrency),
         ):
@@ -257,12 +259,28 @@ class AgentCoordinator:
         self.orchestrator = orchestrator
         self.profiles = MappingProxyType(dict(by_name))
         self._max_delegations = max_delegations
+        self._max_total_delegations = max_total_delegations
+        self._delegations_used = 0
+        self._seen_delegation_ids: set[str] = set()
+        self._seen_task_ids: set[str] = set()
         self._max_depth = max_depth
         self._max_concurrency = max_concurrency
 
     @property
     def max_delegations(self) -> int:
         return self._max_delegations
+
+    @property
+    def max_total_delegations(self) -> int:
+        return self._max_total_delegations
+
+    @property
+    def delegations_used(self) -> int:
+        return self._delegations_used
+
+    @property
+    def delegations_remaining(self) -> int:
+        return self.max_total_delegations - self.delegations_used
 
     @property
     def max_depth(self) -> int:
@@ -286,8 +304,14 @@ class AgentCoordinator:
             raise TypeError("every delegation must be a DelegationEnvelope")
         if len({item.delegation_id for item in batch}) != len(batch):
             raise CoordinationError("delegation IDs must be unique within a batch")
+        if any(item.delegation_id in self._seen_delegation_ids for item in batch):
+            raise CoordinationError("delegation IDs must be unique within this coordinator run")
         if len({item.task_id for item in batch}) != len(batch):
             raise CoordinationError("task IDs must be unique within a batch")
+        if any(item.task_id in self._seen_task_ids for item in batch):
+            raise CoordinationError("task IDs must be unique within this coordinator run")
+        if len(batch) > self.delegations_remaining:
+            raise CoordinationError("run-wide max_total_delegations budget exhausted")
         correlations = {item.correlation_id for item in batch}
         if len(correlations) != 1:
             raise CoordinationError("one delegation batch must share a correlation_id")
@@ -309,6 +333,11 @@ class AgentCoordinator:
                     + ", ".join(sorted(missing))
                 )
 
+        # Reserve synchronously before the first await so concurrent callers cannot
+        # oversubscribe the run-wide budget.
+        self._delegations_used += len(batch)
+        self._seen_delegation_ids.update(item.delegation_id for item in batch)
+        self._seen_task_ids.update(item.task_id for item in batch)
         semaphore = asyncio.Semaphore(self.max_concurrency)
 
         async def execute(envelope: DelegationEnvelope) -> DelegationOutcome:
