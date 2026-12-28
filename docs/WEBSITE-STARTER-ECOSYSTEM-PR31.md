@@ -1153,10 +1153,19 @@ Initial implementation gate for the learning starter:
 Payment, video hosting, certificate issuance, and external learning integrations must be declared unavailable until real adapters exist.
 
 
-## Disk-backed locked multi-component install (2026-12-28) — awaiting CI
+## Disk-backed locked multi-component install (2026-12-28) — CI and staging verified
 
 - Added `installComponentsInProject` in `packages/manifest/src/filesystem.ts`.
 - The wrapper acquires the existing project lifecycle lock once, reads and validates the current ownership registry, runs optional registry preflight, delegates the full batch to `installComponentsTransaction`, and releases the lock in `finally`.
 - Added disk-backed tests for shared-file owner tracking, clean post-install drift diagnostics, and lock release/no file mutation when duplicate component IDs fail preflight.
-- This is a library API only; no CLI command or dependency resolver integration was added. The caller still supplies dependency-ordered descriptors. No package-manager, shell, migration, network, or hook execution is enabled.
-- Latest source head for this batch must pass fresh full CI and production staging before being marked verified.
+- The implementation is a library API; callers still supply dependency-ordered descriptors. It does not run package-manager, shell, migration, network, or hook execution.
+
+## Manifest-resolved disk composition install — implemented, awaiting CI
+
+- Added `installCompositionInProject` to `packages/manifest/src/filesystem.ts`. It calls the existing deterministic `resolveComposition` resolver, obtains dependency order from the resolver, maps each selected manifest to a matching file artifact, then performs the complete batch under one project lifecycle lock using `installComponentsTransaction`.
+- Rejects empty roots, invalid/missing dependencies, runtime incompatibility, duplicate artifact IDs, missing selected artifacts, and artifacts that are not part of the resolved composition before filesystem mutation.
+- While holding the lock, checks manifest conflicts against already-installed component IDs and persisted capabilities. The existing transaction still enforces duplicate-install rejection, path validation, ownership, shared-file hash equality, and full rollback.
+- Returns the resolver's structured resolution (including deterministic lockfile data) together with the lifecycle result. This API does not yet persist a separate composition lockfile or expose a CLI command.
+- Added regression tests for dependency-first resolution despite reversed artifact input order, empty roots, missing artifacts, runtime mismatch, and conflict with an already-installed capability.
+- No package-manager execution, arbitrary hooks, migrations, network access, or application-data mutation is performed. CLI integration remains deferred until PR #34 command-registry overlap is reconciled.
+- Fresh full CI and production staging are required for this batch; do not mark verified until both pass.
