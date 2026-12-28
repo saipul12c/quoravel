@@ -4939,7 +4939,9 @@
         "Mapped create-quoravel-lms to lms-app and added template mapping, npm package file inclusion and prepack synchronization.",
         "Added generated-project smoke for instructor authoring, publish, enrollment gate, lesson access and progress tracking.",
         "Added LMS to template parity and dedicated generated-project smoke inventories.",
-        "Added the lms-app workspace importer to pnpm-lock.yaml by matching the starter's dependency graph to the existing full-stack blog foundation; frozen workspace installs now have a lock entry."
+        "Added the lms-app workspace importer to pnpm-lock.yaml by matching the starter's dependency graph to the existing full-stack blog foundation; frozen workspace installs now have a lock entry.",
+        "Enrollment and lesson completion use parameterized, dialect-aware atomic INSERT ... ON CONFLICT DO NOTHING statements, backed by unique constraints for duplicate/concurrent requests.",
+        "Generated-project workflow smoke repeats enrollment and completion and asserts stable learner dashboard counts."
       ],
       "files": [
         "starters/lms-app",
@@ -4949,9 +4951,11 @@
         "scripts/sync-template.mjs",
         "scripts/dedicated-starter-generated-project-smoke.mjs",
         "scripts/starter-template-parity-smoke.mjs",
-        "pnpm-lock.yaml"
+        "pnpm-lock.yaml",
+        "starters/lms-app/routes/web.ts",
+        "scripts/dedicated-starter-generated-project-smoke.mjs"
       ],
-      "remainingGap": "Run full CI and production staging after the workspace lockfile correction; inspect any TypeScript, package integrity, generated LMS runtime or UI accessibility failures, then add focused concurrency tests."
+      "remainingGap": "Run full CI and production staging on the latest head; verify the packed generated-project workflow and add focused direct database tests if the current smoke identifies gaps."
     }
   ],
   "lifecycle": {
