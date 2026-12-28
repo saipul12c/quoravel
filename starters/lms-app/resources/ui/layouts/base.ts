@@ -4,7 +4,7 @@ import { h } from '@quoravel/ui';
 export interface LayoutProps {
   title: string;
   csrfToken: string;
-  user: { name: string } | null;
+  user: { name: string; role?: string } | null;
   status?: string | null;
   error?: string | null;
   children: Child;
@@ -24,7 +24,7 @@ export function layout(props: LayoutProps): Child {
         h('a', { href: '/', class: 'btn btn-ghost' }, 'Beranda'),
         props.user
           ? [
-              h('a', { href: '/instructor/courses', class: 'btn btn-ghost' }, 'Kelola kursus'),
+              h('a', { href: props.user.role === 'learner' ? '/learn' : '/instructor/courses', class: 'btn btn-ghost' }, props.user.role === 'learner' ? 'Pembelajaran saya' : 'Kelola kursus'),
               h(
                 'form',
                 { method: 'post', action: '/logout', class: 'inline-form' },
