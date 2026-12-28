@@ -227,6 +227,7 @@ export async function installCompositionInProject(input: {
 }): Promise<import('./lifecycle.js').LifecycleResult & {
   readonly resolution: ReturnType<typeof resolveComposition>;
 }> {
+  if (input.roots.length === 0) throw new Error('Komposisi harus memiliki minimal satu root.');
   const resolution = resolveComposition({
     roots: input.roots,
     catalog: input.catalog,
