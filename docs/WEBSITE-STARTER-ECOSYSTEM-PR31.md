@@ -1169,3 +1169,37 @@ Payment, video hosting, certificate issuance, and external learning integrations
 - Added regression tests for dependency-first resolution despite reversed artifact input order, empty roots, missing artifacts, runtime mismatch, and conflict with an already-installed capability.
 - No package-manager execution, arbitrary hooks, migrations, network access, or application-data mutation is performed. CLI integration remains deferred until PR #34 command-registry overlap is reconciled.
 - Fresh full CI and production staging are required for this batch; do not mark verified until both pass.
+
+
+## Phase 7 — first dedicated domain starter: Learning Management System (2026-12-28)
+
+**Status: Implemented; awaiting full CI and generated-project verification.**
+
+The canonical existing `create-quoravel-lms` package previously selected `default-app`, so it was a generic starter with LMS preset metadata rather than an LMS implementation. The package is now reused and mapped to a new `starters/lms-app`; no duplicate generator package was created.
+
+### Implemented domain behavior
+
+- **Course discovery:** public catalog and course detail pages show published courses and lesson outlines.
+- **Instructor authoring:** instructor/admin can create courses, add ordered lessons, and publish only after at least one published lesson exists.
+- **Ownership:** only the course owner or admin can manage a course and its lessons.
+- **Enrollment:** authenticated learners can enroll; a unique database constraint prevents duplicate course enrollment.
+- **Lesson authorization:** published lesson content is accessible only to an enrolled learner, course owner, or admin. Public visitors see the course outline, not lesson bodies.
+- **Progress:** learners can mark a lesson complete; a unique `(lesson_id, learner_id)` constraint and existence check prevent duplicate sequential completion records.
+- **Production provisioning:** production migration requires valid bootstrap admin credentials (password minimum 12 characters). Demo instructor, learner, course and lessons are inserted only outside production.
+- **Generated-project workflow smoke:** instructor creates course and lesson, publishes, learner is denied before enrollment, learner enrolls, opens the lesson, and records completion.
+- **Template distribution:** `sync-template.mjs` copies `lms-app` to `create-quoravel-lms/template`; package files include the template and prepack runs both manifest preparation and template synchronization. Template parity and generated-project smoke inventories now include LMS.
+
+### Explicitly not implemented
+
+Payment processing, video hosting, certificates, quizzes/exams, notifications, learning analytics and external learning integrations are not included. The starter is a functional LMS foundation, not a production commercial course platform.
+
+### Verification gate
+
+- [ ] Full CI on the current PR head.
+- [ ] Packed `create-quoravel-lms` contains the dedicated template and no unresolved workspace protocols.
+- [ ] Generated LMS project installs, typechecks, builds and migrates from packed local release artifacts.
+- [ ] Production bootstrap rejects missing credentials and creates only a password hash with valid credentials.
+- [ ] Generated runtime workflow smoke passes for instructor authoring, publishing, enrollment authorization, lesson access and progress.
+- [ ] Review concurrent enrollment/progress idempotency and add focused tests before marking the starter fully verified.
+
+Catalog count is now 11 starter directories (7 domain-specific applications, 4 foundation/styling variants) with **one new dedicated starter implemented but not yet counted as CI-verified**; 29 additional dedicated starters remain toward the target of 30.
