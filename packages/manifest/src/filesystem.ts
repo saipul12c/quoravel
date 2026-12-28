@@ -2,6 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import type { ApplicationManifest, RuntimeVersions } from './index.js';
+import { resolveComposition } from './index.js';
 import type { ContentHasher, InstallComponentsTransactionInput, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
 import { installComponentTransaction, installComponentsTransaction, normalizeOwnedPath, uninstallComponentTransaction, updateComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
 
@@ -210,6 +212,79 @@ export async function installComponentInProject(input: {
     return await installComponentTransaction(port, sha256Content, {
       component: input.component, files: input.files, registry,
     });
+  } finally {
+    await lock.release();
+  }
+}
+
+/** Resolves a manifest catalog and installs its selected artifacts atomically under one project lock. */
+export async function installCompositionInProject(input: {
+  readonly projectRoot: string;
+  readonly roots: readonly string[];
+  readonly catalog: readonly ApplicationManifest[];
+  readonly artifacts: readonly { readonly id: string; readonly files: readonly InstallFile[] }[];
+  readonly runtime?: RuntimeVersions;
+}): Promise<import('./lifecycle.js').LifecycleResult & {
+  readonly resolution: ReturnType<typeof resolveComposition>;
+}> {
+  const resolution = resolveComposition({
+    roots: input.roots,
+    catalog: input.catalog,
+    ...(input.runtime !== undefined ? { runtime: input.runtime } : {}),
+  });
+  if (!resolution.valid) {
+    throw new Error(`Komposisi tidak valid: ${resolution.errors.join(' ')}`);
+  }
+
+  const manifests = new Map(input.catalog.map((manifest) => [manifest.id ?? manifest.name, manifest]));
+  const artifacts = new Map<string, { readonly id: string; readonly files: readonly InstallFile[] }>();
+  for (const artifact of input.artifacts) {
+    if (artifacts.has(artifact.id)) throw new Error(`Artifact komponen "${artifact.id}" duplikat.`);
+    artifacts.set(artifact.id, artifact);
+  }
+
+  const components: InstallComponentsTransactionInput['components'][number][] = [];
+  for (const id of resolution.order) {
+    const manifest = manifests.get(id);
+    const artifact = artifacts.get(id);
+    if (!manifest || !artifact) {
+      throw new Error(`Artifact file untuk komponen "${id}" tidak tersedia; tidak ada perubahan dilakukan.`);
+    }
+    components.push({
+      component: {
+        id,
+        version: manifest.version,
+        ...(manifest.provides !== undefined ? { provides: manifest.provides } : {}),
+      },
+      files: artifact.files,
+    });
+  }
+  for (const id of artifacts.keys()) {
+    if (!resolution.order.includes(id)) throw new Error(`Artifact "${id}" tidak termasuk komposisi yang di-resolve.`);
+  }
+
+  const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
+  try {
+    const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
+    const registry = await readOwnershipRegistry(port);
+    const installedIds = new Set(registry.components.map((component) => component.id));
+    const installedCapabilities = new Set(registry.components.flatMap((component) => component.provides ?? []));
+    for (const id of resolution.order) {
+      const manifest = manifests.get(id)!;
+      for (const conflict of manifest.conflicts ?? []) {
+        if (conflict.id && installedIds.has(conflict.id)) {
+          throw new Error(`Komponen "${id}" konflik dengan komponen terpasang "${conflict.id}".`);
+        }
+        if (conflict.capability && installedCapabilities.has(conflict.capability)) {
+          throw new Error(`Komponen "${id}" konflik dengan capability terpasang "${conflict.capability}".`);
+        }
+      }
+    }
+    const result = await installComponentsTransaction(port, sha256Content, {
+      components,
+      registry,
+    });
+    return { ...result, resolution };
   } finally {
     await lock.release();
   }
