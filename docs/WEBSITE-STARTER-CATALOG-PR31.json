@@ -4938,7 +4938,8 @@
         "Production migrations require a valid bootstrap admin email and password; demo users and content are development-only.",
         "Mapped create-quoravel-lms to lms-app and added template mapping, npm package file inclusion and prepack synchronization.",
         "Added generated-project smoke for instructor authoring, publish, enrollment gate, lesson access and progress tracking.",
-        "Added LMS to template parity and dedicated generated-project smoke inventories."
+        "Added LMS to template parity and dedicated generated-project smoke inventories.",
+        "Added the lms-app workspace importer to pnpm-lock.yaml by matching the starter's dependency graph to the existing full-stack blog foundation; frozen workspace installs now have a lock entry."
       ],
       "files": [
         "starters/lms-app",
@@ -4947,9 +4948,10 @@
         "packages/create-quoravel-lms/README.md",
         "scripts/sync-template.mjs",
         "scripts/dedicated-starter-generated-project-smoke.mjs",
-        "scripts/starter-template-parity-smoke.mjs"
+        "scripts/starter-template-parity-smoke.mjs",
+        "pnpm-lock.yaml"
       ],
-      "remainingGap": "Run full CI, packed generator install/typecheck/build, production bootstrap smoke, and LMS end-to-end workflow. Review concurrency/idempotency behavior and add dedicated unit tests before marking the starter verified."
+      "remainingGap": "Run full CI and production staging after the workspace lockfile correction; inspect any TypeScript, package integrity, generated LMS runtime or UI accessibility failures, then add focused concurrency tests."
     }
   ],
   "lifecycle": {
@@ -5181,7 +5183,8 @@
           "notifications",
           "analytics"
         ]
-      }
+      },
+      "verification": "awaiting-full-ci-and-generated-project-smoke"
     },
     "implementedNewDedicatedStarters": 1,
     "remainingNewDedicatedStarters": 29
