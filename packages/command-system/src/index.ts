@@ -723,13 +723,13 @@ export class CommandExecutionManager {
   }
 
   async waitFor(id: string, options: { actor?: string; timeoutMs?: number } = {}): Promise<ManagedExecutionSnapshot | undefined> {
-    const record = this.#records.get(id);
-    if (!record || (options.actor !== undefined && record.actor !== options.actor)) return undefined;
-    if (record.status !== 'running') return this.#snapshot(record);
     const timeoutMs = options.timeoutMs ?? 30_000;
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) {
       throw new CommandRegistryError('timeoutMs harus antara 1 dan 300000.', 'INVALID_WAIT_TIMEOUT');
     }
+    const record = this.#records.get(id);
+    if (!record || (options.actor !== undefined && record.actor !== options.actor)) return undefined;
+    if (record.status !== 'running') return this.#snapshot(record);
     return new Promise((resolve) => {
       const waiter = (snapshot: ManagedExecutionSnapshot): void => {
         clearTimeout(timer);
