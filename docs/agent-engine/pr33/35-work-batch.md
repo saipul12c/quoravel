@@ -56,6 +56,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 33. Define stable run/delegation event names and schema.
 - [ ] 34. Add trace/correlation propagation across queue, runtime, and delegation.
 - [ ] 35. Add integration acceptance matrix and benchmark metadata.
+- [ ] 36. Add per-delegation deadlines with explicit timeout-vs-provider-error semantics.
 
 ## Batch rules
 - A checkbox is complete only after source, tests, and required docs are committed.
@@ -80,3 +81,9 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - **Rust:** no Rust implementation is added before comparable Python profiling for tokenizer, forward/attention, generation, and queue/serialization hot paths.
 - **GPU:** no GPU dependency is added before device abstraction, CPU parity, resource lifecycle, and deterministic fallback contracts are defined.
 - **Observability:** existing autonomous events are free-form strings and worker counters are process-local. A stable versioned cross-component event/trace contract remains open.
+
+
+## Follow-up batch — delegation deadlines (2026-12-28)
+- Implemented item 36 in `qae_coordination.py`: schema-v1 envelope supports an optional finite positive timeout; expired specialist work is cancelled and reported as a failed outcome.
+- Added regression coverage for invalid timeout values, timeout cancellation with concurrent success, and distinguishing provider-raised `TimeoutError` from deadline expiry.
+- Source and tests are committed; full CI verification is pending. Item 36 remains unchecked until all required workflows pass.
