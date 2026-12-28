@@ -679,3 +679,24 @@ shared-local-filesystem primitive, not a network queue.
 - **Other workflows on the failed head:** repository CI `52191656509` passed; staging smoke `52191656529` passed.
 - **Verification:** a fresh Agent Engine matrix, repository CI, and staging smoke on the corrected head are required. Do not call the worker metrics slice VERIFIED until all required workflows pass.
 - **Scope:** one test formatting correction and PR33 living-document updates only; PR28/PR30 remain consumed dependencies and PR31 remains untouched. PR33 remains Draft/unmerged.
+
+
+### Follow-up correction — worker test line-break encoding (2026-12-28)
+
+- **New CI evidence:** Agent Engine run `52218932802` failed all six matrix jobs during test collection. The source contained literal backslash-n sequences in the constructor line, producing `SyntaxError: unexpected character after line continuation character`; the earlier E501 was therefore not actually corrected by commit `4a191bed06a9563a1a81ff6d251f76e7f6dd67cf`.
+- **Root cause:** the GitHub contents update encoded the intended line breaks as two literal characters (backslash + n) inside the Python source.
+- **Actual correction:** commit `d1ca72649baa55e1ed5431072095691a58cf05ee` replaces that single source line with four real Python lines. The file was fetched again to verify the resulting line structure.
+- **Other workflows:** repository CI `52218932780` and staging smoke `52218932799` passed on the malformed-source head; they do not validate Python test collection.
+- **Verification:** fresh Agent Engine Python, repository CI, and staging workflows are pending on the corrected code plus subsequent coordination changes. Do not mark the worker slice or Phase 5 complete.
+- **Scope:** PR33 only. The new multi-agent coordination module is separate from the durable worker implementation. PR28/PR30 remain consumed dependencies; PR31 remains untouched. PR33 remains Draft/unmerged.
+
+
+## Multi-agent coordination — first bounded delegation slice (2026-12-28)
+
+- Added `agent-engine/qae_coordination.py` above the existing `AgentOrchestrator`; existing dispatch behavior is unchanged.
+- Added `AgentProfile`, strict schema-v1 `DelegationEnvelope`, and `DelegationOutcome` contracts.
+- Added exact-field/duplicate-key/schema-type checks, JSON-only finite context validation, isolated context copies, unique delegation/task IDs, one correlation ID per batch, registered-specialist-only dispatch, max batch/depth/concurrency limits, stable result order, partial failure outcomes, and cancellation propagation.
+- Added `agent-engine/tests/test_coordination.py` covering round-trip, duplicate/unknown fields, boolean schema version, invalid context, profile registration, bounded concurrency, order, partial failure, duplicate identity, correlation, depth, context isolation, and cancellation.
+- Added `qae_coordination` to setuptools `py-modules` and documented the experimental API.
+- This is a bounded fan-out primitive, not a complete supervisor: dependency-aware waves, capability-based routing, conflict resolution, run-wide spawn budgets, durable delegation, and TypeScript workflow adapter remain open.
+- Fresh CI is required; no test pass is claimed yet.
