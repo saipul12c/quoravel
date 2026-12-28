@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, installComponentInProject, readOwnershipRegistry, sha256Content, uninstallComponentInProject, writeOwnershipRegistry } from './filesystem.js';
+import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, installComponentInProject, installComponentsInProject, readOwnershipRegistry, sha256Content, uninstallComponentInProject, writeOwnershipRegistry } from './filesystem.js';
 const roots: string[] = [];
 async function project() { const root = await mkdtemp(join(tmpdir(), 'qrv-life-')); roots.push(root); return root; }
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
@@ -85,6 +85,36 @@ describe('disk-backed lifecycle orchestration', () => {
     expect(removed.registry.components).toEqual([]);
     const port = await createNodeLifecycleFilePort({ projectRoot: root });
     expect(await port.read('src/web.ts')).toBeNull();
+  });
+
+  it('installs a dependency-ordered component batch under one project lock', async () => {
+    const root = await project();
+    const result = await installComponentsInProject({
+      projectRoot: root,
+      components: [
+        { component: { id: 'base', version: '1.0.0' }, files: [{ path: 'src/shared.ts', content: 'shared' }] },
+        { component: { id: 'feature', version: '1.0.0' }, files: [{ path: 'src/shared.ts', content: 'shared' }, { path: 'src/feature.ts', content: 'feature' }] },
+      ],
+    });
+    expect(result.registry.components.map((component) => component.id)).toEqual(['base', 'feature']);
+    expect(result.registry.files.find((file) => file.path === 'src/shared.ts')?.owners).toEqual(['base', 'feature']);
+    const report = await inspectLifecycleProject(root);
+    expect(report.lockPresent).toBe(false);
+    expect(report.modifiedFiles).toEqual([]);
+    expect(report.missingFiles).toEqual([]);
+  });
+
+  it('releases the project lock when batch preflight fails', async () => {
+    const root = await project();
+    await expect(installComponentsInProject({
+      projectRoot: root,
+      components: [
+        { component: { id: 'duplicate', version: '1.0.0' }, files: [{ path: 'src/one.ts', content: 'one' }] },
+        { component: { id: 'duplicate', version: '1.0.0' }, files: [{ path: 'src/two.ts', content: 'two' }] },
+      ],
+    })).rejects.toThrow('duplikat');
+    expect((await inspectLifecycleProject(root)).lockPresent).toBe(false);
+    expect((await createNodeLifecycleFilePort({ projectRoot: root })).read('src/one.ts')).resolves.toBeNull();
   });
 
   it('preserves a user-modified file during disk-backed uninstall', async () => {
