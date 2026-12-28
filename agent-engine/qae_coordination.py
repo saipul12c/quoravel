@@ -72,6 +72,8 @@ class AgentProfile:
             raise CoordinationError("profile agent_name must be a non-empty string")
         if self.role not in ("supervisor", "specialist"):
             raise CoordinationError("profile role must be supervisor or specialist")
+        if isinstance(self.capabilities, (str, bytes)):
+            raise CoordinationError("profile capabilities must be a sequence of strings")
         capabilities = tuple(self.capabilities)
         if any(not isinstance(item, str) or not item.strip() for item in capabilities):
             raise CoordinationError("profile capabilities must be non-empty strings")
@@ -248,6 +250,9 @@ class AgentCoordinator:
         correlations = {item.correlation_id for item in batch}
         if len(correlations) != 1:
             raise CoordinationError("one delegation batch must share a correlation_id")
+        parents = {item.parent_task_id for item in batch}
+        if len(parents) != 1:
+            raise CoordinationError("one delegation batch must share a parent_task_id")
         for item in batch:
             if item.depth > self.max_depth:
                 raise CoordinationError("delegation depth exceeds max_depth")
