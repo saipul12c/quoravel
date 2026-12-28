@@ -47,7 +47,7 @@ async function getCliPackageVersion(): Promise<string | undefined> {
   }
   return undefined;
 }
-function validateAgainstInstalled(manifest: ApplicationManifest, registry: OwnershipRegistry): string[] {
+function validateAgainstInstalled(manifest: ApplicationManifest, registry: OwnershipRegistry, ignoreComponentId?: string): string[] {
   const installed = new Map(registry.components.map((component) => [component.id, component.version]));
   const warnings: string[] = [];
   for (const dependency of manifest.requires ?? []) {
@@ -60,10 +60,10 @@ function validateAgainstInstalled(manifest: ApplicationManifest, registry: Owner
     }
   }
   for (const conflict of manifest.conflicts ?? []) {
-    if (conflict.id && installed.has(conflict.id)) {
+    if (conflict.id && conflict.id !== ignoreComponentId && installed.has(conflict.id)) {
       throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan ${conflict.id}.`);
     }
-    if (conflict.capability && registry.components.some((component) => component.provides?.includes(conflict.capability!))) throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan capability ${conflict.capability}.`);
+    if (conflict.capability && registry.components.some((component) => component.id !== ignoreComponentId && component.provides?.includes(conflict.capability!))) throw new Error(`Komponen ${manifest.id ?? manifest.name} konflik dengan capability ${conflict.capability}.`);
   }
   if (manifest.engines?.node && !satisfiesVersion(process.versions.node, manifest.engines.node)) {
     throw new Error(`Komponen membutuhkan Node ${manifest.engines.node}, runtime saat ini ${process.versions.node}.`);
@@ -102,13 +102,13 @@ export async function updateCommand(args: ParsedArgs): Promise<number> {
   const warnings: string[] = [];
   const result = await updateComponentInProject({
     projectRoot: process.cwd(),
-    component: { id, version: descriptor.manifest.version, ...(descriptor.manifest.provides?.length ? { provides: [...descriptor.manifest.provides].sort() } : {}) },
+    component: { id, version: descriptor.manifest.version, ...(descriptor.manifest.provides !== undefined ? { provides: [...descriptor.manifest.provides].sort() } : {}) },
     files,
     validateRegistry(registry) {
       if (!registry.components.some((component) => component.id === id)) {
         throw new Error(`Komponen "${id}" belum terpasang.`);
       }
-      warnings.push(...validateAgainstInstalled(descriptor.manifest, registry));
+      warnings.push(...validateAgainstInstalled(descriptor.manifest, registry, id));
     },
   });
   console.log(`✔ Komponen ${id}@${descriptor.manifest.version} diperbarui (${result.changed.length} file berubah).`);

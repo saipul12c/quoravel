@@ -4614,6 +4614,31 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
       ],
       "remainingGap": "Full CI/staging pending; registry-backed conflict detection does not yet persist consumers' conflict declarations."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "capability-validation-and-update-semantics",
+      "status": "implemented-awaiting-ci",
+      "finding": "CI run 52191470391 found an exactOptionalPropertyTypes declaration error in the update registry mapper and a CLI test mismatch caused by persisting empty provides arrays.",
+      "decision": "Keep optional capability metadata truly optional; omitted metadata preserves existing declarations on update, explicit empty array clears them. Apply one canonical lowercase capability grammar to manifests and ownership registry, and exclude the component being updated from its own conflict scan.",
+      "evidence": [
+        "CI 52191470391: Build, coverage, PostgreSQL integration, Linux/Windows test jobs, packed generator smoke, E2E, clean install, and package integrity failed downstream of the two identified defects.",
+        "Staging run 52191470405 failed during build on the same TypeScript declaration error.",
+        "Added manifest and registry capability grammar tests plus CLI update preservation/clear tests.",
+        "No coverage threshold changes."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/index.ts",
+        "packages/manifest/src/index.test.ts",
+        "packages/manifest/src/filesystem.test.ts",
+        "packages/cli/src/commands/add.ts",
+        "packages/cli/src/commands/update.ts",
+        "packages/cli/src/commands/lifecycle.test.ts",
+        "docs/COMPOSABLE-COMPONENT-DESCRIPTOR-PR31.md",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
+      ],
+      "remainingGap": "Fresh CI and production staging are required. External package-manager execution, multi-component atomic transactions, generator disposition validation, and 30 new dedicated website starters remain open."
     }
   ],
   "lifecycle": {
@@ -4683,7 +4708,8 @@
         "quora list",
         "quora inspect",
         "quora inspect --json"
-      ]
+      ],
+      "validation": "lowercase-dot-or-hyphen-namespaced-ids; duplicates rejected; omitted update metadata preserves existing values; explicit empty list clears values"
     }
   }
 }

@@ -58,3 +58,12 @@ Place `quoravel.component.json` in the component directory:
 - This is an initial local-directory composition interface, not yet a remote registry/package installer or full component update transaction.
 
 - `quora list` and human-readable `quora inspect` display declared capabilities. `quora inspect --json` includes the same optional registry metadata for automation.
+
+
+## Capability metadata contract
+
+- `provides` is optional. If omitted, the registry remains backward-compatible and an update preserves the component's previously recorded capabilities.
+- An explicit empty array (`provides: []`) clears the previously recorded capabilities during update.
+- Capability IDs use lowercase namespace segments separated by dots or hyphens (for example `storage.driver`, `cache-local`). Duplicate, whitespace-containing, uppercase, and malformed IDs are rejected consistently by manifest and ownership-registry validation.
+- `conflicts[].capability` uses the same identifier grammar. Update preflight excludes the component being updated from conflict checks; declared conflicts refer to other installed components.
+- Capabilities are declarations, not proof that a package implements or exports the advertised runtime behavior.

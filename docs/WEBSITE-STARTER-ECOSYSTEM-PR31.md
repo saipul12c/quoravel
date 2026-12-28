@@ -991,3 +991,13 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 
 
 - CLI discovery/diagnostics now expose declared capabilities: `quora list` and human-readable `quora inspect` show providers, while JSON inspect preserves the registry's structured metadata. Regression coverage verifies the displayed capability list.
+
+
+## Capability validation and update semantics — 2026-12-28
+
+- Latest failed CI run `52191470391` exposed two concrete regressions: strict optional-property typing in the update registry map, and the CLI update test expecting the pre-capability registry shape even though `quora add` persisted an empty `provides: []` list.
+- The update transaction now conditionally includes `provides` only when metadata is defined. Omitted metadata preserves existing capabilities; explicit `provides: []` clears them. The CLI add command also omits empty/unprovided metadata, retaining the legacy `{id, version}` registry shape.
+- Capability IDs are now validated consistently as lowercase namespaced identifiers using dot/hyphen separators. Manifest validation rejects malformed/duplicate capabilities and malformed conflict capability IDs; ownership-registry validation applies the same grammar.
+- Update conflict preflight ignores the component being updated, since conflict declarations apply to other installed components rather than itself.
+- Added regression tests for capability grammar, duplicates, legacy registry shape, update preservation when metadata is omitted, and explicit capability clearing.
+- No coverage threshold was changed. All changes require fresh CI and production staging before they can be marked verified.

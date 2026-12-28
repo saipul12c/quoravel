@@ -118,6 +118,20 @@ function validateStringList(record: Record<string, unknown>, key: string, errors
   }
 }
 
+function validateCapabilities(record: Record<string, unknown>, errors: string[]): void {
+  const value = record['provides'];
+  if (value === undefined) return;
+  if (!Array.isArray(value)) { errors.push('"provides" harus berupa array capability.'); return; }
+  const seen = new Set<string>();
+  for (const [index, capability] of value.entries()) {
+    if (typeof capability !== 'string' || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(capability)) {
+      errors.push(`"provides[${index}]" harus berupa capability ID lowercase yang valid.`); continue;
+    }
+    if (seen.has(capability)) errors.push(`Capability "${capability}" didaftarkan lebih dari sekali.`);
+    seen.add(capability);
+  }
+}
+
 function validateDependencies(value: unknown, errors: string[]): void {
   if (value === undefined) return;
   if (!Array.isArray(value)) {
@@ -152,7 +166,8 @@ export function validateManifest(value: unknown): ManifestValidationResult {
   }
   const kinds = ['application', 'starter', 'module', 'integration', 'theme', 'package'];
   if (value['kind'] !== undefined && !kinds.includes(String(value['kind']))) errors.push('"kind" tidak dikenal.');
-  for (const key of ['providers', 'modules', 'extensions', 'provides']) validateStringList(value, key, errors);
+  for (const key of ['providers', 'modules', 'extensions']) validateStringList(value, key, errors);
+  validateCapabilities(value, errors);
   validateDependencies(value['requires'], errors);
   if (value['conflicts'] !== undefined) {
     if (!Array.isArray(value['conflicts'])) errors.push('"conflicts" harus berupa array.');
@@ -161,7 +176,7 @@ export function validateManifest(value: unknown): ManifestValidationResult {
         errors.push(`"conflicts[${index}]" harus menyebut id atau capability.`);
       } else if (
         (conflict['id'] !== undefined && !isNonEmptyString(conflict['id'])) ||
-        (conflict['capability'] !== undefined && !isNonEmptyString(conflict['capability']))
+        (conflict['capability'] !== undefined && (typeof conflict['capability'] !== 'string' || !/^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/.test(conflict['capability'])))
       ) errors.push(`"conflicts[${index}]" memiliki id/capability yang tidak valid.`);
     }
   }

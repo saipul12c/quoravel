@@ -25,12 +25,13 @@ async function component(root: string, id: string, options: {
   readonly target?: string;
   readonly engines?: { node?: string; quoravel?: string };
   readonly version?: string;
+  readonly provides?: string[];
 } = {}) {
   const directory = join(root, id);
   await mkdir(join(directory, 'src'), { recursive: true });
   await writeFile(join(directory, 'src', 'widget.ts'), 'export const widget = 1;');
   await writeFile(join(directory, 'quoravel.component.json'), JSON.stringify({
-    manifest: { id, name: id, version: options.version ?? '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [], engines: options.engines },
+    manifest: { id, name: id, version: options.version ?? '1.0.0', kind: 'module', requires: options.requires ?? [], conflicts: options.conflicts ?? [], engines: options.engines, ...(options.provides !== undefined ? { provides: options.provides } : {}) },
     files: [{ source: 'src/widget.ts', path: options.target ?? 'src/widget.ts' }],
   }));
   return directory;
@@ -62,18 +63,34 @@ describe('quora component lifecycle commands', () => {
 
   it('updates an installed component from a new descriptor version', async () => {
     const root = await tempProject();
-    const directory = await component(root, 'updatable');
+    const directory = await component(root, 'updatable', { provides: ['storage.driver'] });
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     expect(await addCommand(parseArgs(['add', 'updatable']))).toBe(0);
     await writeFile(join(directory, 'src/widget.ts'), 'export const widget = 2;');
     const descriptorPath = join(directory, 'quoravel.component.json');
-    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: { version: string } };
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: { version: string; provides?: string[] } };
     descriptor.manifest.version = '2.0.0';
+    delete descriptor.manifest.provides;
     await writeFile(descriptorPath, JSON.stringify(descriptor));
     expect(await updateCommand(parseArgs(['update', 'updatable']))).toBe(0);
     expect(await readFile(join(root, 'src/widget.ts'), 'utf8')).toBe('export const widget = 2;');
-    const registry = JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')) as { components: Array<{ id: string; version: string }> };
-    expect(registry.components).toEqual([{ id: 'updatable', version: '2.0.0' }]);
+    const registry = JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')) as { components: Array<{ id: string; version: string; provides?: string[] }> };
+    expect(registry.components).toEqual([{ id: 'updatable', version: '2.0.0', provides: ['storage.driver'] }]);
+  });
+
+  it('allows an explicit empty capability list to clear previously provided capabilities', async () => {
+    const root = await tempProject();
+    const directory = await component(root, 'clear-capabilities', { provides: ['storage.driver'] });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await addCommand(parseArgs(['add', 'clear-capabilities']))).toBe(0);
+    const descriptorPath = join(directory, 'quoravel.component.json');
+    const descriptor = JSON.parse(await readFile(descriptorPath, 'utf8')) as { manifest: { version: string; provides?: string[] } };
+    descriptor.manifest.version = '2.0.0';
+    descriptor.manifest.provides = [];
+    await writeFile(descriptorPath, JSON.stringify(descriptor));
+    expect(await updateCommand(parseArgs(['update', 'clear-capabilities']))).toBe(0);
+    const registry = JSON.parse(await readFile(join(root, '.quoravel/components.json'), 'utf8')) as { components: Array<{ id: string; provides?: string[] }> };
+    expect(registry.components[0]?.provides).toEqual([]);
   });
 
   it('refuses to update a component when a generated file has user edits', async () => {

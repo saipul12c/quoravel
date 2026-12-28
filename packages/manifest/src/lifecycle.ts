@@ -52,6 +52,7 @@ export interface UninstallTransactionInput {
 }
 
 const DEFAULT_REGISTRY_PATH = '.quoravel/components.json';
+const CAPABILITY_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
 export function normalizeOwnedPath(path: string): string {
   if (typeof path !== 'string' || path.length === 0 || path.includes('\0')) {
@@ -81,7 +82,7 @@ export function validateOwnershipRegistry(value: unknown): OwnershipRegistry {
   for (const component of candidate.components) {
     if (!component || typeof component.id !== 'string' || !component.id.trim() ||
         typeof component.version !== 'string' || !component.version.trim() || componentIds.has(component.id) ||
-        (component.provides !== undefined && (!Array.isArray(component.provides) || component.provides.some((item: unknown) => typeof item !== 'string' || !item.trim() || item.includes(' ')) || new Set(component.provides).size !== component.provides.length))) {
+        (component.provides !== undefined && (!Array.isArray(component.provides) || component.provides.some((item: unknown) => typeof item !== 'string' || !CAPABILITY_PATTERN.test(item)) || new Set(component.provides).size !== component.provides.length))) {
       throw new Error('Daftar komponen di registry tidak valid atau duplikat.');
     }
     componentIds.add(component.id);
@@ -308,7 +309,11 @@ export async function updateComponentTransaction(
     const nextRegistry: OwnershipRegistry = {
       version: 1,
       components: registry.components
-        .map((item) => item.id === input.component.id ? { ...input.component, provides: input.component.provides ?? installed.provides } : item)
+        .map((item) => {
+          if (item.id !== input.component.id) return item;
+          const provides = input.component.provides ?? installed.provides;
+          return { ...input.component, ...(provides !== undefined ? { provides } : {}) };
+        })
         .sort((a, b) => a.id.localeCompare(b.id)),
       files: [...nextOwnership.values()].sort((a, b) => a.path.localeCompare(b.path)),
     };

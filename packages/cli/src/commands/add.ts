@@ -103,7 +103,7 @@ export async function addCommand(args: ParsedArgs): Promise<number> {
   const dependencyWarnings: string[] = [];
   const result = await installComponentInProject({
     projectRoot: process.cwd(),
-    component: { id, version: descriptor.manifest.version, provides: [...(descriptor.manifest.provides ?? [])].sort() },
+    component: { id, version: descriptor.manifest.version, ...(descriptor.manifest.provides !== undefined ? { provides: [...descriptor.manifest.provides].sort() } : {}) },
     files,
     validateRegistry(registry) { dependencyWarnings.push(...validateAgainstInstalled(descriptor.manifest, registry)); },
   });

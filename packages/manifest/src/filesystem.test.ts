@@ -153,5 +153,10 @@ describe('capability metadata in ownership registry', () => {
       components: [{ id: 'bad', version: '1.0.0', provides: ['invalid capability'] }],
       files: [],
     })).rejects.toThrow('registry');
+    await expect(writeOwnershipRegistry(port, {
+      version: 1,
+      components: [{ id: 'bad', version: '1.0.0', provides: ['Storage.Driver'] }],
+      files: [],
+    })).rejects.toThrow('registry');
   });
 });

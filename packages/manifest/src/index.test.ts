@@ -29,6 +29,14 @@ describe('application manifest contracts', () => {
     expect(validateManifest(manifest('windows-path', '1.0.0', { files: [{ path: 'C:\\\\outside.ts', hash: 'x' }] })).valid).toBe(false);
   });
 
+  it('validates capability identifiers and rejects duplicate or ambiguous names', () => {
+    expect(validateManifest(manifest('provider', '1.0.0', { provides: ['storage.driver', 'cache-local', 'identity2'] })).valid).toBe(true);
+    expect(validateManifest(manifest('bad-space', '1.0.0', { provides: ['storage driver'] })).valid).toBe(false);
+    expect(validateManifest(manifest('bad-case', '1.0.0', { provides: ['Storage.Driver'] })).valid).toBe(false);
+    expect(validateManifest(manifest('duplicate', '1.0.0', { provides: ['storage.driver', 'storage.driver'] })).valid).toBe(false);
+    expect(validateManifest(manifest('bad-conflict', '1.0.0', { conflicts: [{ capability: 'Storage.Driver' }] })).valid).toBe(false);
+  });
+
   it('supports deterministic semver range checks', () => {
     expect(satisfiesVersion('1.5.0', '^1.2.0')).toBe(true);
     expect(satisfiesVersion('2.0.0', '^1.2.0')).toBe(false);
