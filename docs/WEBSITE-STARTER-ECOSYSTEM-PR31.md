@@ -1181,12 +1181,13 @@ The canonical existing `create-quoravel-lms` package previously selected `defaul
 
 - **Course discovery:** public catalog and course detail pages show published courses and lesson outlines.
 - **Instructor authoring:** instructor/admin can create courses, add ordered lessons, and publish only after at least one published lesson exists.
-- **Ownership:** only the course owner or admin can manage a course and its lessons.
+- **Ownership:** only the course owner or admin can manage a course and its lessons; learners are explicitly denied authoring endpoints.
 - **Enrollment:** authenticated learners can enroll; a unique database constraint prevents duplicate course enrollment.
 - **Lesson authorization:** published lesson content is accessible only to an enrolled learner, course owner, or admin. Public visitors see the course outline, not lesson bodies.
 - **Progress:** learners can mark a lesson complete; unique `(lesson_id, learner_id)` and `(course_id, learner_id)` constraints back atomic `INSERT ... ON CONFLICT DO NOTHING` writes, so repeated/concurrent enrollment and completion requests converge without duplicate rows.
+- **Input and login safety:** course/lesson authoring enforces bounded title, summary, body and position values; login attempts are rate-limited.
 - **Production provisioning:** production migration requires valid bootstrap admin credentials (password minimum 12 characters). Demo instructor, learner, course and lessons are inserted only outside production.
-- **Generated-project workflow smoke:** instructor creates course and lesson, publishes, learner is denied before enrollment, learner enrolls, opens the lesson, and records completion.
+- **Generated-project workflow smoke:** draft privacy, instructor creates course and lesson, learner authoring denial, publish, anonymous lesson-body privacy, enrollment denial before registration, learner enrollment, protected lesson access, duplicate enrollment/completion idempotency, and learner dashboard progress are checked.
 - **Template distribution:** `sync-template.mjs` copies `lms-app` to `create-quoravel-lms/template`; package files include the template and prepack runs both manifest preparation and template synchronization. Template parity and generated-project smoke inventories now include LMS. The workspace lockfile now contains the `starters/lms-app` importer matching the existing blog foundation, so frozen installs remain deterministic.
 
 ### Explicitly not implemented
@@ -1199,7 +1200,7 @@ Payment processing, video hosting, certificates, quizzes/exams, notifications, l
 - [ ] Packed `create-quoravel-lms` contains the dedicated template and no unresolved workspace protocols.
 - [ ] Generated LMS project installs, typechecks, builds and migrates from packed local release artifacts.
 - [ ] Production bootstrap rejects missing credentials and creates only a password hash with valid credentials.
-- [ ] Generated runtime workflow smoke passes for instructor authoring, publishing, enrollment authorization, lesson access and progress.
+- [ ] Generated runtime workflow smoke passes for draft privacy, instructor/learner role boundaries, publishing, enrollment authorization, lesson access, duplicate request idempotency and dashboard progress.
 - [ ] Run the generated duplicate-enrollment and duplicate-completion regression smoke; add focused direct DB tests before marking the starter fully verified.
 
 Catalog count is now 11 starter directories (7 domain-specific applications, 4 foundation/styling variants) with **one new dedicated starter implemented but not yet counted as CI-verified**; 29 additional dedicated starters remain toward the target of 30.
