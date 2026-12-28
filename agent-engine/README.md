@@ -898,3 +898,43 @@ Each `QAEWorker` exposes an immutable point-in-time `stats` snapshot:
 one worker object and reset when the process creates a new worker. Export or
 persist snapshots through the host application's metrics system; they are not
 a durable global counter and do not replace queue inspection.
+
+
+### Bounded multi-agent coordination (experimental)
+
+The optional `qae_coordination` module adds a supervisor-facing delegation
+contract above the existing `AgentOrchestrator`. Register agents as usual, then
+provide explicit specialist profiles and bounded execution limits:
+
+```python
+from qae_coordination import AgentCoordinator, AgentProfile, DelegationEnvelope
+
+coordinator = AgentCoordinator(
+    orchestrator,
+    profiles=(
+        AgentProfile("researcher", "specialist", ("research",)),
+        AgentProfile("writer", "specialist", ("writing",)),
+    ),
+    max_delegations=8,
+    max_depth=2,
+    max_concurrency=2,
+)
+
+outcomes = await coordinator.delegate((
+    DelegationEnvelope(
+        delegation_id="d-1", correlation_id="goal-1",
+        parent_task_id="root", task_id="research-1",
+        assigned_to="researcher", description="Research the topic",
+        context={"topic": "Quoravel"},
+    ),
+))
+```
+
+Delegation envelopes use strict schema-v1 JSON contracts. A batch must share a
+correlation ID and use unique delegation/task IDs. Only registered specialists
+can receive delegated tasks. The coordinator bounds concurrency and depth,
+returns outcomes in input order, isolates JSON context copies, and reports
+individual failures without discarding successful sibling results. Cancellation
+propagates to active dispatches. This is a bounded fan-out primitive, not yet a
+full supervisor planner: dependency waves, conflict resolution, durable
+recovery, run-wide budgets, and the TypeScript workflow host adapter remain open.
