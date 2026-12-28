@@ -37,3 +37,7 @@
 
 ## Mini note
 > Context: the registry could dispatch but had no coordination semantics. Finding: a small supervisor layer can reuse the existing dispatcher. Decision: add strict envelopes and bounded specialist fan-out in a separate module. Next: dependency waves, policy budgets, deadlines, durable delegation, and conflict resolution. Evidence: `tests/test_coordination.py`; fresh CI pending.
+
+
+## Ecosystem reuse audit
+- `@quoravel/ai-workflows` already supplies DAG dependencies, retries, cancellation, timeout, and checkpoint/resume in the TypeScript host. PR33 will not recreate a general workflow engine in Python; the remaining work is an adapter boundary.
