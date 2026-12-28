@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Phases 1 and 3 have initial implementations; Phases 2, 4, 6 and 8 have expanded reusable foundations; Phase 5 has no production provider packs yet; Phase 7 has safety contracts and cancellation-aware interlock handling but no production drivers; Phase 9 is blocked on fresh full CI. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 40%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Latest HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -283,7 +283,7 @@ The following implementation slices are complete in source and regression tests;
 - Added framework-neutral HTTP API adapter for command discovery/detail/plan/execute with bounded request bodies, strict JSON object input, status mapping, and server-side policy/approval delegation. Host application must still provide authentication, CSRF, rate limiting, TLS and network controls.
 - Added natural-language intent planning interface. AI may propose a command, but low confidence is rejected and accepted intents produce dry-run plans only; no autonomous execution bypass exists.
 - Added tests for API policy enforcement, malformed/oversized payloads and dry-run-only intent planning.
-- Phases 1, 2, 3, 4, 6 and 8 now have expanded implementation foundations. Phase 5 still needs real provider integrations, Phase 7 still needs authenticated remote/device providers and hardware validation, and Phase 9 remains pending a clean full CI run.
+- Phases 1, 2, 3, 4, 6 and 8 have expanded implementation foundations. Phase 5 still needs real provider integrations, Phase 7 still needs authenticated remote/device providers and hardware validation. Phase 9 CI/staging is green on HEAD `ac99591b`, while security/release acceptance remains open.
 - PostgreSQL integration job also logged a missing integration table; investigate independently after UCS compile/test blockers are cleared. No migration or integration-suite behavior has been changed in this batch.
 - No `agent-engine/` files were modified; PR #33 scope remains untouched.
 
@@ -448,7 +448,7 @@ These additional slices have source changes and regression tests; the broader ma
 - UCS-086: started-audit rejection blocks handler and returns `AUDIT_FAILED` — implemented/tested.
 - UCS-087: terminal audit rejection is contained and returned as `AUDIT_FAILED` — implemented/tested.
 - UCS-088: timeout/abort listener cleanup remains guaranteed across audit failure paths via `finally` — implemented; runtime regression tests cover early and terminal failure paths.
-- Fresh CI/staging on the new HEAD is required. Durable audit persistence, OS sandboxing, and restart recovery remain unimplemented; phases 2 and 9 remain partial.
+- Fresh CI/staging on the then-current HEAD was required. Durable audit persistence, OS sandboxing, and restart recovery remain unimplemented; phases 2 and 9 remain partial.
 
 
 ### 2026-12-28 — policy/preflight callback containment (UCS-089–UCS-090)
@@ -471,3 +471,28 @@ These additional slices have source changes and regression tests; the broader ma
 - UCS-091: record authorization/approval callback exceptions — implemented/tested.
 - UCS-092: record cancellation present before authorization — implemented/tested.
 - CI and staging on the resulting HEAD must pass before this batch is considered validated. Phases 2 and 9 remain partial; no durable audit backend is claimed.
+
+## 9. Current phase progress estimate (2026-12-28)
+
+Percentages below are engineering estimates of completed acceptance scope, not a count of checkboxes. A contract or interface without a production implementation receives only partial credit.
+
+| Phase | Estimated completion | Evidence already present | Main remaining work |
+|---|---:|---|---|
+| 0 — Repository audit and domain inventory | 25% | Initial package/generator/starter inventory and scope boundaries | Source-backed command-by-command inventory, ownership map, dependency and gap audit |
+| 1 — Contracts and registry | 75% | Versioned manifests, registry, aliases, schema validation, conflict checks and regression tests | Property/fuzz tests, compatibility matrix, broader malformed-input review |
+| 2 — Execution lifecycle | 65% | Policy, approval, dry-run, cancellation, timeout, output validation, process-local manager and audit hooks/store | Durable queue/audit persistence, restart recovery, idempotency/compensation, production OS sandbox |
+| 3 — CLI integration | 60% | list/info/validate/plan/run/search/doctor and existing command routing | status/cancel backed by durable storage, shell completion, dynamic provider loading, compatibility matrix |
+| 4 — Provider ecosystem | 40% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
+| 5 — Real-world adapters | 15% | Filesystem adapter and reusable transport/provider contracts | Tested production adapters for database, cloud, browser, SaaS, messaging and domain packs |
+| 6 — AI and workflow | 35% | Tool metadata/execution bridge and dry-run natural-language resolver | QAE integration, checkpointed multi-step orchestration, budgets, replay and recovery |
+| 7 — Remote and device | 25% | Remote transport contract, actor-aware API execution and safety interlock wrapper | Authenticated gateway, replay/idempotency protection, real drivers and hardware-in-loop tests |
+| 8 — API, SDK and documentation | 30% | Framework-neutral HTTP adapter and TypeScript contracts | Host middleware integration, dashboard, Python SDK, public compatibility/versioning docs |
+| 9 — Validation and release readiness | 65% | HEAD `ac99591b`: 9/9 CI jobs pass; coverage 82.65%; staging smoke pass | Security review/attack matrix, production adapter coverage, supported-platform matrix and release sign-off |
+
+**Overall estimated completion: 44%.** This is a simple unweighted mean of the nine phase estimates above; it is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
+
+### Latest verified validation
+- HEAD: `ac99591b087d9a1701702b17156b75e84312b01a`.
+- CI run [52277475912](https://github.com/saipul12c/quoravel/actions/runs/52277475912): all 9 jobs successful — build, PostgreSQL integration, package integrity, clean-install/scaffold smoke, Windows Node 22, coverage 82.65%, Playwright E2E, Linux Node 20 and Linux Node 22.
+- Staging smoke [52277475920](https://github.com/saipul12c/quoravel/actions/runs/52277475920): production-mode SQLite smoke successful.
+- This validates CI/staging only; it does not certify missing production adapters, durable persistence, sandboxing, hardware safety, or the full security review.
