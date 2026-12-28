@@ -1,0 +1,278 @@
+"""Bounded supervisor-to-specialist delegation contracts for QAE.
+
+This module adds coordination above AgentOrchestrator without replacing its
+registry, provider routing, or execution behavior. Context is JSON-only and
+copied per delegation so specialists cannot share mutable task state.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from qae import AgentError, AgentOrchestrator, AgentResult, AgentTask
+
+AgentRoleName = Literal["supervisor", "specialist"]
+OutcomeStatus = Literal["completed", "failed"]
+
+
+class CoordinationError(AgentError):
+    """Raised when a delegation violates coordination contracts."""
+
+
+def _json_copy(value: Any, *, label: str) -> Any:
+    """Validate a JSON value and return an isolated copy."""
+    def validate(item: Any, path: str) -> None:
+        if item is None or isinstance(item, (str, bool, int)):
+            return
+        if isinstance(item, float):
+            if not math.isfinite(item):
+                raise CoordinationError(f"{label} contains a non-finite number at {path}")
+            return
+        if isinstance(item, list):
+            for index, child in enumerate(item):
+                validate(child, f"{path}[{index}]")
+            return
+        if isinstance(item, dict):
+            for key, child in item.items():
+                if not isinstance(key, str):
+                    raise CoordinationError(f"{label} keys must be strings at {path}")
+                validate(child, f"{path}.{key}")
+            return
+        raise CoordinationError(f"{label} contains a non-JSON value at {path}")
+
+    validate(value, "$")
+    try:
+        return json.loads(json.dumps(value, allow_nan=False))
+    except (TypeError, ValueError) as error:
+        raise CoordinationError(f"{label} must be JSON serializable") from error
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise CoordinationError(f"duplicate JSON field: {key}")
+        result[key] = value
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class AgentProfile:
+    agent_name: str
+    role: AgentRoleName
+    capabilities: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.agent_name, str) or not self.agent_name.strip():
+            raise CoordinationError("profile agent_name must be a non-empty string")
+        if self.role not in ("supervisor", "specialist"):
+            raise CoordinationError("profile role must be supervisor or specialist")
+        capabilities = tuple(self.capabilities)
+        if any(not isinstance(item, str) or not item.strip() for item in capabilities):
+            raise CoordinationError("profile capabilities must be non-empty strings")
+        if len(set(capabilities)) != len(capabilities):
+            raise CoordinationError("profile capabilities must be unique")
+        object.__setattr__(self, "capabilities", capabilities)
+
+
+@dataclass(frozen=True, slots=True)
+class DelegationEnvelope:
+    delegation_id: str
+    correlation_id: str
+    parent_task_id: str
+    task_id: str
+    assigned_to: str
+    description: str
+    context: Mapping[str, Any] = field(default_factory=dict)
+    depth: int = 1
+
+    SCHEMA_VERSION = 1
+
+    def __post_init__(self) -> None:
+        for name in (
+            "delegation_id", "correlation_id", "parent_task_id",
+            "task_id", "assigned_to", "description",
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise CoordinationError(f"{name} must be a non-empty string")
+        if isinstance(self.depth, bool) or not isinstance(self.depth, int) or self.depth < 1:
+            raise CoordinationError("delegation depth must be a positive integer")
+        if not isinstance(self.context, Mapping):
+            raise CoordinationError("delegation context must be a mapping")
+        copied = _json_copy(dict(self.context), label="delegation context")
+        object.__setattr__(self, "context", copied)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.SCHEMA_VERSION,
+            "delegation_id": self.delegation_id,
+            "correlation_id": self.correlation_id,
+            "parent_task_id": self.parent_task_id,
+            "task_id": self.task_id,
+            "assigned_to": self.assigned_to,
+            "description": self.description,
+            "context": _json_copy(dict(self.context), label="delegation context"),
+            "depth": self.depth,
+        }
+
+    def to_json(self) -> str:
+        return json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+    @classmethod
+    def from_json(cls, raw: str) -> DelegationEnvelope:
+        if not isinstance(raw, str):
+            raise CoordinationError("delegation JSON must be a string")
+        try:
+            data = json.loads(raw, object_pairs_hook=_reject_duplicate_keys)
+        except (json.JSONDecodeError, TypeError) as error:
+            raise CoordinationError("invalid delegation JSON") from error
+        if not isinstance(data, dict):
+            raise CoordinationError("delegation JSON must be an object")
+        expected = {
+            "schema_version", "delegation_id", "correlation_id", "parent_task_id",
+            "task_id", "assigned_to", "description", "context", "depth",
+        }
+        if set(data) != expected:
+            raise CoordinationError("delegation JSON has missing or unknown fields")
+        if data["schema_version"] != cls.SCHEMA_VERSION:
+            raise CoordinationError("unsupported delegation schema version")
+        if not isinstance(data["context"], dict):
+            raise CoordinationError("delegation context must be an object")
+        return cls(
+            delegation_id=data["delegation_id"],
+            correlation_id=data["correlation_id"],
+            parent_task_id=data["parent_task_id"],
+            task_id=data["task_id"],
+            assigned_to=data["assigned_to"],
+            description=data["description"],
+            context=data["context"],
+            depth=data["depth"],
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class DelegationOutcome:
+    envelope: DelegationEnvelope
+    status: OutcomeStatus
+    result: AgentResult | None = None
+    error: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.status == "completed":
+            if self.result is None or self.error is not None:
+                raise CoordinationError("completed outcome requires only a result")
+        elif self.status == "failed":
+            if self.result is not None or not isinstance(self.error, str) or not self.error:
+                raise CoordinationError("failed outcome requires only a non-empty error")
+        else:
+            raise CoordinationError("unsupported delegation outcome status")
+
+
+class AgentCoordinator:
+    """Execute a bounded batch of specialist delegations in stable input order."""
+
+    def __init__(
+        self,
+        orchestrator: AgentOrchestrator,
+        profiles: Sequence[AgentProfile],
+        *,
+        max_delegations: int = 16,
+        max_depth: int = 4,
+        max_concurrency: int = 4,
+    ) -> None:
+        if not isinstance(orchestrator, AgentOrchestrator):
+            raise TypeError("orchestrator must be an AgentOrchestrator")
+        for name, value in (
+            ("max_delegations", max_delegations),
+            ("max_depth", max_depth),
+            ("max_concurrency", max_concurrency),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise CoordinationError(f"{name} must be a positive integer")
+        registered = {agent.name for agent in orchestrator.agents}
+        by_name: dict[str, AgentProfile] = {}
+        for profile in profiles:
+            if not isinstance(profile, AgentProfile):
+                raise TypeError("profiles must contain AgentProfile values")
+            if profile.agent_name not in registered:
+                raise CoordinationError(
+                    f"profile references unregistered agent {profile.agent_name!r}"
+                )
+            if profile.agent_name in by_name:
+                raise CoordinationError(f"duplicate profile for {profile.agent_name!r}")
+            by_name[profile.agent_name] = profile
+        self.orchestrator = orchestrator
+        self.profiles = dict(by_name)
+        self.max_delegations = max_delegations
+        self.max_depth = max_depth
+        self.max_concurrency = max_concurrency
+
+    async def delegate(
+        self, envelopes: Sequence[DelegationEnvelope]
+    ) -> tuple[DelegationOutcome, ...]:
+        if not isinstance(envelopes, Sequence) or isinstance(envelopes, (str, bytes)):
+            raise TypeError("envelopes must be a sequence")
+        batch = tuple(envelopes)
+        if not batch:
+            return ()
+        if len(batch) > self.max_delegations:
+            raise CoordinationError("delegation batch exceeds max_delegations")
+        if any(not isinstance(item, DelegationEnvelope) for item in batch):
+            raise TypeError("every delegation must be a DelegationEnvelope")
+        if len({item.delegation_id for item in batch}) != len(batch):
+            raise CoordinationError("delegation IDs must be unique within a batch")
+        if len({item.task_id for item in batch}) != len(batch):
+            raise CoordinationError("task IDs must be unique within a batch")
+        correlations = {item.correlation_id for item in batch}
+        if len(correlations) != 1:
+            raise CoordinationError("one delegation batch must share a correlation_id")
+        for item in batch:
+            if item.depth > self.max_depth:
+                raise CoordinationError("delegation depth exceeds max_depth")
+            profile = self.profiles.get(item.assigned_to)
+            if profile is None or profile.role != "specialist":
+                raise CoordinationError(
+                    f"target {item.assigned_to!r} is not a registered specialist"
+                )
+
+        semaphore = asyncio.Semaphore(self.max_concurrency)
+
+        async def execute(envelope: DelegationEnvelope) -> DelegationOutcome:
+            async with semaphore:
+                try:
+                    isolated_context = _json_copy(
+                        dict(envelope.context), label="delegation context"
+                    )
+                    result = await self.orchestrator.dispatch(
+                        AgentTask(
+                            id=envelope.task_id,
+                            description=envelope.description,
+                            assigned_to=envelope.assigned_to,
+                            context=isolated_context,
+                        )
+                    )
+                    return DelegationOutcome(envelope, "completed", result=result)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as error:
+                    return DelegationOutcome(
+                        envelope, "failed",
+                        error=f"{type(error).__name__}: {error}",
+                    )
+
+        # gather preserves input order while the semaphore bounds active work.
+        return tuple(await asyncio.gather(*(execute(item) for item in batch)))
+
+
+__all__ = [
+    "AgentCoordinator",
+    "AgentProfile",
+    "CoordinationError",
+    "DelegationEnvelope",
+    "DelegationOutcome",
+]
