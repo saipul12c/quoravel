@@ -78,6 +78,26 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     return ctx.redirect(`/courses/${course.slug}`);
   },{middleware:[requireUser]});
 
+  router.get('/learn',async(ctx)=>{
+    const user=(await auth(ctx).user())!;
+    const db=ctx.container.resolve<Connection>(TOKEN.Database);
+    const enrollments=await db.table<EnrollmentRow>('enrollments').where('learner_id',user.id).orderBy('id','desc').get();
+    const cards=[];
+    for(const enrollment of enrollments){
+      const course=await db.table<CourseRow>('courses').where('id',enrollment.course_id).first();
+      if(!course) continue;
+      const lessons=await db.table<LessonRow>('lessons').where('course_id',course.id).where('published',1).get();
+      const progress=await db.table<ProgressRow>('lesson_progress').where('learner_id',user.id).get();
+      const completed=progress.filter((item)=>lessons.some((lesson)=>lesson.id===item.lesson_id)).length;
+      cards.push(h('article',{class:'card'},h('h2',{},course.title),h('p',{},course.summary),
+        h('p',{class:'muted'},`Progres: ${completed}/${lessons.length} materi selesai`),
+        h('a',{class:'btn btn-ghost',href:`/courses/${course.slug}`},'Lanjutkan belajar')));
+    }
+    return page(ctx,'Pembelajaran saya',user,h('section',{},h('h1',{},'Pembelajaran saya'),
+      cards.length ? h('div',{class:'post-list'},cards) : h('p',{},'Kamu belum terdaftar di kursus mana pun. Jelajahi katalog kursus untuk mulai belajar.'),
+      h('a',{href:'/'},'Jelajahi kursus')));
+  },{middleware:[requireUser]});
+
   router.get('/learn/:slug/:lessonId',async(ctx)=>{
     const db=ctx.container.resolve<Connection>(TOKEN.Database);
     const user=(await auth(ctx).user())!;
