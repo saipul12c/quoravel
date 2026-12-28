@@ -591,8 +591,9 @@ async function verifyLmsWorkflow(baseUrl) {
   if (created.status !== 302) throw new Error('lms-app gagal membuat kursus oleh instruktur.');
   const refreshed = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor refreshed courses');
   if (!refreshed.html.includes('Generated LMS Workflow')) throw new Error('lms-app tidak menyimpan kursus baru.');
-  const courseLink = [...refreshed.html.matchAll(/href=["']\/instructor\/courses\/(\d+)\/lessons["']/g)][0];
-  if (!courseLink) throw new Error('lms-app tidak menampilkan tautan pengelolaan materi.');
+  const createdCourseIndex = refreshed.html.indexOf('Generated LMS Workflow');
+  const courseLink = [...refreshed.html.slice(createdCourseIndex).matchAll(/href=["']\/instructor\/courses\/(\d+)\/lessons["']/g)][0];
+  if (createdCourseIndex < 0 || !courseLink) throw new Error('lms-app tidak menampilkan tautan pengelolaan materi untuk kursus yang baru dibuat.');
   const courseId = courseLink[1];
   const lessonsPage = await readCsrfToken(await instructor.request('/instructor/courses/' + courseId + '/lessons'), 'lms instructor lessons');
   const added = await postForm(instructor, '/instructor/courses/' + courseId + '/lessons', {
@@ -607,9 +608,8 @@ async function verifyLmsWorkflow(baseUrl) {
 
   const publicHome = await instructor.request('/');
   const publicHtml = await publicHome.text();
-  const courseHref = [...publicHtml.matchAll(/href=["']([^"']+)["']/g)]
-    .map((match) => match[1]).find((href) => href.startsWith('/courses/'));
-  if (!courseHref) throw new Error('lms-app tidak menghasilkan URL kursus publik setelah publikasi.');
+  const courseHref = [...publicHtml.matchAll(/href=["'](\/courses\/[^"']+)["'][^>]*>Generated LMS Workflow/g)][0]?.[1];
+  if (!courseHref) throw new Error('lms-app tidak menghasilkan URL publik untuk kursus yang baru dipublikasikan.');
   const anonymousCoursePage = await fetch(baseUrl + courseHref);
   const anonymousCourseHtml = await anonymousCoursePage.text();
   if (anonymousCoursePage.status !== 200 || anonymousCourseHtml.includes('Protected lesson body.')) {
