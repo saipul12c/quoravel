@@ -2,8 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
 import { lstat, mkdir, open, realpath, rename, rm } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import type { ContentHasher, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
-import { installComponentTransaction, normalizeOwnedPath, uninstallComponentTransaction, updateComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
+import type { ContentHasher, InstallComponentsTransactionInput, InstallFile, LifecycleFilePort, OwnershipRegistry } from './lifecycle.js';
+import { installComponentTransaction, installComponentsTransaction, normalizeOwnedPath, uninstallComponentTransaction, updateComponentTransaction, validateOwnershipRegistry } from './lifecycle.js';
 
 export interface NodeLifecycleFilePortOptions { readonly projectRoot: string; readonly registryPath?: string }
 export interface ProjectLockOptions { readonly projectRoot: string; readonly timeoutMs?: number; readonly retryMs?: number }
@@ -209,6 +209,26 @@ export async function installComponentInProject(input: {
     input.validateRegistry?.(registry);
     return await installComponentTransaction(port, sha256Content, {
       component: input.component, files: input.files, registry,
+    });
+  } finally {
+    await lock.release();
+  }
+}
+
+/** Runs a dependency-ordered multi-component install while holding one project lock. */
+export async function installComponentsInProject(input: {
+  readonly projectRoot: string;
+  readonly components: InstallComponentsTransactionInput['components'];
+  readonly validateRegistry?: (registry: OwnershipRegistry) => void;
+}): Promise<import('./lifecycle.js').LifecycleResult> {
+  const lock = await acquireProjectLock({ projectRoot: input.projectRoot });
+  try {
+    const port = await createNodeLifecycleFilePort({ projectRoot: input.projectRoot });
+    const registry = await readOwnershipRegistry(port);
+    input.validateRegistry?.(registry);
+    return await installComponentsTransaction(port, sha256Content, {
+      components: input.components,
+      registry,
     });
   } finally {
     await lock.release();
