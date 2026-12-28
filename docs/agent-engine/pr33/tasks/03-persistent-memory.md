@@ -1,27 +1,35 @@
 # Task 03 — Persistent Memory Integration
 
-**Status:** NOT_STARTED
+**Status:** AUDIT COMPLETE — Python/host bridge design and runtime integration remain open.
 
-## Before PR33
-- QAE had no verified persistent agent-memory integration.
-- @quoravel/ai-memory provides scoped keyword memory and a persistence adapter contract.
-- @quoravel/embeddings, @quoravel/ai-vector-stores, and @quoravel/ai-rag own semantic embedding/retrieval capabilities.
+## Existing merged baseline
+- `@quoravel/ai-memory` defines `MemoryEntry`, `MemoryScope` (tenant/user/agent), importance, metadata, tags, expiry, scoped search, and an in-process store.
+- It supports snapshot import/export and a `MemoryPersistenceAdapter` contract with load/save/remove/clear operations.
+- `@quoravel/embeddings`, `@quoravel/ai-vector-stores`, and `@quoravel/ai-rag` own semantic embedding, vector storage, and RAG capabilities.
 
 ## Completed in PR33
-- Recorded package ownership and the need for a Python↔TypeScript bridge.
-- No production memory store or duplicate memory package has been created.
+- Audited merged package exports and documented ownership boundaries.
+- Confirmed no production memory store or duplicate memory package should be created in the Python engine.
+- Identified the missing seam: Python QAE and in-process TypeScript memory need a host bridge; a TypeScript object cannot be called directly across process boundaries.
 
-## To do
-- Define QAE memory protocols, lifecycle, scope, retention, and access controls.
-- Bridge to @quoravel/ai-memory and persistence adapters.
-- Use embeddings/vector stores/RAG for semantic retrieval; do not reimplement them.
-- Add provenance, relevance thresholds, stale-memory policy, and tenant/agent isolation.
-- Add deterministic test adapter and restart/retrieval/isolation tests.
+## PR33 decision
+- Define a narrow, versioned Python↔TypeScript memory bridge only when runtime integration is ready.
+- Preserve tenant/user/agent/goal provenance and explicit scope on every read/write.
+- Treat retrieved memory as untrusted evidence, never as tool permission or executable instruction.
+- Make retention, deletion, expiry, retrieval thresholds, provenance, and stale-memory policy explicit.
+- Use existing embedding/vector/RAG packages for semantic retrieval; do not duplicate those engines.
+- Keep local/CPU operation first-class and persistence replaceable.
+
+## Remaining work
+- Define QAE memory protocol, transport, lifecycle, and schema compatibility.
+- Add a deterministic in-memory bridge test adapter.
+- Add scope mapping, tenant/agent isolation, provenance, stale-memory, and retrieval-threshold tests.
+- Add restart/persistence tests through a configured host backend.
+- Define deletion and retention behavior across both runtimes.
 
 ## Acceptance
 - Memory survives restart through a configured backend.
-- Tenant/agent boundaries are enforced.
+- Tenant/agent boundaries are enforced on both sides of the bridge.
 - Retrieval provenance and stale-memory behavior are testable.
-
-## Mini note
-> Context: PR30 already owns memory and vector packages. Finding: Python cannot call in-process TypeScript stores directly. Decision: define a narrow bridge and adapters. Next: settle transport and scope propagation before persistence implementation.
+- Adapter failures are visible; no silent fallback broadens scope or loses data.
+- No duplicate memory/vector/RAG package internals are introduced into PR33.
