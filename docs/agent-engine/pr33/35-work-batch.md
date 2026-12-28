@@ -20,7 +20,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 11. Add dependency-aware delegation waves (implementation committed; fresh CI pending).
 - [x] 12a. Enforce required capabilities against specialist profiles before provider execution (CI verified on head 73d61f0).
 - [ ] 12b. Add supervisor policy planning and conflict resolution.
-- [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention.
+- [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention (run-wide delegation budget and ID reuse prevention implemented; fresh CI pending).
 
 ## Phase 3 — Persistent memory
 - [x] 14. Audit existing @quoravel/ai-memory and QAE context boundaries.
@@ -101,3 +101,10 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Latest verified coordination head 73d61f0c0e86317e6f422ce51ea84c927c06dead.
 - Agent Engine Python CI 52260475819, Repository CI 52260475830, and staging smoke 52260475771 all completed successfully.
 - This verifies capability checks and per-delegation deadlines. Dependency-aware waves were committed afterwards and remain pending fresh CI.
+
+
+## Follow-up batch — run-wide delegation accounting (2026-12-28)
+- Added a bounded total delegation budget per coordinator run, with consumed/remaining counters.
+- Enforced globally unique delegation/task IDs within the coordinator instance.
+- Added tests for cross-batch budget exhaustion and duplicate identity rejection.
+- Source and tests committed; fresh CI verification pending.
