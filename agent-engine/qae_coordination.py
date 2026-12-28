@@ -139,7 +139,11 @@ class DelegationEnvelope:
         }
         if set(data) != expected:
             raise CoordinationError("delegation JSON has missing or unknown fields")
-        if data["schema_version"] != cls.SCHEMA_VERSION:
+        if (
+            isinstance(data["schema_version"], bool)
+            or not isinstance(data["schema_version"], int)
+            or data["schema_version"] != cls.SCHEMA_VERSION
+        ):
             raise CoordinationError("unsupported delegation schema version")
         if not isinstance(data["context"], dict):
             raise CoordinationError("delegation context must be an object")
