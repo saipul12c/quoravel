@@ -410,7 +410,9 @@ async def test_coordinator_rejects_reused_delegation_and_task_ids_across_batches
     coordinator, _ = make_coordinator()
     await coordinator.delegate((envelope("original"),))
     with pytest.raises(CoordinationError, match="delegation IDs"):
-        await coordinator.delegate((envelope("different-task", delegation_id="delegation-original"),))
+        await coordinator.delegate((
+            envelope("different-task", delegation_id="delegation-original"),
+        ))
     with pytest.raises(CoordinationError, match="task IDs"):
         await coordinator.delegate((envelope("original", delegation_id="new-delegation"),))
 
