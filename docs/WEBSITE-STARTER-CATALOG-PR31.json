@@ -4639,6 +4639,24 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
       ],
       "remainingGap": "Fresh CI and production staging are required. External package-manager execution, multi-component atomic transactions, generator disposition validation, and 30 new dedicated website starters remain open."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "direct-lifecycle-api-capability-preflight",
+      "status": "implemented-awaiting-ci",
+      "finding": "Source review showed direct consumers of the exported lifecycle transaction API could bypass CLI manifest validation and persist malformed or duplicate capability declarations.",
+      "decision": "Validate component metadata at the lifecycle library boundary before filesystem mutation and sort provided capabilities deterministically for registry persistence.",
+      "evidence": [
+        "Added direct lifecycle API tests for deterministic capability ordering.",
+        "Added tests proving malformed and duplicate capability metadata is rejected before generated component files are written.",
+        "Update semantics remain: omitted provides preserves the previous list; explicit empty list clears it."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
+      ],
+      "remainingGap": "Run fresh CI and production staging; multi-component transaction and package-manager execution remain future lifecycle work."
     }
   ],
   "lifecycle": {
@@ -4709,7 +4727,8 @@
         "quora inspect",
         "quora inspect --json"
       ],
-      "validation": "lowercase-dot-or-hyphen-namespaced-ids; duplicates rejected; omitted update metadata preserves existing values; explicit empty list clears values"
+      "validation": "lowercase-dot-or-hyphen-namespaced-ids; duplicates rejected; omitted update metadata preserves existing values; explicit empty list clears values",
+      "libraryBoundary": "validates-before-mutation; deterministic-sorted-provides"
     }
   }
 }

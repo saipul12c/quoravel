@@ -1001,3 +1001,11 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Update conflict preflight ignores the component being updated, since conflict declarations apply to other installed components rather than itself.
 - Added regression tests for capability grammar, duplicates, legacy registry shape, update preservation when metadata is omitted, and explicit capability clearing.
 - No coverage threshold was changed. All changes require fresh CI and production staging before they can be marked verified.
+
+
+## Direct lifecycle API capability preflight — 2026-12-28
+
+- Follow-up source review found that the CLI validated capability metadata, but callers using the exported lifecycle transaction API directly could bypass that validation and persist malformed or duplicate `provides` values.
+- Install/update transactions now validate component ownership metadata before mutating files and sort capability lists deterministically before registry persistence. Update continues to preserve omitted capability metadata and permits explicit empty arrays to clear it.
+- Added direct lifecycle API regressions for deterministic ordering and rejection of malformed/duplicate capability IDs before any component file is written.
+- This closes a validation gap at the reusable library boundary; it does not enable package-manager execution or multi-component atomic installation.

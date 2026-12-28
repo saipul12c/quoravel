@@ -43,6 +43,28 @@ describe('transactional component lifecycle', () => {
     })).toThrow();
   });
 
+  it('normalizes capability ordering when installing through the lifecycle API', async () => {
+    const { port } = memoryPort({}, Number.POSITIVE_INFINITY);
+    const result = await installComponentTransaction(port, hash, {
+      component: { id: 'storage', version: '1.0.0', provides: ['storage.local', 'storage.driver'] },
+      files: [{ path: 'src/storage.ts', content: 'storage' }],
+      registry: empty,
+    });
+    expect(result.registry.components[0]?.provides).toEqual(['storage.driver', 'storage.local']);
+  });
+
+  it('rejects malformed and duplicate capability metadata before writing component files', async () => {
+    for (const provides of [['Storage.Driver'], ['storage.driver', 'storage.driver']]) {
+      const { port, files } = memoryPort({}, Number.POSITIVE_INFINITY);
+      await expect(installComponentTransaction(port, hash, {
+        component: { id: 'invalid-storage', version: '1.0.0', provides },
+        files: [{ path: 'src/storage.ts', content: 'storage' }],
+        registry: empty,
+      })).rejects.toThrow('Daftar komponen');
+      expect(files.has('src/storage.ts')).toBe(false);
+    }
+  });
+
   it('installs files and records ownership atomically', async () => {
     const { port, files } = memoryPort();
     const result = await installComponentTransaction(port, hash, {

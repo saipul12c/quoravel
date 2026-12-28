@@ -54,6 +54,14 @@ export interface UninstallTransactionInput {
 const DEFAULT_REGISTRY_PATH = '.quoravel/components.json';
 const CAPABILITY_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 
+function normalizeComponentRecord(component: OwnershipRegistry['components'][number]): OwnershipRegistry['components'][number] {
+  validateOwnershipRegistry({ version: 1, components: [component], files: [] });
+  return {
+    ...component,
+    ...(component.provides !== undefined ? { provides: [...component.provides].sort() } : {}),
+  };
+}
+
 export function normalizeOwnedPath(path: string): string {
   if (typeof path !== 'string' || path.length === 0 || path.includes('\0')) {
     throw new Error('Path komponen tidak valid.');
@@ -134,7 +142,8 @@ export async function installComponentTransaction(
   input: InstallTransactionInput,
 ): Promise<LifecycleResult> {
   const registry = validateOwnershipRegistry(input.registry);
-  if (registry.components.some((item) => item.id === input.component.id)) {
+  const component = normalizeComponentRecord(input.component);
+  if (registry.components.some((item) => item.id === component.id)) {
     throw new Error(`Komponen "${input.component.id}" sudah terpasang.`);
   }
   if (!input.component.id.trim() || !input.component.version.trim()) {
@@ -177,7 +186,7 @@ export async function installComponentTransaction(
     }
     const nextRegistry: OwnershipRegistry = {
       version: 1,
-      components: [...registry.components, input.component].sort((a, b) => a.id.localeCompare(b.id)),
+      components: [...registry.components, component].sort((a, b) => a.id.localeCompare(b.id)),
       files: [...nextFiles.values()].sort((a, b) => a.path.localeCompare(b.path)),
     };
     const previousRegistry = await port.read(registryPath);
@@ -215,7 +224,11 @@ export async function updateComponentTransaction(
   const registry = validateOwnershipRegistry(input.registry);
   const installed = registry.components.find((item) => item.id === input.component.id);
   if (!installed) throw new Error(`Komponen "${input.component.id}" belum terpasang.`);
-  if (!input.component.id.trim() || !input.component.version.trim()) {
+  const component = normalizeComponentRecord({
+    ...input.component,
+    ...(input.component.provides === undefined && installed.provides !== undefined ? { provides: installed.provides } : {}),
+  });
+  if (!component.id.trim() || !component.version.trim()) {
     throw new Error('Identitas komponen tidak valid.');
   }
   if (installed.version === input.component.version) {
@@ -311,8 +324,7 @@ export async function updateComponentTransaction(
       components: registry.components
         .map((item) => {
           if (item.id !== input.component.id) return item;
-          const provides = input.component.provides ?? installed.provides;
-          return { ...input.component, ...(provides !== undefined ? { provides } : {}) };
+          return component;
         })
         .sort((a, b) => a.id.localeCompare(b.id)),
       files: [...nextOwnership.values()].sort((a, b) => a.path.localeCompare(b.path)),
