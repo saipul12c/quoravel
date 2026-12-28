@@ -264,6 +264,51 @@ describe('HTTP and natural-language adapters', () => {
 });
 
 
+describe('asynchronous API admission controls', () => {
+  it('rejects invalid command input before creating a managed execution', async () => {
+    const { handleCommandApiRequest, CommandExecutionManager } = await import('./index.js');
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const executor = new CommandExecutor(registry);
+    const manager = new CommandExecutionManager(executor);
+    const response = await handleCommandApiRequest(registry, executor, {
+      method: 'POST', path: '/commands/test%3Aecho/start', actor: 'alice', body: '{}',
+    }, { executionManager: manager, policy: { authorize: () => true } });
+    expect(response.status).toBe(422);
+    expect(manager.list()).toHaveLength(0);
+  });
+
+  it('maps global and per-actor capacity exhaustion to HTTP 429', async () => {
+    const { handleCommandApiRequest, CommandExecutionManager } = await import('./index.js');
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const executor = new CommandExecutor(registry);
+    const manager = new CommandExecutionManager(executor, { maxActive: 1, maxActivePerActor: 1 });
+    const options = { executionManager: manager, policy: { authorize: () => true } };
+    const first = await handleCommandApiRequest(registry, executor, {
+      method: 'POST', path: '/commands/test%3Aecho/start', actor: 'alice', body: '{"message":"first"}',
+    }, options);
+    const second = await handleCommandApiRequest(registry, executor, {
+      method: 'POST', path: '/commands/test%3Aecho/start', actor: 'bob', body: '{"message":"second"}',
+    }, options);
+    expect(first.status).toBe(202);
+    expect(second.status).toBe(429);
+    manager.cancelAll('test cleanup');
+  });
+
+  it('returns 404 for malformed command path encoding', async () => {
+    const { handleCommandApiRequest } = await import('./index.js');
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    const response = await handleCommandApiRequest(registry, executor, {
+      method: 'GET', path: '/commands/%E0%A4%A',
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('managed command execution tracking', () => {
   it('tracks completion and returns defensive status snapshots', async () => {
     const registry = new CommandRegistry();
