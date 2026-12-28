@@ -49,7 +49,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 30. Define optional device capability discovery and CPU parity tests.
 
 ## Phase 8 — Native training and inference
-- [ ] 31. Audit native training checkpoint completeness and optimizer state.
+- [x] 31. Audit native training checkpoint completeness and optimizer state.
 - [ ] 32. Add deterministic tiny-model training/evaluation regression.
 
 ## Phase 9 — Observability and integration
@@ -73,3 +73,10 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 
 ## Verification gate
 Phase 2 items 05–10 have source and regression tests committed, but remain unchecked until the latest six-job Python matrix, repository CI, and staging smoke all pass. The worker correction and coordination module share that same verification gate.
+
+
+## Additional phase audits — 2026-12-28
+- **Native training:** audited `training.py`, `optim.py`, and `checkpoint.py`. The current optimizer is SGD with gradient clipping; checkpoints persist model parameters, SGD configuration, and metadata. AdamW is not present. Any future stateful optimizer must version and persist its internal state with model/training progress.
+- **Rust:** no Rust implementation is added before comparable Python profiling for tokenizer, forward/attention, generation, and queue/serialization hot paths.
+- **GPU:** no GPU dependency is added before device abstraction, CPU parity, resource lifecycle, and deterministic fallback contracts are defined.
+- **Observability:** existing autonomous events are free-form strings and worker counters are process-local. A stable versioned cross-component event/trace contract remains open.
