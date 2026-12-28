@@ -1,6 +1,6 @@
 # Task 01 — Autonomous Agent Core
 
-**Status:** IN_PROGRESS — first bounded execution slice is implemented and CI-verified.
+**Status:** IN_PROGRESS — bounded goal execution, durable iteration-boundary resume, SQLite checkpoint/run-envelope stores, step journal, durable queue, worker supervisor, and queue-to-runtime dispatch are implemented. Latest worker/coordination verification is pending CI.
 
 ## Before PR33
 - AgentSpec, AgentTask, AgentResult, ModelProvider, AgentRuntime, ModelRouter, and AgentOrchestrator already existed.
@@ -19,7 +19,9 @@
 ## Remaining work
 - [x] Add versioned iteration-boundary checkpoint serialization (schema v1); runtime resume and migrations remain pending.
 - Explicit retry policy with idempotency-aware opt-in; automatic retries remain disabled by default to avoid repeating side effects.
-- Durable pause/resume and token/tool budgets.
+- [x] Durable iteration-boundary pause/resume with explicit replay consent and optimistic revisions.
+- [x] Durable step intent journal and queue/worker dispatch bridge.
+- Token/tool budgets and idempotency-aware retry policy remain pending.
 - Broader state-machine/property tests and provider integration tests.
 - Host bridge integration with existing TypeScript packages.
 
@@ -49,3 +51,10 @@
 - Snapshot includes plan, observations, step results, goal evaluation, counters, and repeated-failure detector state.
 - Round-trip, unknown schema version, duplicate JSON keys, and inconsistent detector state are covered by tests.
 - No persistence or pause/resume is claimed until runtime hooks and adapter semantics are implemented.
+
+
+## Process log — 2026-12-28 (cross-phase status reconciliation)
+
+- Durable run envelopes, settled-boundary resume, step journal, SQLite queue, worker supervisor, and queue-to-runtime dispatch are now implemented in PR33; this supersedes the earlier remaining-work note that runtime resume was still absent.
+- Replay remains explicit and unresolved step intents fail closed. Exactly-once external side effects are not claimed.
+- Current CI correction and new coordination code are still pending full verification; no new green claim is made.
