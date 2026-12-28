@@ -497,3 +497,107 @@ describe('execution capacity and audit policy integration', () => {
     expect(store.list({ actor: 'auditor' }).map((event) => event.phase)).toEqual(['succeeded', 'started']);
   });
 });
+
+
+describe('provider lifecycle hardening matrix', () => {
+  it.each([
+    ['blank provider id', '   ', '1.0.0'],
+    ['invalid provider version', 'example.invalid-version', 'v1'],
+    ['invalid semver core', 'example.invalid-core', '1.0'],
+  ])('rejects %s without registering commands', async (_label, id, version) => {
+    const { registerProvider } = await import('./index.js');
+    const registry = new CommandRegistry();
+    expect(() => registerProvider(registry, {
+      id, version,
+      commands: [{ manifest: manifest({ id: 'provider.test.command', name: 'provider:test', owner: id }), handler: () => ({ ok: true }) }],
+    })).toThrowError(CommandRegistryError);
+    expect(registry.list()).toHaveLength(0);
+  });
+
+  it('rejects provider owner mismatch before registry mutation', async () => {
+    const { registerProvider } = await import('./index.js');
+    const registry = new CommandRegistry();
+    expect(() => registerProvider(registry, {
+      id: 'example.owner', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'provider.owner.command', name: 'provider:owner', owner: 'someone-else' }), handler: () => ({ ok: true }) }],
+    })).toThrowError(/Owner manifest/);
+    expect(registry.list()).toHaveLength(0);
+  });
+
+  it('rolls back all provider registrations when aliases collide inside the provider batch', async () => {
+    const { registerProvider } = await import('./index.js');
+    const registry = new CommandRegistry();
+    expect(() => registerProvider(registry, {
+      id: 'example.aliases', version: '1.0.0',
+      commands: [
+        { manifest: manifest({ id: 'provider.alias.one', name: 'provider:one', aliases: ['provider:shared'], owner: 'example.aliases' }), handler: () => ({ ok: true }) },
+        { manifest: manifest({ id: 'provider.alias.two', name: 'provider:two', aliases: ['provider:shared'], owner: 'example.aliases' }), handler: () => ({ ok: true }) },
+      ],
+    })).toThrowError(CommandRegistryError);
+    expect(registry.list()).toHaveLength(0);
+  });
+
+  it('keeps disposal correct if callers mutate the returned command id array', async () => {
+    const { registerProvider } = await import('./index.js');
+    const registry = new CommandRegistry();
+    const registration = registerProvider(registry, {
+      id: 'example.mutable', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'provider.mutable.command', name: 'provider:mutable', owner: 'example.mutable' }), handler: () => ({ ok: true }) }],
+    });
+    registration.commandIds.push('foreign.command');
+    registration.dispose();
+    expect(registry.resolve('provider:mutable')).toBeUndefined();
+  });
+});
+
+describe('managed execution lifecycle edge cases', () => {
+  it('cancelAll can be scoped to one actor and is idempotent', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const alice = manager.start('test:echo', { message: 'a' }, { actor: 'alice', policy: { authorize: () => true } });
+    const bob = manager.start('test:echo', { message: 'b' }, { actor: 'bob', policy: { authorize: () => true } });
+    expect(manager.cancelAll('actor shutdown', 'alice')).toBe(1);
+    expect(manager.cancelAll('actor shutdown', 'alice')).toBe(0);
+    expect(manager.get(alice.id, 'alice')?.status).toBe('running');
+    expect(manager.get(bob.id, 'bob')?.status).toBe('running');
+    expect(manager.cancel(bob.id, 'test cleanup', 'bob')).toBe(true);
+    await vi.waitFor(() => {
+      expect(manager.get(alice.id, 'alice')?.status).toBe('cancelled');
+      expect(manager.get(bob.id, 'bob')?.status).toBe('cancelled');
+    });
+  });
+
+  it('waitFor returns undefined for a mismatched actor and current running state on timeout', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'wait' }, { actor: 'alice', policy: { authorize: () => true } });
+    expect(await manager.waitFor(execution.id, { actor: 'bob', timeoutMs: 10 })).toBeUndefined();
+    expect((await manager.waitFor(execution.id, { actor: 'alice', timeoutMs: 5 }))?.status).toBe('running');
+    manager.cancel(execution.id, 'cleanup', 'alice');
+    await manager.waitFor(execution.id, { actor: 'alice' });
+  });
+
+  it('never prunes active executions to satisfy terminal history retention', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry), { maxRecords: 1, maxActive: 3, maxActivePerActor: 3 });
+    const first = manager.start('test:echo', { message: 'first' });
+    const second = manager.start('test:echo', { message: 'second' });
+    expect(manager.get(first.id)).toBeDefined();
+    expect(manager.get(second.id)).toBeDefined();
+    manager.cancelAll();
+    await vi.waitFor(() => expect(manager.list({ status: 'cancelled' })).toHaveLength(1));
+    expect(manager.list()).toHaveLength(1);
+  });
+});
