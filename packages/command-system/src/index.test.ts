@@ -175,6 +175,59 @@ describe('provider, tool and device adapters', () => {
     expect((await failed({}, context)).ok).toBe(false);
     expect(emergencyStop).toHaveBeenCalledWith('actuator fault');
   });
+  it('does not actuate if cancellation occurs during safety preflight', async () => {
+    const { createInterlockedDeviceHandler } = await import('./index.js');
+    const controller = new AbortController();
+    let release!: (safe: boolean) => void;
+    const preflight = new Promise<boolean>((resolve) => { release = resolve; });
+    const actuate = vi.fn(async () => ({ ok: true }));
+    const stop = vi.fn(async () => undefined);
+    const handler = createInterlockedDeviceHandler({ verifySafeState: () => preflight, emergencyStop: stop }, actuate);
+    const pending = handler({}, { commandId: 'device.preflight', signal: controller.signal, cwd: '.', metadata: {} });
+    controller.abort();
+    release(true);
+    expect((await pending).code).toBe('CANCELLED');
+    expect(actuate).not.toHaveBeenCalled();
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('requests emergency stop when cancellation arrives during actuation', async () => {
+    const { createInterlockedDeviceHandler } = await import('./index.js');
+    const controller = new AbortController();
+    let release!: () => void;
+    const actuation = new Promise<void>((resolve) => { release = resolve; });
+    const stop = vi.fn(async () => undefined);
+    const handler = createInterlockedDeviceHandler(
+      { verifySafeState: async () => true, emergencyStop: stop },
+      async () => { await actuation; return { ok: true }; },
+    );
+    const pending = handler({}, { commandId: 'device.cancel', signal: controller.signal, cwd: '.', metadata: {} });
+    await Promise.resolve();
+    controller.abort();
+    release();
+    expect((await pending).code).toBe('CANCELLED');
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports emergency-stop failures without retrying the failed stop operation', async () => {
+    const { createInterlockedDeviceHandler } = await import('./index.js');
+    const stop = vi.fn(async () => { throw new Error('stop relay offline'); });
+    const handler = createInterlockedDeviceHandler(
+      { verifySafeState: async () => true, emergencyStop: stop },
+      async () => ({ ok: false, message: 'motor fault' }),
+    );
+    const result = await handler({}, { commandId: 'device.stop-failure', signal: new AbortController().signal, cwd: '.', metadata: {} });
+    expect(result.code).toBe('EMERGENCY_STOP_FAILED');
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects providers without commands before mutating the registry', async () => {
+    const { registerProvider } = await import('./index.js');
+    const registry = new CommandRegistry();
+    expect(() => registerProvider(registry, { id: 'example.empty', version: '1.0.0', commands: [] })).toThrowError(CommandRegistryError);
+    expect(registry.list()).toHaveLength(0);
+  });
+
 });
 
 
