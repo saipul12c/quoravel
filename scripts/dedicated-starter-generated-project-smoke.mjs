@@ -620,6 +620,9 @@ async function verifyLmsWorkflow(baseUrl) {
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
   const enrollment = await postForm(learner, '/courses/' + courseId + '/enroll', { _token: learnerCourse.token });
   if (enrollment.status !== 302) throw new Error('lms-app gagal mendaftarkan learner.');
+  const duplicateEnrollmentPage = await readCsrfToken(await learner.request(courseHref), 'lms duplicate enrollment');
+  const duplicateEnrollment = await postForm(learner, '/courses/' + courseId + '/enroll', { _token: duplicateEnrollmentPage.token });
+  if (duplicateEnrollment.status !== 302) throw new Error('lms-app tidak idempotent untuk enrollment berulang.');
   const learnerDashboard = await learner.request('/learn');
   const dashboardHtml = await learnerDashboard.text();
   if (learnerDashboard.status !== 200 || !dashboardHtml.includes('Generated LMS Workflow') || !dashboardHtml.includes('0/1 materi selesai')) {
@@ -632,6 +635,9 @@ async function verifyLmsWorkflow(baseUrl) {
   const lessonPage = await readCsrfToken(await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId), 'lms learner lesson');
   const completed = await postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: lessonPage.token });
   if (completed.status !== 302) throw new Error('lms-app gagal menyimpan progres materi.');
+  const duplicateCompletionPage = await readCsrfToken(await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId), 'lms duplicate completion');
+  const duplicateCompletion = await postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: duplicateCompletionPage.token });
+  if (duplicateCompletion.status !== 302) throw new Error('lms-app tidak idempotent untuk progress berulang.');
   const completedPage = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (!(await completedPage.text()).includes('Materi sudah diselesaikan.')) throw new Error('lms-app tidak menampilkan progres selesai.');
   const completedDashboard = await learner.request('/learn');
