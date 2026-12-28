@@ -242,11 +242,7 @@ export async function installComponentsTransaction(
 
   const snapshots = new Map<string, string | null>();
   const trackedPort: LifecycleFilePort = {
-    read: async (path) => {
-      const content = await port.read(path);
-      if (!snapshots.has(path)) snapshots.set(path, content);
-      return content;
-    },
+    read: async (path) => port.read(path),
     writeAtomic: async (path, content) => {
       if (!snapshots.has(path)) snapshots.set(path, await port.read(path));
       await port.writeAtomic(path, content);
