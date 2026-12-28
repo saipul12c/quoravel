@@ -526,7 +526,7 @@ export interface CommandApiRequest {
 }
 export interface CommandApiResponse {
   status: number;
-  body: Record<string, JsonValue> | ReadonlyArray<Readonly<CommandManifest>>;
+  body: Record<string, JsonValue> | ReadonlyArray<Readonly<CommandManifest>> | ManagedExecutionSnapshot[];
 }
 
 /** Framework-neutral API adapter. Mount behind authentication, CSRF, rate-limit and network middleware. */
@@ -534,10 +534,36 @@ export async function handleCommandApiRequest(
   registry: CommandRegistry,
   executor: CommandExecutor,
   request: CommandApiRequest,
-  options: { policy?: ExecutionPolicy; maxBodyBytes?: number } = {},
+  options: { policy?: ExecutionPolicy; maxBodyBytes?: number; executionManager?: CommandExecutionManager } = {},
 ): Promise<CommandApiResponse> {
+  const manager = options.executionManager;
   if (request.method === 'GET' && request.path === '/commands') return { status: 200, body: registry.list() };
-  const match = /^\/commands\/([^/]+)(?:\/(plan|execute))?$/.exec(request.path);
+
+  if (request.path === '/executions' || request.path.startsWith('/executions/')) {
+    if (!request.actor) return { status: 401, body: { ok: false, code: 'AUTHENTICATION_REQUIRED', message: 'Actor terautentikasi wajib tersedia.' } };
+    if (!manager) return { status: 503, body: { ok: false, code: 'EXECUTION_MANAGER_UNAVAILABLE', message: 'Execution manager belum dikonfigurasi.' } };
+    if (request.method === 'GET' && request.path === '/executions') {
+      return { status: 200, body: manager.list({ actor: request.actor }) as unknown as Record<string, JsonValue> };
+    }
+    const match = /^\/executions\/([^/]+)(?:\/(cancel))?$/.exec(request.path);
+    if (!match) return { status: 404, body: { ok: false, code: 'NOT_FOUND', message: 'Route execution tidak ditemukan.' } };
+    const id = match[1]!;
+    if (request.method === 'GET' && !match[2]) {
+      const execution = manager.get(id, request.actor);
+      return execution ? { status: 200, body: execution as unknown as Record<string, JsonValue> }
+        : { status: 404, body: { ok: false, code: 'EXECUTION_NOT_FOUND', message: 'Execution tidak ditemukan.' } };
+    }
+    if (request.method === 'POST' && match[2] === 'cancel') {
+      const execution = manager.get(id, request.actor);
+      if (!execution) return { status: 404, body: { ok: false, code: 'EXECUTION_NOT_FOUND', message: 'Execution tidak ditemukan.' } };
+      return manager.cancel(id, 'Cancelled through command API.', request.actor)
+        ? { status: 202, body: { ok: true, id, status: 'cancelling' } }
+        : { status: 409, body: { ok: false, code: 'NOT_CANCELLABLE', message: 'Execution sudah terminal atau sedang dibatalkan.' } };
+    }
+    return { status: 405, body: { ok: false, code: 'METHOD_NOT_ALLOWED', message: 'Method tidak didukung.' } };
+  }
+
+  const match = /^\/commands\/([^/]+)(?:\/(plan|execute|start))?$/.exec(request.path);
   if (!match) return { status: 404, body: { ok: false, code: 'NOT_FOUND', message: 'Route command tidak ditemukan.' } };
   let name: string;
   try { name = decodeURIComponent(match[1]!); }
@@ -556,7 +582,17 @@ export async function handleCommandApiRequest(
   try { input = JSON.parse(raw); }
   catch { return { status: 400, body: { ok: false, code: 'INVALID_JSON', message: 'Body harus berupa JSON valid.' } }; }
   if (!input || typeof input !== 'object' || Array.isArray(input)) return { status: 400, body: { ok: false, code: 'INVALID_INPUT', message: 'Body harus berupa JSON object.' } };
-  const result = await executor.execute(name, input as Record<string, JsonValue>, {
+  const safeInput = input as Record<string, JsonValue>;
+  if (match[2] === 'start') {
+    if (!request.actor) return { status: 401, body: { ok: false, code: 'AUTHENTICATION_REQUIRED', message: 'Actor terautentikasi wajib tersedia.' } };
+    if (!manager) return { status: 503, body: { ok: false, code: 'EXECUTION_MANAGER_UNAVAILABLE', message: 'Execution manager belum dikonfigurasi.' } };
+    if (!registry.resolve(name)) return { status: 404, body: { ok: false, code: 'COMMAND_NOT_FOUND', message: 'Command tidak ditemukan.' } };
+    const execution = manager.start(name, safeInput, {
+      actor: request.actor, policy: options.policy,
+    });
+    return { status: 202, body: execution as unknown as Record<string, JsonValue> };
+  }
+  const result = await executor.execute(name, safeInput, {
     ...(request.actor ? { actor: request.actor } : {}),
     dryRun: match[2] === 'plan',
     ...(options.policy ? { policy: options.policy } : {}),
