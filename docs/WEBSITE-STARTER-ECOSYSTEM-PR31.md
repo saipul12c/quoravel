@@ -1041,3 +1041,61 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Added regression tests for successful multi-component composition with shared-file reference counting, duplicate IDs rejected before writes, and rollback of all earlier components when a later registry commit fails.
 - The caller must supply components in dependency-resolution order; this function does not itself resolve manifests or execute package-manager operations.
 - Verification for the expanded head is pending. Do not mark the batch complete until full CI and production staging pass.
+
+
+## Atomic multi-component install — CI and staging verified (2026-12-28)
+
+- Verified head: `e503371e4bd437bfd30b510f6af99f7d4c87d3db`.
+- CI run [52233538393](https://github.com/saipul12c/quoravel/actions/runs/52233538393): all 11/11 jobs passed.
+- Production staging run [52233538352](https://github.com/saipul12c/quoravel/actions/runs/52233538352): production-mode SQLite smoke passed.
+- Verified coverage remains 82.65% against the 80% minimum; no threshold was lowered.
+- `installComponentsTransaction` is now verified for dependency-ordered batches, shared identical-file ownership, duplicate-ID preflight, and whole-batch rollback after a later component fails.
+- This API is a library primitive only. Dependency resolution order is supplied by the caller; no package manager, shell, network, migration, or arbitrary component hook is executed. CLI batch composition is not yet exposed.
+- Cross-PR integration constraint: PR #31 shares `packages/cli/src/index.ts`, `packages/cli/README.md`, and `pnpm-lock.yaml` with PR #34. Preserve both command surfaces and reconcile via the PR #34 command registry; do not replace the dispatch wholesale. PR #33 agent-engine paths remain outside scope.
+
+## Phase 7 — dedicated starter expansion backlog (not counted as implemented)
+
+The current inventory remains 10 starter directories, of which 6 are domain-specific applications and 4 are foundation/styling variants. The following 30 domains are candidates for new dedicated starters; they do not count toward the target until each has real domain models, workflows, routes, UI, validation, tests, generated-project smoke, and documentation:
+
+1. Learning management / online courses
+2. Appointment and clinic scheduling
+3. Customer relationship management (CRM)
+4. Project and task management
+5. Inventory and warehouse management
+6. Point of sale (POS)
+7. Human resources and employee self-service
+8. Recruitment and applicant tracking
+9. Real-estate listings and property management
+10. Hotel and accommodation management
+11. Restaurant operations and table reservations
+12. Food ordering and delivery
+13. Logistics and shipment tracking
+14. Fleet and vehicle maintenance
+15. Event registration and ticketing
+16. Community forum and moderation
+17. Knowledge base and documentation portal
+18. Newsletter and subscriber management
+19. Podcast publishing
+20. Personal portfolio and case studies
+21. Job board and employer portal
+22. Multi-vendor marketplace
+23. Crowdfunding campaigns
+24. Donations and nonprofit management
+25. Survey and form management
+26. Customer support/help desk
+27. School and student information system
+28. Gym and membership management
+29. Subscription content / creator membership
+30. Construction project and site management
+
+Candidate selection must still pass overlap, package readiness, security, and generated-output audits. The first implementation should prove one vertical end-to-end before parallelizing additional starters. Do not create 30 shallow copies of a generic template.
+
+## Phase 7 implementation gate
+
+For each new starter, require:
+- dedicated `starters/<domain>-app` source and a dedicated `create-quoravel-<domain>` wrapper/template mapping;
+- domain-specific schema, authorization rules, validated workflows and server-rendered UI;
+- migration up/down behavior and production bootstrap policy where an admin account is needed;
+- unit/integration tests for business invariants and authorization boundaries;
+- clean scaffold, install, typecheck, build, migration and runtime smoke;
+- catalog evidence with explicit limitations (especially payments, health data, messaging and other integrations).
