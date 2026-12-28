@@ -430,3 +430,11 @@ These additional slices have source changes and regression tests; the broader ma
 - Added subtasks UCS-061–UCS-085. This batch does not add a durable execution queue or database-backed audit implementation. Phase 2 and Phase 7 remain partial; CLI status/cancel is intentionally deferred until a persistent cross-process execution store exists rather than exposing misleading process-local CLI commands.
 - A literal escaped newline introduced in the provider validation edit was detected during source review and corrected before this documentation update.
 - New CI/staging results must be checked on the final branch HEAD before treating this batch as validated.
+
+
+### 2026-12-28 — lint regression correction and cancellation test synchronization
+- CI run 52233653856 exposed a lint-only failure on all three Node/platform test jobs: an unused local promise variable in the managed-cancellation test. The same run passed build, package integrity, clean-install/scaffold release smoke, PostgreSQL integration, Playwright E2E, and coverage; production staging smoke also passed (52233653849).
+- Corrected the test to use an explicit started promise resolved by the handler, and await that signal before issuing first and repeated cancellation calls. This preserves the intended race-free test rather than merely suppressing the lint warning.
+- Follow-up commits: 88a5ffae (initial cleanup) and 519274cd (explicit handler-start synchronization).
+- New head: 519274cdf23e4b5e43e48f4f66c650865708d1b4. The workflow-run lookup had not yet surfaced new runs at documentation time; verify Actions runs before claiming validation.
+- Phases 2, 7, and 9 remain partial. This is a test correction only; it does not add durable execution persistence, OS sandboxing, production device drivers, or release readiness.
