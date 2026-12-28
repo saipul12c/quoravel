@@ -24,3 +24,11 @@
 
 ## Mini note
 > Context: hybrid architecture is approved. Finding: language choice alone does not prove speed. Decision: profile first and port only measured bottlenecks. Next: establish workload baselines.
+
+
+## Profiling gate clarification — 2026-12-28
+
+- No Rust code, extension, or mandatory build dependency is being added in this slice.
+- Required before implementation: capture same-host Python baselines for tokenizer encode/decode, attention/forward pass, generation throughput, and queue/serialization overhead with fixed model shape, input length, batch size, seed, warmup, and repetition count.
+- Candidate selection must include profiling evidence and a material bottleneck; do not port orchestration or IO merely because Rust is available.
+- Rust remains optional, with Python fallback and CPU-only installation as acceptance requirements.
