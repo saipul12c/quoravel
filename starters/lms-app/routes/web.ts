@@ -3,10 +3,11 @@ import type { Application } from '@quoravel/core';
 import type { Router } from '@quoravel/http';
 import { TOKEN } from '@quoravel/contracts';
 import type { Connection } from '@quoravel/orm';
-import { PasswordHasher } from '@quoravel/security';
+import { PasswordHasher, rateLimit } from '@quoravel/security';
 import { h } from '@quoravel/ui';
 import { auth, csrf, requireUser, renderPage, slugify } from '../app/Support/app';
 import type { UserRow } from '../app/Support/app';
+import { securityConfig } from '../config';
 import { layout } from '../resources/ui/layouts/base';
 
 interface CourseRow { id:number; instructor_id:number; title:string; slug:string; summary:string; published:number; created_at:string; }
@@ -51,7 +52,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     if(check.replacement) await db.table<UserRow>('users').where('id',user.id).update({password:check.replacement});
     await auth(ctx).login(user);
     return ctx.redirect('/');
-  });
+  },{middleware:[rateLimit({limit:10,trustedProxies:securityConfig.trustedProxies})]});
   router.post('/logout',async(ctx)=>{await auth(ctx).logout();return ctx.redirect('/');},{middleware:[requireUser]});
 
   router.get('/courses/:slug',async(ctx)=>{
