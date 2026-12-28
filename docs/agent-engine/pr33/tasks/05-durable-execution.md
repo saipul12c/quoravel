@@ -316,3 +316,13 @@ step intents.
 - Commits: `133aebb8f7bd09e37f61e9747298a78a8decb606`, `1e91fc1c3fcddf4683f619ceb6c5283f70b3ed1c`.
 - Fresh full CI for the latest head is pending; worker lifecycle remains unverified until the Windows/Linux matrix and other required workflows pass.
 
+
+
+### CI correction — worker heartbeat error test line length (2026-12-28)
+
+- **Failure evidence:** Agent Engine Python run `52191656531` completed all 318 collected tests successfully on the inspected Linux jobs and 317 passed/1 platform skip on Windows, but all six matrix jobs failed Ruff with the same E501 at `tests/test_worker.py:313` (116 characters; configured limit 100).
+- **Root cause:** the last unexpected-heartbeat-error regression had one long `QAEWorker` constructor line. This was a lint-only failure; no test assertion failed.
+- **Correction commit:** `4a191bed06a9563a1a81ff6d251f76e7f6dd67cf` wraps that constructor across lines. Runtime logic, assertions, and lint policy are unchanged.
+- **Other workflows on the failed head:** repository CI `52191656509` passed; staging smoke `52191656529` passed.
+- **Verification:** a fresh Agent Engine matrix, repository CI, and staging smoke on the corrected head are required. Do not call the worker metrics slice VERIFIED until all required workflows pass.
+- **Scope:** one test formatting correction and PR33 living-document updates only; PR28/PR30 remain consumed dependencies and PR31 remains untouched. PR33 remains Draft/unmerged.
