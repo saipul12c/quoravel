@@ -723,3 +723,11 @@ shared-local-filesystem primitive, not a network queue.
 - This prevents partial side effects when a later dependency wave contains an invalid capability or would exceed the total run budget.
 - Added tests proving invalid correlation, capability, and total-budget conditions fail before the provider is invoked.
 - Fresh CI remains pending for the latest source/test changes.
+
+
+## Deterministic supervisor routing — implementation (2026-12-28)
+- Added integer priority to specialist profiles and `select_specialist` for deterministic capability-aware routing.
+- Selection order is explicit preferred-agent order, then descending profile priority, then stable agent-name ordering; excluded agents and capability mismatches are filtered before selection.
+- No eligible specialist fails closed. No model-generated routing expression or shell execution is introduced.
+- Added tests for priority, capability filtering, preference, exclusion, no-match behavior, invalid priorities, and deterministic selection.
+- Fresh CI pending.
