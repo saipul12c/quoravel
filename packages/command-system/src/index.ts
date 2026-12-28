@@ -652,7 +652,7 @@ export interface ManagedExecutionSnapshot {
 interface ManagedExecutionRecord extends ManagedExecutionSnapshot {
   controller: AbortController;
   actor?: string;
-  settle: (snapshot: ManagedExecutionSnapshot) => void;
+  waiters: Set<(snapshot: ManagedExecutionSnapshot) => void>;
 }
 
 /** Process-local execution tracking. Hosts must provide persistence for restart recovery. */
@@ -660,10 +660,7 @@ export class CommandExecutionManager {
   readonly #records = new Map<string, ManagedExecutionRecord>();
   #sequence = 0;
 
-  constructor(
-    private readonly executor: CommandExecutor,
-    private readonly options: { maxRecords?: number } = {},
-  ) {
+  constructor(private readonly executor: CommandExecutor, private readonly options: { maxRecords?: number } = {}) {
     const maxRecords = options.maxRecords ?? 500;
     if (!Number.isInteger(maxRecords) || maxRecords < 1) {
       throw new CommandRegistryError('maxRecords harus bilangan bulat positif.', 'INVALID_MANAGER_OPTIONS');
@@ -673,28 +670,26 @@ export class CommandExecutionManager {
   start(name: string, input: Record<string, JsonValue> = {}, options: Omit<ExecuteOptions, 'signal'> = {}): ManagedExecutionSnapshot {
     const now = new Date().toISOString();
     const id = `qexec-${Date.now().toString(36)}-${(++this.#sequence).toString(36)}`;
-    let settle!: (snapshot: ManagedExecutionSnapshot) => void;
-    const completion = new Promise<ManagedExecutionSnapshot>((resolve) => { settle = resolve; });
     const record: ManagedExecutionRecord = {
       id, commandName: name, status: 'running', createdAt: now, updatedAt: now,
-      controller: new AbortController(), ...(options.actor ? { actor: options.actor } : {}), settle,
+      controller: new AbortController(), waiters: new Set(),
+      ...(options.actor ? { actor: options.actor } : {}),
     };
     this.#records.set(id, record);
-    void completion; // completion is represented by the per-record settle callback and waitFor().
     this.#prune();
     void this.executor.execute(name, input, { ...options, signal: record.controller.signal })
       .then((result) => {
         record.result = result;
         record.status = result.code === 'CANCELLED' ? 'cancelled' : result.ok ? 'succeeded' : 'failed';
         record.updatedAt = new Date().toISOString();
-        record.settle(this.#snapshot(record));
+        this.#notify(record);
         this.#prune();
       })
       .catch((error: unknown) => {
         record.result = { ok: false, code: 'MANAGER_ERROR', message: error instanceof Error ? error.message : String(error) };
         record.status = 'failed';
         record.updatedAt = new Date().toISOString();
-        record.settle(this.#snapshot(record));
+        this.#notify(record);
         this.#prune();
       });
     return this.#snapshot(record);
@@ -714,7 +709,7 @@ export class CommandExecutionManager {
     return [...this.#records.values()]
       .filter((record) => filter.actor === undefined || record.actor === filter.actor)
       .filter((record) => filter.status === undefined || record.status === filter.status)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
       .slice(0, limit)
       .map((record) => this.#snapshot(record));
   }
@@ -728,16 +723,16 @@ export class CommandExecutionManager {
       throw new CommandRegistryError('timeoutMs harus antara 1 dan 300000.', 'INVALID_WAIT_TIMEOUT');
     }
     return new Promise((resolve) => {
-      let settled = false;
-      const finish = (snapshot?: ManagedExecutionSnapshot): void => {
-        if (settled) return;
-        settled = true;
+      const waiter = (snapshot: ManagedExecutionSnapshot): void => {
         clearTimeout(timer);
+        record.waiters.delete(waiter);
         resolve(snapshot);
       };
-      const timer = setTimeout(() => finish(this.get(id, options.actor)), timeoutMs);
-      const previous = record.settle;
-      record.settle = (snapshot) => { previous(snapshot); finish(this.get(id, options.actor)); };
+      const timer = setTimeout(() => {
+        record.waiters.delete(waiter);
+        resolve(this.get(id, options.actor));
+      }, timeoutMs);
+      record.waiters.add(waiter);
     });
   }
 
@@ -747,6 +742,11 @@ export class CommandExecutionManager {
       (actor !== undefined && record.actor !== actor)) return false;
     record.controller.abort(new Error(reason));
     return true;
+  }
+
+  #notify(record: ManagedExecutionRecord): void {
+    const snapshot = this.#snapshot(record);
+    for (const waiter of [...record.waiters]) waiter(snapshot);
   }
 
   #snapshot(record: ManagedExecutionRecord): ManagedExecutionSnapshot {
@@ -761,7 +761,7 @@ export class CommandExecutionManager {
     const maxRecords = this.options.maxRecords ?? 500;
     const terminal = [...this.#records.values()]
       .filter((record) => record.status !== 'running')
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     while (this.#records.size > maxRecords && terminal.length) this.#records.delete(terminal.shift()!.id);
   }
 }
