@@ -94,6 +94,7 @@ class DelegationEnvelope:
     depth: int = 1
     timeout_seconds: float | None = None
     required_capabilities: tuple[str, ...] = ()
+    depends_on: tuple[str, ...] = ()
 
     SCHEMA_VERSION = 1
 
@@ -122,6 +123,16 @@ class DelegationEnvelope:
         if len(set(capabilities)) != len(capabilities):
             raise CoordinationError("required_capabilities must be unique")
         object.__setattr__(self, "required_capabilities", capabilities)
+        if isinstance(self.depends_on, (str, bytes)):
+            raise CoordinationError("depends_on must be a sequence of delegation IDs")
+        dependencies = tuple(self.depends_on)
+        if any(not isinstance(item, str) or not item.strip() for item in dependencies):
+            raise CoordinationError("depends_on must contain non-empty delegation IDs")
+        if len(set(dependencies)) != len(dependencies):
+            raise CoordinationError("depends_on entries must be unique")
+        if self.delegation_id in dependencies:
+            raise CoordinationError("a delegation cannot depend on itself")
+        object.__setattr__(self, "depends_on", dependencies)
         if not isinstance(self.context, Mapping):
             raise CoordinationError("delegation context must be a mapping")
         copied = _json_copy(dict(self.context), label="delegation context")
@@ -140,6 +151,7 @@ class DelegationEnvelope:
             "depth": self.depth,
             "timeout_seconds": self.timeout_seconds,
             "required_capabilities": list(self.required_capabilities),
+            "depends_on": list(self.depends_on),
         }
 
     def to_json(self) -> str:
@@ -159,7 +171,7 @@ class DelegationEnvelope:
             "schema_version", "delegation_id", "correlation_id", "parent_task_id",
             "task_id", "assigned_to", "description", "context", "depth",
         }
-        allowed = required | {"timeout_seconds", "required_capabilities"}
+        allowed = required | {"timeout_seconds", "required_capabilities", "depends_on"}
         if not required.issubset(data) or not set(data).issubset(allowed):
             raise CoordinationError("delegation JSON has missing or unknown fields")
         if (
@@ -173,6 +185,9 @@ class DelegationEnvelope:
         required_capabilities = data.get("required_capabilities", [])
         if not isinstance(required_capabilities, list):
             raise CoordinationError("required_capabilities must be an array")
+        depends_on = data.get("depends_on", [])
+        if not isinstance(depends_on, list):
+            raise CoordinationError("depends_on must be an array")
         return cls(
             delegation_id=data["delegation_id"],
             correlation_id=data["correlation_id"],
@@ -184,6 +199,7 @@ class DelegationEnvelope:
             depth=data["depth"],
             timeout_seconds=data.get("timeout_seconds"),
             required_capabilities=tuple(required_capabilities),
+            depends_on=tuple(depends_on),
         )
 
 
@@ -336,6 +352,62 @@ class AgentCoordinator:
 
         # gather preserves input order while the semaphore bounds active work.
         return tuple(await asyncio.gather(*(execute(item) for item in batch)))
+
+
+    async def delegate_waves(
+        self, envelopes: Sequence[DelegationEnvelope]
+    ) -> tuple[DelegationOutcome, ...]:
+        """Execute a DAG in dependency waves; failed prerequisites block dependents."""
+        batch = tuple(envelopes)
+        if not batch:
+            return ()
+        if len(batch) > self.max_delegations:
+            raise CoordinationError("delegation batch exceeds max_delegations")
+        by_id = {item.delegation_id: item for item in batch}
+        if len(by_id) != len(batch):
+            raise CoordinationError("delegation IDs must be unique within a batch")
+        for item in batch:
+            missing = set(item.depends_on) - set(by_id)
+            if missing:
+                raise CoordinationError(
+                    "delegation dependencies reference unknown IDs: "
+                    + ", ".join(sorted(missing))
+                )
+        pending = set(by_id)
+        completed: dict[str, DelegationOutcome] = {}
+        ordered: list[DelegationOutcome] = []
+        while pending:
+            ready = [
+                item for item in batch
+                if item.delegation_id in pending
+                and all(dep in completed for dep in item.depends_on)
+            ]
+            if not ready:
+                raise CoordinationError("delegation dependency graph contains a cycle")
+            runnable = []
+            for item in ready:
+                failed = [
+                    dep for dep in item.depends_on
+                    if completed[dep].status != "completed"
+                ]
+                if failed:
+                    outcome = DelegationOutcome(
+                        item, "failed",
+                        error="DependencyFailed: " + ", ".join(failed),
+                    )
+                    completed[item.delegation_id] = outcome
+                    ordered.append(outcome)
+                    pending.remove(item.delegation_id)
+                else:
+                    runnable.append(item)
+            if runnable:
+                outcomes = await self.delegate(tuple(runnable))
+                for outcome in outcomes:
+                    completed[outcome.envelope.delegation_id] = outcome
+                    ordered.append(outcome)
+                    pending.remove(outcome.envelope.delegation_id)
+        result_by_id = {item.envelope.delegation_id: item for item in ordered}
+        return tuple(result_by_id[item.delegation_id] for item in batch)
 
 
 __all__ = [
