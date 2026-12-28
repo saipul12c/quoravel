@@ -310,7 +310,10 @@ async def test_worker_stats_record_unexpected_heartbeat_error(queue, monkeypatch
     async def heartbeat_error(**kwargs):
         raise OSError("sqlite unavailable")
     monkeypatch.setattr(queue, "heartbeat", heartbeat_error)
-    worker = QAEWorker(\n        queue, worker_id="stats-worker", handler=blocked,\n        lease_seconds=1.0, heartbeat_interval=0.02,\n    )
+    worker = QAEWorker(
+        queue, worker_id="stats-worker", handler=blocked,
+        lease_seconds=1.0, heartbeat_interval=0.02,
+    )
     with pytest.raises(OSError, match="sqlite unavailable"):
         await worker.process_one()
     assert cancelled.is_set()
