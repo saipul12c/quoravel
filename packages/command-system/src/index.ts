@@ -371,7 +371,6 @@ export class CommandExecutor {
     if (options.signal?.aborted) forwardAbort();
     else options.signal?.addEventListener('abort', forwardAbort, { once: true });
     const timeout = manifest.timeoutMs ? setTimeout(() => controller.abort(new Error('Command timeout')), manifest.timeoutMs) : undefined;
-    await emit('started');
     let abortListener: (() => void) | undefined;
     const abortPromise = new Promise<never>((_resolve, reject) => {
       abortListener = () => reject(controller.signal.reason ?? new Error('Command aborted'));
@@ -379,6 +378,11 @@ export class CommandExecutor {
       else controller.signal.addEventListener('abort', abortListener, { once: true });
     });
     try {
+      try {
+        await emit('started');
+      } catch (error) {
+        return { ok: false, code: 'AUDIT_FAILED', message: error instanceof Error ? error.message : String(error) };
+      }
       const handlerPromise = Promise.resolve(command.handler(input, {
         commandId: manifest.id, signal: controller.signal, cwd: options.cwd ?? process.cwd(),
         ...(options.actor ? { actor: options.actor } : {}), metadata: Object.freeze({ ...(options.metadata ?? {}) }),
@@ -389,14 +393,22 @@ export class CommandExecutor {
         const outputErrors = validateInput(result.data, manifest.output);
         if (outputErrors.length) throw new CommandRegistryError('Output handler tidak valid: ' + outputErrors.join(' '), 'INVALID_RESULT');
       }
-      if (result.ok) await emit('succeeded');
-      else await emit('failed', result.message);
+      try {
+        if (result.ok) await emit('succeeded');
+        else await emit('failed', result.message);
+      } catch (error) {
+        return { ok: false, code: 'AUDIT_FAILED', message: error instanceof Error ? error.message : String(error) };
+      }
       return result;
     } catch (error) {
       const timedOut = controller.signal.aborted && !options.signal?.aborted;
       const cancelled = options.signal?.aborted === true;
       const message = error instanceof Error ? error.message : String(error);
-      await emit(cancelled ? 'cancelled' : timedOut ? 'timed_out' : 'failed', message);
+      try {
+        await emit(cancelled ? 'cancelled' : timedOut ? 'timed_out' : 'failed', message);
+      } catch (auditError) {
+        return { ok: false, code: 'AUDIT_FAILED', message: auditError instanceof Error ? auditError.message : String(auditError) };
+      }
       return { ok: false, code: cancelled ? 'CANCELLED' : timedOut ? 'TIMEOUT' : 'HANDLER_ERROR', message };
     } finally {
       if (timeout) clearTimeout(timeout);
