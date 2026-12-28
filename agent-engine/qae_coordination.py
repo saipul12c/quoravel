@@ -390,12 +390,39 @@ class AgentCoordinator:
         batch = tuple(envelopes)
         if not batch:
             return ()
+        if any(not isinstance(item, DelegationEnvelope) for item in batch):
+            raise TypeError("every delegation must be a DelegationEnvelope")
         if len(batch) > self.max_delegations:
             raise CoordinationError("delegation batch exceeds max_delegations")
+        if len(batch) > self.delegations_remaining:
+            raise CoordinationError("run-wide max_total_delegations budget exhausted")
         by_id = {item.delegation_id: item for item in batch}
         if len(by_id) != len(batch):
             raise CoordinationError("delegation IDs must be unique within a batch")
+        if any(item.delegation_id in self._seen_delegation_ids for item in batch):
+            raise CoordinationError("delegation IDs must be unique within this coordinator run")
+        if len({item.task_id for item in batch}) != len(batch):
+            raise CoordinationError("task IDs must be unique within a batch")
+        if any(item.task_id in self._seen_task_ids for item in batch):
+            raise CoordinationError("task IDs must be unique within this coordinator run")
+        if len({item.correlation_id for item in batch}) != 1:
+            raise CoordinationError("one delegation batch must share a correlation_id")
+        if len({item.parent_task_id for item in batch}) != 1:
+            raise CoordinationError("one delegation batch must share a parent_task_id")
         for item in batch:
+            if item.depth > self.max_depth:
+                raise CoordinationError("delegation depth exceeds max_depth")
+            profile = self.profiles.get(item.assigned_to)
+            if profile is None or profile.role != "specialist":
+                raise CoordinationError(
+                    f"target {item.assigned_to!r} is not a registered specialist"
+                )
+            missing_capabilities = set(item.required_capabilities) - set(profile.capabilities)
+            if missing_capabilities:
+                raise CoordinationError(
+                    f"target {item.assigned_to!r} lacks required capabilities: "
+                    + ", ".join(sorted(missing_capabilities))
+                )
             missing = set(item.depends_on) - set(by_id)
             if missing:
                 raise CoordinationError(
