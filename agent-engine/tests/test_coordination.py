@@ -462,3 +462,44 @@ async def test_dependency_waves_preflight_capabilities_before_any_dispatch():
             ),
         ))
     assert provider.prompts == []
+
+
+
+def test_specialist_selection_uses_priority_and_stable_tie_breaking():
+    coordinator, _ = make_coordinator()
+    coordinator = AgentCoordinator(
+        coordinator.orchestrator,
+        (
+            AgentProfile("researcher", "specialist", ("research",), priority=3),
+            AgentProfile("writer", "specialist", ("writing",), priority=8),
+        ),
+    )
+    assert coordinator.select_specialist() == "writer"
+    assert coordinator.select_specialist(("research",)) == "researcher"
+
+
+def test_specialist_selection_preference_and_exclusion_are_explicit():
+    coordinator, _ = make_coordinator()
+    coordinator = AgentCoordinator(
+        coordinator.orchestrator,
+        (
+            AgentProfile("researcher", "specialist", ("research",), priority=1),
+            AgentProfile("writer", "specialist", ("writing",), priority=9),
+        ),
+    )
+    assert coordinator.select_specialist(preferred_agents=("researcher",)) == "researcher"
+    assert coordinator.select_specialist(excluded_agents=("writer",)) == "researcher"
+
+
+def test_specialist_selection_fails_closed_when_no_candidate_matches():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(CoordinationError, match="no registered specialist"):
+        coordinator.select_specialist(("unavailable-capability",))
+    with pytest.raises(CoordinationError, match="preferred_agents"):
+        coordinator.select_specialist(preferred_agents=("researcher", "researcher"))
+
+
+@pytest.mark.parametrize("priority", [True, 1.5, "high"])
+def test_agent_profile_priority_must_be_integer(priority):
+    with pytest.raises(CoordinationError, match="priority"):
+        AgentProfile("researcher", "specialist", priority=priority)
