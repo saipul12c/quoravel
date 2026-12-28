@@ -332,6 +332,49 @@ class AgentCoordinator:
         ))
         return eligible[0].agent_name
 
+    def resolve_conflict(
+        self,
+        results: Sequence[AgentResult],
+        *,
+        strategy: Literal["first_success", "priority", "consensus"] = "priority",
+    ) -> AgentResult:
+        """Resolve competing specialist outputs using an explicit deterministic policy."""
+        if not isinstance(results, Sequence) or isinstance(results, (str, bytes)):
+            raise CoordinationError("results must be a sequence of AgentResult values")
+        candidates = tuple(results)
+        if not candidates:
+            raise CoordinationError("at least one candidate result is required")
+        if any(not isinstance(item, AgentResult) for item in candidates):
+            raise TypeError("every candidate must be an AgentResult")
+        if strategy not in ("first_success", "priority", "consensus"):
+            raise CoordinationError("unsupported conflict resolution strategy")
+        task_ids = {item.task_id for item in candidates}
+        if len(task_ids) != 1 or any(not isinstance(item.task_id, str) or not item.task_id.strip() for item in candidates):
+            raise CoordinationError("conflict candidates must share one non-empty task_id")
+        successful = tuple(item for item in candidates if item.success)
+        if not successful:
+            raise CoordinationError("no successful specialist result is available")
+        agent_names = [item.agent_name for item in successful]
+        if len(set(agent_names)) != len(agent_names):
+            raise CoordinationError("conflict candidates must come from unique specialists")
+        for item in successful:
+            profile = self.profiles.get(item.agent_name)
+            if profile is None or profile.role != "specialist":
+                raise CoordinationError(
+                    f"conflict candidate {item.agent_name!r} is not a registered specialist"
+                )
+        if strategy == "first_success":
+            return successful[0]
+        if strategy == "consensus":
+            normalized = {item.content.strip() for item in successful}
+            if len(normalized) != 1:
+                raise CoordinationError("specialist outputs do not reach exact-text consensus")
+            return min(successful, key=lambda item: item.agent_name)
+        return min(
+            successful,
+            key=lambda item: (-self.profiles[item.agent_name].priority, item.agent_name),
+        )
+
     async def delegate(
         self, envelopes: Sequence[DelegationEnvelope]
     ) -> tuple[DelegationOutcome, ...]:
