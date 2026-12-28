@@ -87,3 +87,10 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Implemented item 36 in `qae_coordination.py`: schema-v1 envelope supports an optional finite positive timeout; expired specialist work is cancelled and reported as a failed outcome.
 - Added regression coverage for invalid timeout values, timeout cancellation with concurrent success, and distinguishing provider-raised `TimeoutError` from deadline expiry.
 - Source and tests are committed; full CI verification is pending. Item 36 remains unchecked until all required workflows pass.
+
+
+## Follow-up batch — capability-aware delegation (2026-12-28)
+- Implemented optional `required_capabilities` in the schema-v1 delegation envelope and enforce capability matching against the registered specialist profile before dispatch.
+- Kept old schema-v1 envelopes compatible by treating the new field as optional during deserialization.
+- Added tests for serialization, malformed/duplicate requirements, missing-capability denial before provider execution, and successful capability match.
+- Source/tests committed; CI verification pending. Do not mark this item complete until all required checks pass.
