@@ -615,13 +615,11 @@ export interface ManagedExecutionSnapshot {
 
 interface ManagedExecutionRecord extends ManagedExecutionSnapshot {
   controller: AbortController;
+  actor?: string;
+  settle: (snapshot: ManagedExecutionSnapshot) => void;
 }
 
-/**
- * Process-local execution tracking for status/cancel workflows.
- * This is intentionally not durable: hosts needing restart recovery must
- * provide persistent storage and reconcile interrupted executions themselves.
- */
+/** Process-local execution tracking. Hosts must provide persistence for restart recovery. */
 export class CommandExecutionManager {
   readonly #records = new Map<string, ManagedExecutionRecord>();
   #sequence = 0;
@@ -636,68 +634,89 @@ export class CommandExecutionManager {
     }
   }
 
-  start(
-    name: string,
-    input: Record<string, JsonValue> = {},
-    options: Omit<ExecuteOptions, 'signal'> = {},
-  ): ManagedExecutionSnapshot {
+  start(name: string, input: Record<string, JsonValue> = {}, options: Omit<ExecuteOptions, 'signal'> = {}): ManagedExecutionSnapshot {
     const now = new Date().toISOString();
     const id = `qexec-${Date.now().toString(36)}-${(++this.#sequence).toString(36)}`;
+    let settle!: (snapshot: ManagedExecutionSnapshot) => void;
+    const completion = new Promise<ManagedExecutionSnapshot>((resolve) => { settle = resolve; });
     const record: ManagedExecutionRecord = {
-      id,
-      commandName: name,
-      status: 'running',
-      createdAt: now,
-      updatedAt: now,
-      controller: new AbortController(),
+      id, commandName: name, status: 'running', createdAt: now, updatedAt: now,
+      controller: new AbortController(), ...(options.actor ? { actor: options.actor } : {}), settle,
     };
     this.#records.set(id, record);
+    void completion; // completion is represented by the per-record settle callback and waitFor().
     this.#prune();
     void this.executor.execute(name, input, { ...options, signal: record.controller.signal })
       .then((result) => {
         record.result = result;
         record.status = result.code === 'CANCELLED' ? 'cancelled' : result.ok ? 'succeeded' : 'failed';
         record.updatedAt = new Date().toISOString();
+        record.settle(this.#snapshot(record));
         this.#prune();
       })
       .catch((error: unknown) => {
-        record.result = {
-          ok: false,
-          code: 'MANAGER_ERROR',
-          message: error instanceof Error ? error.message : String(error),
-        };
+        record.result = { ok: false, code: 'MANAGER_ERROR', message: error instanceof Error ? error.message : String(error) };
         record.status = 'failed';
         record.updatedAt = new Date().toISOString();
+        record.settle(this.#snapshot(record));
         this.#prune();
       });
     return this.#snapshot(record);
   }
 
-  get(id: string): ManagedExecutionSnapshot | undefined {
+  get(id: string, actor?: string): ManagedExecutionSnapshot | undefined {
     const record = this.#records.get(id);
-    return record ? this.#snapshot(record) : undefined;
+    if (!record || (actor !== undefined && record.actor !== actor)) return undefined;
+    return this.#snapshot(record);
   }
 
-  list(): ManagedExecutionSnapshot[] {
+  list(filter: { actor?: string; status?: ManagedExecutionStatus; limit?: number } = {}): ManagedExecutionSnapshot[] {
+    const limit = filter.limit ?? 100;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+      throw new CommandRegistryError('limit harus bilangan bulat antara 1 dan 500.', 'INVALID_LIST_LIMIT');
+    }
     return [...this.#records.values()]
+      .filter((record) => filter.actor === undefined || record.actor === filter.actor)
+      .filter((record) => filter.status === undefined || record.status === filter.status)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit)
       .map((record) => this.#snapshot(record));
   }
 
-  cancel(id: string, reason = 'Execution cancelled by caller.'): boolean {
+  async waitFor(id: string, options: { actor?: string; timeoutMs?: number } = {}): Promise<ManagedExecutionSnapshot | undefined> {
     const record = this.#records.get(id);
-    if (!record || record.status !== 'running' || record.controller.signal.aborted) return false;
+    if (!record || (options.actor !== undefined && record.actor !== options.actor)) return undefined;
+    if (record.status !== 'running') return this.#snapshot(record);
+    const timeoutMs = options.timeoutMs ?? 30_000;
+    if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) {
+      throw new CommandRegistryError('timeoutMs harus antara 1 dan 300000.', 'INVALID_WAIT_TIMEOUT');
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (snapshot?: ManagedExecutionSnapshot): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(snapshot);
+      };
+      const timer = setTimeout(() => finish(this.get(id, options.actor)), timeoutMs);
+      const previous = record.settle;
+      record.settle = (snapshot) => { previous(snapshot); finish(this.get(id, options.actor)); };
+    });
+  }
+
+  cancel(id: string, reason = 'Execution cancelled by caller.', actor?: string): boolean {
+    const record = this.#records.get(id);
+    if (!record || record.status !== 'running' || record.controller.signal.aborted ||
+      (actor !== undefined && record.actor !== actor)) return false;
     record.controller.abort(new Error(reason));
     return true;
   }
 
   #snapshot(record: ManagedExecutionRecord): ManagedExecutionSnapshot {
     return {
-      id: record.id,
-      commandName: record.commandName,
-      status: record.status,
-      createdAt: record.createdAt,
-      updatedAt: record.updatedAt,
+      id: record.id, commandName: record.commandName, status: record.status,
+      createdAt: record.createdAt, updatedAt: record.updatedAt,
       ...(record.result ? { result: structuredClone(record.result) } : {}),
     };
   }
@@ -707,9 +726,32 @@ export class CommandExecutionManager {
     const terminal = [...this.#records.values()]
       .filter((record) => record.status !== 'running')
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    while (this.#records.size > maxRecords && terminal.length) {
-      const oldest = terminal.shift()!;
-      this.#records.delete(oldest.id);
-    }
+    while (this.#records.size > maxRecords && terminal.length) this.#records.delete(terminal.shift()!.id);
+  }
+}
+
+/** Minimal persistence boundary; database/queue implementations remain host-owned. */
+export interface CommandAuditStore {
+  append(event: CommandAuditEvent): void | Promise<void>;
+  list(filter?: { commandId?: string; actor?: string; limit?: number }): CommandAuditEvent[] | Promise<CommandAuditEvent[]>;
+}
+
+/** Bounded in-memory audit sink for local development and tests, not durable storage. */
+export class InMemoryCommandAuditStore implements CommandAuditStore {
+  readonly #events: CommandAuditEvent[] = [];
+  constructor(private readonly maxEvents = 2_000) {
+    if (!Number.isInteger(maxEvents) || maxEvents < 1) throw new CommandRegistryError('maxEvents harus bilangan bulat positif.', 'INVALID_AUDIT_LIMIT');
+  }
+  append(event: CommandAuditEvent): void {
+    this.#events.push(structuredClone(event));
+    if (this.#events.length > this.maxEvents) this.#events.splice(0, this.#events.length - this.maxEvents);
+  }
+  list(filter: { commandId?: string; actor?: string; limit?: number } = {}): CommandAuditEvent[] {
+    const limit = filter.limit ?? 100;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw new CommandRegistryError('limit audit harus antara 1 dan 500.', 'INVALID_LIST_LIMIT');
+    return this.#events.filter((event) =>
+      (!filter.commandId || event.commandId === filter.commandId) &&
+      (!filter.actor || event.actor === filter.actor),
+    ).slice(-limit).reverse().map((event) => structuredClone(event));
   }
 }
