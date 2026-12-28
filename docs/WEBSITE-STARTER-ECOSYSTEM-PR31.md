@@ -1184,7 +1184,7 @@ The canonical existing `create-quoravel-lms` package previously selected `defaul
 - **Ownership:** only the course owner or admin can manage a course and its lessons.
 - **Enrollment:** authenticated learners can enroll; a unique database constraint prevents duplicate course enrollment.
 - **Lesson authorization:** published lesson content is accessible only to an enrolled learner, course owner, or admin. Public visitors see the course outline, not lesson bodies.
-- **Progress:** learners can mark a lesson complete; a unique `(lesson_id, learner_id)` constraint and existence check prevent duplicate sequential completion records.
+- **Progress:** learners can mark a lesson complete; unique `(lesson_id, learner_id)` and `(course_id, learner_id)` constraints back atomic `INSERT ... ON CONFLICT DO NOTHING` writes, so repeated/concurrent enrollment and completion requests converge without duplicate rows.
 - **Production provisioning:** production migration requires valid bootstrap admin credentials (password minimum 12 characters). Demo instructor, learner, course and lessons are inserted only outside production.
 - **Generated-project workflow smoke:** instructor creates course and lesson, publishes, learner is denied before enrollment, learner enrolls, opens the lesson, and records completion.
 - **Template distribution:** `sync-template.mjs` copies `lms-app` to `create-quoravel-lms/template`; package files include the template and prepack runs both manifest preparation and template synchronization. Template parity and generated-project smoke inventories now include LMS. The workspace lockfile now contains the `starters/lms-app` importer matching the existing blog foundation, so frozen installs remain deterministic.
@@ -1200,6 +1200,6 @@ Payment processing, video hosting, certificates, quizzes/exams, notifications, l
 - [ ] Generated LMS project installs, typechecks, builds and migrates from packed local release artifacts.
 - [ ] Production bootstrap rejects missing credentials and creates only a password hash with valid credentials.
 - [ ] Generated runtime workflow smoke passes for instructor authoring, publishing, enrollment authorization, lesson access and progress.
-- [ ] Review concurrent enrollment/progress idempotency and add focused tests before marking the starter fully verified.
+- [ ] Run the generated duplicate-enrollment and duplicate-completion regression smoke; add focused direct DB tests before marking the starter fully verified.
 
 Catalog count is now 11 starter directories (7 domain-specific applications, 4 foundation/styling variants) with **one new dedicated starter implemented but not yet counted as CI-verified**; 29 additional dedicated starters remain toward the target of 30.
