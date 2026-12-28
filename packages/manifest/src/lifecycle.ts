@@ -203,6 +203,89 @@ export async function installComponentTransaction(
   }
 }
 
+export interface InstallComponentsTransactionInput {
+  /** Components must be supplied in dependency-resolution order. */
+  readonly components: readonly Omit<InstallTransactionInput, 'registry'>[];
+  readonly registry: OwnershipRegistry;
+  readonly registryPath?: string;
+}
+
+/**
+ * Installs a dependency-ordered component set as one outer transaction.
+ * Individual installs retain their normal validation; this wrapper restores
+ * the original project snapshot if any later component fails.
+ */
+export async function installComponentsTransaction(
+  port: LifecycleFilePort,
+  hash: ContentHasher,
+  input: InstallComponentsTransactionInput,
+): Promise<LifecycleResult> {
+  const registry = validateOwnershipRegistry(input.registry);
+  const registryPath = input.registryPath ?? DEFAULT_REGISTRY_PATH;
+  if (registryPath !== DEFAULT_REGISTRY_PATH) {
+    throw new Error('Lokasi registry lifecycle harus menggunakan path internal Quoravel.');
+  }
+  if (input.components.length === 0) {
+    throw new Error('Batch instalasi harus berisi minimal satu komponen.');
+  }
+
+  const ids = new Set(registry.components.map((component) => component.id));
+  for (const componentInput of input.components) {
+    const componentPath = componentInput.registryPath ?? DEFAULT_REGISTRY_PATH;
+    if (componentPath !== registryPath) {
+      throw new Error('Seluruh komponen dalam batch harus menggunakan registry lifecycle yang sama.');
+    }
+    const id = componentInput.component.id;
+    if (ids.has(id)) throw new Error(`Komponen "${id}" duplikat atau sudah terpasang dalam batch.`);
+    ids.add(id);
+  }
+
+  const snapshots = new Map<string, string | null>();
+  const trackedPort: LifecycleFilePort = {
+    read: async (path) => {
+      const content = await port.read(path);
+      if (!snapshots.has(path)) snapshots.set(path, content);
+      return content;
+    },
+    writeAtomic: async (path, content) => {
+      if (!snapshots.has(path)) snapshots.set(path, await port.read(path));
+      await port.writeAtomic(path, content);
+    },
+    remove: async (path) => {
+      if (!snapshots.has(path)) snapshots.set(path, await port.read(path));
+      await port.remove(path);
+    },
+  };
+
+  let currentRegistry = registry;
+  const changed = new Set<string>();
+  const preserved = new Set<string>();
+  try {
+    for (const componentInput of input.components) {
+      const result = await installComponentTransaction(trackedPort, hash, {
+        ...componentInput,
+        registry: currentRegistry,
+        registryPath,
+      });
+      currentRegistry = result.registry;
+      result.changed.forEach((path) => changed.add(path));
+      result.preserved.forEach((path) => preserved.add(path));
+    }
+    return {
+      registry: currentRegistry,
+      changed: [...changed].sort(),
+      preserved: [...preserved].sort(),
+    };
+  } catch (error) {
+    try {
+      await restoreSnapshots(port, snapshots);
+    } catch (rollbackError) {
+      throw new Error(`${error instanceof Error ? error.message : String(error)}; ${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}`);
+    }
+    throw error;
+  }
+}
+
 export interface UpdateComponentTransactionInput {
   readonly component: { readonly id: string; readonly version: string; readonly provides?: readonly string[] };
   readonly files: readonly InstallFile[];
