@@ -25,3 +25,11 @@
 
 ## Mini note
 > Context: CPU reference is already useful. Finding: GPU is absent, not a prerequisite. Decision: develop an optional backend in parallel. Next: stabilize backend contracts and correctness tests before kernels expand.
+
+
+## Backend gate clarification — 2026-12-28
+
+- No CUDA, ROCm, or GPU dependency is introduced by this documentation/audit slice.
+- First define a device-neutral tensor/operation contract and resource lifecycle; CPU is the correctness oracle.
+- GPU work must be optional and capability-detected. Unsupported devices and missing drivers must leave CPU execution available.
+- Numerical parity tolerances, deterministic behavior expectations, memory cleanup, and identical-hardware benchmark methodology must be defined before performance claims.
