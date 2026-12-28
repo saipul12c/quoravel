@@ -203,6 +203,40 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 - [ ] UCS-029 — Security, adversarial, integration, compatibility, and regression validation.
 - [ ] UCS-030 — Final domain coverage report and release readiness.
 
+### UCS implementation subtasks — 2026-12-28 batch
+
+The following implementation slices are complete in source and regression tests; they do not close the broader master tasks unless their remaining requirements are also met.
+
+- [x] UCS-031 — Actor ownership metadata on managed executions.
+- [x] UCS-032 — Actor-scoped execution lookup.
+- [x] UCS-033 — Actor-scoped execution listing.
+- [x] UCS-034 — Actor-scoped cancellation.
+- [x] UCS-035 — Execution list filtering by lifecycle status.
+- [x] UCS-036 — Bounded execution-list pagination limit.
+- [x] UCS-037 — Validation for invalid list limits.
+- [x] UCS-038 — Awaitable terminal-state observation.
+- [x] UCS-039 — Bounded wait timeout validation.
+- [x] UCS-040 — Concurrent observer notification without overwriting waiters.
+- [x] UCS-041 — Global active-execution capacity limit.
+- [x] UCS-042 — Per-actor active-execution capacity limit.
+- [x] UCS-043 — Preserve active executions during history pruning.
+- [x] UCS-044 — Bulk cancellation for graceful host shutdown.
+- [x] UCS-045 — Bulk-cancel count reporting.
+- [x] UCS-046 — Audit-store persistence interface boundary.
+- [x] UCS-047 — Bounded in-memory audit implementation for local use/tests.
+- [x] UCS-048 — Defensive audit event cloning on append.
+- [x] UCS-049 — Defensive audit event cloning on read.
+- [x] UCS-050 — Audit filtering by command and actor.
+- [x] UCS-051 — Bounded audit query limits.
+- [x] UCS-052 — Executor audit-policy adapter for an injected store.
+- [x] UCS-053 — HTTP authentication requirement for execution resources.
+- [x] UCS-054 — HTTP asynchronous command start endpoint.
+- [x] UCS-055 — HTTP actor-scoped execution list endpoint.
+- [x] UCS-056 — HTTP actor-scoped execution detail endpoint.
+- [x] UCS-057 — HTTP actor-scoped cancellation endpoint.
+- [x] UCS-058 — Cross-actor execution reads return not-found.
+- [x] UCS-059 — Explicit unavailable-manager response for async API.
+- [x] UCS-060 — Regression coverage for capacity, ownership, waiters, audit, and API lifecycle.
 ## 9. Acceptance criteria
 
 - A new domain can be integrated through a documented provider/adapter without changing UCS core.
@@ -294,7 +328,7 @@ This is the master list for all work in PR #34. Keep it synchronized with the ph
 | 5 — real adapters | Partial | Local filesystem list/read/create provider exists with root/path/size controls; production API, DB, cloud, browser, SaaS and regulated-domain providers remain open. |
 | 6 — AI/workflow | Partial | Provider-neutral tool metadata/execution bridge and dry-run intent resolver contract exist; concrete QAE model resolver and checkpointed multi-step orchestration remain open. |
 | 7 — remote/device | Contract only | Remote transport and device interlock/emergency-stop wrapper contracts exist; authenticated remote gateways, actual drivers and hardware-in-loop validation remain open. |
-| 8 — API/SDK/docs | Partial | Framework-neutral HTTP request adapter and TypeScript contracts/docs exist; host auth middleware, dashboard, Python SDK and compatibility matrix remain open. |
+| 8 — API/SDK/docs | Partial, expanded | Framework-neutral HTTP adapter now supports authenticated actor-scoped asynchronous start/list/detail/cancel endpoints when a host injects the process-local manager; host auth middleware, durable backend, dashboard, Python SDK and compatibility matrix remain open. |
 | 9 — validation/release | Not complete | Full cross-platform CI, package integrity, release smoke, security review and domain coverage report must all pass. |
 
 The phase table is authoritative for status; no phase is marked complete merely because a contract or placeholder exists.
@@ -346,3 +380,13 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - PostgreSQL job's reported test failure was the same command-system cancellation assertion; the database container emitted a missing integration-table log while the suite was running. Re-check after the command-system failure is removed; do not classify it as a confirmed ORM defect from the log line alone.
 - Build, package integrity, E2E, clean-install/scaffold smoke and staging passed on HEAD `8ff5e514`; typecheck, unit/coverage and ORM integration require a fresh run after these fixes.
 - Next batch targets more than 25 cohesive implementation/test/documentation tasks across manager lifecycle, API status/cancel routes, CLI status/cancel, provider lifecycle, audit persistence contracts, and security regression coverage. No task is counted complete until code and tests exist.
+
+### 2026-12-28 — actor-scoped execution API, bounded concurrency and audit adapter
+- Added actor ownership to process-local execution records. Status reads, list queries, and cancellation can be scoped to the authenticated actor; the HTTP adapter requires an actor for execution resources and returns not-found for another actor's execution to avoid leaking its existence.
+- Added asynchronous HTTP POST /commands/:name/start, GET /executions, GET /executions/:id, and POST /executions/:id/cancel when the host injects a manager. These are adapter routes, not a standalone server; host authentication, CSRF, rate limits, TLS, and durable storage remain host responsibilities.
+- Added wait-for-terminal observation, concurrent waiter fan-out, status filters, bounded query limits, global/per-actor active execution limits, and bulk cancellation for graceful shutdown. Active jobs are never pruned to satisfy terminal-history retention.
+- Added CommandAuditStore, a bounded in-memory audit implementation, defensive event snapshots, filtering, and createAuditStorePolicy to connect the store to executor audit callbacks. The in-memory implementation is not durable and is not presented as production persistence.
+- Added regression coverage for actor isolation, cross-actor HTTP access, start/list/detail/cancel routes, capacity limits, graceful cancellation, concurrent waiters, wait timeouts, audit immutability/filtering/retention, and policy integration.
+- Completed subtasks UCS-031–UCS-060. Parent UCS-006/UCS-007 remain partial because durable queue/audit persistence, restart recovery, OS sandboxing, and compensation are not implemented. Phase 3 remains partial because CLI-level status/cancel and shell completion are still open. Phase 8 remains partial because host middleware, dashboard, Python SDK, and compatibility matrix remain open.
+- No agent-engine/ files were changed; PR #33 remains outside this PR's scope.
+- Fresh CI and staging are required for this batch; do not infer release readiness from local source changes.
