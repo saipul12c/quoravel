@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from qae import AgentOrchestrator, AgentRuntime, AgentSpec
+from qae import AgentOrchestrator, AgentResult, AgentRuntime, AgentSpec
 from qae_coordination import (
     AgentCoordinator,
     AgentProfile,
@@ -503,3 +503,55 @@ def test_specialist_selection_fails_closed_when_no_candidate_matches():
 def test_agent_profile_priority_must_be_integer(priority):
     with pytest.raises(CoordinationError, match="priority"):
         AgentProfile("researcher", "specialist", priority=priority)
+
+
+
+def test_conflict_resolution_uses_highest_priority_with_stable_tie_break():
+    coordinator, _ = make_coordinator()
+    coordinator = AgentCoordinator(
+        coordinator.orchestrator,
+        (
+            AgentProfile("researcher", "specialist", ("research",), priority=5),
+            AgentProfile("writer", "specialist", ("writing",), priority=5),
+        ),
+    )
+    candidates = (
+        AgentResult("shared-task", "writer", "draft from writer"),
+        AgentResult("shared-task", "researcher", "draft from researcher"),
+    )
+    assert coordinator.resolve_conflict(candidates).agent_name == "researcher"
+
+
+def test_conflict_resolution_supports_first_success_and_exact_consensus():
+    coordinator, _ = make_coordinator()
+    candidates = (
+        AgentResult("shared-task", "researcher", "  same answer  "),
+        AgentResult("shared-task", "writer", "same answer"),
+    )
+    assert coordinator.resolve_conflict(
+        candidates, strategy="first_success"
+    ).agent_name == "researcher"
+    assert coordinator.resolve_conflict(
+        candidates, strategy="consensus"
+    ).agent_name == "researcher"
+
+
+def test_conflict_resolution_fails_closed_on_disagreement_or_invalid_candidates():
+    coordinator, _ = make_coordinator()
+    candidates = (
+        AgentResult("shared-task", "researcher", "answer A"),
+        AgentResult("shared-task", "writer", "answer B"),
+    )
+    with pytest.raises(CoordinationError, match="consensus"):
+        coordinator.resolve_conflict(candidates, strategy="consensus")
+    with pytest.raises(CoordinationError, match="task_id"):
+        coordinator.resolve_conflict((
+            AgentResult("task-a", "researcher", "A"),
+            AgentResult("task-b", "writer", "B"),
+        ))
+    with pytest.raises(CoordinationError, match="no successful"):
+        coordinator.resolve_conflict((
+            AgentResult("shared-task", "researcher", "failure", success=False),
+        ))
+    with pytest.raises(CoordinationError, match="unsupported"):
+        coordinator.resolve_conflict(candidates, strategy="random")
