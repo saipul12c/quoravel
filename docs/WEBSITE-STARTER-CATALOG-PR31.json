@@ -4833,6 +4833,26 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Build a genuine learning domain starter, map the canonical LMS generator to it, add generated-project tests, and decide explicit alias behavior for adjacent education presets."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "disk-backed-locked-multi-component-install",
+      "status": "implemented-awaiting-ci",
+      "finding": "The in-memory multi-component transaction was not yet exposed through the disk-backed filesystem layer, so callers could not obtain project-lock serialization for an entire batch.",
+      "decision": "Add one project-root wrapper that acquires a single lifecycle lock, validates the current registry, runs the full atomic batch, and releases the lock regardless of success or failure.",
+      "evidence": [
+        "Added installComponentsInProject to packages/manifest/src/filesystem.ts.",
+        "Wrapper uses existing project lock and SHA-256-backed Node lifecycle file port.",
+        "Added tests for shared file ownership, clean drift diagnostics, duplicate-ID preflight and lock release.",
+        "No CLI, dependency resolution, package manager, shell, network, migrations or hooks added."
+      ],
+      "files": [
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/filesystem.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Run CI and production staging; expose batch composition in CLI only after PR34 command registry integration is resolved."
     }
   ],
   "lifecycle": {
@@ -4941,7 +4961,15 @@
         "stagingRun": "52233538352",
         "coverageObserved": "82.65%",
         "coverageMinimum": "80%"
-      }
+      },
+      "diskBackedApi": "installComponentsInProject",
+      "diskBackedStatus": "implemented-awaiting-ci",
+      "diskBackedGuarantees": [
+        "single project lock for the entire batch",
+        "registry preflight runs while lock is held",
+        "lock release is guaranteed through finally",
+        "duplicate batch preflight does not leave generated files or a held lock"
+      ]
     }
   },
   "starterExpansion": {
