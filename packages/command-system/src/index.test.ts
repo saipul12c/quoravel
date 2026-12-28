@@ -241,7 +241,7 @@ describe('managed command execution tracking', () => {
     const { CommandExecutionManager } = await import('./index.js');
     const manager = new CommandExecutionManager(new CommandExecutor(registry));
     const execution = manager.start('test:echo', { message: 'wait' }, { policy: { authorize: () => true } });
-    await entered;
+    await started;
     expect(manager.cancel(execution.id)).toBe(true);
     expect(manager.cancel(execution.id)).toBe(false);
     expect(manager.cancel('missing')).toBe(false);
@@ -383,23 +383,29 @@ describe('managed execution HTTP endpoints', () => {
 describe('concurrent execution observers', () => {
   it('resolves every waiter when one execution reaches a terminal state', async () => {
     const registry = new CommandRegistry();
+    let entered!: () => void;
     let release!: () => void;
+    const started = new Promise<void>((resolve) => { entered = resolve; });
     const gate = new Promise<void>((resolve) => { release = resolve; });
-    registry.register(manifest(), async () => { await gate; return { ok: true, data: 'finished' }; });
+    registry.register(manifest(), async () => {
+      entered();
+      await gate;
+      return { ok: true, data: 'finished' };
+    });
     const { CommandExecutionManager } = await import('./index.js');
     const manager = new CommandExecutionManager(new CommandExecutor(registry));
     const execution = manager.start('test:echo', { message: 'shared' }, { actor: 'owner', policy: { authorize: () => true } });
-    const observers = await Promise.all([
+    const observers = [
       manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
       manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
       manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
-    ].map(async (pending) => pending));
+    ];
+    await started;
     release();
     const completed = await Promise.all(observers);
     expect(completed.every((snapshot) => snapshot?.status === 'succeeded')).toBe(true);
   });
 });
-
 
 describe('execution capacity and audit policy integration', () => {
   it('enforces global and per-actor active execution limits without evicting active work', async () => {
