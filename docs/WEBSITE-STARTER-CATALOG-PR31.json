@@ -4657,11 +4657,31 @@
         "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md"
       ],
       "remainingGap": "Run fresh CI and production staging; multi-component transaction and package-manager execution remain future lifecycle work."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "capability-metadata-and-direct-lifecycle-api-verification",
+      "status": "ci-and-staging-verified",
+      "finding": "Direct lifecycle API callers now receive the same capability metadata validation guarantees as CLI users; capability lists are normalized before persistence.",
+      "decision": "Keep ownership registry v1 backward compatible, validate capability identifiers before any file mutation, and sort provides deterministically. Keep external package execution disabled pending a separate trust/allowlist design.",
+      "evidence": [
+        "PR head 20b9442544b9bd92e3ad81c8113c362b858bb2e6.",
+        "CI run 52219996253: all 11 jobs passed, including PostgreSQL 14, Ubuntu Node 20/22, Windows Node 22, coverage 82.65% (80% minimum), build, package integrity, packed generator smoke on Linux/Windows, clean install/scaffold smoke, and Playwright + axe.",
+        "Production staging run 52219996348 completed successfully.",
+        "Direct lifecycle API regression tests reject malformed/duplicate capabilities before writes and verify deterministic ordering."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Phase 1b full generated-project/domain disposition, Phases 2/3 generator modernization, Phase 7 minimum 30 new dedicated website starters, multi-component atomic composition, package-manager trust/allowlist, and PR34 CLI dispatch integration remain open."
     }
   ],
   "lifecycle": {
     "componentUpdate": {
-      "status": "corrected-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "command": "quora update <component-directory>",
       "capabilities": [
         "installed-component-version-reconciliation",
@@ -4702,7 +4722,7 @@
       }
     },
     "lockSafety": {
-      "status": "implemented-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "guarantees": [
         "release verifies acquired lock directory device/inode identity",
         "release verifies owner marker token",
@@ -4714,7 +4734,7 @@
       ]
     },
     "capabilities": {
-      "status": "implemented-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "registryCompatibility": "version-1 optional component.provides field; legacy id/version entries remain valid",
       "enforcement": "manifest.conflicts[].capability rejects installation/update when an installed component declares the capability",
       "limitations": [
@@ -4728,7 +4748,15 @@
         "quora inspect --json"
       ],
       "validation": "lowercase-dot-or-hyphen-namespaced-ids; duplicates rejected; omitted update metadata preserves existing values; explicit empty list clears values",
-      "libraryBoundary": "validates-before-mutation; deterministic-sorted-provides"
+      "libraryBoundary": "validates-before-mutation; deterministic-sorted-provides",
+      "verification": {
+        "head": "20b9442544b9bd92e3ad81c8113c362b858bb2e6",
+        "ciRun": "52219996253",
+        "ciJobsPassed": 11,
+        "stagingRun": "52219996348",
+        "coverageObserved": "82.65%",
+        "coverageMinimum": "80%"
+      }
     }
   }
 }
