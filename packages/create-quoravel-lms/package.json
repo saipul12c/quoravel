@@ -28,7 +28,7 @@
     "create-quoravel": "workspace:*"
   },
   "scripts": {
-    "prepack": "node ../../scripts/prepare-package.mjs"
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs"
   },
   "license": "MIT",
   "sideEffects": false
