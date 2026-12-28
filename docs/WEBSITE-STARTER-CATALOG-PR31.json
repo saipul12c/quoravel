@@ -4677,6 +4677,26 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Phase 1b full generated-project/domain disposition, Phases 2/3 generator modernization, Phase 7 minimum 30 new dedicated website starters, multi-component atomic composition, package-manager trust/allowlist, and PR34 CLI dispatch integration remain open."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "atomic-multi-component-install",
+      "status": "implemented-awaiting-ci",
+      "finding": "The existing lifecycle API installed one component per transaction; a later component failure could not be expressed as one atomic multi-component composition operation.",
+      "decision": "Add a batch API that composes existing validated install transactions under an outer snapshot/rollback boundary, with caller-supplied dependency order and one canonical ownership registry.",
+      "evidence": [
+        "Added installComponentsTransaction to packages/manifest/src/lifecycle.ts.",
+        "Batch rejects empty input, duplicate/already-installed IDs, inconsistent registry paths before mutation.",
+        "Regression tests cover shared-file ownership, duplicate IDs and whole-batch rollback when a later registry commit fails.",
+        "No package-manager, shell, network, or migration execution was added."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Fresh CI/staging verification; dependency graph resolution must be passed in topological order by the caller; CLI add must later expose a reviewed multi-component composition flow; package-manager trust/allowlist remains unimplemented."
     }
   ],
   "lifecycle": {
@@ -4757,6 +4777,27 @@
         "coverageObserved": "82.65%",
         "coverageMinimum": "80%"
       }
+    },
+    "multiComponentInstall": {
+      "status": "implemented-awaiting-ci",
+      "api": "installComponentsTransaction",
+      "guarantees": [
+        "dependency-ordered batch supplied by caller",
+        "all component installs share one outer rollback boundary",
+        "duplicate IDs and inconsistent registry paths rejected before mutation",
+        "shared identical files retain multiple owners",
+        "later component or registry failure restores the pre-batch snapshot"
+      ],
+      "limitations": [
+        "does-not-resolve-dependencies-itself",
+        "does-not-run-package-manager-or-shell",
+        "not-yet-exposed-as-a-CLI-command"
+      ],
+      "tests": [
+        "successful batch with shared-file owner reference counting",
+        "duplicate IDs rejected before file writes",
+        "whole-batch rollback after later registry commit failure"
+      ]
     }
   }
 }
