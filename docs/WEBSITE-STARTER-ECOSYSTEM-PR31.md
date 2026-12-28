@@ -1099,3 +1099,55 @@ For each new starter, require:
 - unit/integration tests for business invariants and authorization boundaries;
 - clean scaffold, install, typecheck, build, migration and runtime smoke;
 - catalog evidence with explicit limitations (especially payments, health data, messaging and other integrations).
+
+
+## Phase 1b — targeted domain-generator output classification (2026-12-28)
+
+A source audit of 28 existing domain-named generator entrypoints found that all 28 currently call the generic `default-app` template through `create-quoravel/scaffold` and attach only preset metadata. The reviewed entrypoints are:
+
+- `create-quoravel-booking`
+- `create-quoravel-clinic`
+- `create-quoravel-crm`
+- `create-quoravel-course-platform`
+- `create-quoravel-elearning`
+- `create-quoravel-lms`
+- `create-quoravel-school`
+- `create-quoravel-inventory`
+- `create-quoravel-pos`
+- `create-quoravel-hotel`
+- `create-quoravel-logistics`
+- `create-quoravel-marketplace`
+- `create-quoravel-helpdesk`
+- `create-quoravel-knowledge-base`
+- `create-quoravel-project-management`
+- `create-quoravel-task-management`
+- `create-quoravel-real-estate`
+- `create-quoravel-travel`
+- `create-quoravel-forum`
+- `create-quoravel-community`
+- `create-quoravel-portfolio`
+- `create-quoravel-survey`
+- `create-quoravel-hrm`
+- `create-quoravel-healthcare`
+- `create-quoravel-university`
+- `create-quoravel-tutoring`
+- `create-quoravel-quiz`
+- `create-quoravel-restaurant`
+
+This is a positive finding about the generator architecture, not a claim that these domains are implemented. Their names/features are not proof of domain behavior. They remain classification C (metadata/preset-only) until a dedicated domain starter is wired and its generated output passes domain-specific tests. The two candidate names `newsletter` and `event` did not have matching package directories in the audited tree and are not included in the 28.
+
+### First vertical selection: learning management
+
+The existing `create-quoravel-lms`, `create-quoravel-course-platform`, `create-quoravel-elearning`, `create-quoravel-school`, `create-quoravel-university`, and `create-quoravel-tutoring` wrappers all currently target `default-app`. Prefer upgrading one canonical LMS generator to a real dedicated learning starter, then decide whether adjacent wrappers should become documented aliases or retain distinct presets. Avoid creating duplicate packages for the same domain.
+
+Initial implementation gate for the learning starter:
+- course catalog and course detail;
+- instructor-owned course authoring and lesson management;
+- enrollment authorization and learner dashboard;
+- lesson access restricted to enrolled learners;
+- progress tracking with idempotent completion;
+- validation and authorization tests for cross-user access;
+- production admin bootstrap and safe demo-only seeds;
+- generated-project install/build/migrate/runtime smoke.
+
+Payment, video hosting, certificate issuance, and external learning integrations must be declared unavailable until real adapters exist.
