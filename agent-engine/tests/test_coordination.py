@@ -274,6 +274,7 @@ async def test_provider_timeout_is_not_misreported_as_deadline_expiry():
     assert outcomes[0].status == "failed"
     assert "provider transport timed out" in outcomes[0].error
 
+
 @pytest.mark.asyncio
 async def test_cancellation_is_not_converted_into_a_failed_outcome():
     coordinator, provider = make_coordinator(delay=1.0)
