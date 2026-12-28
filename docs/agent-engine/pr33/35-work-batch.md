@@ -11,12 +11,12 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 04. Add cancellation and timeout boundary fault-injection tests.
 
 ## Phase 2 — Multi-agent coordination
-- [ ] 05. Define specialist profiles and role contracts.
-- [ ] 06. Add versioned delegation envelopes and correlation IDs.
-- [ ] 07. Add strict JSON, duplicate-key, and unknown-field validation.
-- [ ] 08. Add bounded parallel delegation with stable result ordering.
-- [ ] 09. Add per-delegation JSON context isolation.
-- [ ] 10. Add partial-failure and cancellation semantics.
+- [x] 05. Define specialist profiles and role contracts.
+- [x] 06. Add versioned delegation envelopes and correlation IDs.
+- [x] 07. Add strict JSON, duplicate-key, and unknown-field validation.
+- [x] 08. Add bounded parallel delegation with stable result ordering.
+- [x] 09. Add per-delegation JSON context isolation.
+- [x] 10. Add partial-failure and cancellation semantics.
 - [ ] 11. Add dependency-aware delegation waves.
 - [ ] 12. Add supervisor policy, capability routing, and conflict resolution.
 - [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention.
@@ -72,7 +72,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 
 
 ## Verification gate
-Phase 2 items 05–10 have source and regression tests committed, but remain unchecked until the latest six-job Python matrix, repository CI, and staging smoke all pass. The worker correction and coordination module share that same verification gate.
+Phase 2 items 05–10 have source and regression tests committed and are verified on the latest shared head: Agent Engine Python CI `52234406869` passed 6/6 (336 tests on Linux; 335 plus one privileged symlink skip on Windows, Ruff clean), Repository CI `52234406856` passed 9/9, and staging smoke `52234406870` passed 1/1. The worker test-source correction and coordination module are included in this verification gate.
 
 
 ## Additional phase audits — 2026-12-28
