@@ -378,3 +378,24 @@ describe('managed execution HTTP endpoints', () => {
     expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: '/executions' }, { executionManager: new (await import('./index.js')).CommandExecutionManager(executor) })).status).toBe(401);
   });
 });
+
+
+describe('concurrent execution observers', () => {
+  it('resolves every waiter when one execution reaches a terminal state', async () => {
+    const registry = new CommandRegistry();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    registry.register(manifest(), async () => { await gate; return { ok: true, data: 'finished' }; });
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'shared' }, { actor: 'owner', policy: { authorize: () => true } });
+    const observers = await Promise.all([
+      manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
+      manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
+      manager.waitFor(execution.id, { actor: 'owner', timeoutMs: 1000 }),
+    ].map(async (pending) => pending));
+    release();
+    const completed = await Promise.all(observers);
+    expect(completed.every((snapshot) => snapshot?.status === 'succeeded')).toBe(true);
+  });
+});
