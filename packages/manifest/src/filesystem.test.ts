@@ -213,6 +213,14 @@ describe('capability metadata in ownership registry', () => {
     expect((await inspectLifecycleProject(root)).modifiedFiles).toEqual([]);
   });
 
+  it('rejects an empty composition root set before creating lifecycle state', async () => {
+    const root = await project();
+    await expect(installCompositionInProject({
+      projectRoot: root, roots: [], catalog: [], artifacts: [],
+    })).rejects.toThrow('minimal satu root');
+    await expect(readFile(join(root, '.quoravel', 'lifecycle.lock', 'owner.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('rejects incomplete composition artifacts before acquiring the project lock', async () => {
     const root = await project();
     await expect(installCompositionInProject({
