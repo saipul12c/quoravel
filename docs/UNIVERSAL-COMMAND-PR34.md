@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Phases 1 and 3 have initial implementations; Phases 2, 4, 6 and 8 have expanded reusable foundations; Phase 5 has no production provider packs yet; Phase 7 has contracts only; Phase 9 is blocked on fresh full CI. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Phases 1 and 3 have initial implementations; Phases 2, 4, 6 and 8 have expanded reusable foundations; Phase 5 has no production provider packs yet; Phase 7 has safety contracts and cancellation-aware interlock handling but no production drivers; Phase 9 is blocked on fresh full CI. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -381,6 +381,36 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - Build, package integrity, E2E, clean-install/scaffold smoke and staging passed on HEAD `8ff5e514`; typecheck, unit/coverage and ORM integration require a fresh run after these fixes.
 - Next batch targets more than 25 cohesive implementation/test/documentation tasks across manager lifecycle, API status/cancel routes, CLI status/cancel, provider lifecycle, audit persistence contracts, and security regression coverage. No task is counted complete until code and tests exist.
 
+### UCS implementation subtasks — safety, provider and API admission batch
+
+These additional slices have source changes and regression tests; the broader master tasks remain partial until their outstanding production requirements are met.
+
+- [x] UCS-061 — Validate wait timeout before terminal-state fast path.
+- [x] UCS-062 — Synchronize actor-ownership test with handler startup.
+- [x] UCS-063 — Exercise concurrent wait observers without awaiting them before release.
+- [x] UCS-064 — Recheck device cancellation after asynchronous safety preflight.
+- [x] UCS-065 — Prevent device actuation after cancellation during preflight.
+- [x] UCS-066 — Invoke emergency stop when cancellation arrives during actuation.
+- [x] UCS-067 — Return explicit emergency-stop failure result.
+- [x] UCS-068 — Avoid retrying a failed emergency-stop operation.
+- [x] UCS-069 — Reject empty command providers.
+- [x] UCS-070 — Reject blank provider identifiers.
+- [x] UCS-071 — Reject malformed provider semantic versions.
+- [x] UCS-072 — Reject incomplete semantic-version core values.
+- [x] UCS-073 — Reject provider ownership mismatch before registry mutation.
+- [x] UCS-074 — Verify atomic rollback on aliases colliding within a provider batch.
+- [x] UCS-075 — Verify provider disposal remains idempotent.
+- [x] UCS-076 — Verify mutating returned command ID list cannot corrupt disposer cleanup.
+- [x] UCS-077 — Scope bulk cancellation to a single actor.
+- [x] UCS-078 — Verify repeated bulk cancellation is idempotent.
+- [x] UCS-079 — Verify wait observers cannot read another actor's execution.
+- [x] UCS-080 — Verify timed-out wait returns the current running snapshot.
+- [x] UCS-081 — Verify active jobs are preserved when terminal-history retention is bounded.
+- [x] UCS-082 — Validate asynchronous API input before queue admission.
+- [x] UCS-083 — Map global/per-actor execution capacity exhaustion to HTTP 429.
+- [x] UCS-084 — Return a controlled client error for malformed encoded command paths.
+- [x] UCS-085 — Add regression coverage for the above safety/provider/admission cases.
+
 ### 2026-12-28 — actor-scoped execution API, bounded concurrency and audit adapter
 - Added actor ownership to process-local execution records. Status reads, list queries, and cancellation can be scoped to the authenticated actor; the HTTP adapter requires an actor for execution resources and returns not-found for another actor's execution to avoid leaking its existence.
 - Added asynchronous HTTP POST /commands/:name/start, GET /executions, GET /executions/:id, and POST /executions/:id/cancel when the host injects a manager. These are adapter routes, not a standalone server; host authentication, CSRF, rate limits, TLS, and durable storage remain host responsibilities.
@@ -390,3 +420,13 @@ The phase table is authoritative for status; no phase is marked complete merely 
 - Completed subtasks UCS-031–UCS-060. Parent UCS-006/UCS-007 remain partial because durable queue/audit persistence, restart recovery, OS sandboxing, and compensation are not implemented. Phase 3 remains partial because CLI-level status/cancel and shell completion are still open. Phase 8 remains partial because host middleware, dashboard, Python SDK, and compatibility matrix remain open.
 - No agent-engine/ files were changed; PR #33 remains outside this PR's scope.
 - Fresh CI and staging are required for this batch; do not infer release readiness from local source changes.
+
+### 2026-12-28 — CI regression repair, device safety and API admission
+- The previous CI run failed on an unused test variable and two incorrect test expectations. The wait timeout validator returned early for terminal records before validating options; validation now occurs before the terminal fast path. The actor-ownership test now awaits the handler-start signal, and the concurrent observer test registers all waiters before releasing the handler gate.
+- CI's lint failure was isolated to the unused test variable. Unit, coverage, and PostgreSQL integration reported the same two command-system test failures. The PostgreSQL container also logged a missing integration relation, but this was not the job's reported assertion failure; it remains unconfirmed as a separate database issue.
+- Device interlock handling now rechecks cancellation after asynchronous preflight and before actuation. Cancellation during actuation requests emergency stop. Emergency-stop failure returns an explicit `EMERGENCY_STOP_FAILED` result and is not retried blindly.
+- Provider registration rejects empty providers. Regression coverage includes invalid provider identifiers/versions, ownership mismatch, intra-batch alias rollback, and disposer integrity.
+- Async HTTP start now validates command input before admission and maps global/per-actor capacity exhaustion to HTTP 429. Malformed percent-encoded command paths return a controlled 400.
+- Added subtasks UCS-061–UCS-085. This batch does not add a durable execution queue or database-backed audit implementation. Phase 2 and Phase 7 remain partial; CLI status/cancel is intentionally deferred until a persistent cross-process execution store exists rather than exposing misleading process-local CLI commands.
+- A literal escaped newline introduced in the provider validation edit was detected during source review and corrected before this documentation update.
+- New CI/staging results must be checked on the final branch HEAD before treating this batch as validated.
