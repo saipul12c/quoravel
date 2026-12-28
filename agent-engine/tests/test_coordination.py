@@ -424,3 +424,41 @@ def test_run_wide_budget_must_be_positive_integer():
                 tuple(coordinator.profiles.values()),
                 max_total_delegations=invalid,
             )
+
+
+
+@pytest.mark.asyncio
+async def test_dependency_waves_preflight_correlation_and_budget_before_any_dispatch():
+    coordinator, provider = make_coordinator()
+    with pytest.raises(CoordinationError, match="correlation_id"):
+        await coordinator.delegate_waves((
+            envelope("first"),
+            envelope("second", correlation_id="other", depends_on=("delegation-first",)),
+        ))
+    assert provider.prompts == []
+
+    limited = AgentCoordinator(
+        coordinator.orchestrator,
+        tuple(coordinator.profiles.values()),
+        max_total_delegations=1,
+    )
+    with pytest.raises(CoordinationError, match="run-wide"):
+        await limited.delegate_waves((
+            envelope("parent", delegation_id="parent"),
+            envelope("child", delegation_id="child", depends_on=("parent",)),
+        ))
+    assert provider.prompts == []
+
+
+@pytest.mark.asyncio
+async def test_dependency_waves_preflight_capabilities_before_any_dispatch():
+    coordinator, provider = make_coordinator()
+    with pytest.raises(CoordinationError, match="lacks required capabilities"):
+        await coordinator.delegate_waves((
+            envelope("parent", delegation_id="parent"),
+            envelope(
+                "child", delegation_id="child", depends_on=("parent",),
+                required_capabilities=("secret-admin",),
+            ),
+        ))
+    assert provider.prompts == []
