@@ -1204,3 +1204,7 @@ Payment processing, video hosting, certificates, quizzes/exams, notifications, l
 - [ ] Run the generated duplicate-enrollment and duplicate-completion regression smoke; add focused direct DB tests before marking the starter fully verified.
 
 Catalog count is now 11 starter directories (7 domain-specific applications, 4 foundation/styling variants) with **one new dedicated starter implemented but not yet counted as CI-verified**; 29 additional dedicated starters remain toward the target of 30.
+
+### LMS inventory regression found during CI (2026-12-28)
+
+The first LMS CI attempt reached the test suite but failed one pre-existing inventory assertion in `tests/starter-manifest-integrity.test.ts`: it still expected exactly 10 starter directories. The actual new inventory is 11. Updated the assertion to 11; this was a stale count, not an application test or coverage-threshold issue. The rest of that run was cancelled after the failure. A fresh full CI and staging run on the corrected head is still required.
