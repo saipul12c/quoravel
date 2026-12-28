@@ -57,3 +57,11 @@
 - Coordinator now cancels an expired specialist call and returns a failed outcome with an explicit deadline diagnostic; provider-raised `TimeoutError` is not mislabeled as deadline expiry.
 - Added regression tests for zero/negative/non-finite/boolean timeout values, timeout cancellation while another specialist completes, and provider timeout classification.
 - New code/test head requires fresh Agent Engine matrix, Ruff, repository CI, and staging smoke. Do not mark this follow-up verified until all gates pass.
+
+
+## Compatibility hardening — 2026-12-28
+
+- Review caught that adding an optional timeout field to schema v1 must not reject older serialized envelopes that do not contain it.
+- Deserialization now accepts the original required schema-v1 fields and treats the new timeout field as optional; unknown fields remain rejected. Added a legacy-envelope regression test.
+- `DelegationOutcome` now rejects a completed result that is not an `AgentResult`, with a focused test.
+- The final test file also received the required top-level spacing for Ruff. These latest source/test commits have not yet produced a confirmed full CI run; item 36 remains unchecked.
