@@ -460,3 +460,14 @@ These additional slices have source changes and regression tests; the broader ma
 - UCS-089: policy callback exceptions are contained and fail closed — implemented/tested.
 - UCS-090: preflight audit callback exceptions return structured failure — implemented/tested.
 - Fresh CI/staging is required for this expanded batch. Previous CI/staging success applies only to the prior HEAD, not these new commits.
+
+
+### 2026-12-28 — policy failure audit completeness (UCS-091–UCS-092)
+- Final review of executor preflight paths found two audit gaps: an already-aborted caller signal returned before emitting a cancellation event, and thrown authorization/approval callbacks returned POLICY_ERROR without an audit record.
+- The executor now emits cancelled for cancellation already present before authorization; authorization and approval callback exceptions emit failed with a bounded diagnostic message before returning POLICY_ERROR.
+- If the audit sink itself fails while recording these outcomes, the executor returns AUDIT_FAILED and does not proceed to the handler.
+- Added regression tests proving authorization/approval exceptions are audited, early cancellation is audited, and handlers are never invoked on these paths.
+- Source commit: f4c8721c; tests commit: f51c7145.
+- UCS-091: record authorization/approval callback exceptions — implemented/tested.
+- UCS-092: record cancellation present before authorization — implemented/tested.
+- CI and staging on the resulting HEAD must pass before this batch is considered validated. Phases 2 and 9 remain partial; no durable audit backend is claimed.
