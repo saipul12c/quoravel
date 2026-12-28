@@ -269,7 +269,7 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       'admin-app': ['/login', '/', '/admin/users'],
       'auth-app': ['/', '/login', '/register', '/account'],
       'blog-app': ['/', '/posts/selamat-datang-di-quoravel-blog', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
-      'lms-app': ['/', '/courses/membangun-aplikasi-quoravel', '/login', '/instructor/courses'],
+      'lms-app': ['/', '/courses/membangun-aplikasi-quoravel', '/login', '/instructor/courses', '/learn'],
       'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
       'frontend-app': ['/'],
       'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
@@ -620,6 +620,11 @@ async function verifyLmsWorkflow(baseUrl) {
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
   const enrollment = await postForm(learner, '/courses/' + courseId + '/enroll', { _token: learnerCourse.token });
   if (enrollment.status !== 302) throw new Error('lms-app gagal mendaftarkan learner.');
+  const learnerDashboard = await learner.request('/learn');
+  const dashboardHtml = await learnerDashboard.text();
+  if (learnerDashboard.status !== 200 || !dashboardHtml.includes('Generated LMS Workflow') || !dashboardHtml.includes('0/1 materi selesai')) {
+    throw new Error('lms-app tidak menampilkan enrollment dan progres awal pada learner dashboard.');
+  }
   const lesson = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (lesson.status !== 200 || !(await lesson.text()).includes('Protected lesson body.')) {
     throw new Error('lms-app tidak membuka materi setelah enrollment.');
@@ -629,6 +634,8 @@ async function verifyLmsWorkflow(baseUrl) {
   if (completed.status !== 302) throw new Error('lms-app gagal menyimpan progres materi.');
   const completedPage = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (!(await completedPage.text()).includes('Materi sudah diselesaikan.')) throw new Error('lms-app tidak menampilkan progres selesai.');
+  const completedDashboard = await learner.request('/learn');
+  if (!(await completedDashboard.text()).includes('1/1 materi selesai')) throw new Error('lms-app tidak memperbarui progres pada learner dashboard.');
   console.log('✔ lms-app: instructor authoring, publish, enrollment gate, protected lesson dan progress tracking lulus.');
 }
 
