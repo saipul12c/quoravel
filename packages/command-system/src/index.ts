@@ -425,7 +425,8 @@ export function registerProvider(registry: CommandRegistry, provider: CommandPro
   if (!provider.id.trim() || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
     throw new CommandRegistryError('Provider harus memiliki id dan versi semver yang valid.', 'INVALID_PROVIDER');
   }
-  if (!Array.isArray(provider.commands) || provider.commands.length === 0) throw new CommandRegistryError('Provider harus menyediakan minimal satu command.', 'EMPTY_PROVIDER');\n  const ids = provider.commands.map(({ manifest }) => manifest.id);
+  if (!Array.isArray(provider.commands) || provider.commands.length === 0) throw new CommandRegistryError('Provider harus menyediakan minimal satu command.', 'EMPTY_PROVIDER');
+  const ids = provider.commands.map(({ manifest }) => manifest.id);
   if (new Set(ids).size !== ids.length) throw new CommandRegistryError('Provider mendeklarasikan command id duplikat.', 'DUPLICATE_ID');
   for (const { manifest } of provider.commands) {
     if (manifest.owner !== provider.id) throw new CommandRegistryError(`Owner manifest ${manifest.id} harus sama dengan provider ${provider.id}.`, 'PROVIDER_OWNER_MISMATCH');
