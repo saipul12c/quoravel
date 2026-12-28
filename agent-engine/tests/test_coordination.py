@@ -9,6 +9,7 @@ from qae_coordination import (
     AgentProfile,
     CoordinationError,
     DelegationEnvelope,
+    DelegationOutcome,
 )
 
 
@@ -73,6 +74,20 @@ def envelope(
 def test_delegation_envelope_round_trip_is_stable():
     item = envelope(context={"topic": "quoravel", "tags": ["agent", "runtime"]})
     assert DelegationEnvelope.from_json(item.to_json()) == item
+
+
+def test_delegation_envelope_reads_legacy_schema_v1_without_timeout():
+    item = envelope().to_dict()
+    item.pop("timeout_seconds")
+    restored = DelegationEnvelope.from_json(json.dumps(item))
+    assert restored.timeout_seconds is None
+    assert restored == envelope()
+
+
+def test_completed_delegation_outcome_requires_agent_result():
+    item = envelope()
+    with pytest.raises(CoordinationError, match="AgentResult"):
+        DelegationOutcome(item, "completed", result={"content": "not an AgentResult"})
 
 
 def test_delegation_envelope_rejects_duplicate_json_keys():
