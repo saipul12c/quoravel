@@ -372,3 +372,55 @@ def test_delegation_dependencies_are_optional_for_legacy_schema_v1():
     data.pop("depends_on")
     restored = DelegationEnvelope.from_json(json.dumps(data))
     assert restored.depends_on == ()
+
+
+
+def test_coordinator_enforces_run_wide_delegation_budget_across_batches():
+    provider = RecordingProvider()
+    orchestrator = AgentOrchestrator(AgentRuntime(provider, "local"))
+    orchestrator.register(AgentSpec("researcher", "research", "Research carefully."))
+    coordinator = AgentCoordinator(
+        orchestrator,
+        (AgentProfile("researcher", "specialist", ("research",)),),
+        max_total_delegations=2,
+    )
+    assert coordinator.delegations_remaining == 2
+    assert coordinator.delegations_used == 0
+
+
+@pytest.mark.asyncio
+async def test_run_wide_budget_is_consumed_across_delegate_calls():
+    coordinator, _ = make_coordinator()
+    coordinator = AgentCoordinator(
+        coordinator.orchestrator,
+        tuple(coordinator.profiles.values()),
+        max_total_delegations=2,
+    )
+    first = await coordinator.delegate((envelope("first"),))
+    second = await coordinator.delegate((envelope("second"),))
+    assert all(item.status == "completed" for item in (*first, *second))
+    assert coordinator.delegations_used == 2
+    assert coordinator.delegations_remaining == 0
+    with pytest.raises(CoordinationError, match="run-wide"):
+        await coordinator.delegate((envelope("third"),))
+
+
+@pytest.mark.asyncio
+async def test_coordinator_rejects_reused_delegation_and_task_ids_across_batches():
+    coordinator, _ = make_coordinator()
+    await coordinator.delegate((envelope("original"),))
+    with pytest.raises(CoordinationError, match="delegation IDs"):
+        await coordinator.delegate((envelope("different-task", delegation_id="delegation-original"),))
+    with pytest.raises(CoordinationError, match="task IDs"):
+        await coordinator.delegate((envelope("original", delegation_id="new-delegation"),))
+
+
+def test_run_wide_budget_must_be_positive_integer():
+    coordinator, _ = make_coordinator()
+    for invalid in (0, -1, True, 1.5):
+        with pytest.raises(CoordinationError, match="max_total_delegations"):
+            AgentCoordinator(
+                coordinator.orchestrator,
+                tuple(coordinator.profiles.values()),
+                max_total_delegations=invalid,
+            )
