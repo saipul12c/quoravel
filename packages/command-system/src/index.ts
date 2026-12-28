@@ -344,12 +344,17 @@ export class CommandExecutor {
       try { await emit('failed', errors.join(' ')); } catch (error) { return auditFailure(error); }
       return { ok: false, code: 'INVALID_INPUT', message: errors.join(' ') };
     }
-    if (options.signal?.aborted) return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum dimulai.' };
+    if (options.signal?.aborted) {
+      try { await emit('cancelled', 'Eksekusi dibatalkan sebelum pemeriksaan izin.'); } catch (error) { return auditFailure(error); }
+      return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum dimulai.' };
+    }
     let allowed: boolean;
     try {
       allowed = await options.policy?.authorize?.(manifest, options.actor) ?? false;
     } catch (error) {
-      return { ok: false, code: 'POLICY_ERROR', message: error instanceof Error ? error.message : String(error) };
+      const message = error instanceof Error ? error.message : String(error);
+      try { await emit('failed', `Policy authorization gagal: ${message}`); } catch (auditError) { return auditFailure(auditError); }
+      return { ok: false, code: 'POLICY_ERROR', message };
     }
     if (options.signal?.aborted) {
       try { await emit('cancelled', 'Eksekusi dibatalkan saat pemeriksaan izin.'); } catch (error) { return auditFailure(error); }
@@ -368,7 +373,9 @@ export class CommandExecutor {
       try {
         approved = await options.policy?.approve?.({ manifest, input, ...(options.actor ? { actor: options.actor } : {}) }) ?? false;
       } catch (error) {
-        return { ok: false, code: 'POLICY_ERROR', message: error instanceof Error ? error.message : String(error) };
+        const message = error instanceof Error ? error.message : String(error);
+        try { await emit('failed', `Approval policy gagal: ${message}`); } catch (auditError) { return auditFailure(auditError); }
+        return { ok: false, code: 'POLICY_ERROR', message };
       }
       if (!approved) {
         try { await emit('denied', 'Approval manusia tidak tersedia atau ditolak.'); } catch (error) { return auditFailure(error); }
