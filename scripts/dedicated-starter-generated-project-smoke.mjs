@@ -599,6 +599,8 @@ async function verifyLmsWorkflow(baseUrl) {
     _token: lessonsPage.token, title: 'Lesson smoke', body: 'Protected lesson body.', position: '1',
   });
   if (added.status !== 302) throw new Error('lms-app gagal membuat materi.');
+  const publicDraftCatalog = await (await fetch(baseUrl + '/')).text();
+  if (publicDraftCatalog.includes('Generated LMS Workflow')) throw new Error('lms-app membocorkan kursus draft ke katalog publik.');
   const publishPage = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor publish');
   const published = await postForm(instructor, '/instructor/courses/' + courseId + '/publish', { _token: publishPage.token });
   if (published.status !== 302) throw new Error('lms-app gagal memublikasikan kursus.');
@@ -608,6 +610,11 @@ async function verifyLmsWorkflow(baseUrl) {
   const courseHref = [...publicHtml.matchAll(/href=["']([^"']+)["']/g)]
     .map((match) => match[1]).find((href) => href.startsWith('/courses/'));
   if (!courseHref) throw new Error('lms-app tidak menghasilkan URL kursus publik setelah publikasi.');
+  const anonymousCoursePage = await fetch(baseUrl + courseHref);
+  const anonymousCourseHtml = await anonymousCoursePage.text();
+  if (anonymousCoursePage.status !== 200 || anonymousCourseHtml.includes('Protected lesson body.')) {
+    throw new Error('lms-app membocorkan isi lesson ke pengunjung publik.');
+  }
   const coursePage = await instructor.request(courseHref);
   const courseHtml = await coursePage.text();
   const lessonId = [...courseHtml.matchAll(/\/learn\/[^/]+\/(\d+)/g)][0]?.[1];
@@ -615,6 +622,11 @@ async function verifyLmsWorkflow(baseUrl) {
 
   const learner = createSessionClient(baseUrl);
   await loginSession(learner, 'learner@quoravel.dev', 'password', 'lms-app learner');
+  const learnerNav = await readCsrfToken(await learner.request('/learn'), 'lms learner authorization');
+  const deniedAuthoring = await postForm(learner, '/instructor/courses', {
+    _token: learnerNav.token, title: 'Forbidden course', summary: 'Learner must not author courses.',
+  });
+  if (deniedAuthoring.status !== 403) throw new Error('lms-app mengizinkan learner membuat kursus.');
   const protectedBeforeEnrollment = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (protectedBeforeEnrollment.status !== 403) throw new Error('lms-app membuka materi sebelum enrollment.');
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
