@@ -1,6 +1,6 @@
 # Task 02 — Multi-Agent Coordination
 
-**Status:** IN_PROGRESS — first bounded delegation slice is CI-verified. Versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, parent-run cancellation wiring, and host workflow adapters remain open. Per-delegation deadlines are implemented in a new unverified slice.
+**Status:** IN_PROGRESS — bounded delegation, deadlines, and capability-aware routing are CI-verified on head 73d61f0; dependency-aware waves are implemented and awaiting fresh CI. Versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, parent-run cancellation wiring, and host workflow adapters remain open. Per-delegation deadlines are implemented in a new unverified slice.
 
 ## Before PR33
 - `AgentOrchestrator` registered agents and dispatched one `AgentTask`.
@@ -21,8 +21,10 @@
 - Added `qae_coordination` to setuptools `py-modules`.
 
 ## Remaining work
-- Add supervisor policy/planning contract and capability-based target selection.
-- Add dependency-aware execution waves and deterministic conflict-resolution strategies.
+- [x] Enforce capability requirements against registered specialist profiles before dispatch (CI verified on 73d61f0).
+- [ ] Add supervisor policy/planning contract and policy-controlled target selection.
+- [x] Add dependency-aware execution waves with missing-reference/cycle validation and fail-closed dependent skipping (fresh CI pending).
+- [ ] Add deterministic conflict-resolution strategies.
 - Add total run-level delegation budget shared across batches, recursion/spawn authorization, and cycle prevention.
 - Add cancellation propagation from parent autonomous runs and run-wide spawn budgets.
 - Add durable delegation state and idempotent recovery integrated with run envelopes and the step journal.
@@ -48,7 +50,7 @@
 
 - Agent Engine Python CI `52234406869` passed all six Python/OS jobs; Linux jobs reported 336 passed, Windows jobs 335 passed plus one privileged symlink test skipped. Ruff passed in all jobs.
 - Repository CI `52234406856` passed 9/9 jobs; staging smoke `52234406870` passed 1/1.
-- The first bounded coordination slice (items 05–10 in `35-work-batch.md`) is verified. Remaining work is not implicitly completed by this gate: deadlines, dependency waves, capability routing, total run budgets, conflict resolution, durable delegation, and host adapters remain open.
+- The first bounded coordination slice (items 05–10 in `35-work-batch.md`), per-delegation deadlines, and capability-aware routing are verified on head 73d61f0. Remaining work is not implicitly completed by this gate: deadlines, dependency waves, capability routing, total run budgets, conflict resolution, durable delegation, and host adapters remain open.
 
 
 ## Follow-up slice — per-delegation deadlines (2026-12-28)
@@ -74,3 +76,12 @@
 - The coordinator now rejects a delegation before provider execution if the selected specialist lacks any required capability. Missing capabilities are reported deterministically in sorted order.
 - Added regression coverage for round-trip, invalid/duplicate capability values, rejection before provider invocation, and successful dispatch when the specialist has the requested capability.
 - Fresh Agent Engine matrix, Ruff, repository CI, and staging smoke are required. This slice is not marked verified yet.
+
+
+## Dependency-aware execution waves — implementation (2026-12-28)
+
+- Added optional `depends_on` delegation IDs to schema-v1 envelopes. Older schema-v1 payloads remain readable when the field is absent.
+- Added `AgentCoordinator.delegate_waves`: validates unique IDs, known dependencies, and acyclic graph; executes ready nodes in bounded parallel waves; returns outcomes in original input order.
+- A dependent whose prerequisite failed is marked failed with a `DependencyFailed` diagnostic and is never sent to its specialist.
+- Added regression tests for prerequisite ordering, failure blocking, unknown dependencies, cycles, and legacy schema compatibility.
+- Fresh Agent Engine matrix, Ruff, repository CI, and staging smoke are pending for this new slice.
