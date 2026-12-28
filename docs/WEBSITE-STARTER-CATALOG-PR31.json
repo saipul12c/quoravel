@@ -4943,7 +4943,8 @@
         "Enrollment and lesson completion use parameterized, dialect-aware atomic INSERT ... ON CONFLICT DO NOTHING statements, backed by unique constraints for duplicate/concurrent requests.",
         "Generated-project workflow smoke repeats enrollment and completion and asserts stable learner dashboard counts.",
         "Login endpoint is rate-limited; course/lesson authoring validates bounded input; learner dashboard fetches progress once per request; lookup indexes cover published catalog, course lessons, enrollment learner and progress learner.",
-        "Generated workflow smoke also checks draft catalog privacy, anonymous lesson-body privacy, learner authoring denial, repeated enrollment and repeated completion."
+        "Generated workflow smoke also checks draft catalog privacy, anonymous lesson-body privacy, learner authoring denial, repeated enrollment and repeated completion.",
+        "CI caught one stale test inventory assertion expecting 10 starter directories; tests/starter-manifest-integrity.test.ts now expects the actual 11."
       ],
       "files": [
         "starters/lms-app",
@@ -4959,9 +4960,10 @@
         "starters/lms-app/config/index.ts",
         "starters/lms-app/resources/ui/layouts/base.ts",
         "starters/lms-app/database/migrations/0001_init.ts",
-        "scripts/dedicated-starter-generated-project-smoke.mjs"
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "tests/starter-manifest-integrity.test.ts"
       ],
-      "remainingGap": "Full CI and staging for the latest head; any compile/runtime/E2E failures must be fixed before counting this starter as verified."
+      "remainingGap": "Fresh CI and staging on the corrected head; initial CI failure was the stale 10-starter count and the remainder of that run was cancelled."
     }
   ],
   "lifecycle": {
