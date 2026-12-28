@@ -331,7 +331,7 @@ describe('managed command execution tracking', () => {
   it('cancels running work and rejects repeated or unknown cancellation', async () => {
     const registry = new CommandRegistry();
     let started!: () => void;
-    const entered = new Promise<void>((resolve) => { started = resolve; });
+    started = () => {};
     registry.register(manifest(), (_input, context) => {
       started();
       return new Promise((resolve) => context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true }));
