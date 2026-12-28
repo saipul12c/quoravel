@@ -110,3 +110,11 @@
 - No eligible specialist fails closed. No model-generated routing expression or shell execution is introduced.
 - Added tests for priority, capability filtering, preference, exclusion, no-match behavior, invalid priorities, and deterministic selection.
 - Fresh CI pending.
+
+
+## Deterministic conflict resolution — implementation (2026-12-28)
+- Added `resolve_conflict` with explicit `first_success`, `priority`, and `consensus` strategies.
+- Priority resolution selects the highest-priority registered specialist and breaks ties by agent name; input order does not affect this strategy.
+- Consensus requires exact normalized text agreement (surrounding whitespace ignored); disagreement fails closed instead of silently selecting a potentially conflicting answer.
+- Failed results are excluded; malformed, duplicate-agent, mixed-task, or unregistered candidates are rejected.
+- Added regression tests for priority/tie-break, first-success, consensus, disagreement, unsupported policy, and invalid candidates. Fresh CI pending.
