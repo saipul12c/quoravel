@@ -1009,3 +1009,23 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 - Install/update transactions now validate component ownership metadata before mutating files and sort capability lists deterministically before registry persistence. Update continues to preserve omitted capability metadata and permits explicit empty arrays to clear it.
 - Added direct lifecycle API regressions for deterministic ordering and rejection of malformed/duplicate capability IDs before any component file is written.
 - This closes a validation gap at the reusable library boundary; it does not enable package-manager execution or multi-component atomic installation.
+
+
+## Capability metadata and lifecycle API — verified (2026-12-28)
+
+- Verified PR head: `20b9442544b9bd92e3ad81c8113c362b858bb2e6`.
+- CI run [52219996253](https://github.com/saipul12c/quoravel/actions/runs/52219996253) completed successfully: all 11 jobs passed, including PostgreSQL 14 integration, Linux Node 20/22, Windows Node 22, coverage (82.65%; 80% minimum), build, package integrity, packed generator smoke on Linux/Windows, clean install/scaffold smoke, and Playwright + axe E2E.
+- Production staging run [52219996348](https://github.com/saipul12c/quoravel/actions/runs/52219996348) completed successfully.
+- The direct lifecycle API now validates capability metadata before filesystem mutation and persists capability IDs in deterministic order. Regression tests cover malformed/duplicate capability rejection before writes and deterministic ordering.
+- Capability metadata remains declarative. Package-manager execution, arbitrary hooks, network installs, and atomic multi-component install remain disabled/not implemented.
+- This verifies the capability/lifecycle batch at the exact head above; it does not complete Phases 1b, 2, 3, 7, or 8.
+- Cross-PR boundary remains: PR #31 shares CLI dispatch/docs/lockfile paths with PR #34; integration must be reconciled deliberately. No PR #33 agent-engine source paths are in scope.
+- PR #31 remains Draft/Open. No merge or publish without explicit user approval.
+
+## Next implementation batch — priority
+
+1. Start Phase 7 with audited, genuinely domain-specific starters; do not count generic preset wrappers or empty scaffolds.
+2. Extend Phase 1b from source-manifest review into generated-project behavior and disposition evidence for all 109 generators.
+3. Advance Phase 2/3 through shared contract validation and targeted modernization, avoiding duplicated starter and scaffold tests.
+4. Continue Phase 4/5 with multi-component composition transactions and rollback tests; preserve the no-shell/no-package-manager boundary until a separate allowlist/trust model exists.
+5. Reconcile PR #31 lifecycle CLI with PR #34's command registry before touching shared CLI entrypoints.
