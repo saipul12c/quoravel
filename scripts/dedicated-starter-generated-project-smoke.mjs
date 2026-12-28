@@ -14,6 +14,7 @@ const starters = [
   { generator: 'create-quoravel-auth', starter: 'auth-app' },
   { generator: 'create-quoravel-backend', starter: 'backend-app' },
   { generator: 'create-quoravel-blog', starter: 'blog-app' },
+  { generator: 'create-quoravel-lms', starter: 'lms-app' },
   { generator: 'create-quoravel-ecommerce', starter: 'ecommerce-app' },
   { generator: 'create-quoravel-frontend', starter: 'frontend-app' },
   { generator: 'create-quoravel-saas', starter: 'saas-app' },
@@ -577,6 +578,57 @@ async function verifySaasTeamWorkflow(baseUrl) {
   console.log('✔ saas-app: create team, owner membership, private-team denial dan owner-only plan update lulus.');
 }
 
+async function verifyLmsWorkflow(baseUrl) {
+  const instructor = createSessionClient(baseUrl);
+  await loginSession(instructor, 'instructor@quoravel.dev', 'password', 'lms-app instructor');
+  const dashboard = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor courses');
+  const created = await postForm(instructor, '/instructor/courses', {
+    _token: dashboard.token,
+    title: 'Generated LMS Workflow',
+    summary: 'Course created by generated project smoke test.',
+  });
+  if (created.status !== 302) throw new Error('lms-app gagal membuat kursus oleh instruktur.');
+  const refreshed = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor refreshed courses');
+  if (!refreshed.html.includes('Generated LMS Workflow')) throw new Error('lms-app tidak menyimpan kursus baru.');
+  const courseLink = [...refreshed.html.matchAll(/href=["']\/instructor\/courses\/(\d+)\/lessons["']/g)][0];
+  if (!courseLink) throw new Error('lms-app tidak menampilkan tautan pengelolaan materi.');
+  const courseId = courseLink[1];
+  const lessonsPage = await readCsrfToken(await instructor.request('/instructor/courses/' + courseId + '/lessons'), 'lms instructor lessons');
+  const added = await postForm(instructor, '/instructor/courses/' + courseId + '/lessons', {
+    _token: lessonsPage.token, title: 'Lesson smoke', body: 'Protected lesson body.', position: '1',
+  });
+  if (added.status !== 302) throw new Error('lms-app gagal membuat materi.');
+  const publishPage = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor publish');
+  const published = await postForm(instructor, '/instructor/courses/' + courseId + '/publish', { _token: publishPage.token });
+  if (published.status !== 302) throw new Error('lms-app gagal memublikasikan kursus.');
+
+  const courseHref = [...refreshed.html.matchAll(/href=["']([^"']+)["']/g)]
+    .map((match) => match[1]).find((href) => href.startsWith('/courses/'));
+  if (!courseHref) throw new Error('lms-app tidak menghasilkan URL kursus.');
+  const coursePage = await instructor.request(courseHref);
+  const courseHtml = await coursePage.text();
+  const lessonId = [...courseHtml.matchAll(/\/learn\/[^/]+\/(\d+)/g)][0]?.[1];
+  if (!lessonId) throw new Error('lms-app tidak merender lesson link setelah publikasi.');
+
+  const learner = createSessionClient(baseUrl);
+  await loginSession(learner, 'learner@quoravel.dev', 'password', 'lms-app learner');
+  const protectedBeforeEnrollment = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
+  if (protectedBeforeEnrollment.status !== 403) throw new Error('lms-app membuka materi sebelum enrollment.');
+  const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
+  const enrollment = await postForm(learner, '/courses/' + courseId + '/enroll', { _token: learnerCourse.token });
+  if (enrollment.status !== 302) throw new Error('lms-app gagal mendaftarkan learner.');
+  const lesson = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
+  if (lesson.status !== 200 || !(await lesson.text()).includes('Protected lesson body.')) {
+    throw new Error('lms-app tidak membuka materi setelah enrollment.');
+  }
+  const lessonPage = await readCsrfToken(await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId), 'lms learner lesson');
+  const completed = await postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: lessonPage.token });
+  if (completed.status !== 302) throw new Error('lms-app gagal menyimpan progres materi.');
+  const completedPage = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
+  if (!(await completedPage.text()).includes('Materi sudah diselesaikan.')) throw new Error('lms-app tidak menampilkan progres selesai.');
+  console.log('✔ lms-app: instructor authoring, publish, enrollment gate, protected lesson dan progress tracking lulus.');
+}
+
 async function verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, runtimeEnv) {
   async function expectStatus(response, expected, label) {
     if (response.status !== expected) {
@@ -587,6 +639,7 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, runtim
 
   if (entry.starter === 'admin-app') await verifyAdminSessionWorkflow(baseUrl);
   if (entry.starter === 'blog-app') await verifyBlogOwnershipWorkflow(baseUrl);
+  if (entry.starter === 'lms-app') await verifyLmsWorkflow(baseUrl);
   if (entry.starter === 'ecommerce-app') await verifyEcommerceCheckoutWorkflow(baseUrl);
   if (entry.starter === 'saas-app') await verifySaasTeamWorkflow(baseUrl);
   if (entry.starter === 'auth-app') await verifyAuthSessionWorkflow(baseUrl);
@@ -765,7 +818,7 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
   if (entry.starter === 'api-app') {
     await verifyApiProductionTokenProvisioning(projectDir);
   }
-  if (['blog-app', 'saas-app', 'ecommerce-app'].includes(entry.starter)) {
+  if (['blog-app', 'saas-app', 'ecommerce-app', 'lms-app'].includes(entry.starter)) {
     await verifyProductionBootstrap(projectDir, entry.starter);
   }
   await verifyGeneratedRuntime(entry, projectDir, runtimeEnv, port);
