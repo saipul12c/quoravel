@@ -24,7 +24,7 @@ export function layout(props: LayoutProps): Child {
         h('a', { href: '/', class: 'btn btn-ghost' }, 'Beranda'),
         props.user
           ? [
-              h('a', { href: '/admin', class: 'btn btn-ghost' }, 'Kelola'),
+              h('a', { href: '/instructor/courses', class: 'btn btn-ghost' }, 'Kelola kursus'),
               h(
                 'form',
                 { method: 'post', action: '/logout', class: 'inline-form' },
