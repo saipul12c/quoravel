@@ -56,7 +56,7 @@ def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2, max_depth=4):
 def envelope(
     task_id="task-1", *, delegation_id=None, assigned_to="researcher",
     context=None, depth=1, correlation_id="corr-1", parent_task_id="parent-1",
-    timeout_seconds=None, required_capabilities=(),
+    timeout_seconds=None, required_capabilities=(), depends_on=(),
 ):
     return DelegationEnvelope(
         delegation_id=delegation_id or f"delegation-{task_id}",
@@ -69,6 +69,7 @@ def envelope(
         depth=depth,
         timeout_seconds=timeout_seconds,
         required_capabilities=required_capabilities,
+        depends_on=depends_on,
     )
 
 
@@ -322,3 +323,52 @@ async def test_cancellation_is_not_converted_into_a_failed_outcome():
     running.cancel()
     with pytest.raises(asyncio.CancelledError):
         await running
+
+
+
+@pytest.mark.asyncio
+async def test_dependency_waves_execute_after_prerequisites_and_preserve_input_order():
+    coordinator, provider = make_coordinator()
+    first = envelope("child", depends_on=("parent-delegation",))
+    parent = envelope("parent", delegation_id="parent-delegation")
+    independent = envelope("independent", assigned_to="writer")
+    outcomes = await coordinator.delegate_waves((first, parent, independent))
+    assert [item.envelope.task_id for item in outcomes] == [
+        "child", "parent", "independent"
+    ]
+    assert all(item.status == "completed" for item in outcomes)
+    assert [item["task"] for item in provider.prompts].index("perform parent") < [
+        item["task"] for item in provider.prompts
+    ].index("perform child")
+
+
+@pytest.mark.asyncio
+async def test_dependency_failure_blocks_dependent_without_dispatch():
+    coordinator, provider = make_coordinator(fail_for={"perform parent"})
+    parent = envelope("parent", delegation_id="parent-delegation")
+    child = envelope("child", depends_on=("parent-delegation",))
+    outcomes = await coordinator.delegate_waves((parent, child))
+    assert [item.status for item in outcomes] == ["failed", "failed"]
+    assert "DependencyFailed" in outcomes[1].error
+    assert [item["task"] for item in provider.prompts] == ["perform parent"]
+
+
+@pytest.mark.asyncio
+async def test_dependency_waves_reject_unknown_dependencies_and_cycles():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(CoordinationError, match="unknown IDs"):
+        await coordinator.delegate_waves((
+            envelope("child", depends_on=("missing",)),
+        ))
+    one = envelope("one", delegation_id="one", depends_on=("two",))
+    two = envelope("two", delegation_id="two", depends_on=("one",))
+    with pytest.raises(CoordinationError, match="cycle"):
+        await coordinator.delegate_waves((one, two))
+
+
+def test_delegation_dependencies_are_optional_for_legacy_schema_v1():
+    item = envelope()
+    data = item.to_dict()
+    data.pop("depends_on")
+    restored = DelegationEnvelope.from_json(json.dumps(data))
+    assert restored.depends_on == ()
