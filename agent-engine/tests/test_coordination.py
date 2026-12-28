@@ -177,6 +177,16 @@ async def test_batch_rejects_duplicate_ids_and_mixed_correlation():
 
 
 @pytest.mark.asyncio
+async def test_batch_rejects_different_parent_task_ids():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(CoordinationError, match="parent_task_id"):
+        await coordinator.delegate((
+            envelope("one", parent_task_id="parent-a"),
+            envelope("two", parent_task_id="parent-b"),
+        ))
+
+
+@pytest.mark.asyncio
 async def test_batch_rejects_delegation_budget_overflow():
     coordinator, _ = make_coordinator()
     coordinator = AgentCoordinator(
