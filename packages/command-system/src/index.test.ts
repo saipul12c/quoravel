@@ -352,7 +352,7 @@ describe('execution ownership, waiting and audit storage', () => {
     const { CommandExecutionManager } = await import('./index.js');
     const manager = new CommandExecutionManager(new CommandExecutor(registry));
     const execution = manager.start('test:echo', { message: 'private' }, { actor: 'alice', policy: { authorize: () => true } });
-    await entered;
+    await started;
     expect(manager.get(execution.id, 'bob')).toBeUndefined();
     expect(manager.list({ actor: 'bob' })).toHaveLength(0);
     expect(manager.cancel(execution.id, 'wrong actor', 'bob')).toBe(false);
