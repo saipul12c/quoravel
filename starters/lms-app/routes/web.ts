@@ -86,13 +86,13 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const user=(await auth(ctx).user())!;
     const db=ctx.container.resolve<Connection>(TOKEN.Database);
     const enrollments=await db.table<EnrollmentRow>('enrollments').where('learner_id',user.id).orderBy('id','desc').get();
+    const learnerProgress=await db.table<ProgressRow>('lesson_progress').where('learner_id',user.id).get();
     const cards=[];
     for(const enrollment of enrollments){
       const course=await db.table<CourseRow>('courses').where('id',enrollment.course_id).first();
       if(!course) continue;
       const lessons=await db.table<LessonRow>('lessons').where('course_id',course.id).where('published',1).get();
-      const progress=await db.table<ProgressRow>('lesson_progress').where('learner_id',user.id).get();
-      const completed=progress.filter((item)=>lessons.some((lesson)=>lesson.id===item.lesson_id)).length;
+      const completed=learnerProgress.filter((item)=>lessons.some((lesson)=>lesson.id===item.lesson_id)).length;
       cards.push(h('article',{class:'card'},h('h2',{},course.title),h('p',{},course.summary),
         h('p',{class:'muted'},`Progres: ${completed}/${lessons.length} materi selesai`),
         h('a',{class:'btn btn-ghost',href:`/courses/${course.slug}`},'Lanjutkan belajar')));
@@ -155,7 +155,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     if(!isInstructor(user)) return ctx.text('Akses instruktur diperlukan.',{status:403});
     const values=(await ctx.input()) as Record<string,unknown>;
     const title=inputString(values,'title'), summary=inputString(values,'summary');
-    if(title.length<3 || !summary) return ctx.text('Judul minimal 3 karakter dan ringkasan wajib diisi.',{status:422});
+    if(title.length<3 || title.length>160 || !summary || summary.length>1000) return ctx.text('Judul harus 3–160 karakter dan ringkasan 1–1000 karakter.',{status:422});
     const db=ctx.container.resolve<Connection>(TOKEN.Database);
     await db.table('courses').insert({instructor_id:user.id,title,slug:slugify(title,randomBytes(3).toString('hex')),summary,published:0,created_at:new Date().toISOString()});
     return ctx.redirect('/instructor/courses');
@@ -187,7 +187,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     if(!course || !canManage(user,course)) return ctx.text('Kursus tidak ditemukan.',{status:404});
     const values=(await ctx.input()) as Record<string,unknown>;
     const title=inputString(values,'title'), body=inputString(values,'body'), position=Number(values.position);
-    if(title.length<2 || !body || !Number.isSafeInteger(position) || position<1) return ctx.text('Data materi tidak valid.',{status:422});
+    if(title.length<2 || title.length>160 || !body || body.length>20000 || !Number.isSafeInteger(position) || position<1) return ctx.text('Judul materi harus 2–160 karakter, isi maksimal 20.000 karakter, dan urutan bilangan positif.',{status:422});
     await db.table('lessons').insert({course_id:id,title,body,position,published:1});
     return ctx.redirect(`/instructor/courses/${id}/lessons`);
   },{middleware:[requireUser]});
