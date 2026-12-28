@@ -449,3 +449,14 @@ These additional slices have source changes and regression tests; the broader ma
 - UCS-087: terminal audit rejection is contained and returned as `AUDIT_FAILED` — implemented/tested.
 - UCS-088: timeout/abort listener cleanup remains guaranteed across audit failure paths via `finally` — implemented; runtime regression tests cover early and terminal failure paths.
 - Fresh CI/staging on the new HEAD is required. Durable audit persistence, OS sandboxing, and restart recovery remain unimplemented; phases 2 and 9 remain partial.
+
+
+### 2026-12-28 — policy/preflight callback containment (UCS-089–UCS-090)
+- Extended the executor hardening after reviewing all policy lifecycle hooks, not only the `started` event.
+- Authorization and human-approval callback exceptions now return explicit `POLICY_ERROR` results and fail closed; command handlers are not invoked.
+- Audit callback failures for invalid input, denied authorization, cancellation during preflight, dry-run planning, and approval denial now return explicit `AUDIT_FAILED` results instead of escaping as rejected executor promises.
+- Added regression tests for authorization failure, approval failure, invalid-input audit failure, and denied-attempt audit failure.
+- Source commit `840faa84`; test commit `f27433f2`. This extends the earlier `AUDIT_FAILED` lifecycle hardening (`e8aa4551`, `cf71f7b0`).
+- UCS-089: policy callback exceptions are contained and fail closed — implemented/tested.
+- UCS-090: preflight audit callback exceptions return structured failure — implemented/tested.
+- Fresh CI/staging is required for this expanded batch. Previous CI/staging success applies only to the prior HEAD, not these new commits.
