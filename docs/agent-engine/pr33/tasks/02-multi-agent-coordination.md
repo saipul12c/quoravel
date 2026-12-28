@@ -1,6 +1,6 @@
 # Task 02 — Multi-Agent Coordination
 
-**Status:** IN_PROGRESS — versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, and host workflow adapters remain open.
+**Status:** IN_PROGRESS — first bounded delegation slice is CI-verified. Versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, per-delegation deadlines, and host workflow adapters remain open.
 
 ## Before PR33
 - `AgentOrchestrator` registered agents and dispatched one `AgentTask`.
@@ -36,8 +36,15 @@
 - Duplicate work/replay is governed by durable idempotency policy before production recovery is enabled.
 
 ## Mini note
-> Context: the registry could dispatch but had no coordination semantics. Finding: a small supervisor layer can reuse the existing dispatcher. Decision: add strict envelopes and bounded specialist fan-out in a separate module. Next: dependency waves, policy budgets, deadlines, durable delegation, and conflict resolution. Evidence: `tests/test_coordination.py`; fresh CI pending.
+> Context: the registry could dispatch but had no coordination semantics. Finding: a small supervisor layer can reuse the existing dispatcher. Decision: add strict envelopes and bounded specialist fan-out in a separate module. Next: dependency waves, policy budgets, deadlines, durable delegation, and conflict resolution. Evidence: `tests/test_coordination.py`; Agent Engine Python CI `52234406869` (6/6), Repository CI `52234406856` (9/9), staging smoke `52234406870` (1/1).
 
 
 ## Ecosystem reuse audit
 - `@quoravel/ai-workflows` already supplies DAG dependencies, retries, cancellation, timeout, and checkpoint/resume in the TypeScript host. PR33 will not recreate a general workflow engine in Python; the remaining work is an adapter boundary.
+
+
+## Verification update — 2026-12-28
+
+- Agent Engine Python CI `52234406869` passed all six Python/OS jobs; Linux jobs reported 336 passed, Windows jobs 335 passed plus one privileged symlink test skipped. Ruff passed in all jobs.
+- Repository CI `52234406856` passed 9/9 jobs; staging smoke `52234406870` passed 1/1.
+- The first bounded coordination slice (items 05–10 in `35-work-batch.md`) is verified. Remaining work is not implicitly completed by this gate: deadlines, dependency waves, capability routing, total run budgets, conflict resolution, durable delegation, and host adapters remain open.
