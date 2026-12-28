@@ -56,7 +56,7 @@ def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2, max_depth=4):
 def envelope(
     task_id="task-1", *, delegation_id=None, assigned_to="researcher",
     context=None, depth=1, correlation_id="corr-1", parent_task_id="parent-1",
-    timeout_seconds=None,
+    timeout_seconds=None, required_capabilities=(),
 ):
     return DelegationEnvelope(
         delegation_id=delegation_id or f"delegation-{task_id}",
@@ -68,6 +68,7 @@ def envelope(
         context={} if context is None else context,
         depth=depth,
         timeout_seconds=timeout_seconds,
+        required_capabilities=required_capabilities,
     )
 
 
@@ -88,6 +89,42 @@ def test_completed_delegation_outcome_requires_agent_result():
     item = envelope()
     with pytest.raises(CoordinationError, match="AgentResult"):
         DelegationOutcome(item, "completed", result={"content": "not an AgentResult"})
+
+
+def test_delegation_required_capabilities_round_trip():
+    item = envelope(required_capabilities=("research", "summarize"))
+    restored = DelegationEnvelope.from_json(item.to_json())
+    assert restored.required_capabilities == ("research", "summarize")
+
+
+@pytest.mark.parametrize(
+    "required_capabilities",
+    [("research", "research"), ("",), ("research", 1), "research"],
+)
+def test_delegation_rejects_invalid_required_capabilities(required_capabilities):
+    with pytest.raises(CoordinationError, match="required_capabilities"):
+        envelope(required_capabilities=required_capabilities)
+
+
+@pytest.mark.asyncio
+async def test_delegation_rejects_specialist_missing_required_capability():
+    coordinator, provider = make_coordinator()
+    with pytest.raises(CoordinationError, match="lacks required capabilities"):
+        await coordinator.delegate((
+            envelope("needs-analysis", required_capabilities=("analysis",)),
+        ))
+    assert provider.active == 0
+    assert provider.prompts == []
+
+
+@pytest.mark.asyncio
+async def test_delegation_accepts_specialist_with_required_capabilities():
+    coordinator, provider = make_coordinator()
+    outcomes = await coordinator.delegate((
+        envelope("research-task", required_capabilities=("research",)),
+    ))
+    assert outcomes[0].status == "completed"
+    assert provider.prompts[0]["task"] == "perform research-task"
 
 
 def test_delegation_envelope_rejects_duplicate_json_keys():
