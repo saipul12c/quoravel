@@ -11,12 +11,12 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 04. Add cancellation and timeout boundary fault-injection tests.
 
 ## Phase 2 — Multi-agent coordination
-- [x] 05. Define specialist profiles and role contracts.
-- [x] 06. Add versioned delegation envelopes and correlation IDs.
-- [x] 07. Add strict JSON, duplicate-key, and unknown-field validation.
-- [x] 08. Add bounded parallel delegation with stable result ordering.
-- [x] 09. Add per-delegation JSON context isolation.
-- [x] 10. Add partial-failure and cancellation semantics.
+- [ ] 05. Define specialist profiles and role contracts.
+- [ ] 06. Add versioned delegation envelopes and correlation IDs.
+- [ ] 07. Add strict JSON, duplicate-key, and unknown-field validation.
+- [ ] 08. Add bounded parallel delegation with stable result ordering.
+- [ ] 09. Add per-delegation JSON context isolation.
+- [ ] 10. Add partial-failure and cancellation semantics.
 - [ ] 11. Add dependency-aware delegation waves.
 - [ ] 12. Add supervisor policy, capability routing, and conflict resolution.
 - [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention.
@@ -69,3 +69,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - **Tools:** `@quoravel/ai-tools` already has tool schemas, authorization callback, permissions, timeout, AbortSignal cancellation, and audit events. `@quoravel/guardrails` already provides input/output pipelines, violations, redaction, blocked terms, and prompt-injection checks. PR33 should add only the Python-to-host invocation boundary and policy context if required; no arbitrary shell/code execution.
 - **Workflows:** `@quoravel/ai-workflows` already owns dependency-aware workflow steps, retries, cancellation, timeout, checkpoints, and resume. Python coordination should expose a host adapter instead of duplicating generic DAG execution.
 - These audits are documented against the merged `main` baseline. No package source under PR28/PR30 or PR31 was changed.
+
+
+## Verification gate
+Phase 2 items 05–10 have source and regression tests committed, but remain unchecked until the latest six-job Python matrix, repository CI, and staging smoke all pass. The worker correction and coordination module share that same verification gate.
