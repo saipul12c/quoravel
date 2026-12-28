@@ -17,8 +17,9 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [x] 08. Add bounded parallel delegation with stable result ordering.
 - [x] 09. Add per-delegation JSON context isolation.
 - [x] 10. Add partial-failure and cancellation semantics.
-- [ ] 11. Add dependency-aware delegation waves.
-- [ ] 12. Add supervisor policy, capability routing, and conflict resolution.
+- [ ] 11. Add dependency-aware delegation waves (implementation committed; fresh CI pending).
+- [x] 12a. Enforce required capabilities against specialist profiles before provider execution (CI verified on head 73d61f0).
+- [ ] 12b. Add supervisor policy planning and conflict resolution.
 - [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention.
 
 ## Phase 3 — Persistent memory
@@ -56,7 +57,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 33. Define stable run/delegation event names and schema.
 - [ ] 34. Add trace/correlation propagation across queue, runtime, and delegation.
 - [ ] 35. Add integration acceptance matrix and benchmark metadata.
-- [ ] 36. Add per-delegation deadlines with explicit timeout-vs-provider-error semantics.
+- [x] 36. Add per-delegation deadlines with explicit timeout-vs-provider-error semantics (CI verified on head 73d61f0).
 
 ## Batch rules
 - A checkbox is complete only after source, tests, and required docs are committed.
@@ -94,3 +95,9 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Kept old schema-v1 envelopes compatible by treating the new field as optional during deserialization.
 - Added tests for serialization, malformed/duplicate requirements, missing-capability denial before provider execution, and successful capability match.
 - Source/tests committed; CI verification pending. Do not mark this item complete until all required checks pass.
+
+
+## Verification update — capability routing and delegation deadlines (2026-12-28)
+- Latest verified coordination head 73d61f0c0e86317e6f422ce51ea84c927c06dead.
+- Agent Engine Python CI 52260475819, Repository CI 52260475830, and staging smoke 52260475771 all completed successfully.
+- This verifies capability checks and per-delegation deadlines. Dependency-aware waves were committed afterwards and remain pending fresh CI.
