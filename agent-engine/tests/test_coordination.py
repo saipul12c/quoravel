@@ -19,9 +19,11 @@ class RecordingProvider:
         self.prompts = []
         self.active = 0
         self.peak = 0
+        self.started = asyncio.Event()
 
     async def complete(self, *, model, system, prompt):
         self.active += 1
+        self.started.set()
         self.peak = max(self.peak, self.active)
         try:
             if self.delay:
@@ -102,7 +104,6 @@ def test_delegation_context_rejects_non_json_values(bad_context):
 
 
 def test_profile_must_reference_registered_agent():
-    from qae import AgentRuntime
     coordinator_orchestrator = AgentOrchestrator(
         AgentRuntime(RecordingProvider(), "local")
     )
@@ -176,6 +177,18 @@ async def test_batch_rejects_duplicate_ids_and_mixed_correlation():
 
 
 @pytest.mark.asyncio
+async def test_batch_rejects_delegation_budget_overflow():
+    coordinator, _ = make_coordinator()
+    coordinator = AgentCoordinator(
+        coordinator.orchestrator,
+        tuple(coordinator.profiles.values()),
+        max_delegations=1,
+    )
+    with pytest.raises(CoordinationError, match="max_delegations"):
+        await coordinator.delegate((envelope("one"), envelope("two")))
+
+
+@pytest.mark.asyncio
 async def test_batch_rejects_supervisor_target_and_depth_overflow():
     coordinator, _ = make_coordinator()
     with pytest.raises(CoordinationError, match="not a registered specialist"):
@@ -201,11 +214,11 @@ async def test_each_specialist_receives_an_isolated_context_copy():
 
 @pytest.mark.asyncio
 async def test_cancellation_is_not_converted_into_a_failed_outcome():
-    coordinator, _ = make_coordinator(delay=1.0)
+    coordinator, provider = make_coordinator(delay=1.0)
     running = asyncio.create_task(
         coordinator.delegate((envelope("slow"),))
     )
-    await asyncio.sleep(0)
+    await provider.started.wait()
     running.cancel()
     with pytest.raises(asyncio.CancelledError):
         await running
