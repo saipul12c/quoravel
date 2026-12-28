@@ -123,7 +123,7 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 
 ## Task 2 — Multi-Agent Coordination
 
-**Status:** IN_PROGRESS — bounded delegation, deadlines, and capability-aware routing verified; dependency-aware waves implemented, pending fresh CI.
+**Status:** IN_PROGRESS — bounded delegation, deadlines, and capability-aware routing verified; dependency waves and run-wide budget implemented, pending fresh CI.
 
 **Already done before PR33**
 - In-process AgentOrchestrator can register and dispatch agents.
@@ -709,3 +709,10 @@ shared-local-filesystem primitive, not a network queue.
 - Staging smoke 52260475771: completed successfully.
 - These checks include schema-v1 optional timeout_seconds and required_capabilities, legacy envelope compatibility, and capability denial before specialist invocation.
 - New dependency-wave code committed after this head and is not covered by these successful runs.
+
+
+### Run-wide delegation budget (2026-12-28)
+- `AgentCoordinator` now has a default total budget of 64 delegations per coordinator run, in addition to the per-batch cap.
+- Tracks consumed/remaining budget and prevents reuse of delegation/task IDs across batches.
+- Budget reservation occurs before awaiting execution; cancellation/failure does not refund the reservation.
+- Tests added; latest CI pending.
