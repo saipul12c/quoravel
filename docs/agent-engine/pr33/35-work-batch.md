@@ -22,14 +22,14 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention.
 
 ## Phase 3 — Persistent memory
-- [ ] 14. Audit existing @quoravel/ai-memory and QAE context boundaries.
+- [x] 14. Audit existing @quoravel/ai-memory and QAE context boundaries.
 - [ ] 15. Define memory record provenance and namespace contracts.
 - [ ] 16. Define tenant/agent/goal scope isolation tests.
 - [ ] 17. Add replaceable memory-store protocol and CPU/local adapter.
 - [ ] 18. Add retention, deletion, and retrieval audit behavior.
 
 ## Phase 4 — Permissioned tools and sandbox
-- [ ] 19. Audit existing @quoravel/ai-tools and guardrails before adding Python APIs.
+- [x] 19. Audit existing @quoravel/ai-tools and guardrails before adding Python APIs.
 - [ ] 20. Define tool capability manifest and deny-by-default policy.
 - [ ] 21. Add approval-bound invocation envelope and correlation.
 - [ ] 22. Add tool input/output schema validation and redaction.
@@ -62,3 +62,10 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - CI failures are recorded with root cause and must be corrected without weakening tests.
 - Rust/GPU implementation is gated by measured profiling and must preserve CPU-only operation.
 - Exactly-once external side effects are never claimed; use provider idempotency or explicit reconciliation.
+
+
+## Audit findings — reuse merged ecosystem packages
+- **Memory:** `@quoravel/ai-memory` already defines scoped records (`tenantId`, `userId`, `agentId`), expiry, importance, tags, search, snapshots, an in-process store, and a persistence adapter contract. PR33 must not recreate those TypeScript package internals. The next gap is a host adapter/interoperability contract and cross-runtime scope mapping, not another memory engine.
+- **Tools:** `@quoravel/ai-tools` already has tool schemas, authorization callback, permissions, timeout, AbortSignal cancellation, and audit events. `@quoravel/guardrails` already provides input/output pipelines, violations, redaction, blocked terms, and prompt-injection checks. PR33 should add only the Python-to-host invocation boundary and policy context if required; no arbitrary shell/code execution.
+- **Workflows:** `@quoravel/ai-workflows` already owns dependency-aware workflow steps, retries, cancellation, timeout, checkpoints, and resume. Python coordination should expose a host adapter instead of duplicating generic DAG execution.
+- These audits are documented against the merged `main` baseline. No package source under PR28/PR30 or PR31 was changed.
