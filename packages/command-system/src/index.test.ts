@@ -132,6 +132,35 @@ describe('CommandExecutor', () => {
     controller.abort();
     expect((await pending).code).toBe('CANCELLED');
   });
+  it('contains authorization and approval policy callback failures as structured results', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest({ approvalRequired: true, risk: 'destructive', idempotent: false }), handler);
+    const executor = new CommandExecutor(registry);
+    const authorization = await executor.execute('test:echo', { message: 'policy' }, {
+      policy: { authorize: () => { throw new Error('authorization backend offline'); } },
+    });
+    expect(authorization).toMatchObject({ ok: false, code: 'POLICY_ERROR', message: 'authorization backend offline' });
+    const approval = await executor.execute('test:echo', { message: 'policy' }, {
+      policy: { authorize: () => true, approve: () => { throw new Error('approval service offline'); } },
+    });
+    expect(approval).toMatchObject({ ok: false, code: 'POLICY_ERROR', message: 'approval service offline' });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('contains audit callback failures on preflight outcomes', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const invalid = await new CommandExecutor(registry).execute('test:echo', { message: '' }, {
+      policy: { authorize: () => true, audit: () => { throw new Error('audit validation failed'); } },
+    });
+    expect(invalid).toMatchObject({ ok: false, code: 'AUDIT_FAILED', message: 'audit validation failed' });
+    const denied = await new CommandExecutor(registry).execute('test:echo', { message: 'denied' }, {
+      policy: { audit: () => { throw new Error('audit denial failed'); } },
+    });
+    expect(denied).toMatchObject({ ok: false, code: 'AUDIT_FAILED', message: 'audit denial failed' });
+  });
+
   it('fails closed when the started audit callback rejects and never invokes the handler', async () => {
     const registry = new CommandRegistry();
     const handler = vi.fn(() => ({ ok: true }));
