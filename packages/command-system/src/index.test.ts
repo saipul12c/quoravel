@@ -330,10 +330,10 @@ describe('managed command execution tracking', () => {
 
   it('cancels running work and rejects repeated or unknown cancellation', async () => {
     const registry = new CommandRegistry();
-    let started!: () => void;
-    started = () => {};
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => { markStarted = resolve; });
     registry.register(manifest(), (_input, context) => {
-      started();
+      markStarted();
       return new Promise((resolve) => context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'ABORTED' }), { once: true }));
     });
     const { CommandExecutionManager } = await import('./index.js');
