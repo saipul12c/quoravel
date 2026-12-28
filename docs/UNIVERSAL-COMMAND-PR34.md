@@ -489,7 +489,7 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 | 8 — API, SDK and documentation | 30% | Framework-neutral HTTP adapter and TypeScript contracts | Host middleware integration, dashboard, Python SDK, public compatibility/versioning docs |
 | 9 — Validation and release readiness | 65% | HEAD `ac99591b`: 9/9 CI jobs pass; coverage 82.65%; staging smoke pass | Security review/attack matrix, production adapter coverage, supported-platform matrix and release sign-off |
 
-**Overall estimated completion: 44%.** This is a simple unweighted mean of the nine phase estimates above; it is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
+**Overall estimated completion for Phases 1–9: 46%.** This is the simple unweighted mean of the nine phase estimates (410 ÷ 9, rounded); Phase 0 audit progress is tracked separately at 25%. This is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
 
 ### Latest verified validation
 - HEAD: `ac99591b087d9a1701702b17156b75e84312b01a`.
