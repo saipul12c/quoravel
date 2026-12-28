@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, installComponentInProject, installComponentsInProject, readOwnershipRegistry, sha256Content, uninstallComponentInProject, writeOwnershipRegistry } from './filesystem.js';
+import { acquireProjectLock, createNodeLifecycleFilePort, inspectLifecycleProject, installComponentInProject, installComponentsInProject, installCompositionInProject, readOwnershipRegistry, sha256Content, uninstallComponentInProject, writeOwnershipRegistry } from './filesystem.js';
 const roots: string[] = [];
 async function project() { const root = await mkdtemp(join(tmpdir(), 'qrv-life-')); roots.push(root); return root; }
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
@@ -189,4 +189,75 @@ describe('capability metadata in ownership registry', () => {
       files: [],
     })).rejects.toThrow('registry');
   });
+  it('resolves dependencies and installs composition artifacts in dependency order', async () => {
+    const root = await project();
+    const result = await installCompositionInProject({
+      projectRoot: root,
+      roots: ['feature'],
+      runtime: { node: '22.0.0', quoravel: '0.2.0-beta.3' },
+      catalog: [
+        { id: 'feature', name: 'Feature', version: '1.2.0', kind: 'module', requires: [{ id: 'base', range: '^1.0.0' }] },
+        { id: 'base', name: 'Base', version: '1.1.0', kind: 'package', provides: ['storage.local'] },
+      ],
+      artifacts: [
+        { id: 'feature', files: [{ path: 'src/feature.ts', content: 'feature' }] },
+        { id: 'base', files: [{ path: 'src/base.ts', content: 'base' }] },
+      ],
+    });
+    expect(result.resolution.valid).toBe(true);
+    expect(result.resolution.order).toEqual(['base', 'feature']);
+    expect(result.registry.components.map((component) => component.id)).toEqual(['base', 'feature']);
+    expect(result.registry.components[0]?.provides).toEqual(['storage.local']);
+    expect(await readFile(join(root, 'src/base.ts'), 'utf8')).toBe('base');
+    expect(await readFile(join(root, 'src/feature.ts'), 'utf8')).toBe('feature');
+    expect((await inspectLifecycleProject(root)).modifiedFiles).toEqual([]);
+  });
+
+  it('rejects incomplete composition artifacts before acquiring the project lock', async () => {
+    const root = await project();
+    await expect(installCompositionInProject({
+      projectRoot: root,
+      roots: ['feature'],
+      catalog: [
+        { id: 'base', name: 'Base', version: '1.0.0' },
+        { id: 'feature', name: 'Feature', version: '1.0.0', requires: [{ id: 'base' }] },
+      ],
+      artifacts: [{ id: 'feature', files: [{ path: 'src/feature.ts', content: 'feature' }] }],
+    })).rejects.toThrow('Artifact file untuk komponen "base" tidak tersedia');
+    await expect(readFile(join(root, '.quoravel', 'lifecycle.lock', 'owner.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(readFile(join(root, 'src/feature.ts'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('blocks composition conflicts against capabilities already installed in the project', async () => {
+    const root = await project();
+    await installComponentInProject({
+      projectRoot: root,
+      component: { id: 'existing-storage', version: '1.0.0', provides: ['storage.remote'] },
+      files: [{ path: 'src/storage.ts', content: 'existing' }],
+    });
+    await expect(installCompositionInProject({
+      projectRoot: root,
+      roots: ['local-storage'],
+      catalog: [{
+        id: 'local-storage', name: 'Local storage', version: '1.0.0',
+        conflicts: [{ capability: 'storage.remote' }],
+      }],
+      artifacts: [{ id: 'local-storage', files: [{ path: 'src/local.ts', content: 'local' }] }],
+    })).rejects.toThrow('konflik dengan capability terpasang "storage.remote"');
+    expect(await readFile(join(root, 'src/storage.ts'), 'utf8')).toBe('existing');
+    await expect(readFile(join(root, 'src/local.ts'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rejects runtime-incompatible compositions without creating project lifecycle state', async () => {
+    const root = await project();
+    await expect(installCompositionInProject({
+      projectRoot: root,
+      roots: ['modern'],
+      runtime: { node: '18.0.0' },
+      catalog: [{ id: 'modern', name: 'Modern', version: '1.0.0', engines: { node: '>=20' } }],
+      artifacts: [{ id: 'modern', files: [{ path: 'src/modern.ts', content: 'modern' }] }],
+    })).rejects.toThrow('runtime terdeteksi 18.0.0');
+    await expect(readFile(join(root, '.quoravel', 'lifecycle.lock', 'owner.json'), 'utf8')).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
 });
