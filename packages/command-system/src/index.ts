@@ -744,7 +744,7 @@ export class CommandExecutionManager {
     return true;
   }
 
-  #notify(record: ManagedExecutionRecord): void {
+  cancelAll(reason = 'Execution manager is shutting down.', actor?: string): number {\n    let cancelled = 0;\n    for (const record of this.#records.values()) {\n      if (record.status === 'running' && !record.controller.signal.aborted && (actor === undefined || record.actor === actor)) {\n        record.controller.abort(new Error(reason));\n        cancelled += 1;\n      }\n    }\n    return cancelled;\n  }\n\n  #notify(record: ManagedExecutionRecord): void {
     const snapshot = this.#snapshot(record);
     for (const waiter of [...record.waiters]) waiter(snapshot);
   }
@@ -772,7 +772,7 @@ export interface CommandAuditStore {
   list(filter?: { commandId?: string; actor?: string; limit?: number }): CommandAuditEvent[] | Promise<CommandAuditEvent[]>;
 }
 
-/** Bounded in-memory audit sink for local development and tests, not durable storage. */
+/** Adapt an audit store to the executor policy hook without replacing authorization or approval. */\nexport function createAuditStorePolicy(store: CommandAuditStore): Pick<ExecutionPolicy, 'audit'> {\n  return { audit: (event) => store.append(event) };\n}\n\n/** Bounded in-memory audit sink for local development and tests, not durable storage. */
 export class InMemoryCommandAuditStore implements CommandAuditStore {
   readonly #events: CommandAuditEvent[] = [];
   constructor(private readonly maxEvents = 2_000) {
