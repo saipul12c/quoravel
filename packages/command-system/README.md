@@ -79,3 +79,9 @@ The request's actor must come from trusted host authentication middleware, never
 The manager supports waitFor, status filters, bounded listing, global/per-actor active limits, and cancelAll for host shutdown. It is process-local and does not survive restarts.
 
 CommandAuditStore defines the host persistence boundary. InMemoryCommandAuditStore is bounded and defensive but non-durable; use a database-backed implementation for production retention. createAuditStorePolicy(store) adapts a store to the executor's audit callback without replacing authorization or approval policy.
+
+## Execution admission and device safety
+
+The asynchronous start route validates the command input before accepting work and maps manager capacity exhaustion to HTTP 429. The host must supply the actor from trusted authentication context. The execution manager remains process-local; it is not a persistent queue and does not provide restart recovery.
+
+Device interlock handlers recheck cancellation after asynchronous safe-state verification and before actuation. If cancellation arrives while actuation is in progress, the handler requests emergency stop. A failed emergency-stop callback is surfaced as `EMERGENCY_STOP_FAILED`; the core does not claim that hardware is safe if the provider cannot confirm the stop. Production drivers still require hardware-in-loop tests, independent interlocks, and a validated safe-state design.
