@@ -123,19 +123,20 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 
 ## Task 2 — Multi-Agent Coordination
 
-**Status:** NOT_STARTED
+**Status:** IN_PROGRESS — bounded delegation, deadlines, and capability-aware routing verified; dependency-aware waves implemented, pending fresh CI.
 
 **Already done before PR33**
 - In-process AgentOrchestrator can register and dispatch agents.
 - No verified supervisor/delegation/shared-message protocol is documented.
 
 **To do**
-- [ ] Define supervisor and specialist agent contracts.
-- [ ] Add delegation envelope, correlation IDs, ownership and status.
-- [ ] Add scoped shared context and message passing.
-- [ ] Add dependency graph and bounded parallel dispatch.
-- [ ] Add concurrency and spawn-depth limits.
-- [ ] Add conflict resolution, timeout, cancellation propagation, synthesis.
+- [x] Define supervisor and specialist agent contracts.
+- [x] Add delegation envelope, correlation IDs, ownership and status.
+- [x] Add scoped JSON context copies per specialist.
+- [x] Add bounded parallel dispatch with stable result ordering.
+- [x] Add dependency graph validation and execution waves (fresh CI pending).
+- [x] Add concurrency, batch-size, and delegation-depth limits.
+- [x] Add per-delegation timeout and cancellation propagation; conflict resolution and synthesis remain open.
 - [ ] Test partial failures, retries, and duplicate delegation prevention.
 
 **Acceptance**
@@ -700,3 +701,11 @@ shared-local-filesystem primitive, not a network queue.
 - Added `qae_coordination` to setuptools `py-modules` and documented the experimental API.
 - This is a bounded fan-out primitive, not a complete supervisor: dependency-aware waves, capability-based routing, conflict resolution, run-wide spawn budgets, durable delegation, and TypeScript workflow adapter remain open.
 - Fresh CI is required; no test pass is claimed yet.
+
+
+### Coordination verification — head 73d61f0 (2026-12-28)
+- Agent Engine Python CI 52260475819: completed successfully.
+- Repository CI 52260475830: completed successfully.
+- Staging smoke 52260475771: completed successfully.
+- These checks include schema-v1 optional timeout_seconds and required_capabilities, legacy envelope compatibility, and capability denial before specialist invocation.
+- New dependency-wave code committed after this head and is not covered by these successful runs.
