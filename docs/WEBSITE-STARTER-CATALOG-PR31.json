@@ -4697,6 +4697,27 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Fresh CI/staging verification; dependency graph resolution must be passed in topological order by the caller; CLI add must later expose a reviewed multi-component composition flow; package-manager trust/allowlist remains unimplemented."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "atomic-multi-component-install-verification-and-phase7-backlog",
+      "status": "ci-and-staging-verified",
+      "finding": "The new batch lifecycle primitive passed the full CI matrix and production-mode staging. The current starter inventory remains 10 directories; only six are dedicated domain applications.",
+      "decision": "Mark multi-component transaction verified, retain its library-only limitations, record the PR34 CLI integration boundary, and create a 30-domain expansion backlog without counting candidates as implemented starters.",
+      "evidence": [
+        "Head e503371e4bd437bfd30b510f6af99f7d4c87d3db.",
+        "CI run 52233538393: all 11 jobs succeeded.",
+        "Production staging run 52233538352 succeeded.",
+        "Coverage 82.65% with unchanged 80% minimum.",
+        "Starter inventory audit confirms 10 directories: six domain-specific applications and four foundation/styling variants."
+      ],
+      "files": [
+        "packages/manifest/src/lifecycle.ts",
+        "packages/manifest/src/lifecycle.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Implement the first full domain starter and dedicated generator, then extend generated-project quality gates; 30 candidates are backlog only, not completed starters."
     }
   ],
   "lifecycle": {
@@ -4759,8 +4780,7 @@
       "enforcement": "manifest.conflicts[].capability rejects installation/update when an installed component declares the capability",
       "limitations": [
         "metadata is declarative and does not prove runtime behavior",
-        "no package-manager or network execution",
-        "no atomic multi-component batch installation yet"
+        "no package-manager or network execution"
       ],
       "cliVisibility": [
         "quora list",
@@ -4779,7 +4799,7 @@
       }
     },
     "multiComponentInstall": {
-      "status": "implemented-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "api": "installComponentsTransaction",
       "guarantees": [
         "dependency-ordered batch supplied by caller",
@@ -4791,13 +4811,61 @@
       "limitations": [
         "does-not-resolve-dependencies-itself",
         "does-not-run-package-manager-or-shell",
+        "not-yet-exposed-as-a-CLI-command",
         "not-yet-exposed-as-a-CLI-command"
       ],
       "tests": [
         "successful batch with shared-file owner reference counting",
         "duplicate IDs rejected before file writes",
         "whole-batch rollback after later registry commit failure"
-      ]
+      ],
+      "verification": {
+        "head": "e503371e4bd437bfd30b510f6af99f7d4c87d3db",
+        "ciRun": "52233538393",
+        "ciJobsPassed": 11,
+        "stagingRun": "52233538352",
+        "coverageObserved": "82.65%",
+        "coverageMinimum": "80%"
+      }
     }
+  },
+  "starterExpansion": {
+    "status": "backlog-only-not-implemented",
+    "existingDirectoryCount": 10,
+    "existingDomainSpecificApplicationCount": 6,
+    "targetNewDedicatedStarters": 30,
+    "candidates": [
+      "learning-management",
+      "appointment-clinic-scheduling",
+      "crm",
+      "project-task-management",
+      "inventory-warehouse",
+      "point-of-sale",
+      "human-resources",
+      "recruitment-applicant-tracking",
+      "real-estate-property-management",
+      "hotel-accommodation",
+      "restaurant-operations",
+      "food-ordering-delivery",
+      "logistics-shipment-tracking",
+      "fleet-maintenance",
+      "event-registration-ticketing",
+      "community-forum",
+      "knowledge-base",
+      "newsletter-subscriber-management",
+      "podcast-publishing",
+      "portfolio-case-studies",
+      "job-board",
+      "multi-vendor-marketplace",
+      "crowdfunding",
+      "donations-nonprofit",
+      "survey-form-management",
+      "customer-support-help-desk",
+      "school-student-information-system",
+      "gym-membership",
+      "creator-membership",
+      "construction-project-management"
+    ],
+    "countingPolicy": "Candidates do not count until dedicated starter source, dedicated generator wrapper, domain models/workflows/UI/validation/tests and generated-project smoke are verified."
   }
 }
