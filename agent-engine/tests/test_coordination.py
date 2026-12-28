@@ -35,7 +35,7 @@ class RecordingProvider:
             self.active -= 1
 
 
-def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2):
+def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2, max_depth=4):
     provider = RecordingProvider(delay=delay, fail_for=fail_for)
     orchestrator = AgentOrchestrator(AgentRuntime(provider, "local"))
     orchestrator.register(AgentSpec("researcher", "research", "Research carefully."))
@@ -45,7 +45,7 @@ def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2):
         AgentProfile("writer", "specialist", ("writing",)),
     )
     coordinator = AgentCoordinator(
-        orchestrator, profiles, max_concurrency=max_concurrency
+        orchestrator, profiles, max_concurrency=max_concurrency, max_depth=max_depth
     )
     return coordinator, provider
 
@@ -113,6 +113,14 @@ def test_profile_must_reference_registered_agent():
         )
 
 
+def test_coordinator_policy_and_profiles_are_read_only():
+    coordinator, _ = make_coordinator()
+    with pytest.raises(AttributeError):
+        coordinator.max_concurrency = 100
+    with pytest.raises(TypeError):
+        coordinator.profiles["attacker"] = AgentProfile("researcher", "specialist")
+
+
 @pytest.mark.asyncio
 async def test_delegation_preserves_input_order_and_correlation():
     coordinator, _ = make_coordinator(delay=0.01)
@@ -172,8 +180,7 @@ async def test_batch_rejects_supervisor_target_and_depth_overflow():
     coordinator, _ = make_coordinator()
     with pytest.raises(CoordinationError, match="not a registered specialist"):
         await coordinator.delegate((envelope(assigned_to="missing"),))
-    limited, _ = make_coordinator()
-    limited.max_depth = 1
+    limited, _ = make_coordinator(max_depth=1)
     with pytest.raises(CoordinationError, match="max_depth"):
         await limited.delegate((envelope(depth=2),))
 
