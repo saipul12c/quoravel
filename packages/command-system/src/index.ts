@@ -600,11 +600,24 @@ export async function handleCommandApiRequest(
   if (match[2] === 'start') {
     if (!request.actor) return { status: 401, body: { ok: false, code: 'AUTHENTICATION_REQUIRED', message: 'Actor terautentikasi wajib tersedia.' } };
     if (!manager) return { status: 503, body: { ok: false, code: 'EXECUTION_MANAGER_UNAVAILABLE', message: 'Execution manager belum dikonfigurasi.' } };
-    if (!registry.resolve(name)) return { status: 404, body: { ok: false, code: 'COMMAND_NOT_FOUND', message: 'Command tidak ditemukan.' } };
-    const execution = manager.start(name, safeInput, {
-      actor: request.actor, ...(options.policy ? { policy: options.policy } : {}),
-    });
-    return { status: 202, body: execution as unknown as Record<string, JsonValue> };
+    try {
+      executor.plan(name, safeInput);
+    } catch (error) {
+      const code = error instanceof CommandRegistryError ? error.code : 'INVALID_INPUT';
+      return code === 'COMMAND_NOT_FOUND'
+        ? { status: 404, body: { ok: false, code, message: error instanceof Error ? error.message : 'Command tidak ditemukan.' } }
+        : { status: 422, body: { ok: false, code, message: error instanceof Error ? error.message : 'Input command tidak valid.' } };
+    }
+    try {
+      const execution = manager.start(name, safeInput, {
+        actor: request.actor, ...(options.policy ? { policy: options.policy } : {}),
+      });
+      return { status: 202, body: execution as unknown as Record<string, JsonValue> };
+    } catch (error) {
+      const code = error instanceof CommandRegistryError ? error.code : 'EXECUTION_START_FAILED';
+      const status = code === 'EXECUTION_CAPACITY' || code === 'ACTOR_EXECUTION_CAPACITY' ? 429 : 500;
+      return { status, body: { ok: false, code, message: error instanceof Error ? error.message : 'Execution tidak dapat dimulai.' } };
+    }
   }
   const result = await executor.execute(name, safeInput, {
     ...(request.actor ? { actor: request.actor } : {}),
