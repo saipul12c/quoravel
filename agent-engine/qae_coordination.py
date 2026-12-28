@@ -11,6 +11,7 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Literal
 
 from qae import AgentError, AgentOrchestrator, AgentResult, AgentTask
@@ -211,10 +212,22 @@ class AgentCoordinator:
                 raise CoordinationError(f"duplicate profile for {profile.agent_name!r}")
             by_name[profile.agent_name] = profile
         self.orchestrator = orchestrator
-        self.profiles = dict(by_name)
-        self.max_delegations = max_delegations
-        self.max_depth = max_depth
-        self.max_concurrency = max_concurrency
+        self.profiles = MappingProxyType(dict(by_name))
+        self._max_delegations = max_delegations
+        self._max_depth = max_depth
+        self._max_concurrency = max_concurrency
+
+    @property
+    def max_delegations(self) -> int:
+        return self._max_delegations
+
+    @property
+    def max_depth(self) -> int:
+        return self._max_depth
+
+    @property
+    def max_concurrency(self) -> int:
+        return self._max_concurrency
 
     async def delegate(
         self, envelopes: Sequence[DelegationEnvelope]
