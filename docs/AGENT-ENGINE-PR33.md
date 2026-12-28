@@ -568,3 +568,9 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Added `qae_coordination` to setuptools `py-modules` and documented the experimental API.
 - This is a bounded fan-out primitive, not a complete supervisor: dependency-aware waves, capability-based routing, conflict resolution, run-wide spawn budgets, durable delegation, and TypeScript workflow adapter remain open.
 - Fresh CI is required; no test pass is claimed yet.
+
+
+## Verification update — multi-agent capability/deadline slice (2026-12-28)
+- Head 73d61f0c0e86317e6f422ce51ea84c927c06dead passed Agent Engine Python CI (52260475819), repository CI (52260475830), and staging smoke (52260475771).
+- Verified behaviors include backward-compatible schema-v1 optional timeout/capability fields, finite positive delegation deadlines, timeout-vs-provider-error distinction, capability authorization before specialist invocation, and cancellation semantics.
+- Dependency-aware delegation waves are a subsequent implementation slice and are not covered by those runs.
