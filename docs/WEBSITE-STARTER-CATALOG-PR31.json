@@ -4853,6 +4853,28 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Run CI and production staging; expose batch composition in CLI only after PR34 command registry integration is resolved."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "manifest-resolved-disk-composition-install",
+      "status": "implemented-awaiting-ci",
+      "finding": "The disk-backed batch API required callers to resolve dependencies and map manifests to file artifacts themselves, leaving an easy-to-misorder integration boundary.",
+      "decision": "Add a resolver-backed project API that validates roots/runtime/artifacts, checks conflicts against installed registry metadata under one lock, and delegates to the existing atomic multi-component transaction.",
+      "evidence": [
+        "Added installCompositionInProject in packages/manifest/src/filesystem.ts.",
+        "Uses resolveComposition output order to construct the dependency-ordered transaction batch.",
+        "Rejects empty roots, missing/duplicate/unused artifacts and invalid resolver results before filesystem mutation.",
+        "Checks installed component ID and capability conflicts while project lock is held.",
+        "Returns structured resolver result and lockfile data; no separate lockfile is persisted yet.",
+        "Added regression tests for dependency ordering, missing artifacts, empty roots, runtime mismatch and installed capability conflicts."
+      ],
+      "files": [
+        "packages/manifest/src/filesystem.ts",
+        "packages/manifest/src/filesystem.test.ts",
+        "docs/WEBSITE-STARTER-ECOSYSTEM-PR31.md",
+        "docs/WEBSITE-STARTER-CATALOG-PR31.json"
+      ],
+      "remainingGap": "Run full CI and production staging; add safe composition lockfile persistence and integrate a CLI command only after PR34 command registry reconciliation."
     }
   ],
   "lifecycle": {
@@ -4963,12 +4985,28 @@
         "coverageMinimum": "80%"
       },
       "diskBackedApi": "installComponentsInProject",
-      "diskBackedStatus": "implemented-awaiting-ci",
+      "diskBackedStatus": "ci-and-staging-verified",
       "diskBackedGuarantees": [
         "single project lock for the entire batch",
         "registry preflight runs while lock is held",
         "lock release is guaranteed through finally",
         "duplicate batch preflight does not leave generated files or a held lock"
+      ],
+      "resolvedCompositionApi": "installCompositionInProject",
+      "resolvedCompositionStatus": "implemented-awaiting-ci",
+      "resolvedCompositionGuarantees": [
+        "resolves manifest dependency graph and uses dependency-first order",
+        "requires one artifact for every selected manifest and rejects unused or duplicate artifacts",
+        "checks Node/Quoravel runtime constraints before project lock acquisition",
+        "checks installed component-ID and capability conflicts while project lock is held",
+        "executes the entire resolved batch through one atomic rollback boundary",
+        "returns deterministic resolver lockfile data without persisting a separate lockfile"
+      ],
+      "resolvedCompositionTests": [
+        "dependency-first resolution when artifacts are supplied in reverse order",
+        "empty roots and missing artifacts rejected before filesystem mutation",
+        "runtime incompatibility rejected before project lock creation",
+        "installed capability conflict blocks mutation"
       ]
     }
   },
