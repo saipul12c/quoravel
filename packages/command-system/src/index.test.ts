@@ -285,3 +285,96 @@ describe('managed execution cancellation races', () => {
     expect(manager.get(execution.id)?.result?.code).toBe('CANCELLED');
   });
 });
+
+
+describe('execution ownership, waiting and audit storage', () => {
+  it('isolates execution status and cancellation by actor', async () => {
+    const registry = new CommandRegistry();
+    let entered!: () => void;
+    const started = new Promise<void>((resolve) => { entered = resolve; });
+    registry.register(manifest(), (_input, context) => {
+      entered();
+      return new Promise((resolve) => context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }));
+    });
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'private' }, { actor: 'alice', policy: { authorize: () => true } });
+    await entered;
+    expect(manager.get(execution.id, 'bob')).toBeUndefined();
+    expect(manager.list({ actor: 'bob' })).toHaveLength(0);
+    expect(manager.cancel(execution.id, 'wrong actor', 'bob')).toBe(false);
+    expect(manager.cancel(execution.id, 'owner cancel', 'alice')).toBe(true);
+    expect((await manager.waitFor(execution.id, { actor: 'alice' }))?.status).toBe('cancelled');
+  });
+
+  it('supports status filters, bounded list limits and rejects invalid limits', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    manager.start('test:echo', { message: 'one' }, { actor: 'alice', policy: { authorize: () => true } });
+    await vi.waitFor(() => expect(manager.list({ status: 'succeeded' })).toHaveLength(1));
+    expect(manager.list({ actor: 'alice', status: 'succeeded', limit: 1 })).toHaveLength(1);
+    expect(() => manager.list({ limit: 501 })).toThrowError(CommandRegistryError);
+  });
+
+  it('returns a terminal snapshot immediately from waitFor and times out with current state', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const { CommandExecutionManager } = await import('./index.js');
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'fast' }, { policy: { authorize: () => true } });
+    const completed = await manager.waitFor(execution.id, { timeoutMs: 1000 });
+    expect(completed?.status).toBe('succeeded');
+    expect(await manager.waitFor('missing')).toBeUndefined();
+    await expect(manager.waitFor(execution.id, { timeoutMs: 0 })).rejects.toThrowError(CommandRegistryError);
+  });
+
+  it('stores defensive audit copies, filters events and bounds retention', async () => {
+    const { InMemoryCommandAuditStore } = await import('./index.js');
+    const store = new InMemoryCommandAuditStore(2);
+    const first = { commandId: 'one', commandName: 'one', actor: 'alice', phase: 'started' as const, timestamp: '2026-01-01T00:00:00.000Z', risk: 'read' as const };
+    store.append(first);
+    first.commandName = 'tampered';
+    store.append({ ...first, commandId: 'two' });
+    store.append({ ...first, commandId: 'three' });
+    expect(store.list()).toHaveLength(2);
+    expect(store.list({ commandId: 'two' })[0]?.commandId).toBe('two');
+    expect(store.list({ actor: 'bob' })).toHaveLength(0);
+    const result = store.list();
+    result[0]!.commandName = 'mutated';
+    expect(store.list()[0]?.commandName).toBe('tampered');
+    expect(() => new InMemoryCommandAuditStore(0)).toThrowError(CommandRegistryError);
+    expect(() => store.list({ limit: 501 })).toThrowError(CommandRegistryError);
+  });
+});
+
+describe('managed execution HTTP endpoints', () => {
+  it('starts, lists, reads and cancels only the authenticated actor execution', async () => {
+    const { handleCommandApiRequest, CommandExecutionManager } = await import('./index.js');
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const executor = new CommandExecutor(registry);
+    const manager = new CommandExecutionManager(executor);
+    const options = { executionManager: manager, policy: { authorize: () => true } };
+    expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: '/executions' }, options)).status).toBe(401);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/test%3Aecho/start', actor: 'alice', body: '{"message":"run"}' }, options)).status).toBe(202);
+    const execution = manager.list({ actor: 'alice' })[0]!;
+    expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: '/executions', actor: 'alice' }, options)).status).toBe(200);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: `/executions/${execution.id}`, actor: 'bob' }, options)).status).toBe(404);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: `/executions/${execution.id}/cancel`, actor: 'bob' }, options)).status).toBe(404);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: `/executions/${execution.id}/cancel`, actor: 'alice' }, options)).status).toBe(202);
+    await vi.waitFor(() => expect(manager.get(execution.id, 'alice')?.status).toBe('cancelled'));
+  });
+
+  it('returns explicit unavailable and method errors instead of silently accepting routes', async () => {
+    const { handleCommandApiRequest } = await import('./index.js');
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'POST', path: '/commands/x/start', actor: 'alice' })).status).toBe(503);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'DELETE' as never, path: '/executions' })).status).toBe(401);
+    expect((await handleCommandApiRequest(registry, executor, { method: 'GET', path: '/executions' }, { executionManager: new (await import('./index.js')).CommandExecutionManager(executor) })).status).toBe(401);
+  });
+});
