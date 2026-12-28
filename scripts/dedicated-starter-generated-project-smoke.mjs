@@ -602,9 +602,11 @@ async function verifyLmsWorkflow(baseUrl) {
   const published = await postForm(instructor, '/instructor/courses/' + courseId + '/publish', { _token: publishPage.token });
   if (published.status !== 302) throw new Error('lms-app gagal memublikasikan kursus.');
 
-  const courseHref = [...refreshed.html.matchAll(/href=["']([^"']+)["']/g)]
+  const publicHome = await instructor.request('/');
+  const publicHtml = await publicHome.text();
+  const courseHref = [...publicHtml.matchAll(/href=["']([^"']+)["']/g)]
     .map((match) => match[1]).find((href) => href.startsWith('/courses/'));
-  if (!courseHref) throw new Error('lms-app tidak menghasilkan URL kursus.');
+  if (!courseHref) throw new Error('lms-app tidak menghasilkan URL kursus publik setelah publikasi.');
   const coursePage = await instructor.request(courseHref);
   const courseHtml = await coursePage.text();
   const lessonId = [...courseHtml.matchAll(/\/learn\/[^/]+\/(\d+)/g)][0]?.[1];
