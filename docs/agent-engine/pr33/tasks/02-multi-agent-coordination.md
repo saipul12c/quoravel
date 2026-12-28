@@ -1,27 +1,39 @@
 # Task 02 — Multi-Agent Coordination
 
-**Status:** NOT_STARTED
+**Status:** IN_PROGRESS — versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, and host workflow adapters remain open.
 
 ## Before PR33
-- AgentOrchestrator could register agents and dispatch a task.
-- There was no verified supervisor, delegation protocol, shared-message contract, or conflict resolver.
-- @quoravel/ai-workflows already owns generic DAG execution/retry/timeout/checkpoint behavior inside the TypeScript process.
+- `AgentOrchestrator` registered agents and dispatched one `AgentTask`.
+- It did not define supervisor/specialist responsibilities, correlation, scoped context, or bounded delegation.
+- `@quoravel/ai-workflows` already owns generic DAG execution/retry/timeout/checkpoint behavior inside the TypeScript process.
 
-## Completed in PR33
-- The autonomous plan can address different registered agent names through the existing orchestrator, but this is sequential subtask dispatch, not a supervisor/delegation system.
+## Implemented in this slice
+- Added `qae_coordination.py` without changing `AgentOrchestrator` behavior.
+- `AgentProfile` binds an existing registered agent to an explicit `supervisor` or `specialist` role and optional capability labels.
+- `DelegationEnvelope` schema v1 carries delegation ID, correlation ID, parent task ID, task ID, target, description, JSON-only context, and depth.
+- Serialization uses exact-field validation, duplicate-key rejection, schema-version type checks, finite-number checks, and deterministic JSON output.
+- `AgentCoordinator` accepts only registered specialist targets, rejects duplicate IDs/mixed correlation batches, and enforces maximum batch size, depth, and concurrency.
+- Context is validated and copied when an envelope is created and again before dispatch; each specialist receives its own task context.
+- Parallel dispatch preserves input result order. Individual specialist exceptions become explicit failed outcomes while other delegations can complete.
+- Cancellation is propagated rather than converted into a normal failure outcome.
+- Added focused tests for serialization, schema rejection, invalid context, unregistered profiles, concurrency, partial failure, duplicate identity, correlation, depth, context isolation, and cancellation.
+- Added `qae_coordination` to setuptools `py-modules`.
 
-## To do
-- Define supervisor and specialist roles with explicit responsibilities.
-- Add delegation envelopes, correlation IDs, task ownership, and scoped shared context.
-- Add bounded concurrency and dependency-aware parallelism.
-- Add conflict resolution, partial failure handling, timeout propagation, and cancellation.
-- Add recursion/spawn-depth and total-agent budgets.
-- Integrate @quoravel/ai-workflows through a host adapter rather than rebuilding a generic workflow engine.
+## Remaining work
+- Add supervisor policy/planning contract and capability-based target selection.
+- Add dependency-aware execution waves and deterministic conflict-resolution strategies.
+- Add total run-level delegation budget shared across batches, recursion/spawn authorization, and cycle prevention.
+- Add per-delegation deadlines and cancellation propagation from parent autonomous runs.
+- Add durable delegation state and idempotent recovery integrated with run envelopes and the step journal.
+- Add host adapter for `@quoravel/ai-workflows`; do not rebuild its generic DAG engine in Python.
+- Define cross-agent result provenance and prevent untrusted specialist output from silently changing supervisor policy.
 
 ## Acceptance
-- Delegation is attributable and bounded.
-- Conflicts, partial failures, and cancellations are observable.
-- No runaway agent spawning or duplicate work.
+- Every delegated task is attributable to one parent/correlation ID and registered specialist.
+- Active concurrency, delegation count, and depth are bounded.
+- Context is isolated between specialists.
+- Partial failures and cancellation are observable and deterministic.
+- Duplicate work/replay is governed by durable idempotency policy before production recovery is enabled.
 
 ## Mini note
-> Context: a registry/dispatcher exists. Finding: dispatch is not multi-agent coordination. Decision: add supervisor semantics above the existing dispatcher and reuse the TypeScript workflow engine where hosted. Next: specify delegation messages and failure modes.
+> Context: the registry could dispatch but had no coordination semantics. Finding: a small supervisor layer can reuse the existing dispatcher. Decision: add strict envelopes and bounded specialist fan-out in a separate module. Next: dependency waves, policy budgets, deadlines, durable delegation, and conflict resolution. Evidence: `tests/test_coordination.py`; fresh CI pending.
