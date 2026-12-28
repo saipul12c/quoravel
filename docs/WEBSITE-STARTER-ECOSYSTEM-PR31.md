@@ -1151,3 +1151,12 @@ Initial implementation gate for the learning starter:
 - generated-project install/build/migrate/runtime smoke.
 
 Payment, video hosting, certificate issuance, and external learning integrations must be declared unavailable until real adapters exist.
+
+
+## Disk-backed locked multi-component install (2026-12-28) — awaiting CI
+
+- Added `installComponentsInProject` in `packages/manifest/src/filesystem.ts`.
+- The wrapper acquires the existing project lifecycle lock once, reads and validates the current ownership registry, runs optional registry preflight, delegates the full batch to `installComponentsTransaction`, and releases the lock in `finally`.
+- Added disk-backed tests for shared-file owner tracking, clean post-install drift diagnostics, and lock release/no file mutation when duplicate component IDs fail preflight.
+- This is a library API only; no CLI command or dependency resolver integration was added. The caller still supplies dependency-ordered descriptors. No package-manager, shell, migration, network, or hook execution is enabled.
+- Latest source head for this batch must pass fresh full CI and production staging before being marked verified.
