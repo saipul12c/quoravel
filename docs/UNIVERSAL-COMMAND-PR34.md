@@ -438,3 +438,14 @@ These additional slices have source changes and regression tests; the broader ma
 - Follow-up commits: 88a5ffae (initial cleanup) and 519274cd (explicit handler-start synchronization).
 - New head: 519274cdf23e4b5e43e48f4f66c650865708d1b4. The workflow-run lookup had not yet surfaced new runs at documentation time; verify Actions runs before claiming validation.
 - Phases 2, 7, and 9 remain partial. This is a test correction only; it does not add durable execution persistence, OS sandboxing, production device drivers, or release readiness.
+
+
+### 2026-12-28 — audit callback failure containment (UCS-086–UCS-088)
+- Latest full CI/staging validation before this batch passed: workflow run `52242264261` (all nine jobs successful, including Linux Node 20/22, Windows Node 22, build, package integrity, clean-install/scaffold release smoke, PostgreSQL integration, E2E, coverage 82.65%) and staging run `52242264257` successful.
+- Source review found that the `started` audit callback ran after timeout and abort listeners were installed but before entering the executor `try/finally`. If the audit sink rejected, the executor promise rejected and cleanup could be skipped.
+- Moved start/terminal audit callback handling inside the protected lifecycle. Audit sink failures now fail closed with an explicit `AUDIT_FAILED` result; a failed `started` audit prevents the command handler from running. Terminal audit failure is returned as a structured result rather than an unhandled rejection.
+- Added regression tests for rejected `started` and `succeeded` audit callbacks. Commits: `e8aa4551` (executor) and `cf71f7b0` (tests).
+- UCS-086: started-audit rejection blocks handler and returns `AUDIT_FAILED` — implemented/tested.
+- UCS-087: terminal audit rejection is contained and returned as `AUDIT_FAILED` — implemented/tested.
+- UCS-088: timeout/abort listener cleanup remains guaranteed across audit failure paths via `finally` — implemented; runtime regression tests cover early and terminal failure paths.
+- Fresh CI/staging on the new HEAD is required. Durable audit persistence, OS sandboxing, and restart recovery remain unimplemented; phases 2 and 9 remain partial.
