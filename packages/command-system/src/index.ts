@@ -425,7 +425,7 @@ export function registerProvider(registry: CommandRegistry, provider: CommandPro
   if (!provider.id.trim() || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
     throw new CommandRegistryError('Provider harus memiliki id dan versi semver yang valid.', 'INVALID_PROVIDER');
   }
-  const ids = provider.commands.map(({ manifest }) => manifest.id);
+  if (!Array.isArray(provider.commands) || provider.commands.length === 0) throw new CommandRegistryError('Provider harus menyediakan minimal satu command.', 'EMPTY_PROVIDER');\n  const ids = provider.commands.map(({ manifest }) => manifest.id);
   if (new Set(ids).size !== ids.length) throw new CommandRegistryError('Provider mendeklarasikan command id duplikat.', 'DUPLICATE_ID');
   for (const { manifest } of provider.commands) {
     if (manifest.owner !== provider.id) throw new CommandRegistryError(`Owner manifest ${manifest.id} harus sama dengan provider ${provider.id}.`, 'PROVIDER_OWNER_MISMATCH');
@@ -505,15 +505,28 @@ export function createInterlockedDeviceHandler(
   return async (input, context) => {
     if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled before preflight.' };
     const safe = await interlock.verifySafeState(context);
+    if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled during safety preflight.' };
     if (!safe) return { ok: false, code: 'INTERLOCK_BLOCKED', message: 'Device interlock did not confirm a safe state.' };
+    let result: CommandResult;
     try {
-      const result = await actuate(input, context);
-      if (!result.ok) await interlock.emergencyStop(result.message ?? 'Device action failed.');
-      return result;
+      result = await actuate(input, context);
     } catch (error) {
-      await interlock.emergencyStop(error instanceof Error ? error.message : String(error));
+      try {
+        await interlock.emergencyStop(error instanceof Error ? error.message : String(error));
+      } catch (stopError) {
+        return { ok: false, code: 'EMERGENCY_STOP_FAILED', message: stopError instanceof Error ? stopError.message : String(stopError) };
+      }
       throw error;
     }
+    if (!result.ok || context.signal.aborted) {
+      try {
+        await interlock.emergencyStop(context.signal.aborted ? 'Device action cancelled during actuation.' : result.message ?? 'Device action failed.');
+      } catch (stopError) {
+        return { ok: false, code: 'EMERGENCY_STOP_FAILED', message: stopError instanceof Error ? stopError.message : String(stopError) };
+      }
+    }
+    if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled during actuation.' };
+    return result;
   };
 }
 
