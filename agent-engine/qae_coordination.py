@@ -92,6 +92,7 @@ class DelegationEnvelope:
     description: str
     context: Mapping[str, Any] = field(default_factory=dict)
     depth: int = 1
+    timeout_seconds: float | None = None
 
     SCHEMA_VERSION = 1
 
@@ -105,6 +106,13 @@ class DelegationEnvelope:
                 raise CoordinationError(f"{name} must be a non-empty string")
         if isinstance(self.depth, bool) or not isinstance(self.depth, int) or self.depth < 1:
             raise CoordinationError("delegation depth must be a positive integer")
+        if self.timeout_seconds is not None and (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or not math.isfinite(float(self.timeout_seconds))
+            or self.timeout_seconds <= 0
+        ):
+            raise CoordinationError("delegation timeout_seconds must be finite and positive")
         if not isinstance(self.context, Mapping):
             raise CoordinationError("delegation context must be a mapping")
         copied = _json_copy(dict(self.context), label="delegation context")
@@ -121,6 +129,7 @@ class DelegationEnvelope:
             "description": self.description,
             "context": _json_copy(dict(self.context), label="delegation context"),
             "depth": self.depth,
+            "timeout_seconds": self.timeout_seconds,
         }
 
     def to_json(self) -> str:
@@ -139,6 +148,7 @@ class DelegationEnvelope:
         expected = {
             "schema_version", "delegation_id", "correlation_id", "parent_task_id",
             "task_id", "assigned_to", "description", "context", "depth",
+            "timeout_seconds",
         }
         if set(data) != expected:
             raise CoordinationError("delegation JSON has missing or unknown fields")
@@ -159,6 +169,7 @@ class DelegationEnvelope:
             description=data["description"],
             context=data["context"],
             depth=data["depth"],
+            timeout_seconds=data["timeout_seconds"],
         )
 
 
@@ -270,14 +281,30 @@ class AgentCoordinator:
                     isolated_context = _json_copy(
                         dict(envelope.context), label="delegation context"
                     )
-                    result = await self.orchestrator.dispatch(
-                        AgentTask(
-                            id=envelope.task_id,
-                            description=envelope.description,
-                            assigned_to=envelope.assigned_to,
-                            context=isolated_context,
-                        )
+                    task = AgentTask(
+                        id=envelope.task_id,
+                        description=envelope.description,
+                        assigned_to=envelope.assigned_to,
+                        context=isolated_context,
                     )
+                    if envelope.timeout_seconds is None:
+                        result = await self.orchestrator.dispatch(task)
+                    else:
+                        deadline = asyncio.timeout(envelope.timeout_seconds)
+                        try:
+                            async with deadline:
+                                result = await self.orchestrator.dispatch(task)
+                        except TimeoutError:
+                            if deadline.expired():
+                                return DelegationOutcome(
+                                    envelope,
+                                    "failed",
+                                    error=(
+                                        "TimeoutError: delegation exceeded "
+                                        f"{envelope.timeout_seconds} seconds"
+                                    ),
+                                )
+                            raise
                     return DelegationOutcome(envelope, "completed", result=result)
                 except asyncio.CancelledError:
                     raise
