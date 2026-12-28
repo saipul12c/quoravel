@@ -73,8 +73,11 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     if(!Number.isSafeInteger(id)||id<1) return ctx.text('Kursus tidak valid.',{status:400});
     const course=await db.table<CourseRow>('courses').where('id',id).where('published',1).first();
     if(!course) return ctx.text('Kursus tidak ditemukan.',{status:404});
-    const existing=await db.table<EnrollmentRow>('enrollments').where('course_id',id).where('learner_id',user.id).first();
-    if(!existing) await db.table('enrollments').insert({course_id:id,learner_id:user.id,created_at:new Date().toISOString()});
+    const placeholders=[db.driver.placeholder(1),db.driver.placeholder(2),db.driver.placeholder(3)].join(', ');
+    await db.statement(
+      `insert into "enrollments" ("course_id","learner_id","created_at") values (${placeholders}) on conflict ("course_id","learner_id") do nothing`,
+      [id,user.id,new Date().toISOString()],
+    );
     return ctx.redirect(`/courses/${course.slug}`);
   },{middleware:[requireUser]});
 
@@ -124,8 +127,11 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     if(!lesson) return ctx.text('Materi tidak ditemukan.',{status:404});
     const enrollment=await db.table<EnrollmentRow>('enrollments').where('course_id',course.id).where('learner_id',user.id).first();
     if(!enrollment && !canManage(user,course)) return ctx.text('Akses ditolak.',{status:403});
-    const existing=await db.table<ProgressRow>('lesson_progress').where('lesson_id',lesson.id).where('learner_id',user.id).first();
-    if(!existing) await db.table('lesson_progress').insert({lesson_id:lesson.id,learner_id:user.id,completed_at:new Date().toISOString()});
+    const placeholders=[db.driver.placeholder(1),db.driver.placeholder(2),db.driver.placeholder(3)].join(', ');
+    await db.statement(
+      `insert into "lesson_progress" ("lesson_id","learner_id","completed_at") values (${placeholders}) on conflict ("lesson_id","learner_id") do nothing`,
+      [lesson.id,user.id,new Date().toISOString()],
+    );
     return ctx.redirect(`/learn/${course.slug}/${lesson.id}`);
   },{middleware:[requireUser]});
 
