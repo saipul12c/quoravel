@@ -669,3 +669,13 @@ shared-local-filesystem primitive, not a network queue.
 - Ruff then found one import-order issue in `qae_worker.py` and three overlong test setup lines. No test assertion failed.
 - Corrected import ordering and wrapped the three setup calls without changing behavior or weakening tests.
 - The earlier CI failure belongs to the pre-correction head; the correction head requires fresh full CI before verification.
+
+
+### CI correction — worker heartbeat error test line length (2026-12-28)
+
+- **Failure evidence:** Agent Engine Python run `52191656531` completed all 318 collected tests successfully on the inspected Linux jobs and 317 passed/1 platform skip on Windows, but all six matrix jobs failed Ruff with the same E501 at `tests/test_worker.py:313` (116 characters; configured limit 100).
+- **Root cause:** the last unexpected-heartbeat-error regression had one long `QAEWorker` constructor line. This was a lint-only failure; no test assertion failed.
+- **Correction commit:** `4a191bed06a9563a1a81ff6d251f76e7f6dd67cf` wraps that constructor across lines. Runtime logic, assertions, and lint policy are unchanged.
+- **Other workflows on the failed head:** repository CI `52191656509` passed; staging smoke `52191656529` passed.
+- **Verification:** a fresh Agent Engine matrix, repository CI, and staging smoke on the corrected head are required. Do not call the worker metrics slice VERIFIED until all required workflows pass.
+- **Scope:** one test formatting correction and PR33 living-document updates only; PR28/PR30 remain consumed dependencies and PR31 remains untouched. PR33 remains Draft/unmerged.
