@@ -66,3 +66,16 @@ Manifest schemas are validated at provider registration. Invalid property maps, 
 `CommandExecutionManager` provides process-local `start`, `get`, `list`, and `cancel` operations for hosts that need asynchronous execution tracking. Every started command still runs through `CommandExecutor`, so authorization and approval checks are not bypassed. Completed history is bounded by `maxRecords` (default 500), and returned snapshots are defensive copies.
 
 This manager is intentionally in-memory: records disappear on process restart and it is not a durable job queue. Production hosts needing recovery must supply persistent storage, worker coordination, ownership checks, and reconciliation for interrupted jobs.
+
+## Managed execution API, ownership and audit
+
+Hosts can inject a CommandExecutionManager into handleCommandApiRequest to enable:
+- POST /commands/:name/start for asynchronous execution (202 response).
+- GET /executions and GET /executions/:id for actor-scoped status.
+- POST /executions/:id/cancel for actor-scoped cancellation.
+
+The request's actor must come from trusted host authentication middleware, never directly from an untrusted request body. The adapter deliberately returns 404 for executions owned by another actor. It does not implement authentication, CSRF protection, rate limiting, or a network server.
+
+The manager supports waitFor, status filters, bounded listing, global/per-actor active limits, and cancelAll for host shutdown. It is process-local and does not survive restarts.
+
+CommandAuditStore defines the host persistence boundary. InMemoryCommandAuditStore is bounded and defensive but non-durable; use a database-backed implementation for production retention. createAuditStorePolicy(store) adapts a store to the executor's audit callback without replacing authorization or approval policy.
