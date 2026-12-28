@@ -336,34 +336,47 @@ export class CommandExecutor {
         phase, timestamp: new Date().toISOString(), risk: manifest.risk, ...(message ? { message } : {}),
       });
     };
+    const auditFailure = (error: unknown): CommandResult => ({
+      ok: false, code: 'AUDIT_FAILED', message: error instanceof Error ? error.message : String(error),
+    });
     const errors = validateInput(input, manifest.input);
     if (errors.length) {
-      await emit('failed', errors.join(' '));
+      try { await emit('failed', errors.join(' ')); } catch (error) { return auditFailure(error); }
       return { ok: false, code: 'INVALID_INPUT', message: errors.join(' ') };
     }
     if (options.signal?.aborted) return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum dimulai.' };
-    const allowed = await options.policy?.authorize?.(manifest, options.actor) ?? false;
+    let allowed: boolean;
+    try {
+      allowed = await options.policy?.authorize?.(manifest, options.actor) ?? false;
+    } catch (error) {
+      return { ok: false, code: 'POLICY_ERROR', message: error instanceof Error ? error.message : String(error) };
+    }
     if (options.signal?.aborted) {
-      await emit('cancelled', 'Eksekusi dibatalkan saat pemeriksaan izin.');
+      try { await emit('cancelled', 'Eksekusi dibatalkan saat pemeriksaan izin.'); } catch (error) { return auditFailure(error); }
       return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum handler dimulai.' };
     }
     if (!allowed) {
-      await emit('denied', 'Policy tidak memberikan izin.');
+      try { await emit('denied', 'Policy tidak memberikan izin.'); } catch (error) { return auditFailure(error); }
       return { ok: false, code: 'FORBIDDEN', message: 'Izin command tidak diberikan oleh policy.' };
     }
     if (options.dryRun) {
-      await emit('planned');
+      try { await emit('planned'); } catch (error) { return auditFailure(error); }
       return { ok: true, data: this.plan(name, input) as unknown as JsonValue, message: 'Rencana dibuat; handler tidak dijalankan.' };
     }
     if (manifest.approvalRequired) {
-      const approved = await options.policy?.approve?.({ manifest, input, ...(options.actor ? { actor: options.actor } : {}) }) ?? false;
+      let approved: boolean;
+      try {
+        approved = await options.policy?.approve?.({ manifest, input, ...(options.actor ? { actor: options.actor } : {}) }) ?? false;
+      } catch (error) {
+        return { ok: false, code: 'POLICY_ERROR', message: error instanceof Error ? error.message : String(error) };
+      }
       if (!approved) {
-        await emit('denied', 'Approval manusia tidak tersedia atau ditolak.');
+        try { await emit('denied', 'Approval manusia tidak tersedia atau ditolak.'); } catch (error) { return auditFailure(error); }
         return { ok: false, code: 'APPROVAL_REQUIRED', message: 'Command membutuhkan approval eksplisit.' };
       }
     }
     if (options.signal?.aborted) {
-      await emit('cancelled', 'Eksekusi dibatalkan sebelum handler dimulai.');
+      try { await emit('cancelled', 'Eksekusi dibatalkan sebelum handler dimulai.'); } catch (error) { return auditFailure(error); }
       return { ok: false, code: 'CANCELLED', message: 'Eksekusi dibatalkan sebelum handler dimulai.' };
     }
     const controller = new AbortController();
