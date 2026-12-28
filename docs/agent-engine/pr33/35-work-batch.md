@@ -108,3 +108,10 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Enforced globally unique delegation/task IDs within the coordinator instance.
 - Added tests for cross-batch budget exhaustion and duplicate identity rejection.
 - Source and tests committed; fresh CI verification pending.
+
+
+## Delegation DAG preflight hardening (2026-12-28)
+- `delegate_waves` now validates the entire graph before dispatching any specialist: envelope types, correlation/parent identity, unique run IDs, depth, registered specialist role, required capabilities, and total run budget.
+- This prevents partial side effects when a later dependency wave contains an invalid capability or would exceed the total run budget.
+- Added tests proving invalid correlation, capability, and total-budget conditions fail before the provider is invoked.
+- Fresh CI remains pending for the latest source/test changes.
