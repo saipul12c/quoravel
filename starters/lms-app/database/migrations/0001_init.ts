@@ -10,6 +10,10 @@ export async function up({ connection }: MigrationContext): Promise<void> {
   await connection.statement(`create table if not exists "enrollments" ("id" ${id}, "course_id" integer not null, "learner_id" integer not null, "created_at" text not null, unique("course_id","learner_id"))`);
   await connection.statement(`create table if not exists "lesson_progress" ("id" ${id}, "lesson_id" integer not null, "learner_id" integer not null, "completed_at" text not null, unique("lesson_id","learner_id"))`);
   await connection.statement('create table if not exists "sessions" ("id" text primary key, "payload" text not null, "expires_at" bigint not null)');
+  await connection.statement('create index if not exists "courses_published_created_at_idx" on "courses" ("published","created_at")');
+  await connection.statement('create index if not exists "lessons_course_published_position_idx" on "lessons" ("course_id","published","position")');
+  await connection.statement('create index if not exists "enrollments_learner_idx" on "enrollments" ("learner_id")');
+  await connection.statement('create index if not exists "lesson_progress_learner_idx" on "lesson_progress" ("learner_id")');
   if (getApplicationEnvironment() !== 'production') {
     const hasher = new PasswordHasher({ warnOnFallback: false });
     const now = new Date().toISOString();
