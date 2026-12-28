@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   installComponentTransaction,
+  installComponentsTransaction,
   normalizeOwnedPath,
   uninstallComponentTransaction,
   updateComponentTransaction,
@@ -27,6 +28,47 @@ const hash = async (content: string) => `sha256:${content}`;
 const empty: OwnershipRegistry = { version: 1, components: [], files: [] };
 
 describe('transactional component lifecycle', () => {
+  it('installs a dependency-ordered component batch and shares identical files', async () => {
+    const { port, files } = memoryPort({}, Number.POSITIVE_INFINITY);
+    const result = await installComponentsTransaction(port, hash, {
+      registry: empty,
+      components: [
+        { component: { id: 'base', version: '1.0.0' }, files: [{ path: 'src/shared.ts', content: 'shared' }] },
+        { component: { id: 'feature', version: '1.0.0' }, files: [{ path: 'src/shared.ts', content: 'shared' }, { path: 'src/feature.ts', content: 'feature' }] },
+      ],
+    });
+    expect(result.registry.components.map((component) => component.id)).toEqual(['base', 'feature']);
+    expect(result.registry.files.find((file) => file.path === 'src/shared.ts')?.owners).toEqual(['base', 'feature']);
+    expect(files.get('src/feature.ts')).toBe('feature');
+    expect(JSON.parse(files.get('.quoravel/components.json') ?? '{}')).toEqual(result.registry);
+  });
+
+  it('rolls back every earlier component when a later batch commit fails', async () => {
+    const { port, files } = memoryPort({ '.quoravel/components.json': 'original-registry' }, 4);
+    await expect(installComponentsTransaction(port, hash, {
+      registry: empty,
+      components: [
+        { component: { id: 'base', version: '1.0.0' }, files: [{ path: 'src/base.ts', content: 'base' }] },
+        { component: { id: 'feature', version: '1.0.0' }, files: [{ path: 'src/feature.ts', content: 'feature' }] },
+      ],
+    })).rejects.toThrow('simulated disk failure');
+    expect(files.has('src/base.ts')).toBe(false);
+    expect(files.has('src/feature.ts')).toBe(false);
+    expect(files.get('.quoravel/components.json')).toBe('original-registry');
+  });
+
+  it('rejects duplicate batch component IDs before writing files', async () => {
+    const { port, files } = memoryPort({}, Number.POSITIVE_INFINITY);
+    await expect(installComponentsTransaction(port, hash, {
+      registry: empty,
+      components: [
+        { component: { id: 'same', version: '1.0.0' }, files: [{ path: 'src/one.ts', content: 'one' }] },
+        { component: { id: 'same', version: '1.0.0' }, files: [{ path: 'src/two.ts', content: 'two' }] },
+      ],
+    })).rejects.toThrow('duplikat');
+    expect(files.size).toBe(0);
+  });
+
   it('normalizes safe relative paths and rejects traversal/absolute paths', () => {
     expect(normalizeOwnedPath('src\\routes\\index.ts')).toBe('src/routes/index.ts');
     expect(() => normalizeOwnedPath('../outside')).toThrow();
