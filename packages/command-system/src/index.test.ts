@@ -148,6 +148,41 @@ describe('CommandExecutor', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('audits authorization and approval policy exceptions without invoking handlers', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest({ approvalRequired: true, risk: 'destructive', idempotent: false }), handler);
+    const audit = vi.fn();
+    const executor = new CommandExecutor(registry);
+    const authorization = await executor.execute('test:echo', { message: 'policy' }, {
+      policy: { authorize: () => { throw new Error('authorization unavailable'); }, audit },
+    });
+    expect(authorization.code).toBe('POLICY_ERROR');
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ phase: 'failed', message: expect.stringContaining('authorization unavailable') }));
+    audit.mockClear();
+    const approval = await executor.execute('test:echo', { message: 'policy' }, {
+      policy: { authorize: () => true, approve: () => { throw new Error('approval unavailable'); }, audit },
+    });
+    expect(approval.code).toBe('POLICY_ERROR');
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ phase: 'failed', message: expect.stringContaining('approval unavailable') }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('audits cancellation that is already signalled before authorization', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest(), handler);
+    const controller = new AbortController();
+    controller.abort();
+    const audit = vi.fn();
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'cancelled' }, {
+      signal: controller.signal, policy: { authorize: () => true, audit },
+    });
+    expect(result.code).toBe('CANCELLED');
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({ phase: 'cancelled' }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('contains audit callback failures on preflight outcomes', async () => {
     const registry = new CommandRegistry();
     registry.register(manifest(), () => ({ ok: true }));
