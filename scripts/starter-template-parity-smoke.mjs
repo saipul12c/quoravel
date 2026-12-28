@@ -14,6 +14,7 @@ const dedicatedStarters = [
   { generator: 'create-quoravel-auth', starter: 'auth-app' },
   { generator: 'create-quoravel-backend', starter: 'backend-app' },
   { generator: 'create-quoravel-blog', starter: 'blog-app' },
+  { generator: 'create-quoravel-lms', starter: 'lms-app' },
   { generator: 'create-quoravel-ecommerce', starter: 'ecommerce-app' },
   { generator: 'create-quoravel-frontend', starter: 'frontend-app' },
   { generator: 'create-quoravel-saas', starter: 'saas-app' },
