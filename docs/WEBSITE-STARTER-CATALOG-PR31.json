@@ -10,7 +10,7 @@
     "currentMainBaselineRefreshedAt": "2026-12-26"
   },
   "inventory": {
-    "applicationStarterDirectories": 10,
+    "applicationStarterDirectories": 11,
     "implementationPackageDirectories": 135,
     "creatorGeneratorFamilyDirectories": 111,
     "projectGenerators": 109,
@@ -319,6 +319,55 @@
         "dev",
         "build",
         "start"
+      ]
+    },
+    {
+      "id": "lms-app",
+      "path": "starters/lms-app",
+      "role": "Learning management system with instructor authoring, learner enrollment, protected lessons and progress tracking",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ],
+      "implementationStatus": "implemented-awaiting-ci",
+      "generator": "create-quoravel-lms",
+      "workflows": [
+        "course-catalog",
+        "course-detail",
+        "instructor-course-authoring",
+        "lesson-management",
+        "course-publishing",
+        "enrollment",
+        "lesson-access-authorization",
+        "idempotent-progress-tracking"
+      ],
+      "limitations": [
+        "payment gateway not implemented",
+        "video hosting not implemented",
+        "certificate issuance not implemented",
+        "quiz and exam system not implemented",
+        "notifications and analytics not implemented"
       ]
     }
   ],
@@ -4875,6 +4924,32 @@
         "docs/WEBSITE-STARTER-CATALOG-PR31.json"
       ],
       "remainingGap": "Run full CI and production staging; add safe composition lockfile persistence and integrate a CLI command only after PR34 command registry reconciliation."
+    },
+    {
+      "date": "2026-12-28",
+      "area": "phase7-first-domain-starter-learning-management",
+      "status": "implemented-awaiting-ci",
+      "finding": "The canonical create-quoravel-lms generator was still scaffolding default-app and only adding preset metadata; it did not produce LMS domain behavior.",
+      "decision": "Reuse the canonical existing generator, add a dedicated lms-app starter derived from the existing secure full-stack foundation, and make template synchronization/package contents explicit.",
+      "evidence": [
+        "Added courses, lessons, enrollments and lesson_progress schema with unique constraints.",
+        "Added public course catalog/detail, instructor-owned course creation and lesson authoring, publishing, enrollment and protected lesson routes.",
+        "Added idempotent sequential progress completion and learner completion UI.",
+        "Production migrations require a valid bootstrap admin email and password; demo users and content are development-only.",
+        "Mapped create-quoravel-lms to lms-app and added template mapping, npm package file inclusion and prepack synchronization.",
+        "Added generated-project smoke for instructor authoring, publish, enrollment gate, lesson access and progress tracking.",
+        "Added LMS to template parity and dedicated generated-project smoke inventories."
+      ],
+      "files": [
+        "starters/lms-app",
+        "packages/create-quoravel-lms/bin/index.js",
+        "packages/create-quoravel-lms/package.json",
+        "packages/create-quoravel-lms/README.md",
+        "scripts/sync-template.mjs",
+        "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "scripts/starter-template-parity-smoke.mjs"
+      ],
+      "remainingGap": "Run full CI, packed generator install/typecheck/build, production bootstrap smoke, and LMS end-to-end workflow. Review concurrency/idempotency behavior and add dedicated unit tests before marking the starter verified."
     }
   ],
   "lifecycle": {
@@ -5012,11 +5087,10 @@
   },
   "starterExpansion": {
     "status": "backlog-only-not-implemented",
-    "existingDirectoryCount": 10,
-    "existingDomainSpecificApplicationCount": 6,
+    "existingDirectoryCount": 11,
+    "existingDomainSpecificApplicationCount": 7,
     "targetNewDedicatedStarters": 30,
     "candidates": [
-      "learning-management",
       "appointment-clinic-scheduling",
       "crm",
       "project-task-management",
@@ -5058,7 +5132,7 @@
         "create-quoravel-university",
         "create-quoravel-tutoring"
       ],
-      "status": "selected-for-first-dedicated-starter-not-yet-implemented",
+      "status": "implemented-awaiting-ci",
       "decision": "Upgrade/reuse an existing generator package rather than creating a duplicate generator package.",
       "requiredWorkflows": [
         "course-catalog",
@@ -5075,7 +5149,41 @@
         "video-hosting",
         "certificate-issuance",
         "external-learning-integrations"
-      ]
-    }
+      ],
+      "implementation": {
+        "starter": "starters/lms-app",
+        "generator": "packages/create-quoravel-lms",
+        "templateSync": "scripts/sync-template.mjs",
+        "smokeCoverage": "scripts/dedicated-starter-generated-project-smoke.mjs",
+        "workflowsImplemented": [
+          "course-catalog",
+          "course-detail",
+          "instructor-course-authoring",
+          "lesson-management",
+          "course-publishing",
+          "enrollment",
+          "lesson-access-authorization",
+          "idempotent-progress-tracking"
+        ],
+        "security": [
+          "instructor ownership enforced for course authoring",
+          "unpublished course hidden from public catalog",
+          "lesson content gated by enrollment or course ownership",
+          "unique constraints protect duplicate enrollment and lesson progress",
+          "production bootstrap admin credentials required"
+        ],
+        "verification": "awaiting-full-ci-and-generated-project-smoke",
+        "exclusions": [
+          "payment processing",
+          "video hosting",
+          "certificate issuance",
+          "quizzes and exams",
+          "notifications",
+          "analytics"
+        ]
+      }
+    },
+    "implementedNewDedicatedStarters": 1,
+    "remainingNewDedicatedStarters": 29
   }
 }
