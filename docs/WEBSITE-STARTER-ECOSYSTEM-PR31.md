@@ -1029,3 +1029,15 @@ The CLI batch is awaiting fresh CI and production staging on the corrected sourc
 3. Advance Phase 2/3 through shared contract validation and targeted modernization, avoiding duplicated starter and scaffold tests.
 4. Continue Phase 4/5 with multi-component composition transactions and rollback tests; preserve the no-shell/no-package-manager boundary until a separate allowlist/trust model exists.
 5. Reconcile PR #31 lifecycle CLI with PR #34's command registry before touching shared CLI entrypoints.
+
+
+## Atomic multi-component installation — implementation awaiting CI (2026-12-28)
+
+- Added `installComponentsTransaction` to the existing manifest lifecycle library; no new workspace package or dependency was introduced.
+- Accepts a dependency-ordered component batch and installs each component through the existing validated install primitive.
+- Wraps the full batch in an outer snapshot boundary: if any later component install or registry commit fails, all earlier file and ownership-registry changes are restored to the pre-batch state.
+- Enforces one canonical ownership registry path for the whole batch, rejects empty batches, duplicate/already-installed component IDs, and inconsistent per-component registry paths before mutation.
+- Preserves existing per-component path validation, capability validation, shared-file hash matching, and deterministic ownership registry ordering.
+- Added regression tests for successful multi-component composition with shared-file reference counting, duplicate IDs rejected before writes, and rollback of all earlier components when a later registry commit fails.
+- The caller must supply components in dependency-resolution order; this function does not itself resolve manifests or execute package-manager operations.
+- Verification for the expanded head is pending. Do not mark the batch complete until full CI and production staging pass.
