@@ -132,7 +132,41 @@ describe('CommandExecutor', () => {
     controller.abort();
     expect((await pending).code).toBe('CANCELLED');
   });
+  it('fails closed when the started audit callback rejects and never invokes the handler', async () => {
+    const registry = new CommandRegistry();
+    const handler = vi.fn(() => ({ ok: true }));
+    registry.register(manifest({ timeoutMs: 5_000 }), handler);
+    const audit = vi.fn(async (event: { phase: string }) => {
+      if (event.phase === 'started') throw new Error('audit store unavailable');
+    });
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'audit failure' }, {
+      policy: { authorize: () => true, audit },
+    });
+    expect(result).toMatchObject({ ok: false, code: 'AUDIT_FAILED', message: 'audit store unavailable' });
+    expect(handler).not.toHaveBeenCalled();
+    expect(audit).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports terminal audit callback failures without leaking them as rejected executor promises', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const audit = vi.fn(async (event: { phase: string }) => {
+      if (event.phase === 'succeeded') throw new Error('terminal audit unavailable');
+    });
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'terminal audit' }, {
+      policy: { authorize: () => true, audit,
+      },
+    });
+    expect(result).toMatchObject({ ok: false, code: 'AUDIT_FAILED', message: 'terminal audit unavailable' });
+    expect(audit.mock.calls.map(([event]) => event.phase)).toEqual(['started', 'succeeded']);
+  });
+
   it('rejects invalid handler result envelopes', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => null as never);
+    const result = await new CommandExecutor(registry).execute('test:echo', { message: 'x' }, { policy: { authorize: () => true } });
+    expect(result.code).toBe('HANDLER_ERROR');
+  });  it('rejects invalid handler result envelopes', async () => {
     const registry = new CommandRegistry();
     registry.register(manifest(), () => null as never);
     const result = await new CommandExecutor(registry).execute('test:echo', { message: 'x' }, { policy: { authorize: () => true } });
