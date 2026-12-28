@@ -93,6 +93,7 @@ class DelegationEnvelope:
     context: Mapping[str, Any] = field(default_factory=dict)
     depth: int = 1
     timeout_seconds: float | None = None
+    required_capabilities: tuple[str, ...] = ()
 
     SCHEMA_VERSION = 1
 
@@ -113,6 +114,14 @@ class DelegationEnvelope:
             or self.timeout_seconds <= 0
         ):
             raise CoordinationError("delegation timeout_seconds must be finite and positive")
+        if isinstance(self.required_capabilities, (str, bytes)):
+            raise CoordinationError("required_capabilities must be a sequence of strings")
+        capabilities = tuple(self.required_capabilities)
+        if any(not isinstance(item, str) or not item.strip() for item in capabilities):
+            raise CoordinationError("required_capabilities must contain non-empty strings")
+        if len(set(capabilities)) != len(capabilities):
+            raise CoordinationError("required_capabilities must be unique")
+        object.__setattr__(self, "required_capabilities", capabilities)
         if not isinstance(self.context, Mapping):
             raise CoordinationError("delegation context must be a mapping")
         copied = _json_copy(dict(self.context), label="delegation context")
@@ -130,6 +139,7 @@ class DelegationEnvelope:
             "context": _json_copy(dict(self.context), label="delegation context"),
             "depth": self.depth,
             "timeout_seconds": self.timeout_seconds,
+            "required_capabilities": list(self.required_capabilities),
         }
 
     def to_json(self) -> str:
@@ -149,7 +159,7 @@ class DelegationEnvelope:
             "schema_version", "delegation_id", "correlation_id", "parent_task_id",
             "task_id", "assigned_to", "description", "context", "depth",
         }
-        allowed = required | {"timeout_seconds"}
+        allowed = required | {"timeout_seconds", "required_capabilities"}
         if not required.issubset(data) or not set(data).issubset(allowed):
             raise CoordinationError("delegation JSON has missing or unknown fields")
         if (
@@ -160,6 +170,9 @@ class DelegationEnvelope:
             raise CoordinationError("unsupported delegation schema version")
         if not isinstance(data["context"], dict):
             raise CoordinationError("delegation context must be an object")
+        required_capabilities = data.get("required_capabilities", [])
+        if not isinstance(required_capabilities, list):
+            raise CoordinationError("required_capabilities must be an array")
         return cls(
             delegation_id=data["delegation_id"],
             correlation_id=data["correlation_id"],
@@ -170,6 +183,7 @@ class DelegationEnvelope:
             context=data["context"],
             depth=data["depth"],
             timeout_seconds=data.get("timeout_seconds"),
+            required_capabilities=tuple(required_capabilities),
         )
 
 
@@ -271,6 +285,12 @@ class AgentCoordinator:
             if profile is None or profile.role != "specialist":
                 raise CoordinationError(
                     f"target {item.assigned_to!r} is not a registered specialist"
+                )
+            missing = set(item.required_capabilities) - set(profile.capabilities)
+            if missing:
+                raise CoordinationError(
+                    f"target {item.assigned_to!r} lacks required capabilities: "
+                    + ", ".join(sorted(missing))
                 )
 
         semaphore = asyncio.Semaphore(self.max_concurrency)
