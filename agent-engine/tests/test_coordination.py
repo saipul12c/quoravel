@@ -55,6 +55,7 @@ def make_coordinator(*, delay=0.0, fail_for=(), max_concurrency=2, max_depth=4):
 def envelope(
     task_id="task-1", *, delegation_id=None, assigned_to="researcher",
     context=None, depth=1, correlation_id="corr-1", parent_task_id="parent-1",
+    timeout_seconds=None,
 ):
     return DelegationEnvelope(
         delegation_id=delegation_id or f"delegation-{task_id}",
@@ -65,6 +66,7 @@ def envelope(
         description=f"perform {task_id}",
         context={} if context is None else context,
         depth=depth,
+        timeout_seconds=timeout_seconds,
     )
 
 
@@ -221,6 +223,41 @@ async def test_each_specialist_receives_an_isolated_context_copy():
         for call in provider.prompts
     )
 
+
+
+@pytest.mark.parametrize("timeout_seconds", [0, -1, float("nan"), float("inf"), True])
+def test_delegation_timeout_must_be_finite_and_positive(timeout_seconds):
+    with pytest.raises(CoordinationError, match="timeout_seconds"):
+        envelope(timeout_seconds=timeout_seconds)
+
+
+@pytest.mark.asyncio
+async def test_delegation_deadline_cancels_slow_specialist_and_reports_timeout():
+    coordinator, provider = make_coordinator(delay=0.2)
+    outcomes = await coordinator.delegate((
+        envelope("slow", timeout_seconds=0.01),
+        envelope("fast", assigned_to="writer", timeout_seconds=1.0),
+    ))
+    assert [outcome.status for outcome in outcomes] == ["failed", "completed"]
+    assert "exceeded 0.01 seconds" in outcomes[0].error
+    assert provider.active == 0
+
+
+@pytest.mark.asyncio
+async def test_provider_timeout_is_not_misreported_as_deadline_expiry():
+    class TimeoutProvider(RecordingProvider):
+        async def complete(self, *, model, system, prompt):
+            raise TimeoutError("provider transport timed out")
+
+    provider = TimeoutProvider()
+    orchestrator = AgentOrchestrator(AgentRuntime(provider, "local"))
+    orchestrator.register(AgentSpec("researcher", "research", "Research carefully."))
+    coordinator = AgentCoordinator(
+        orchestrator, (AgentProfile("researcher", "specialist"),)
+    )
+    outcomes = await coordinator.delegate((envelope("provider-timeout", timeout_seconds=1),))
+    assert outcomes[0].status == "failed"
+    assert "provider transport timed out" in outcomes[0].error
 
 @pytest.mark.asyncio
 async def test_cancellation_is_not_converted_into_a_failed_outcome():
