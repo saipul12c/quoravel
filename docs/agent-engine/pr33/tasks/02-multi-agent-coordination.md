@@ -1,6 +1,6 @@
 # Task 02 — Multi-Agent Coordination
 
-**Status:** IN_PROGRESS — first bounded delegation slice is CI-verified. Versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, per-delegation deadlines, and host workflow adapters remain open.
+**Status:** IN_PROGRESS — first bounded delegation slice is CI-verified. Versioned delegation contracts, specialist profiles, bounded parallel dispatch, scoped JSON context, stable result ordering, partial-failure reporting, and cancellation propagation are implemented. Supervisor planning, dependency-aware waves, conflict resolution, recursion authorization, durable delegation, parent-run cancellation wiring, and host workflow adapters remain open. Per-delegation deadlines are implemented in a new unverified slice.
 
 ## Before PR33
 - `AgentOrchestrator` registered agents and dispatched one `AgentTask`.
@@ -16,6 +16,7 @@
 - Context is validated and copied when an envelope is created and again before dispatch; each specialist receives its own task context.
 - Parallel dispatch preserves input result order. Individual specialist exceptions become explicit failed outcomes while other delegations can complete.
 - Cancellation is propagated rather than converted into a normal failure outcome.
+- Added an optional per-delegation `timeout_seconds` deadline to the versioned envelope; expiry cancels the specialist task and becomes an explicit failed outcome. Provider-originated `TimeoutError` is kept distinct from deadline expiry.
 - Added focused tests for serialization, schema rejection, invalid context, unregistered profiles, concurrency, partial failure, duplicate identity, correlation, depth, context isolation, and cancellation.
 - Added `qae_coordination` to setuptools `py-modules`.
 
@@ -23,7 +24,7 @@
 - Add supervisor policy/planning contract and capability-based target selection.
 - Add dependency-aware execution waves and deterministic conflict-resolution strategies.
 - Add total run-level delegation budget shared across batches, recursion/spawn authorization, and cycle prevention.
-- Add per-delegation deadlines and cancellation propagation from parent autonomous runs.
+- Add cancellation propagation from parent autonomous runs and run-wide spawn budgets.
 - Add durable delegation state and idempotent recovery integrated with run envelopes and the step journal.
 - Add host adapter for `@quoravel/ai-workflows`; do not rebuild its generic DAG engine in Python.
 - Define cross-agent result provenance and prevent untrusted specialist output from silently changing supervisor policy.
@@ -48,3 +49,11 @@
 - Agent Engine Python CI `52234406869` passed all six Python/OS jobs; Linux jobs reported 336 passed, Windows jobs 335 passed plus one privileged symlink test skipped. Ruff passed in all jobs.
 - Repository CI `52234406856` passed 9/9 jobs; staging smoke `52234406870` passed 1/1.
 - The first bounded coordination slice (items 05–10 in `35-work-batch.md`) is verified. Remaining work is not implicitly completed by this gate: deadlines, dependency waves, capability routing, total run budgets, conflict resolution, durable delegation, and host adapters remain open.
+
+
+## Follow-up slice — per-delegation deadlines (2026-12-28)
+
+- Added optional positive finite `timeout_seconds` to schema-v1 delegation envelopes and strict serialization/deserialization.
+- Coordinator now cancels an expired specialist call and returns a failed outcome with an explicit deadline diagnostic; provider-raised `TimeoutError` is not mislabeled as deadline expiry.
+- Added regression tests for zero/negative/non-finite/boolean timeout values, timeout cancellation while another specialist completes, and provider timeout classification.
+- New code/test head requires fresh Agent Engine matrix, Ruff, repository CI, and staging smoke. Do not mark this follow-up verified until all gates pass.
