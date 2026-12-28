@@ -8,7 +8,7 @@ loadEnvironment(process.cwd());
 const environment = getApplicationEnvironment();
 
 export const appConfig = {
-  name: process.env.APP_NAME ?? 'Quoravel Blog',
+  name: process.env.APP_NAME ?? 'Quoravel Academy',
   url: process.env.APP_URL ?? 'http://localhost:3000',
   env: environment,
 };
