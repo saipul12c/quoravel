@@ -221,8 +221,10 @@ def memory_record_from_payload(payload: Any) -> MemoryRecord:
     }
     if not isinstance(payload, dict) or set(payload) != expected:
         raise MemoryValidationError("memory payload fields do not match schema v1")
-    if payload["schema_version"] != MEMORY_SCHEMA_VERSION or isinstance(
-        payload["schema_version"], bool
+    if (
+        isinstance(payload["schema_version"], bool)
+        or not isinstance(payload["schema_version"], int)
+        or payload["schema_version"] != MEMORY_SCHEMA_VERSION
     ):
         raise MemoryValidationError("unsupported memory schema version")
     scope = payload["scope"]
