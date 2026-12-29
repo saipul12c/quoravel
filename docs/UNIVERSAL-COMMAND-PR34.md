@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 54%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 54%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -557,3 +557,11 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Removed only the unused imports; retained the canonical payload import in the property-ordering test and the signed-message imports used by cryptographic fixtures.
 - UCS-104 — remove unused signature helper imports and keep test imports minimal: implemented. Fresh CI/staging on the new HEAD required; no green status is inferred from the previous run.
 - Staging run 52499547793 for the prior HEAD passed production-mode SQLite smoke. This evidence does not validate the lint-fix commit.
+
+
+### 2026-12-29 — restore canonical payload test binding (UCS-105)
+- CI run 52520122395 on HEAD `edc52dbf7bec2a6b99774dfbce478a816982664d` showed that the earlier lint cleanup removed one import still used by the canonical-property-ordering assertion.
+- Root cause was a test-only `ReferenceError: createProviderSignaturePayload is not defined`, not a production PostgreSQL schema defect. The same single test failure caused quality, coverage and PostgreSQL matrix jobs to fail; PostgreSQL service logs contained an expected missing-table query from a test that cleans up its fixture, but the runner's final Vitest failure was the missing helper binding.
+- Restored only `createProviderSignaturePayload` in the canonicalization test import and kept the genuinely unused `createProviderSignatureMessage` binding removed.
+- UCS-105 — restore the canonical payload helper import while keeping lint clean: implemented. Fresh full CI/staging on the resulting HEAD is required.
+- CI run 52520122395: build, E2E (30 Playwright tests), package integrity and clean-install/release smoke passed; lint/test, coverage and PostgreSQL integration failed due the same test binding issue. Staging run 52520122330 passed production-mode SQLite smoke. These results are specific to the pre-fix HEAD and are not validation of the fix.
