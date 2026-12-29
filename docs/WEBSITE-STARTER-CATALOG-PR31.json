@@ -5018,6 +5018,15 @@
         "ciJobsPassed": 11,
         "stagingRun": "52499143682"
       }
+    },
+    {
+      "date": "2026-12-29",
+      "area": "lms-first-write-concurrency-regression",
+      "status": "implemented-awaiting-ci",
+      "commit": "b51833627a041687ac8da966bc68329dabba748a",
+      "finding": "The earlier generated smoke sent concurrent duplicate requests only after the first write had already completed, so it did not force a race on the first insert.",
+      "correction": "The first enrollment and first lesson-completion writes now each run three requests concurrently; the smoke queries the generated SQLite DB and asserts exact unique-row counts.",
+      "verification": "awaiting-fresh-full-ci-and-staging"
     }
   ],
   "lifecycle": {
@@ -5257,6 +5266,15 @@
           "coverageObserved": "82.65%",
           "coverageMinimum": "80%",
           "generatedLmsEnrollmentSmoke": "passed"
+        },
+        "concurrencyHardening": {
+          "status": "implemented-awaiting-ci",
+          "smoke": "first enrollment and first lesson completion each issue three concurrent requests",
+          "databaseAssertions": [
+            "exactly one enrollment row for the generated course and learner",
+            "exactly one progress row for the generated lesson and learner"
+          ],
+          "commit": "b51833627a041687ac8da966bc68329dabba748a"
         }
       },
       "verification": "ci-and-generated-project-smoke-verified"
