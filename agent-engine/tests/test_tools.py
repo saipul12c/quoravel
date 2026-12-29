@@ -231,8 +231,13 @@ async def test_concurrent_invocations_are_limited_by_semaphore():
     assert peak <= 2
 
 
-def test_tool_contract_rejects_invalid_limits_and_non_callable_handler():
+def test_tool_contract_rejects_invalid_limits_and_sync_handlers():
+    async def handler(args):
+        return {"value": "ok"}
+
     with pytest.raises(ValueError):
-        ToolDefinition("bad", "cap", {}, lambda args: None, max_concurrency=0)
+        ToolDefinition("bad", "cap", {}, handler, max_concurrency=0)
+    with pytest.raises(TypeError):
+        ToolDefinition("sync", "cap", {}, lambda args: {"value": "unsafe"})
     with pytest.raises(ValueError):
         ToolGrant(ToolIdentity("t", "a", "g", "r"), "x", frozenset())
