@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 54%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 56%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -565,3 +565,17 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Restored only `createProviderSignaturePayload` in the canonicalization test import and kept the genuinely unused `createProviderSignatureMessage` binding removed.
 - UCS-105 — restore the canonical payload helper import while keeping lint clean: implemented. Fresh full CI/staging on the resulting HEAD is required.
 - CI run 52520122395: build, E2E (30 Playwright tests), package integrity and clean-install/release smoke passed; lint/test, coverage and PostgreSQL integration failed due the same test binding issue. Staging run 52520122330 passed production-mode SQLite smoke. These results are specific to the pre-fix HEAD and are not validation of the fix.
+
+
+### 2026-12-29 — provider trust policy defensive validation (UCS-106–UCS-109)
+- Hardened trust-root parsing before key lookup: malformed/null entries, empty identifiers or public keys, non-boolean revocation flags, invalid provider scopes, and malformed validity timestamps now fail closed as `INVALID_TRUST_POLICY`.
+- A supplied clock must be callable and return a valid Date; exceptions and invalid clock results now fail closed instead of escaping from the verifier.
+- Optional expiry metadata must be a non-empty date when present; an empty string can no longer silently behave like an omitted expiry.
+- Ed25519 signatures must decode to exactly 64 bytes and use canonical base64 encoding before the crypto verifier is called.
+- Added regression tests for malformed trust-root entries, malformed provider scopes, throwing clocks, empty expiry, and invalid-length signature encodings.
+- UCS-106 — validate trust-key entry shape and fields: implemented/tested.
+- UCS-107 — contain clock-provider failures and invalid clocks: implemented/tested.
+- UCS-108 — reject empty or malformed optional expiry metadata: implemented/tested.
+- UCS-109 — enforce canonical 64-byte Ed25519 base64 encoding: implemented/tested.
+- Phase 4 estimate raised from 54% to 56%. Signed registry distribution, trust-root rotation/distribution, installer lifecycle, sandbox/isolation and safe uninstall remain incomplete.
+- Implementation commits: `1ac875ec` (verifier hardening), `f52c5d53` (regression tests). Full CI/staging on the resulting HEAD is pending; no validation success is claimed.
