@@ -151,3 +151,11 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Added regression coverage for persistence, tenant/agent/goal/user isolation, tags and score thresholds, expiry/purge, exact-scope deletion, audit fingerprints, duplicate IDs, invalid metadata/provenance, and persistent-path enforcement.
 - Added setuptools module registration and updated Task 03. The TypeScript host bridge and QAE runtime memory injection remain open; this slice does not claim cross-runtime integration.
 - PR33 remains Draft and unmerged. PR31 and merged PR28/PR30 sources remain out of scope.
+
+
+## Memory bridge schema follow-up (2026-12-29)
+- Added strict schema-v1 `memory_record_to_payload` / `memory_record_from_payload` serializers. Unknown/missing fields, unsupported/non-integer versions, invalid scope/provenance, and invalid JSON metadata are rejected.
+- Expanded tests for schema round-trip, version rejection, unknown/missing fields, namespace/provenance validation, and numeric type validation.
+- Added README usage and clarified that a versioned wire payload is not yet a live TypeScript transport.
+- Added next-slice work items: 37. TypeScript host transport; 38. autonomous runtime memory injection; 39. deterministic in-memory host fake; 40. cross-runtime restart/deletion/retention acceptance.
+- CI for these memory commits is pending; no local test execution is claimed.
