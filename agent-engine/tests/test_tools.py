@@ -188,7 +188,10 @@ async def test_audit_failure_fails_closed_before_handler():
     host, identity, _ = setup_host(handler, audit=audit)
     audit.fail = True
     with pytest.raises(ToolAuditError):
-        await host.invoke(identity, "lookup", {"key": "x"}, capabilities=frozenset({"records:read"}))
+        await host.invoke(
+            identity, "lookup", {"key": "x"},
+            capabilities=frozenset({"records:read"}),
+        )
     assert calls == []
 
 
@@ -200,7 +203,10 @@ async def test_timeout_is_bounded_and_audited():
 
     host, identity, audit = setup_host(handler, timeout=0.01)
     with pytest.raises(TimeoutError):
-        await host.invoke(identity, "lookup", {"key": "x"}, capabilities=frozenset({"records:read"}))
+        await host.invoke(
+            identity, "lookup", {"key": "x"},
+            capabilities=frozenset({"records:read"}),
+        )
     assert audit.events[-1].status == "timeout"
 
 
