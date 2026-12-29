@@ -803,3 +803,82 @@ describe('provider signing and trust policy', () => {
     expect(verifyProviderSignature(first, {} as never, { keys: [], maxSignatureAgeMs: 0 })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
   });
 });
+
+
+describe('trusted provider admission', () => {
+  it('registers commands only after a valid signature is verified', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, registerTrustedProvider } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = {
+      id: 'admitted.vendor', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'admitted.vendor.echo', name: 'admitted:echo', owner: 'admitted.vendor' }), handler: () => ({ ok: true }) }],
+    };
+    const signedAt = '2026-12-29T00:00:00.000Z';
+    const signature = {
+      algorithm: 'ed25519' as const, keyId: 'admission-key', signedAt,
+      signature: sign(null, Buffer.from(createProviderSignaturePayload(provider)), privateKey).toString('base64'),
+    };
+    const registry = new CommandRegistry();
+    const result = registerTrustedProvider(registry, provider, signature, {
+      keys: [{ keyId: 'admission-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() }],
+      now: () => new Date('2026-12-29T01:00:00.000Z'),
+    });
+    expect(result.ok).toBe(true);
+    expect(registry.resolve('admitted:echo')).toBeDefined();
+    if (result.ok) {
+      expect(result.keyId).toBe('admission-key');
+      expect(result.payloadDigest).toMatch(/^[a-f0-9]{64}$/);
+      result.registration.dispose();
+    }
+    expect(registry.size).toBe(0);
+  });
+
+  it('fails closed and leaves the registry unchanged for invalid or revoked signatures', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, registerTrustedProvider } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = {
+      id: 'blocked.vendor', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'blocked.vendor.echo', name: 'blocked:echo', owner: 'blocked.vendor' }), handler: () => ({ ok: true }) }],
+    };
+    const signature = {
+      algorithm: 'ed25519' as const, keyId: 'blocked-key', signedAt: '2026-12-29T00:00:00.000Z',
+      signature: sign(null, Buffer.from(createProviderSignaturePayload(provider)), privateKey).toString('base64'),
+    };
+    const registry = new CommandRegistry();
+    const base = { now: () => new Date('2026-12-29T01:00:00.000Z') };
+    const revoked = registerTrustedProvider(registry, provider, signature, {
+      ...base, keys: [{ keyId: 'blocked-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(), revoked: true }],
+    });
+    expect(revoked).toMatchObject({ ok: false, verification: { code: 'REVOKED_KEY' } });
+    expect(registry.size).toBe(0);
+    const tampered = { ...provider, version: '2.0.0' };
+    const invalid = registerTrustedProvider(registry, tampered, signature, {
+      ...base, keys: [{ keyId: 'blocked-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() }],
+    });
+    expect(invalid).toMatchObject({ ok: false, verification: { code: 'INVALID_SIGNATURE' } });
+    expect(registry.size).toBe(0);
+  });
+
+  it('still rejects invalid manifests and command collisions after signature verification', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, registerTrustedProvider } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = {
+      id: 'collision.vendor', version: '1.0.0',
+      commands: [{ manifest: manifest({ id: 'collision.vendor.echo', name: 'collision:echo', owner: 'collision.vendor' }), handler: () => ({ ok: true }) }],
+    };
+    const signature = {
+      algorithm: 'ed25519' as const, keyId: 'collision-key', signedAt: '2026-12-29T00:00:00.000Z',
+      signature: sign(null, Buffer.from(createProviderSignaturePayload(provider)), privateKey).toString('base64'),
+    };
+    const registry = new CommandRegistry();
+    registry.register(manifest({ id: 'existing.command', name: 'collision:echo' }), () => ({ ok: true }));
+    expect(() => registerTrustedProvider(registry, provider, signature, {
+      keys: [{ keyId: 'collision-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() }],
+      now: () => new Date('2026-12-29T01:00:00.000Z'),
+    })).toThrowError(CommandRegistryError);
+    expect(registry.size).toBe(1);
+  });
+});

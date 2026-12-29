@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 48%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 52%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -175,6 +175,10 @@ Natural-language requests must not bypass schemas, policy checks, authorization,
 - [x] UCS-097 — Signing-key validity windows and signature expiry.
 - [x] UCS-098 — Future timestamp and maximum signature-age rejection.
 - [x] UCS-099 — Manifest tamper detection and SHA-256 provenance digest.
+
+- [x] UCS-100 — Verify provider signature before registry admission.
+- [x] UCS-101 — Fail-closed trusted provider registration with no mutation on invalid signatures.
+- [x] UCS-102 — Preserve atomic registry collision/manifest validation after cryptographic verification.
 
 ## 8. Task register / master checklist
 
@@ -527,3 +531,11 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Documented the required host admission sequence: verify signature first, then register; signature verification alone does not install, sandbox, or execute a provider.
 - Phase 4 estimate raised from 40% to 48% for the implemented cryptographic provenance primitive; signed registry/distribution, trust-root rotation, installer lifecycle, isolation and safe uninstall remain open.
 - New implementation HEAD: `68b6e011f9a7702e55acdee8f740d042a26943b4`. CI/staging for this HEAD must be checked before validation status is updated.
+
+
+### 2026-12-29 — verified provider admission path (UCS-100–UCS-102)
+- Added `registerTrustedProvider`: verifies the detached Ed25519 signature and trust policy before registering any command.
+- Invalid, expired, revoked, out-of-scope, or tampered signatures return a typed verification failure and leave the registry unchanged.
+- Successful verification delegates to the existing atomic `registerProvider` path; manifest validation, owner checks, collision detection and rollback remain authoritative.
+- Added tests for valid admission/disposal, revoked key and tampered metadata fail-closed behavior, and collision handling after verification.
+- Phase 4 estimate raised from 48% to 52%. Signed registry distribution, trust-root lifecycle/rotation, installer lifecycle, sandbox/isolation and safe uninstall remain incomplete.

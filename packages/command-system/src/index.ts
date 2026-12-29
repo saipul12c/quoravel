@@ -6,6 +6,9 @@
  * guesses that a planned capability exists.
  */
 
+import { verifyProviderSignature } from './provider-trust.js';
+import type { ProviderSignature, ProviderTrustPolicy, ProviderVerificationResult } from './provider-trust.js';
+
 export type JsonPrimitive = string | number | boolean | null;
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 export type CommandRisk = 'read' | 'write' | 'destructive' | 'financial' | 'sensitive' | 'physical';
@@ -486,6 +489,31 @@ export function registerProvider(registry: CommandRegistry, provider: CommandPro
       disposed = true;
       for (const id of registered) registry.unregister(id);
     },
+  };
+}
+
+export type TrustedProviderRegistrationResult =
+  | { ok: true; registration: ProviderRegistration; keyId: string; payloadDigest: string }
+  | { ok: false; verification: Extract<ProviderVerificationResult, { ok: false }> };
+
+/**
+ * Verifies signed provider metadata before making any command executable.
+ * Hosts should use this admission helper instead of registerProvider for signed extensions.
+ */
+export function registerTrustedProvider(
+  registry: CommandRegistry,
+  provider: CommandProvider,
+  signature: ProviderSignature,
+  trustPolicy: ProviderTrustPolicy,
+): TrustedProviderRegistrationResult {
+  const verification = verifyProviderSignature(provider, signature, trustPolicy);
+  if (!verification.ok) return { ok: false, verification };
+  const registration = registerProvider(registry, provider);
+  return {
+    ok: true,
+    registration,
+    keyId: verification.keyId,
+    payloadDigest: verification.payloadDigest,
   };
 }
 
