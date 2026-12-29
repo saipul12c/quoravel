@@ -1213,3 +1213,11 @@ The first LMS CI attempt reached the test suite but failed one pre-existing inve
 ### LMS enrollment route correction (2026-12-29)
 
 The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) on learner enrollment; all other CI jobs and production staging passed. The route originally accepted a numeric course ID (`POST /courses/:id/enroll`), while the learner already navigates via the canonical public course slug. Changed enrollment to `POST /courses/:slug/enroll` and resolve the published course by its canonical slug before writing the unique enrollment row. Updated generated smoke to use the same slug from the public course URL. This removes a redundant ID extraction boundary and aligns enrollment with the public course resource. The failure response now includes HTTP status, redirect location and a bounded response body for future diagnosis. **Status: fix committed, awaiting fresh full CI and staging; LMS is not yet CI-verified.**
+
+
+### LMS enrollment CI diagnosis and correction (2026-12-29)
+
+- CI run [52494275333](https://github.com/saipul12c/quoravel/actions/runs/52494275333) and staging run [52494275367](https://github.com/saipul12c/quoravel/actions/runs/52494275367) completed: staging passed, CI failed in typecheck and generated LMS project typecheck.
+- The exact compiler error was `starters/lms-app/routes/web.ts(80,8): TS2304 Cannot find name 'id'`. The slug route migration changed the lookup to `course` but retained the previous numeric variable in the enrollment insert. The course-detail form also still generated the old numeric enrollment URL.
+- Corrected the insert to use the resolved `course.id` and changed the rendered form action to `/courses/${course.slug}/enroll`, matching the route and generated smoke contract.
+- No test threshold was lowered and no unrelated starter/PR-owned files were changed. **Status: correction committed; fresh full CI and staging are required before LMS can be marked verified.**
