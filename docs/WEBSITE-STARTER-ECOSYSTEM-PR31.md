@@ -1208,3 +1208,8 @@ Catalog count is now 11 starter directories (7 domain-specific applications, 4 f
 ### LMS inventory regression found during CI (2026-12-28)
 
 The first LMS CI attempt reached the test suite but failed one pre-existing inventory assertion in `tests/starter-manifest-integrity.test.ts`: it still expected exactly 10 starter directories. The actual new inventory is 11. Updated the assertion to 11; this was a stale count, not an application test or coverage-threshold issue. The rest of that run was cancelled after the failure. A fresh full CI and staging run on the corrected head is still required.
+
+
+### LMS enrollment route correction (2026-12-29)
+
+The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) on learner enrollment; all other CI jobs and production staging passed. The route originally accepted a numeric course ID (`POST /courses/:id/enroll`), while the learner already navigates via the canonical public course slug. Changed enrollment to `POST /courses/:slug/enroll` and resolve the published course by its canonical slug before writing the unique enrollment row. Updated generated smoke to use the same slug from the public course URL. This removes a redundant ID extraction boundary and aligns enrollment with the public course resource. The failure response now includes HTTP status, redirect location and a bounded response body for future diagnosis. **Status: fix committed, awaiting fresh full CI and staging; LMS is not yet CI-verified.**
