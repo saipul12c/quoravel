@@ -63,7 +63,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const lessons=await db.table<LessonRow>('lessons').where('course_id',course.id).where('published',1).orderBy('position').get();
     const enrollment=user ? await db.table<EnrollmentRow>('enrollments').where('course_id',course.id).where('learner_id',user.id).first() : null;
     return page(ctx,course.title,user,h('section',{},h('p',{class:'eyebrow'},'KURSUS'),h('h1',{},course.title),h('p',{class:'lead'},course.summary),
-      enrollment ? h('p',{class:'alert alert-success'},'Kamu sudah terdaftar di kursus ini.') : user ? h('form',{method:'post',action:`/courses/${course.id}/enroll`},formToken(ctx),h('button',{class:'btn',type:'submit'},'Daftar kursus')) : h('a',{href:'/login',class:'btn'},'Masuk untuk mendaftar'),
+      enrollment ? h('p',{class:'alert alert-success'},'Kamu sudah terdaftar di kursus ini.') : user ? h('form',{method:'post',action:`/courses/${course.slug}/enroll`},formToken(ctx),h('button',{class:'btn',type:'submit'},'Daftar kursus')) : h('a',{href:'/login',class:'btn'},'Masuk untuk mendaftar'),
       h('h2',{},'Materi kursus'),h('ol',{},lessons.map(lesson=>h('li',{},enrollment || (user && canManage(user,course)) ? h('a',{href:`/learn/${course.slug}/${lesson.id}`},lesson.title) : lesson.title)))));
   });
 
@@ -77,7 +77,7 @@ export function registerWebRoutes(router: Router, _app: Application): void {
     const placeholders=[db.driver.placeholder(1),db.driver.placeholder(2),db.driver.placeholder(3)].join(', ');
     await db.statement(
       `insert into "enrollments" ("course_id","learner_id","created_at") values (${placeholders}) on conflict ("course_id","learner_id") do nothing`,
-      [id,user.id,new Date().toISOString()],
+      [course.id,user.id,new Date().toISOString()],
     );
     return ctx.redirect(`/courses/${course.slug}`);
   },{middleware:[requireUser]});
