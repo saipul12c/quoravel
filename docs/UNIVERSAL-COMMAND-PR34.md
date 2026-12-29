@@ -604,3 +604,10 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - UCS-117 — package exports and usage documentation: implemented.
 - Phase 2 estimate raised from 65% to 68%; Phase 8 from 30% to 32%. This adapter is durable when backed by a persistent database, but it is not a durable execution queue, distributed worker, or restart-recovery system. Actual PostgreSQL/SQLite driver integration and production retention/backup policies remain host responsibilities.
 - Implementation commits: `a1ef72ec` (adapter), `7b3b7775` (public exports), `d8556f08` and `6638576c` (tests), `3b90a8b4` (README). Full CI/staging on the final HEAD remains required.
+
+
+### 2026-12-29 — provider scope callback typecheck repair (UCS-118)
+- The staging build on intermediate HEAD `1c77d5a4` found a declaration-build error in the new defensive provider-scope validator: TypeScript inferred the callback parameter as implicit `any` after `Array.isArray` narrowing.
+- Added an explicit `unknown` callback parameter type while retaining runtime string/non-empty validation.
+- UCS-118 — keep untrusted provider scope validation strict and declaration-build safe: implemented.
+- Commit: `5cd4ac74`. The failed staging run applies to the prior intermediate HEAD; the latest HEAD requires fresh CI and staging. No pass is claimed.
