@@ -64,8 +64,8 @@ export type ProviderSignatureMetadata = Pick<ProviderSignature, 'algorithm' | 'k
 /** Domain-separated signing bytes bind manifest, key identity and signature validity timestamps. */
 export function createProviderSignatureMessage(provider: CommandProvider, metadata: ProviderSignatureMetadata): string {
   if (!metadata || metadata.algorithm !== 'ed25519' || typeof metadata.keyId !== 'string' ||
-      !metadata.keyId.trim() || typeof metadata.signedAt !== 'string' ||
-      (metadata.expiresAt !== undefined && typeof metadata.expiresAt !== 'string')) {
+      !metadata.keyId.trim() || typeof metadata.signedAt !== 'string' || !metadata.signedAt.trim() ||
+      (metadata.expiresAt !== undefined && (typeof metadata.expiresAt !== 'string' || !metadata.expiresAt.trim()))) {
     throw new TypeError('Provider signature metadata is invalid.');
   }
   return canonicalize({
@@ -99,6 +99,20 @@ export function verifyProviderSignature(
       typeof signature.signedAt !== 'string') {
     return fail('INVALID_SIGNATURE', 'Provider signature envelope is invalid.');
   }
+  if (policy.now !== undefined && typeof policy.now !== 'function') {
+    return fail('INVALID_TRUST_POLICY', 'Provider trust clock must be a function.');
+  }
+  for (const candidate of policy.keys) {
+    if (!candidate || typeof candidate !== 'object' || typeof candidate.keyId !== 'string' || !candidate.keyId.trim() ||
+        typeof candidate.publicKeyPem !== 'string' || !candidate.publicKeyPem.trim() ||
+        (candidate.revoked !== undefined && typeof candidate.revoked !== 'boolean') ||
+        (candidate.allowedProviders !== undefined && (!Array.isArray(candidate.allowedProviders) ||
+          candidate.allowedProviders.some((providerId) => typeof providerId !== 'string' || !providerId.trim()))) ||
+        (candidate.notBefore !== undefined && (typeof candidate.notBefore !== 'string' || !candidate.notBefore.trim() || !Number.isFinite(Date.parse(candidate.notBefore)))) ||
+        (candidate.notAfter !== undefined && (typeof candidate.notAfter !== 'string' || !candidate.notAfter.trim() || !Number.isFinite(Date.parse(candidate.notAfter))))) {
+      return fail('INVALID_TRUST_POLICY', 'Trusted key metadata is invalid.');
+    }
+  }
   if (policy.keys.some((candidate, index) => policy.keys.findIndex((entry) => entry.keyId === candidate.keyId) !== index)) {
     return fail('INVALID_TRUST_POLICY', 'Provider trust key identifiers must be unique.');
   }
@@ -109,7 +123,13 @@ export function verifyProviderSignature(
   }
   if (key.revoked) return fail('REVOKED_KEY', 'Provider signing key has been revoked.');
   if (key.allowedProviders && !key.allowedProviders.includes(provider.id)) return fail('PROVIDER_NOT_ALLOWED', 'Signing key is not authorized for this provider.');
-  const now = (policy.now ?? (() => new Date()))().getTime();
+  let now: number;
+  try {
+    const clockValue = (policy.now ?? (() => new Date()))();
+    now = clockValue instanceof Date ? clockValue.getTime() : Number.NaN;
+  } catch {
+    return fail('INVALID_TRUST_POLICY', 'Provider trust clock failed.');
+  }
   const signedAt = Date.parse(signature.signedAt);
   if (!Number.isFinite(now) || !Number.isFinite(signedAt)) return fail('INVALID_SIGNATURE', 'Signature timestamps must be valid dates.');
   if (key.notBefore) {
@@ -123,14 +143,19 @@ export function verifyProviderSignature(
     if (now > notAfter) return fail('KEY_EXPIRED', 'Provider signing key has expired.');
   }
   if (signedAt > now + 5 * 60 * 1000) return fail('SIGNATURE_FROM_FUTURE', 'Provider signature timestamp is in the future.');
-  if (signature.expiresAt) {
+  if (signature.expiresAt !== undefined) {
+    if (typeof signature.expiresAt !== 'string' || !signature.expiresAt.trim()) return fail('INVALID_SIGNATURE', 'Signature expiry must be a non-empty date.');
     const expiresAt = Date.parse(signature.expiresAt);
     if (!Number.isFinite(expiresAt) || now > expiresAt || expiresAt < signedAt) return fail('SIGNATURE_EXPIRED', 'Provider signature has expired or has an invalid expiry.');
   }
   if (now - signedAt > (policy.maxSignatureAgeMs ?? 365 * 24 * 60 * 60 * 1000)) return fail('SIGNATURE_TOO_OLD', 'Provider signature exceeds the maximum accepted age.');
   try {
+    const decodedSignature = Buffer.from(signature.signature, 'base64');
+    if (decodedSignature.length !== 64 || decodedSignature.toString('base64') !== signature.signature) {
+      return fail('INVALID_SIGNATURE', 'Ed25519 signature must be canonical base64 encoding of 64 bytes.');
+    }
     payload = createProviderSignatureMessage(provider, signature);
-    const valid = verifySignature(null, Buffer.from(payload, 'utf8'), key.publicKeyPem, Buffer.from(signature.signature, 'base64'));
+    const valid = verifySignature(null, Buffer.from(payload, 'utf8'), key.publicKeyPem, decodedSignature);
     if (!valid) return fail('INVALID_SIGNATURE', 'Provider signature does not match its manifest.');
   } catch {
     return fail('INVALID_SIGNATURE', 'Provider signature could not be verified with the configured public key.');
