@@ -94,8 +94,12 @@ class MemoryRecord:
             self.created_at_ms, int
         ) or self.created_at_ms < 0:
             raise MemoryValidationError("created_at_ms must be a non-negative integer")
-        if isinstance(self.importance, bool) or not math.isfinite(self.importance):
-            raise MemoryValidationError("importance must be finite")
+        if (
+            isinstance(self.importance, bool)
+            or not isinstance(self.importance, (int, float))
+            or not math.isfinite(self.importance)
+        ):
+            raise MemoryValidationError("importance must be a finite number")
         if not 0 <= self.importance <= 1:
             raise MemoryValidationError("importance must be between 0 and 1")
         if self.expires_at_ms is not None and (
@@ -104,9 +108,15 @@ class MemoryRecord:
             or self.expires_at_ms <= self.created_at_ms
         ):
             raise MemoryValidationError("expires_at_ms must be later than creation")
+        if not isinstance(self.scope, MemoryScope):
+            raise MemoryValidationError("scope must be a MemoryScope")
+        if not isinstance(self.provenance, MemoryProvenance):
+            raise MemoryValidationError("provenance must be a MemoryProvenance")
         if not isinstance(self.metadata, dict):
             raise MemoryValidationError("metadata must be a JSON object")
-        if any(not isinstance(tag, str) or not tag.strip() for tag in self.tags):
+        if not isinstance(self.tags, (tuple, list)) or any(
+            not isinstance(tag, str) or not tag.strip() for tag in self.tags
+        ):
             raise MemoryValidationError("tags must contain non-empty strings")
         _json_dumps(self.metadata)
 
@@ -125,11 +135,17 @@ class MemoryQuery:
             raise MemoryValidationError("query text must be a string")
         if isinstance(self.limit, bool) or not isinstance(self.limit, int) or self.limit < 0:
             raise MemoryValidationError("limit must be a non-negative integer")
-        if isinstance(self.min_score, bool) or not math.isfinite(self.min_score):
-            raise MemoryValidationError("min_score must be finite")
+        if (
+            isinstance(self.min_score, bool)
+            or not isinstance(self.min_score, (int, float))
+            or not math.isfinite(self.min_score)
+        ):
+            raise MemoryValidationError("min_score must be a finite number")
         if not 0 <= self.min_score <= 1:
             raise MemoryValidationError("min_score must be between 0 and 1")
-        if any(not isinstance(tag, str) or not tag.strip() for tag in self.tags):
+        if not isinstance(self.tags, (tuple, list)) or any(
+            not isinstance(tag, str) or not tag.strip() for tag in self.tags
+        ):
             raise MemoryValidationError("query tags must be non-empty strings")
 
 
@@ -163,6 +179,83 @@ class MemoryStore(Protocol):
 
     async def purge_expired(self, *, now_ms: int | None = None) -> int: ...
 
+
+
+MEMORY_SCHEMA_VERSION = 1
+
+
+def memory_record_to_payload(record: MemoryRecord) -> dict[str, Any]:
+    """Serialize a record into the versioned Python/host bridge wire shape."""
+    if not isinstance(record, MemoryRecord):
+        raise TypeError("record must be a MemoryRecord")
+    return {
+        "schema_version": MEMORY_SCHEMA_VERSION,
+        "id": record.id,
+        "scope": {
+            "tenant_id": record.scope.tenant_id,
+            "agent_id": record.scope.agent_id,
+            "goal_id": record.scope.goal_id,
+            "user_id": record.scope.user_id,
+        },
+        "role": record.role,
+        "content": record.content,
+        "created_at_ms": record.created_at_ms,
+        "importance": record.importance,
+        "provenance": {
+            "source": record.provenance.source,
+            "trust": record.provenance.trust,
+            "observed_at_ms": record.provenance.observed_at_ms,
+            "source_id": record.provenance.source_id,
+        },
+        "metadata": record.metadata,
+        "tags": list(record.tags),
+        "expires_at_ms": record.expires_at_ms,
+    }
+
+
+def memory_record_from_payload(payload: Any) -> MemoryRecord:
+    """Strictly deserialize schema-v1 memory; reject unknown or missing fields."""
+    expected = {
+        "schema_version", "id", "scope", "role", "content", "created_at_ms",
+        "importance", "provenance", "metadata", "tags", "expires_at_ms",
+    }
+    if not isinstance(payload, dict) or set(payload) != expected:
+        raise MemoryValidationError("memory payload fields do not match schema v1")
+    if payload["schema_version"] != MEMORY_SCHEMA_VERSION or isinstance(
+        payload["schema_version"], bool
+    ):
+        raise MemoryValidationError("unsupported memory schema version")
+    scope = payload["scope"]
+    if not isinstance(scope, dict) or set(scope) != {
+        "tenant_id", "agent_id", "goal_id", "user_id"
+    }:
+        raise MemoryValidationError("memory scope fields do not match schema v1")
+    provenance = payload["provenance"]
+    if not isinstance(provenance, dict) or set(provenance) != {
+        "source", "trust", "observed_at_ms", "source_id"
+    }:
+        raise MemoryValidationError("memory provenance fields do not match schema v1")
+    if not isinstance(payload["metadata"], dict):
+        raise MemoryValidationError("memory metadata must be a JSON object")
+    if not isinstance(payload["tags"], list):
+        raise MemoryValidationError("memory tags must be a JSON array")
+    try:
+        return MemoryRecord(
+            id=payload["id"],
+            scope=MemoryScope(**scope),
+            role=payload["role"],
+            content=payload["content"],
+            created_at_ms=payload["created_at_ms"],
+            importance=payload["importance"],
+            provenance=MemoryProvenance(**provenance),
+            metadata=payload["metadata"],
+            tags=tuple(payload["tags"]),
+            expires_at_ms=payload["expires_at_ms"],
+        )
+    except (TypeError, ValueError) as error:
+        if isinstance(error, MemoryValidationError):
+            raise
+        raise MemoryValidationError("invalid memory payload values") from error
 
 def _json_dumps(value: Any) -> str:
     try:
@@ -388,5 +481,6 @@ class SQLiteMemoryStore:
 __all__ = [
     "MemoryAuditEvent", "MemoryAuditSink", "MemoryConflictError", "MemoryHit",
     "MemoryProvenance", "MemoryQuery", "MemoryRecord", "MemoryScope",
-    "MemoryStore", "MemoryValidationError", "SQLiteMemoryStore",
+    "MEMORY_SCHEMA_VERSION", "MemoryStore", "MemoryValidationError",
+    "SQLiteMemoryStore", "memory_record_from_payload", "memory_record_to_payload",
 ]
