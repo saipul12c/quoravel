@@ -744,3 +744,62 @@ describe('managed execution lifecycle edge cases', () => {
     expect(manager.list()).toHaveLength(1);
   });
 });
+
+
+describe('provider signing and trust policy', () => {
+  it('verifies a signed provider manifest and returns a stable digest', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, verifyProviderSignature } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = {
+      id: 'trusted.vendor', version: '1.2.0',
+      commands: [{ manifest: manifest({ id: 'trusted.vendor.echo', name: 'trusted:echo', owner: 'trusted.vendor' }), handler: () => ({ ok: true }) }],
+    };
+    const signedAt = '2026-12-29T00:00:00.000Z';
+    const payload = createProviderSignaturePayload(provider);
+    const signature = { algorithm: 'ed25519' as const, keyId: 'release-2026', signedAt, signature: sign(null, Buffer.from(payload), privateKey).toString('base64') };
+    const result = verifyProviderSignature(provider, signature, {
+      keys: [{ keyId: 'release-2026', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(), allowedProviders: ['trusted.vendor'] }],
+      now: () => new Date('2026-12-29T01:00:00.000Z'),
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.payloadDigest).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('rejects unknown, revoked and provider-scoped-out keys', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, verifyProviderSignature } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = { id: 'vendor.one', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.one.echo', name: 'vendor:echo', owner: 'vendor.one' }), handler: () => ({ ok: true }) }] };
+    const signature = { algorithm: 'ed25519' as const, keyId: 'key', signedAt: '2026-12-29T00:00:00.000Z', signature: sign(null, Buffer.from(createProviderSignaturePayload(provider)), privateKey).toString('base64') };
+    const key = { keyId: 'key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() };
+    const policy = { now: () => new Date('2026-12-29T01:00:00.000Z') };
+    expect(verifyProviderSignature(provider, signature, { ...policy, keys: [] })).toMatchObject({ ok: false, code: 'UNKNOWN_KEY' });
+    expect(verifyProviderSignature(provider, signature, { ...policy, keys: [{ ...key, revoked: true }] })).toMatchObject({ ok: false, code: 'REVOKED_KEY' });
+    expect(verifyProviderSignature(provider, signature, { ...policy, keys: [{ ...key, allowedProviders: ['vendor.two'] }] })).toMatchObject({ ok: false, code: 'PROVIDER_NOT_ALLOWED' });
+  });
+
+  it('rejects tampered manifests, expired keys, future signatures and stale signatures', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignaturePayload, verifyProviderSignature } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = { id: 'vendor.secure', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.secure.echo', name: 'secure:echo', owner: 'vendor.secure' }), handler: () => ({ ok: true }) }] };
+    const signature = { algorithm: 'ed25519' as const, keyId: 'key', signedAt: '2026-12-29T00:00:00.000Z', signature: sign(null, Buffer.from(createProviderSignaturePayload(provider)), privateKey).toString('base64') };
+    const key = { keyId: 'key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() };
+    const now = () => new Date('2026-12-29T02:00:00.000Z');
+    const tampered = { ...provider, version: '2.0.0' };
+    expect(verifyProviderSignature(tampered, signature, { keys: [key], now })).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
+    expect(verifyProviderSignature(provider, signature, { keys: [{ ...key, notAfter: '2026-12-29T01:00:00.000Z' }], now })).toMatchObject({ ok: false, code: 'KEY_EXPIRED' });
+    expect(verifyProviderSignature(provider, { ...signature, signedAt: '2026-12-29T03:00:00.000Z' }, { keys: [key], now })).toMatchObject({ ok: false, code: 'SIGNATURE_FROM_FUTURE' });
+    expect(verifyProviderSignature(provider, signature, { keys: [key], now, maxSignatureAgeMs: 60 * 60 * 1000 })).toMatchObject({ ok: false, code: 'SIGNATURE_TOO_OLD' });
+  });
+
+  it('canonicalizes manifest property ordering and rejects malformed trust metadata', async () => {
+    const { createProviderSignaturePayload, verifyProviderSignature } = await import('./index.js');
+    const first = { id: 'vendor.canonical', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.canonical.echo', name: 'canonical:echo', owner: 'vendor.canonical', input: { type: 'object', properties: { z: { type: 'string' }, a: { type: 'number' } } } }), handler: () => ({ ok: true }) }] };
+    const second = { ...first, commands: [{ ...first.commands[0]!, manifest: { ...first.commands[0]!.manifest, input: { type: 'object' as const, properties: { a: { type: 'number' as const }, z: { type: 'string' as const } } } } }] };
+    expect(createProviderSignaturePayload(first)).toBe(createProviderSignaturePayload(second));
+    expect(verifyProviderSignature(first, {} as never, { keys: [] })).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
+    expect(verifyProviderSignature(first, {} as never, { keys: [], maxSignatureAgeMs: 0 })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+  });
+});

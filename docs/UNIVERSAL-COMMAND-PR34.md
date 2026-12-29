@@ -496,3 +496,19 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - CI run [52277475912](https://github.com/saipul12c/quoravel/actions/runs/52277475912): all 9 jobs successful — build, PostgreSQL integration, package integrity, clean-install/scaffold smoke, Windows Node 22, coverage 82.65%, Playwright E2E, Linux Node 20 and Linux Node 22.
 - Staging smoke [52277475920](https://github.com/saipul12c/quoravel/actions/runs/52277475920): production-mode SQLite smoke successful.
 - This validates CI/staging only; it does not certify missing production adapters, durable persistence, sandboxing, hardware safety, or the full security review.
+
+
+### 2026-12-29 — signed provider provenance and trust verification (UCS-093–UCS-099)
+- Added a deterministic canonical signature payload covering provider ID/version and sorted command manifests; executable handler functions are deliberately excluded.
+- Added Ed25519 detached-signature verification using Node's built-in crypto module, with explicit trusted-key allowlists.
+- Trust checks include unknown/revoked keys, provider scoping, key validity windows, signature expiry, future timestamps, maximum signature age, malformed metadata and manifest tampering.
+- Verification returns a SHA-256 digest for audit/provenance correlation; it does not automatically trust, register, install or execute a provider.
+- Added regression tests for valid signatures, tampering, key revocation, provider scoping, expiry/future/stale timestamps, canonical key ordering and invalid policy inputs.
+- UCS-093 — canonical provider manifest signing payload: implemented/tested.
+- UCS-094 — Ed25519 signature verification: implemented/tested.
+- UCS-095 — explicit trusted key allowlist: implemented/tested.
+- UCS-096 — key revocation and provider scope: implemented/tested.
+- UCS-097 — key validity and signature expiry: implemented/tested.
+- UCS-098 — maximum signature age and future timestamp rejection: implemented/tested.
+- UCS-099 — tamper detection and provenance digest: implemented/tested.
+- Important boundary: this is a verification primitive, not a complete package installer, signed registry, key-distribution service, sandbox or automatic provider admission policy. Hosts must verify before calling registerProvider and manage trust roots securely.

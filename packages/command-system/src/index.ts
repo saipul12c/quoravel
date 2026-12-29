@@ -874,3 +874,7 @@ export class InMemoryCommandAuditStore implements CommandAuditStore {
     ).slice(-limit).reverse().map((event) => structuredClone(event));
   }
 }
+
+
+export { createProviderSignaturePayload, verifyProviderSignature } from './provider-trust.js';
+export type { ProviderTrustKey, ProviderSignature, ProviderTrustPolicy, ProviderVerificationResult } from './provider-trust.js';
