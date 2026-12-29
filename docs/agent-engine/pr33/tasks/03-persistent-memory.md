@@ -10,6 +10,7 @@
 ## Implemented in PR33
 - Added `qae_memory.py` with replaceable async `MemoryStore` protocol and explicit `MemoryScope`, `MemoryProvenance`, `MemoryRecord`, `MemoryQuery`, and `MemoryHit` contracts.
 - Scope is mandatory for tenant, agent, and goal; user scope is optional but matched exactly (including null) on reads and deletes.
+- Added strict schema-v1 `memory_record_to_payload` / `memory_record_from_payload` wire serializers; unknown/missing fields and unsupported versions fail closed.
 - Added durable `SQLiteMemoryStore`: WAL mode, parameterized SQL, per-operation connections, persistent path requirement, expiry filtering/purge, scoped deletion, deterministic keyword/importance ranking, tags, and retrieval thresholds.
 - Added retrieval/deletion audit events. Retrieval stores a SHA-256 query fingerprint and returned IDs, not the raw query text. Audit-sink failures propagate rather than silently returning unaudited results.
 - Added regression tests for restart persistence, tenant/agent/goal/user isolation, tag/score filters, expiry and purge, exact-scope deletion, audit behavior, duplicate IDs, malformed metadata, provenance, and path validation.
@@ -22,7 +23,7 @@
 - Memory records carry provenance and explicit tenant/agent/goal namespace. No implicit cross-scope fallback is permitted.
 
 ## Remaining work
-- Define a versioned Python↔TypeScript host transport and schema compatibility contract.
+- Define a live Python↔TypeScript host transport and schema compatibility contract (the Python schema-v1 serializer is now implemented).
 - Add an in-memory fake adapter for deterministic host-bridge contract tests.
 - Inject memory into autonomous observe/plan/evaluate context with explicit opt-in and scope.
 - Add cross-runtime restart, deletion, retention, and failure-propagation acceptance tests.
