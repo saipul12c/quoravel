@@ -204,7 +204,7 @@ class PermissionedToolHost:
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        if not isinstance(self.audit_sink, ToolAuditSink) and not callable(getattr(self.audit_sink, "record", None)):
+        if not callable(getattr(self.audit_sink, "record", None)):
             raise TypeError("audit_sink must implement async record(event)")
         if isinstance(self.approval_ttl_seconds, bool) or not isinstance(self.approval_ttl_seconds, (int, float)) or not math.isfinite(float(self.approval_ttl_seconds)) or self.approval_ttl_seconds <= 0:
             raise ValueError("approval_ttl_seconds must be finite and positive")
