@@ -801,6 +801,32 @@ describe('provider signing and trust policy', () => {
     expect(verifyProviderSignature(first, {} as never, { keys: [] })).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
     expect(verifyProviderSignature(first, {} as never, { keys: [], maxSignatureAgeMs: 0 })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
   });
+
+  it('fails closed for malformed trusted-key metadata and throwing clocks', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignatureMessage, verifyProviderSignature } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = { id: 'vendor.policy', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.policy.echo', name: 'policy:echo', owner: 'vendor.policy' }), handler: () => ({ ok: true }) }] };
+    const signedAt = '2026-12-29T00:00:00.000Z';
+    const signature = { algorithm: 'ed25519' as const, keyId: 'policy-key', signedAt, signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'policy-key', signedAt })), privateKey).toString('base64') };
+    const key = { keyId: 'policy-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() };
+    const now = () => new Date('2026-12-29T01:00:00.000Z');
+    expect(verifyProviderSignature(provider, signature, { keys: [null as never], now })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+    expect(verifyProviderSignature(provider, signature, { keys: [{ ...key, allowedProviders: 'vendor.policy' } as never], now })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+    expect(verifyProviderSignature(provider, signature, { keys: [key], now: () => { throw new Error('clock unavailable'); } })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+  });
+
+  it('rejects empty expiry metadata and non-canonical Ed25519 signature encodings', async () => {
+    const { generateKeyPairSync, sign } = await import('node:crypto');
+    const { createProviderSignatureMessage, verifyProviderSignature } = await import('./index.js');
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const provider = { id: 'vendor.encoding', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.encoding.echo', name: 'encoding:echo', owner: 'vendor.encoding' }), handler: () => ({ ok: true }) }] };
+    const signedAt = '2026-12-29T00:00:00.000Z';
+    const signature = { algorithm: 'ed25519' as const, keyId: 'encoding-key', signedAt, signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'encoding-key', signedAt })), privateKey).toString('base64') };
+    const policy = { keys: [{ keyId: 'encoding-key', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString() }], now: () => new Date('2026-12-29T01:00:00.000Z') };
+    expect(verifyProviderSignature(provider, { ...signature, expiresAt: '' }, policy)).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
+    expect(verifyProviderSignature(provider, { ...signature, signature: 'AA==' }, policy)).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
+  });
 });
 
 
