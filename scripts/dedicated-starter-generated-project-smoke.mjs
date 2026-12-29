@@ -630,10 +630,11 @@ async function verifyLmsWorkflow(baseUrl) {
   const protectedBeforeEnrollment = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (protectedBeforeEnrollment.status !== 403) throw new Error('lms-app membuka materi sebelum enrollment.');
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
-  const enrollment = await postForm(learner, '/courses/' + courseId + '/enroll', { _token: learnerCourse.token });
+  const courseSlug = courseHref.slice('/courses/'.length);
+  const enrollment = await postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: learnerCourse.token });
   if (enrollment.status !== 302) throw new Error('lms-app gagal mendaftarkan learner: HTTP ' + enrollment.status + ', location=' + (enrollment.headers.get('location') ?? '<none>') + ', body=' + (await enrollment.text()).slice(0, 500));
   const duplicateEnrollmentPage = await readCsrfToken(await learner.request(courseHref), 'lms duplicate enrollment');
-  const duplicateEnrollments = await Promise.all([1, 2].map(() => postForm(learner, '/courses/' + courseId + '/enroll', { _token: duplicateEnrollmentPage.token })));
+  const duplicateEnrollments = await Promise.all([1, 2].map(() => postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: duplicateEnrollmentPage.token })));
   if (duplicateEnrollments.some((response) => response.status !== 302)) throw new Error('lms-app tidak idempotent untuk enrollment bersamaan.');
   const learnerDashboard = await learner.request('/learn');
   const dashboardHtml = await learnerDashboard.text();
