@@ -4979,6 +4979,19 @@
       "correction": "Use resolved course.id for the enrollment database insert and canonical course.slug in the enrollment form action.",
       "verification": "committed-awaiting-fresh-full-ci-and-staging",
       "commit": "0b48fba6ebd82bf28751894b74e8c1de698e549a"
+    },
+    {
+      "date": "2026-12-29",
+      "area": "phase7-lms-first-vertical-verification",
+      "status": "ci-and-staging-verified",
+      "head": "fd6e98c089571822359fc5924021c1cfc2d178c1",
+      "ciRun": "52499143670",
+      "ciJobsPassed": 11,
+      "stagingRun": "52499143682",
+      "coverageObserved": "82.65%",
+      "coverageMinimum": "80%",
+      "finding": "The enrollment slug-route correction and resolved course.id binding passed full CI, generated LMS project smoke, PostgreSQL ORM integration, package integrity, Playwright/axe E2E and production-mode SQLite staging.",
+      "decision": "Count LMS as the first CI/staging-verified new dedicated starter; retain the explicit exclusions and keep 29 additional dedicated starters in the target backlog."
     }
   ],
   "lifecycle": {
@@ -5161,7 +5174,7 @@
         "create-quoravel-university",
         "create-quoravel-tutoring"
       ],
-      "status": "implemented-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "decision": "Upgrade/reuse an existing generator package rather than creating a duplicate generator package.",
       "requiredWorkflows": [
         "course-catalog",
@@ -5201,7 +5214,7 @@
           "unique constraints protect duplicate enrollment and lesson progress",
           "production bootstrap admin credentials required"
         ],
-        "verification": "slug-route-and-course-id-binding-fix-committed-awaiting-fresh-full-ci-and-staging",
+        "verification": "ci-and-production-staging-verified",
         "exclusions": [
           "payment processing",
           "video hosting",
@@ -5209,9 +5222,18 @@
           "quizzes and exams",
           "notifications",
           "analytics"
-        ]
+        ],
+        "verificationEvidence": {
+          "head": "fd6e98c089571822359fc5924021c1cfc2d178c1",
+          "ciRun": "52499143670",
+          "ciJobsPassed": 11,
+          "stagingRun": "52499143682",
+          "coverageObserved": "82.65%",
+          "coverageMinimum": "80%",
+          "generatedLmsEnrollmentSmoke": "passed"
+        }
       },
-      "verification": "awaiting-fresh-full-ci-and-generated-project-smoke"
+      "verification": "ci-and-generated-project-smoke-verified"
     },
     "implementedNewDedicatedStarters": 1,
     "remainingNewDedicatedStarters": 29
