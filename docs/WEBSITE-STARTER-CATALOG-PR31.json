@@ -3517,7 +3517,7 @@
       "decision": "Keep verified source-starter, packed-template, generated-project and all-109 packed CLI gates. Ubuntu Node 20 + Windows Node 22 packed CLI matrix is CI-verified. Continue security review and final disposition audit for all 109 generators; keep nine dedicated generators unclassified until evidence is reviewed. Keep 100 metadata-only presets out of domain-starter counts.",
       "packedTemplateParity": {
         "status": "ci-verified",
-        "scope": "A separate CI smoke packs and extracts the nine dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
+        "scope": "A separate CI smoke packs and extracts the ten dedicated starter-backed generator npm archives, then compares their package/template files recursively against source starter files.",
         "generators": [
           "create-quoravel-admin",
           "create-quoravel-api",
@@ -3526,6 +3526,7 @@
           "create-quoravel-blog",
           "create-quoravel-ecommerce",
           "create-quoravel-frontend",
+          "create-quoravel-lms",
           "create-quoravel-saas",
           "create-quoravel-telwincss"
         ],
@@ -3537,6 +3538,7 @@
           "blog-app",
           "ecommerce-app",
           "frontend-app",
+          "lms-app",
           "saas-app",
           "telwincss-app"
         ],
@@ -3552,7 +3554,7 @@
         "limitation": "This validates packed archive template integrity only. It does not install/build/typecheck generated projects, validate peer/optional dependency installation, or prove domain workflows.",
         "implementation": "scripts/starter-template-parity-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job, after pnpm test:release-smoke",
-        "verification": "CI run 51911725492 completed successfully for PR #31 head 5709ddf9e401dd45615117d804212b9fab9bd0ab; staging run 51911725558 also succeeded."
+        "verification": "CI run 52499143670 passed the packed template parity gate including create-quoravel-lms/lms-app; stronger LMS first-write concurrency assertions await fresh CI."
       },
       "standaloneCliScripts": {
         "status": "ci-verified",
@@ -3564,23 +3566,25 @@
           "blog-app",
           "ecommerce-app",
           "frontend-app",
+          "lms-app",
           "saas-app",
           "telwincss-app"
         ],
         "finding": "All nine dedicated starter package manifests previously invoked node ../../packages/cli/dist/bin.js, a path that only exists in the monorepo and is invalid in generated standalone projects. Shared scaffold does not rewrite scripts.",
         "correction": "dev/build and applicable migrate/migrate:rollback scripts now invoke the installed quora binary provided by @quoravel/cli.",
-        "verification": "scripts/starter-template-parity-smoke.mjs validates the packed template package.json script contract before comparing template files. CI run 51911725492 and staging run 51911725558 completed successfully for commit 5709ddf9e401dd45615117d804212b9fab9bd0ab.",
+        "verification": "CI run 52499143670 passed packed LMS generator and standalone script checks; first-write concurrency DB assertions await fresh CI.",
         "limitation": "Static packed-manifest contract assertion only; isolated generated-project install/build/typecheck/runtime and domain checks remain pending."
       },
       "generatedProjectSmoke": {
         "status": "ci-verified",
-        "scope": "Nine dedicated starter-backed generator outputs: admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss.",
+        "scope": "Ten dedicated starter-backed generator outputs: admin, api, auth, backend, blog, LMS, ecommerce, frontend, saas and telwincss.",
         "finding": "All nine generated-project tsconfig files request Node ambient types, but their starter package manifests did not declare @types/node. The root workspace's @types/node devDependency can mask this omission during monorepo typecheck. The initial direct starter-manifest dependency change was rejected by frozen-lockfile CI; it was superseded by shared scaffold injection to preserve PR #28's lockfile ownership.",
         "correction": "Shared scaffold detects tsconfig.json requesting Node ambient types and injects @types/node ^22.10.2 into the generated project's devDependencies. Source starter manifests and pnpm-lock.yaml remain unchanged.",
         "dependencyResolution": "The smoke discovers the transitive @quoravel/* package closure from source manifests, packs local release tarballs, and installs those artifacts into each clean generated app while external dependencies resolve through npm.",
         "checks": [
           "Execute each packed dedicated generator",
           "Install standalone dependencies against local Quoravel package tarballs",
+          "Run LMS course authoring, publishing, enrollment, lesson authorization and progress workflow smoke",
           "Run TypeScript tsc --noEmit",
           "Run npm run build through the generated quora binary",
           "Run npm run migrate where the starter declares it",
@@ -3588,23 +3592,24 @@
         ],
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
-        "limitation": "Install/typecheck/build/migrate is CI-verified. Generated server health and route availability have now been added as a separate runtime smoke and await fresh CI; full authenticated domain workflows remain pending.",
-        "verification": "CI run 51915472292 passed all nine jobs, including the isolated generated-project smoke; staging run 51915472297 passed. The smoke successfully installed, typechecked, built, and migrated all nine dedicated generated projects."
+        "limitation": "Install/typecheck/build/migrate and the previously defined generated domain workflows are CI-verified for all ten dedicated outputs. The stronger first-write concurrency DB assertions are pending a fresh CI run.",
+        "verification": "CI run 52499143670 passed the generated LMS project install/typecheck/build/migrate and domain workflow smoke; the first-write concurrency DB assertions were added afterward and await CI."
       },
       "generatedRuntimeSmoke": {
         "status": "ci-verified",
-        "scope": "All nine dedicated generated outputs: admin, api, auth, backend, blog, ecommerce, frontend, saas, and telwincss.",
+        "scope": "All ten dedicated generated outputs: admin, api, auth, backend, blog, LMS, ecommerce, frontend, saas and telwincss.",
         "checks": [
           "Boot generated dist/server/server.js with isolated SQLite test environment",
-          "Wait for starter-specific health endpoint",
-          "Request established UI route matrix for admin, auth, blog, ecommerce, frontend, saas, and telwincss",
-          "Request GET /api/posts for api-app and backend-app",
           "Reject missing routes and HTTP server errors",
-          "Terminate each server and remove temporary generated project"
+          "Request GET /api/posts for api-app and backend-app",
+          "Request LMS course catalog, login and learner dashboard routes",
+          "Request established UI route matrix for admin, auth, blog, ecommerce, frontend, saas, and telwincss",
+          "Terminate each server and remove temporary generated project",
+          "Wait for starter-specific health endpoint"
         ],
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
-        "verification": "CI run 51916439942 passed all nine jobs; staging run 51916439971 passed for head 8fcadbd8ba1909feec6d6af7cde146d4b5949d87.",
+        "verification": "CI run 52499143670 passed generated runtime and LMS route/workflow smoke; first-write concurrency database assertions are a later pending enhancement.",
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
       },
       "domainWorkflowSmoke": {
@@ -5035,6 +5040,18 @@
       "finding": "Existing create-quoravel-crm wrapper still targets default-app and provides preset metadata only.",
       "decision": "Reuse the existing generator and build a dedicated crm-app source template; avoid duplicate generator packages.",
       "acceptanceGate": "Tenant-isolated CRM workspace, contacts/companies, lead-deal pipeline, activities/tasks, security tests, production bootstrap and generated-project smoke."
+    },
+    {
+      "date": "2026-12-29",
+      "area": "generated-starter-coverage-catalog-reconciliation",
+      "status": "updated",
+      "finding": "Several catalog evidence scopes still said nine dedicated generators even though LMS had been added to the packed parity and generated-project smoke inventories.",
+      "correction": "Updated generated-project/runtime, packed-template parity and standalone CLI script scopes to ten dedicated starter-backed generators and included create-quoravel-lms/lms-app explicitly.",
+      "evidence": {
+        "ciRun": "52499143670",
+        "ciJobsPassed": 11,
+        "stagingRun": "52499143682"
+      }
     }
   ],
   "lifecycle": {
