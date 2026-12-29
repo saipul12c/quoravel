@@ -934,8 +934,8 @@ describe('SQL-backed command audit store', () => {
   };
 
   it.each(['sqlite', 'postgres'] as const)('creates schema and persists bounded actor-filtered events on %s', async (dialect) => {
-    const execute = vi.fn(async () => 1);
-    const query = vi.fn(async () => [{ event_json: JSON.stringify(event) }]);
+    const execute = vi.fn(async (_sql: string, _params?: readonly unknown[]) => 1);
+    const query = vi.fn(async (_sql: string, _params?: readonly unknown[]) => [{ event_json: JSON.stringify(event) }]);
     const driver = { dialect, execute, query } as unknown as CommandAuditSqlDriver;
     const store = new SqlCommandAuditStore(driver, { tableName: 'audit_events' });
     await store.ensureSchema();
@@ -947,21 +947,23 @@ describe('SQL-backed command audit store', () => {
     expect(query.mock.calls[0]?.[0]).toContain(dialect === 'postgres' ? 'command_id = $1 AND actor = $2' : 'command_id = ? AND actor = ?');
     expect(query.mock.calls[0]?.[1]).toEqual(['demo.publish', 'alice', 5]);
     results[0]!.message = 'mutated';
-    expect(JSON.parse(query.mock.results[0]?.value ? JSON.stringify(event) : '{}').message).toBe('published');
+    expect(event.message).toBe('published');
   });
 
   it('rejects unsafe table identifiers and invalid query limits', async () => {
-    const driver = { dialect: 'sqlite', execute: vi.fn(async () => 1), query: vi.fn(async () => []) } as unknown as CommandAuditSqlDriver;
+    const execute = vi.fn(async (_sql: string, _params?: readonly unknown[]) => 1);
+    const query = vi.fn(async (_sql: string, _params?: readonly unknown[]) => [] as { event_json: string }[]);
+    const driver = { dialect: 'sqlite', execute, query } as unknown as CommandAuditSqlDriver;
     expect(() => new SqlCommandAuditStore(driver, { tableName: 'audit; DROP TABLE users' })).toThrow(TypeError);
     const store = new SqlCommandAuditStore(driver);
     await expect(store.list({ limit: 0 })).rejects.toThrow(RangeError);
-    expect(driver.query).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
   });
 
   it('rejects corrupt persisted event rows instead of returning untrusted data', async () => {
     const driver = {
-      dialect: 'sqlite', execute: vi.fn(async () => 1),
-      query: vi.fn(async () => [{ event_json: '{broken' }]),
+      dialect: 'sqlite', execute: vi.fn(async (_sql: string, _params?: readonly unknown[]) => 1),
+      query: vi.fn(async (_sql: string, _params?: readonly unknown[]) => [{ event_json: '{broken' }]),
     } as unknown as CommandAuditSqlDriver;
     const store = new SqlCommandAuditStore(driver);
     await expect(store.list()).rejects.toThrow();
