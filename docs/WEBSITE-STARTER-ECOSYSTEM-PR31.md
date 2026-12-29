@@ -1237,3 +1237,12 @@ The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) o
 - Add direct database-level assertions that concurrent enrollment and progress requests leave exactly one row per unique key (the generated smoke already sends duplicate requests concurrently and checks stable dashboard output).
 - Review foreign-key enforcement and delete/update lifecycle semantics before claiming relational integrity; current starter is a foundation, not a complete commercial LMS.
 - Add cross-learner and cross-instructor authorization regression coverage for every resource route before expanding instructor/admin workflows.
+
+
+### LMS concurrency smoke strengthened (2026-12-29) — awaiting CI
+
+- Changed generated LMS workflow smoke so the **first** enrollment is issued as three simultaneous requests, rather than first creating an enrollment and then sending duplicates.
+- Changed the **first** lesson-completion write to three simultaneous requests for the same learner/lesson.
+- Added direct SQLite assertions against the generated project's database: after concurrent enrollment there must be exactly one `(course_id, learner_id)` row and zero progress rows; after concurrent completion there must be exactly one `(lesson_id, learner_id)` progress row.
+- The assertions use the generated app's own `DB_DATABASE` and the packed generated project's installed `better-sqlite3`; they do not access repository databases or external services.
+- This is additional hardening beyond the already-passing generated workflow smoke. Existing LMS verification remains recorded for head `fd6e98c089571822359fc5924021c1cfc2d178c1`; this stronger concurrency regression is **pending fresh CI and staging** and must not be reported as passed until then.
