@@ -496,7 +496,7 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 | 1 — Contracts and registry | 75% | Versioned manifests, registry, aliases, schema validation, conflict checks and regression tests | Property/fuzz tests, compatibility matrix, broader malformed-input review |
 | 2 — Execution lifecycle | 65% | Policy, approval, dry-run, cancellation, timeout, output validation, process-local manager and audit hooks/store | Durable queue/audit persistence, restart recovery, idempotency/compensation, production OS sandbox |
 | 3 — CLI integration | 60% | list/info/validate/plan/run/search/doctor and existing command routing | status/cancel backed by durable storage, shell completion, dynamic provider loading, compatibility matrix |
-| 4 — Provider ecosystem | 48% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
+| 4 — Provider ecosystem | 54% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
 | 5 — Real-world adapters | 15% | Filesystem adapter and reusable transport/provider contracts | Tested production adapters for database, cloud, browser, SaaS, messaging and domain packs |
 | 6 — AI and workflow | 35% | Tool metadata/execution bridge and dry-run natural-language resolver | QAE integration, checkpointed multi-step orchestration, budgets, replay and recovery |
 | 7 — Remote and device | 25% | Remote transport contract, actor-aware API execution and safety interlock wrapper | Authenticated gateway, replay/idempotency protection, real drivers and hardware-in-loop tests |
@@ -549,3 +549,11 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Verification now validates the exact same message. Added regression tests proving timestamp and expiry tampering invalidate the signature.
 - Signing integrations must use `createProviderSignatureMessage`; raw manifest payload is retained only as the canonical manifest component.
 - Phase 4 estimate raised from 52% to 54%; CI/staging required for this security correction.
+
+
+### 2026-12-29 — CI lint repair (UCS-104)
+- CI run 52499547833 on PR head `f6809e8fe4b8602ccbd6eb43dcc057111f5f8a75` completed with 6/9 jobs successful; Linux Node 20, Linux Node 22 and Windows Node 22 failed at the same ESLint check.
+- Root cause: seven unused dynamic-import bindings for `createProviderSignaturePayload` and one unused `createProviderSignatureMessage` in provider trust/admission tests. The test logic itself was not failing; lint stopped the matrix before typecheck/test.
+- Removed only the unused imports; retained the canonical payload import in the property-ordering test and the signed-message imports used by cryptographic fixtures.
+- UCS-104 — remove unused signature helper imports and keep test imports minimal: implemented. Fresh CI/staging on the new HEAD required; no green status is inferred from the previous run.
+- Staging run 52499547793 for the prior HEAD passed production-mode SQLite smoke. This evidence does not validate the lint-fix commit.
