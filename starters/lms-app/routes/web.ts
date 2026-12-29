@@ -67,12 +67,12 @@ export function registerWebRoutes(router: Router, _app: Application): void {
       h('h2',{},'Materi kursus'),h('ol',{},lessons.map(lesson=>h('li',{},enrollment || (user && canManage(user,course)) ? h('a',{href:`/learn/${course.slug}/${lesson.id}`},lesson.title) : lesson.title)))));
   });
 
-  router.post('/courses/:id/enroll',async(ctx)=>{
+  router.post('/courses/:slug/enroll',async(ctx)=>{
     const db=ctx.container.resolve<Connection>(TOKEN.Database);
     const user=(await auth(ctx).user())!;
-    const id=Number(ctx.param('id'));
-    if(!Number.isSafeInteger(id)||id<1) return ctx.text('Kursus tidak valid.',{status:400});
-    const course=await db.table<CourseRow>('courses').where('id',id).where('published',1).first();
+    const slug=ctx.param('slug')??'';
+    if(!slug || slug.length>200) return ctx.text('Kursus tidak valid.',{status:400});
+    const course=await db.table<CourseRow>('courses').where('slug',slug).where('published',1).first();
     if(!course) return ctx.text('Kursus tidak ditemukan.',{status:404});
     const placeholders=[db.driver.placeholder(1),db.driver.placeholder(2),db.driver.placeholder(3)].join(', ');
     await db.statement(
