@@ -107,7 +107,7 @@ export function verifyProviderSignature(
         typeof candidate.publicKeyPem !== 'string' || !candidate.publicKeyPem.trim() ||
         (candidate.revoked !== undefined && typeof candidate.revoked !== 'boolean') ||
         (candidate.allowedProviders !== undefined && (!Array.isArray(candidate.allowedProviders) ||
-          candidate.allowedProviders.some((providerId) => typeof providerId !== 'string' || !providerId.trim()))) ||
+          candidate.allowedProviders.some((providerId: unknown) => typeof providerId !== 'string' || !providerId.trim()))) ||
         (candidate.notBefore !== undefined && (typeof candidate.notBefore !== 'string' || !candidate.notBefore.trim() || !Number.isFinite(Date.parse(candidate.notBefore)))) ||
         (candidate.notAfter !== undefined && (typeof candidate.notAfter !== 'string' || !candidate.notAfter.trim() || !Number.isFinite(Date.parse(candidate.notAfter))))) {
       return fail('INVALID_TRUST_POLICY', 'Trusted key metadata is invalid.');
