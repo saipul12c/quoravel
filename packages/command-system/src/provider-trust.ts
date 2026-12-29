@@ -1,4 +1,4 @@
-import { verify as verifySignature } from 'node:crypto';
+import { createHash, verify as verifySignature } from 'node:crypto';
 import type { CommandProvider } from './index.js';
 
 export interface ProviderTrustKey {
@@ -78,15 +78,29 @@ export function verifyProviderSignature(
       typeof signature.signedAt !== 'string') {
     return fail('INVALID_SIGNATURE', 'Provider signature envelope is invalid.');
   }
+  if (policy.keys.some((candidate, index) => policy.keys.findIndex((entry) => entry.keyId === candidate.keyId) !== index)) {
+    return fail('INVALID_TRUST_POLICY', 'Provider trust key identifiers must be unique.');
+  }
   const key = policy.keys.find((candidate) => candidate.keyId === signature.keyId);
   if (!key) return fail('UNKNOWN_KEY', 'Provider signing key is not trusted.');
+  if (typeof key.publicKeyPem !== 'string' || !key.publicKeyPem.trim() || typeof key.keyId !== 'string' || !key.keyId.trim()) {
+    return fail('INVALID_TRUST_POLICY', 'Trusted key metadata is invalid.');
+  }
   if (key.revoked) return fail('REVOKED_KEY', 'Provider signing key has been revoked.');
   if (key.allowedProviders && !key.allowedProviders.includes(provider.id)) return fail('PROVIDER_NOT_ALLOWED', 'Signing key is not authorized for this provider.');
   const now = (policy.now ?? (() => new Date()))().getTime();
   const signedAt = Date.parse(signature.signedAt);
   if (!Number.isFinite(now) || !Number.isFinite(signedAt)) return fail('INVALID_SIGNATURE', 'Signature timestamps must be valid dates.');
-  if (key.notBefore && now < Date.parse(key.notBefore)) return fail('KEY_NOT_YET_VALID', 'Provider signing key is not valid yet.');
-  if (key.notAfter && now > Date.parse(key.notAfter)) return fail('KEY_EXPIRED', 'Provider signing key has expired.');
+  if (key.notBefore) {
+    const notBefore = Date.parse(key.notBefore);
+    if (!Number.isFinite(notBefore)) return fail('INVALID_TRUST_POLICY', 'Trusted key notBefore must be a valid date.');
+    if (now < notBefore) return fail('KEY_NOT_YET_VALID', 'Provider signing key is not valid yet.');
+  }
+  if (key.notAfter) {
+    const notAfter = Date.parse(key.notAfter);
+    if (!Number.isFinite(notAfter)) return fail('INVALID_TRUST_POLICY', 'Trusted key notAfter must be a valid date.');
+    if (now > notAfter) return fail('KEY_EXPIRED', 'Provider signing key has expired.');
+  }
   if (signedAt > now + 5 * 60 * 1000) return fail('SIGNATURE_FROM_FUTURE', 'Provider signature timestamp is in the future.');
   if (signature.expiresAt) {
     const expiresAt = Date.parse(signature.expiresAt);
@@ -101,5 +115,3 @@ export function verifyProviderSignature(
   }
   return { ok: true, providerId: provider.id, keyId: key.keyId, payloadDigest: createHash('sha256').update(payload).digest('hex') };
 }
-
-import { createHash } from 'node:crypto';

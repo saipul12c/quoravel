@@ -482,7 +482,7 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 | 1 — Contracts and registry | 75% | Versioned manifests, registry, aliases, schema validation, conflict checks and regression tests | Property/fuzz tests, compatibility matrix, broader malformed-input review |
 | 2 — Execution lifecycle | 65% | Policy, approval, dry-run, cancellation, timeout, output validation, process-local manager and audit hooks/store | Durable queue/audit persistence, restart recovery, idempotency/compensation, production OS sandbox |
 | 3 — CLI integration | 60% | list/info/validate/plan/run/search/doctor and existing command routing | status/cancel backed by durable storage, shell completion, dynamic provider loading, compatibility matrix |
-| 4 — Provider ecosystem | 40% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
+| 4 — Provider ecosystem | 48% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
 | 5 — Real-world adapters | 15% | Filesystem adapter and reusable transport/provider contracts | Tested production adapters for database, cloud, browser, SaaS, messaging and domain packs |
 | 6 — AI and workflow | 35% | Tool metadata/execution bridge and dry-run natural-language resolver | QAE integration, checkpointed multi-step orchestration, budgets, replay and recovery |
 | 7 — Remote and device | 25% | Remote transport contract, actor-aware API execution and safety interlock wrapper | Authenticated gateway, replay/idempotency protection, real drivers and hardware-in-loop tests |
@@ -512,3 +512,10 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - UCS-098 — maximum signature age and future timestamp rejection: implemented/tested.
 - UCS-099 — tamper detection and provenance digest: implemented/tested.
 - Important boundary: this is a verification primitive, not a complete package installer, signed registry, key-distribution service, sandbox or automatic provider admission policy. Hosts must verify before calling registerProvider and manage trust roots securely.
+
+
+### 2026-12-29 — trust verifier hardening and package guidance
+- Tightened trust-policy validation: duplicate key IDs and malformed key validity timestamps fail closed instead of being silently interpreted.
+- Documented the required host admission sequence: verify signature first, then register; signature verification alone does not install, sandbox, or execute a provider.
+- Phase 4 estimate raised from 40% to 48% for the implemented cryptographic provenance primitive; signed registry/distribution, trust-root rotation, installer lifecycle, isolation and safe uninstall remain open.
+- New implementation HEAD: `68b6e011f9a7702e55acdee8f740d042a26943b4`. CI/staging for this HEAD must be checked before validation status is updated.

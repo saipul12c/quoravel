@@ -85,3 +85,10 @@ CommandAuditStore defines the host persistence boundary. InMemoryCommandAuditSto
 The asynchronous start route validates the command input before accepting work and maps manager capacity exhaustion to HTTP 429. The host must supply the actor from trusted authentication context. The execution manager remains process-local; it is not a persistent queue and does not provide restart recovery.
 
 Device interlock handlers recheck cancellation after asynchronous safe-state verification and before actuation. If cancellation arrives while actuation is in progress, the handler requests emergency stop. A failed emergency-stop callback is surfaced as `EMERGENCY_STOP_FAILED`; the core does not claim that hardware is safe if the provider cannot confirm the stop. Production drivers still require hardware-in-loop tests, independent interlocks, and a validated safe-state design.
+
+
+## Signed provider provenance
+
+Hosts can call `createProviderSignaturePayload(provider)` and `verifyProviderSignature(provider, signature, trustPolicy)` before registering an extension. The signed payload deterministically covers the provider ID/version and command manifests (not executable handler code). Verification uses Ed25519 and a host-managed public-key allowlist, including key revocation, provider scoping, key validity windows, signature expiry and maximum signature age.
+
+A successful verification returns a SHA-256 payload digest for audit correlation. **Verification does not register, install, sandbox or execute a provider.** The host must fail closed and call `registerProvider` only after successful verification; trust roots and private signing keys must be managed outside the package. The verifier is a cryptographic admission primitive, not a complete signed package distribution system.
