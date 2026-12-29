@@ -3478,7 +3478,7 @@
     },
     "starterQualityCoverage": {
       "status": "source-starter-quality-verified;packed-template-parity-verified;all-nine-generated-project-install-typecheck-build-migrate-runtime-route-and-domain-workflows-ci-verified",
-      "sourceStarterCount": 10,
+      "sourceStarterCount": 11,
       "buildCoverage": "Root pnpm build recursively includes packages/* and starters/* workspace projects; CI Build job passed pnpm build and default-app bundle-budget build.",
       "typecheckCoverage": "Root TypeScript config includes starters/*/**/*.ts; CI quality matrix passed pnpm typecheck on Ubuntu Node 20, Ubuntu Node 22, and Windows Node 22.",
       "runtimeCoverage": {
@@ -3490,7 +3490,8 @@
           "ecommerce-app",
           "frontend-app",
           "saas-app",
-          "telwincss-app"
+          "telwincss-app",
+          "lms-app"
         ],
         "apiStarters": [
           "api-app",
@@ -3615,7 +3616,8 @@
           "auth-app",
           "blog-app",
           "ecommerce-app",
-          "saas-app"
+          "saas-app",
+          "lms-app"
         ],
         "checks": {
           "api-app": [
@@ -3653,6 +3655,17 @@
             "non-member is denied access to the private team",
             "existing member cannot change team plan and plan remains unchanged",
             "owner can change plan and read-after-write verifies persistence"
+          ],
+          "lms-app": [
+            "instructor creates course and lesson; publishing requires a published lesson",
+            "unpublished course remains hidden from public catalog",
+            "learner authoring routes are denied",
+            "anonymous lesson body is not exposed",
+            "learner enrollment resolves the canonical course slug",
+            "concurrent duplicate enrollment requests converge to one enrollment",
+            "lesson access is denied before enrollment and allowed afterward",
+            "concurrent duplicate completion requests converge to one progress row",
+            "learner dashboard reflects completed lesson progress"
           ]
         },
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
@@ -3739,13 +3752,13 @@
           ]
         },
         "verifiedRun": {
-          "workflowRunId": 51929244249,
+          "workflowRunId": 52499143670,
           "ciConclusion": "success",
-          "stagingRunId": 51929244254,
+          "stagingRunId": 52499143682,
           "stagingConclusion": "success",
-          "head": "d1b26d0507c103c35676768bfc18467fcc39e069",
-          "ciJobs": 9,
-          "stagingJobs": 1
+          "head": "fd6e98c089571822359fc5924021c1cfc2d178c1",
+          "ciJobs": 11,
+          "notes": "LMS generated-project workflow smoke passed, including slug enrollment and duplicate enrollment/completion requests."
         }
       },
       "domainWorkflowVerifiedRun": {
@@ -4992,6 +5005,19 @@
       "coverageMinimum": "80%",
       "finding": "The enrollment slug-route correction and resolved course.id binding passed full CI, generated LMS project smoke, PostgreSQL ORM integration, package integrity, Playwright/axe E2E and production-mode SQLite staging.",
       "decision": "Count LMS as the first CI/staging-verified new dedicated starter; retain the explicit exclusions and keep 29 additional dedicated starters in the target backlog."
+    },
+    {
+      "date": "2026-12-29",
+      "area": "catalog-count-reconciliation-and-composition-verification",
+      "status": "updated",
+      "finding": "The catalog's domain-specific starter count and source starter count had not been incremented after the dedicated LMS starter was added. The same passing PR head includes resolver-backed disk composition tests.",
+      "correction": "Recomputed domain-specific count from the starter records (8), synchronized sourceStarterCount to 11, included LMS in generated UI/domain workflow coverage, and marked resolver-backed composition API CI/staging verified.",
+      "evidence": {
+        "head": "fd6e98c089571822359fc5924021c1cfc2d178c1",
+        "ciRun": "52499143670",
+        "ciJobsPassed": 11,
+        "stagingRun": "52499143682"
+      }
     }
   ],
   "lifecycle": {
@@ -5130,7 +5156,7 @@
   "starterExpansion": {
     "status": "backlog-only-not-implemented",
     "existingDirectoryCount": 11,
-    "existingDomainSpecificApplicationCount": 7,
+    "existingDomainSpecificApplicationCount": 8,
     "targetNewDedicatedStarters": 30,
     "candidates": [
       "appointment-clinic-scheduling",
