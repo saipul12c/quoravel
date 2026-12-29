@@ -906,3 +906,7 @@ export class InMemoryCommandAuditStore implements CommandAuditStore {
 
 export { createProviderSignaturePayload, createProviderSignatureMessage, verifyProviderSignature } from './provider-trust.js';
 export type { ProviderTrustKey, ProviderSignature, ProviderSignatureMetadata, ProviderTrustPolicy, ProviderVerificationResult } from './provider-trust.js';
+
+
+export { SqlCommandAuditStore } from './sql-audit-store.js';
+export type { CommandAuditSqlDriver, SqlCommandAuditStoreOptions } from './sql-audit-store.js';
