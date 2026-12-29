@@ -300,8 +300,8 @@ class PermissionedToolHost:
             self._calls[key] += 1
         await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "started", self.clock()))
         try:
-            async with self._semaphores[tool.name]:
-                async with asyncio.timeout(tool.timeout_seconds):
+            async with asyncio.timeout(tool.timeout_seconds):
+                async with self._semaphores[tool.name]:
                     result = tool.handler(payload)
                     if hasattr(result, "__await__"):
                         result = await result
