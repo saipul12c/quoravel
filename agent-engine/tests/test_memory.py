@@ -13,6 +13,8 @@ from qae_memory import (
     MemoryScope,
     MemoryValidationError,
     SQLiteMemoryStore,
+    memory_record_from_payload,
+    memory_record_to_payload,
 )
 
 
@@ -216,3 +218,64 @@ def test_sqlite_memory_requires_a_persistent_path(tmp_path):
         SQLiteMemoryStore(":memory:")
     with pytest.raises(ValueError):
         SQLiteMemoryStore("")
+
+
+
+def test_memory_wire_payload_round_trips_scope_and_provenance():
+    original = make_record()
+    payload = memory_record_to_payload(original)
+
+    restored = memory_record_from_payload(payload)
+
+    assert restored == original
+    assert payload["schema_version"] == 1
+    assert payload["scope"]["goal_id"] == "goal-a"
+    assert payload["provenance"]["source_id"] == "message-7"
+
+
+@pytest.mark.parametrize("version", [0, 2, True, 1.0, "1"])
+def test_memory_wire_payload_rejects_unsupported_schema_versions(version):
+    payload = memory_record_to_payload(make_record())
+    payload["schema_version"] = version
+
+    with pytest.raises(MemoryValidationError):
+        memory_record_from_payload(payload)
+
+
+def test_memory_wire_payload_rejects_unknown_and_missing_fields():
+    payload = memory_record_to_payload(make_record())
+    payload["unexpected"] = "must not be ignored"
+    with pytest.raises(MemoryValidationError):
+        memory_record_from_payload(payload)
+
+    payload = memory_record_to_payload(make_record())
+    del payload["provenance"]
+    with pytest.raises(MemoryValidationError):
+        memory_record_from_payload(payload)
+
+
+def test_memory_wire_payload_rejects_scope_or_provenance_shape_changes():
+    payload = memory_record_to_payload(make_record())
+    payload["scope"]["tenant_id"] = ""
+    with pytest.raises(MemoryValidationError):
+        memory_record_from_payload(payload)
+
+    payload = memory_record_to_payload(make_record())
+    payload["provenance"]["trust"] = "untrusted-unknown"
+    with pytest.raises(MemoryValidationError):
+        memory_record_from_payload(payload)
+
+
+def test_memory_contract_rejects_boolean_and_string_numeric_values():
+    with pytest.raises(MemoryValidationError):
+        MemoryQuery(MemoryScope("tenant-a", "agent-a", "goal-a"), "test", min_score=True)
+    with pytest.raises(MemoryValidationError):
+        MemoryRecord(
+            id="bad",
+            scope=MemoryScope("tenant-a", "agent-a", "goal-a"),
+            role="assistant",
+            content="bad importance",
+            created_at_ms=1,
+            importance=True,
+            provenance=MemoryProvenance("test", "system", 1),
+        )
