@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 52%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 54%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -179,6 +179,8 @@ Natural-language requests must not bypass schemas, policy checks, authorization,
 - [x] UCS-100 — Verify provider signature before registry admission.
 - [x] UCS-101 — Fail-closed trusted provider registration with no mutation on invalid signatures.
 - [x] UCS-102 — Preserve atomic registry collision/manifest validation after cryptographic verification.
+
+- [x] UCS-103 — Cryptographically bind provider key ID, signedAt and expiresAt into detached-signature message.
 
 ## 8. Task register / master checklist
 
@@ -539,3 +541,11 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Successful verification delegates to the existing atomic `registerProvider` path; manifest validation, owner checks, collision detection and rollback remain authoritative.
 - Added tests for valid admission/disposal, revoked key and tampered metadata fail-closed behavior, and collision handling after verification.
 - Phase 4 estimate raised from 48% to 52%. Signed registry distribution, trust-root lifecycle/rotation, installer lifecycle, sandbox/isolation and safe uninstall remain incomplete.
+
+
+### 2026-12-29 — signature timestamp binding (UCS-103)
+- Security review found that signing only the manifest left `signedAt` and `expiresAt` mutable, allowing an otherwise valid detached signature to be replayed with altered validity metadata.
+- Added domain-separated `createProviderSignatureMessage` that signs the canonical manifest together with algorithm, key ID, signedAt and expiresAt.
+- Verification now validates the exact same message. Added regression tests proving timestamp and expiry tampering invalidate the signature.
+- Signing integrations must use `createProviderSignatureMessage`; raw manifest payload is retained only as the canonical manifest component.
+- Phase 4 estimate raised from 52% to 54%; CI/staging required for this security correction.

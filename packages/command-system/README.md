@@ -89,7 +89,7 @@ Device interlock handlers recheck cancellation after asynchronous safe-state ver
 
 ## Signed provider provenance
 
-Hosts can call `createProviderSignaturePayload(provider)` and `verifyProviderSignature(provider, signature, trustPolicy)` before registering an extension. The signed payload deterministically covers the provider ID/version and command manifests (not executable handler code). Verification uses Ed25519 and a host-managed public-key allowlist, including key revocation, provider scoping, key validity windows, signature expiry and maximum signature age.
+Hosts can call `createProviderSignaturePayload(provider)`, `createProviderSignatureMessage(provider, metadata)` and `verifyProviderSignature(provider, signature, trustPolicy)` before registering an extension. The signed payload deterministically covers the provider ID/version and command manifests (not executable handler code); the signature message also cryptographically binds the key ID, signedAt and optional expiresAt timestamps. Verification uses Ed25519 and a host-managed public-key allowlist, including key revocation, provider scoping, key validity windows, signature expiry and maximum signature age.
 
 A successful verification returns a SHA-256 payload digest for audit correlation. **Verification does not register, install, sandbox or execute a provider.** The host must fail closed and call `registerProvider` only after successful verification; trust roots and private signing keys must be managed outside the package. The verifier is a cryptographic admission primitive, not a complete signed package distribution system.
 
@@ -97,3 +97,6 @@ A successful verification returns a SHA-256 payload digest for audit correlation
 ### Verified provider admission
 
 For signed extensions, prefer `registerTrustedProvider(registry, provider, signature, trustPolicy)` over calling `registerProvider` directly. The helper verifies the Ed25519 signature and trust policy first, then delegates to the existing atomic registry admission path. Invalid, expired, revoked, or out-of-scope signatures return `{ ok: false, verification }` and leave the registry unchanged. A successful result includes the registration disposer and signing-key/digest metadata. Unsigned first-party providers may still use `registerProvider` only when the host's own admission policy explicitly permits that trust model.
+
+
+The signer must sign the bytes returned by `createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId, signedAt, expiresAt })`. This binds validity metadata to the signature and prevents extending a signature by editing its timestamps.

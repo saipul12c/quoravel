@@ -904,5 +904,5 @@ export class InMemoryCommandAuditStore implements CommandAuditStore {
 }
 
 
-export { createProviderSignaturePayload, verifyProviderSignature } from './provider-trust.js';
-export type { ProviderTrustKey, ProviderSignature, ProviderTrustPolicy, ProviderVerificationResult } from './provider-trust.js';
+export { createProviderSignaturePayload, createProviderSignatureMessage, verifyProviderSignature } from './provider-trust.js';
+export type { ProviderTrustKey, ProviderSignature, ProviderSignatureMetadata, ProviderTrustPolicy, ProviderVerificationResult } from './provider-trust.js';

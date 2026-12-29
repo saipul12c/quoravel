@@ -59,6 +59,27 @@ export function createProviderSignaturePayload(provider: CommandProvider): strin
   return canonicalize({ format: 'quoravel-provider-manifest-v1', provider: { id: provider.id, version: provider.version }, commands });
 }
 
+export type ProviderSignatureMetadata = Pick<ProviderSignature, 'algorithm' | 'keyId' | 'signedAt'> & Pick<ProviderSignature, 'expiresAt'>;
+
+/** Domain-separated signing bytes bind manifest, key identity and signature validity timestamps. */
+export function createProviderSignatureMessage(provider: CommandProvider, metadata: ProviderSignatureMetadata): string {
+  if (!metadata || metadata.algorithm !== 'ed25519' || typeof metadata.keyId !== 'string' ||
+      !metadata.keyId.trim() || typeof metadata.signedAt !== 'string' ||
+      (metadata.expiresAt !== undefined && typeof metadata.expiresAt !== 'string')) {
+    throw new TypeError('Provider signature metadata is invalid.');
+  }
+  return canonicalize({
+    format: 'quoravel-provider-signature-v1',
+    manifest: createProviderSignaturePayload(provider),
+    signature: {
+      algorithm: metadata.algorithm,
+      keyId: metadata.keyId,
+      signedAt: metadata.signedAt,
+      expiresAt: metadata.expiresAt ?? null,
+    },
+  });
+}
+
 /** Verify detached Ed25519 signatures against an explicit, host-managed trust allowlist. */
 export function verifyProviderSignature(
   provider: CommandProvider,
@@ -108,6 +129,7 @@ export function verifyProviderSignature(
   }
   if (now - signedAt > (policy.maxSignatureAgeMs ?? 365 * 24 * 60 * 60 * 1000)) return fail('SIGNATURE_TOO_OLD', 'Provider signature exceeds the maximum accepted age.');
   try {
+    payload = createProviderSignatureMessage(provider, signature);
     const valid = verifySignature(null, Buffer.from(payload, 'utf8'), key.publicKeyPem, Buffer.from(signature.signature, 'base64'));
     if (!valid) return fail('INVALID_SIGNATURE', 'Provider signature does not match its manifest.');
   } catch {
