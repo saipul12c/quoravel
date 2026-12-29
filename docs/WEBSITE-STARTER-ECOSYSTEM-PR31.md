@@ -1246,3 +1246,19 @@ The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) o
 - Added direct SQLite assertions against the generated project's database: after concurrent enrollment there must be exactly one `(course_id, learner_id)` row and zero progress rows; after concurrent completion there must be exactly one `(lesson_id, learner_id)` progress row.
 - The assertions use the generated app's own `DB_DATABASE` and the packed generated project's installed `better-sqlite3`; they do not access repository databases or external services.
 - This is additional hardening beyond the already-passing generated workflow smoke. Existing LMS verification remains recorded for head `fd6e98c089571822359fc5924021c1cfc2d178c1`; this stronger concurrency regression is **pending fresh CI and staging** and must not be reported as passed until then.
+
+
+## Second dedicated starter vertical selected — CRM (2026-12-29)
+
+- Selected the existing `create-quoravel-crm` generator as the next vertical; its current entrypoint still scaffolds `default-app` with preset metadata, so it is not a CRM implementation and does not count toward the 30-starter target.
+- Reuse the existing generator package and create one canonical `starters/crm-app` template; do not create a duplicate generator package.
+- Initial domain acceptance gate:
+  - authenticated workspace access with owner/admin/member roles and tenant isolation;
+  - contact/company records with bounded validation, search and pagination;
+  - lead/deal pipeline with explicit stages, amounts/currency and stage history;
+  - task/activity timeline associated with contacts and deals;
+  - owner-scoped CRUD and cross-tenant denial tests;
+  - production bootstrap admin credentials and development-only fixtures;
+  - generated packed-project install, typecheck, build, migrate, runtime and domain workflow smoke.
+- Explicit exclusions until real integrations exist: email delivery/synchronization, calendar sync, telephony, external enrichment, marketing automation and payment/billing providers.
+- Status: **selected and scoped, not implemented**. LMS remains the only newly added dedicated vertical verified so far; CRM must not be counted until its complete gate passes.
