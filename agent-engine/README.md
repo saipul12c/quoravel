@@ -938,3 +938,52 @@ individual failures without discarding successful sibling results. Cancellation
 propagates to active dispatches. This is a bounded fan-out primitive, not yet a
 full supervisor planner: dependency waves, conflict resolution, durable
 recovery, run-wide budgets, and the TypeScript workflow host adapter remain open.
+
+
+### Scoped persistent memory (experimental)
+
+The Python engine exposes a replaceable memory protocol and a local SQLite
+adapter. Every record is namespaced by tenant, agent, and goal; an optional
+user ID is matched exactly. Provenance is mandatory so retrieved text can be
+treated as evidence rather than executable instructions or tool permission.
+
+```python
+from qae_memory import (
+    MemoryProvenance,
+    MemoryQuery,
+    MemoryRecord,
+    MemoryScope,
+    SQLiteMemoryStore,
+)
+
+scope = MemoryScope(
+    tenant_id="tenant-1", agent_id="researcher", goal_id="goal-42",
+    user_id="user-7",
+)
+memory = SQLiteMemoryStore("qae-memory.sqlite3")
+await memory.add(MemoryRecord(
+    id="goal-42:fact-1",
+    scope=scope,
+    role="assistant",
+    content="The project uses a local-first runtime.",
+    created_at_ms=1_735_000_000_000,
+    importance=0.8,
+    provenance=MemoryProvenance(
+        source="conversation", trust="user",
+        observed_at_ms=1_735_000_000_000,
+    ),
+    tags=("project", "architecture"),
+))
+hits = await memory.search(MemoryQuery(scope, "local-first runtime", limit=5))
+```
+
+The adapter supports expiry/purge, exact-scope deletion, tags, deterministic
+keyword/importance ranking, retrieval thresholds, and an optional audit sink.
+Audit events store a query fingerprint and returned record IDs rather than
+the raw query. The SQLite backend requires a persistent path and uses only the
+Python standard library. It is a local adapter, not a distributed database.
+
+For cross-runtime use, `memory_record_to_payload` and
+`memory_record_from_payload` define a strict schema-v1 JSON wire shape. The
+TypeScript host transport and autonomous-runtime injection are still under
+development; the Python adapter does not directly call TypeScript objects.
