@@ -968,4 +968,14 @@ describe('SQL-backed command audit store', () => {
     const store = new SqlCommandAuditStore(driver);
     await expect(store.list()).rejects.toThrow();
   });
+
+  it('validates event shape before persistence and after deserialization', async () => {
+    const execute = vi.fn(async (_sql: string, _params?: readonly unknown[]) => 1);
+    const malformedQuery = vi.fn(async (_sql: string, _params?: readonly unknown[]) => [{ event_json: JSON.stringify({ commandId: 'x' }) }]);
+    const driver = { dialect: 'sqlite', execute, query: malformedQuery } as unknown as CommandAuditSqlDriver;
+    const store = new SqlCommandAuditStore(driver);
+    await expect(store.append({ commandId: '' } as never)).rejects.toThrow(TypeError);
+    expect(execute).not.toHaveBeenCalled();
+    await expect(store.list()).rejects.toThrow(TypeError);
+  });
 });
