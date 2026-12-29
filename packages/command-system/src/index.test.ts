@@ -756,7 +756,6 @@ describe('provider signing and trust policy', () => {
       commands: [{ manifest: manifest({ id: 'trusted.vendor.echo', name: 'trusted:echo', owner: 'trusted.vendor' }), handler: () => ({ ok: true }) }],
     };
     const signedAt = '2026-12-29T00:00:00.000Z';
-    const payload = createProviderSignaturePayload(provider);
     const signature = { algorithm: 'ed25519' as const, keyId: 'release-2026', signedAt, signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'release-2026', signedAt })), privateKey).toString('base64') };
     const result = verifyProviderSignature(provider, signature, {
       keys: [{ keyId: 'release-2026', publicKeyPem: publicKey.export({ type: 'spki', format: 'pem' }).toString(), allowedProviders: ['trusted.vendor'] }],
@@ -817,7 +816,7 @@ describe('trusted provider admission', () => {
     const signedAt = '2026-12-29T00:00:00.000Z';
     const signature = {
       algorithm: 'ed25519' as const, keyId: 'admission-key', signedAt,
-      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'key', signedAt: '2026-12-29T00:00:00.000Z' })), privateKey).toString('base64'),
+      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'admission-key', signedAt })), privateKey).toString('base64'),
     };
     const registry = new CommandRegistry();
     const result = registerTrustedProvider(registry, provider, signature, {
@@ -844,7 +843,7 @@ describe('trusted provider admission', () => {
     };
     const signature = {
       algorithm: 'ed25519' as const, keyId: 'blocked-key', signedAt: '2026-12-29T00:00:00.000Z',
-      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'key', signedAt: '2026-12-29T00:00:00.000Z' })), privateKey).toString('base64'),
+      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'blocked-key', signedAt: '2026-12-29T00:00:00.000Z' })), privateKey).toString('base64'),
     };
     const registry = new CommandRegistry();
     const base = { now: () => new Date('2026-12-29T01:00:00.000Z') };
@@ -871,7 +870,7 @@ describe('trusted provider admission', () => {
     };
     const signature = {
       algorithm: 'ed25519' as const, keyId: 'collision-key', signedAt: '2026-12-29T00:00:00.000Z',
-      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'key', signedAt: '2026-12-29T00:00:00.000Z' })), privateKey).toString('base64'),
+      signature: sign(null, Buffer.from(createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId: 'collision-key', signedAt: '2026-12-29T00:00:00.000Z' })), privateKey).toString('base64'),
     };
     const registry = new CommandRegistry();
     registry.register(manifest({ id: 'existing.command', name: 'collision:echo' }), () => ({ ok: true }));
