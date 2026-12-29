@@ -988,3 +988,64 @@ For cross-runtime use, `memory_record_to_payload` and
 `memory_record_from_payload` define a strict schema-v1 JSON wire shape. The
 TypeScript host transport and autonomous-runtime injection are still under
 development; the Python adapter does not directly call TypeScript objects.
+
+
+### Permissioned tool invocation boundary (experimental)
+
+`qae_tools.PermissionedToolHost` is a Python-side, deny-by-default invocation
+boundary for explicitly registered asynchronous handlers. It requires an exact
+tenant/agent/goal/run grant and a capability supplied by the host. Model output,
+agent role names, and memory records never grant tool permission.
+
+```python
+from qae_tools import (
+    PermissionedToolHost, ToolDefinition, ToolGrant, ToolIdentity,
+)
+
+identity = ToolIdentity("tenant-1", "researcher", "goal-42", "run-42")
+
+async def lookup_record(arguments):
+    # Call a host-owned, explicitly authorized service here.
+    return {"record": arguments["record_id"]}
+
+class AuditLog:
+    async def record(self, event):
+        # Persist the event; raising stops the invocation.
+        ...
+
+host = PermissionedToolHost(
+    grants=(ToolGrant(identity, "record.lookup", frozenset({"records:read"})),),
+    audit_sink=AuditLog(),
+    tools=(ToolDefinition(
+        name="record.lookup",
+        capability="records:read",
+        input_schema={
+            "type": "object",
+            "required": ["record_id"],
+            "properties": {"record_id": {"type": "string", "minLength": 1}},
+            "additionalProperties": False,
+        },
+        handler=lookup_record,
+    ),),
+)
+result = await host.invoke(
+    identity, "record.lookup", {"record_id": "record-1"},
+    capabilities=frozenset({"records:read"}),
+)
+```
+
+Tools requiring approval must be marked `requires_approval=True`; the host
+must then issue an explicit one-use token with `issue_approval(...,
+approved=True)`. Tokens bind the exact identity, tool, canonical argument
+hash, and expiry. The host also enforces per-run call quotas, per-tool
+concurrency, async timeouts, cancellation propagation, and mandatory audit
+writes. The JSON Schema validator intentionally supports a documented subset,
+not the complete JSON Schema standard.
+
+This adapter is **not a sandbox**: handlers execute in the Python process and
+must be trusted host code. Only async handlers are accepted so timeout and
+cancellation can be delivered cooperatively. External side effects still need
+provider idempotency and reconciliation. The Python↔TypeScript transport,
+durable tamper-evident audit storage, cross-process approval persistence, and
+OS/container isolation are not implemented yet. No shell, dynamic import,
+model-generated Python/JavaScript, or arbitrary process execution is enabled.
