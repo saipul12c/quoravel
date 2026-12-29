@@ -114,14 +114,22 @@ class ToolDefinition:
         if not isinstance(self.capability, str) or not self.capability.strip():
             raise ValueError("tool capability must be a non-empty string")
         if not callable(self.handler) or not inspect.iscoroutinefunction(self.handler):
-            raise TypeError("tool handler must be async so timeout and cancellation are enforceable")
+            raise TypeError(
+                "tool handler must be async so timeout and cancellation are enforceable"
+            )
         if not isinstance(self.input_schema, Mapping):
             raise TypeError("input_schema must be a mapping")
         if self.output_schema is not None and not isinstance(self.output_schema, Mapping):
             raise TypeError("output_schema must be a mapping")
         if not isinstance(self.requires_approval, bool):
             raise TypeError("requires_approval must be a boolean")
-        if isinstance(self.timeout_seconds, bool) or not isinstance(self.timeout_seconds, (int, float)) or not math.isfinite(float(self.timeout_seconds)) or self.timeout_seconds <= 0:
+        invalid_timeout = (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or not math.isfinite(float(self.timeout_seconds))
+            or self.timeout_seconds <= 0
+        )
+        if invalid_timeout:
             raise ValueError("timeout_seconds must be finite and positive")
         for name in ("max_concurrency", "max_calls_per_run"):
             value = getattr(self, name)
@@ -131,7 +139,13 @@ class ToolDefinition:
 
 def _canonical_json(value: Any) -> str:
     try:
-        return json.dumps(value, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
+        return json.dumps(
+            value,
+            ensure_ascii=False,
+            allow_nan=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
     except (TypeError, ValueError) as error:
         raise ToolSchemaError("tool arguments/results must be finite JSON values") from error
 
@@ -142,7 +156,11 @@ def _matches_type(value: Any, expected: str) -> bool:
         "array": isinstance(value, list),
         "string": isinstance(value, str),
         "integer": isinstance(value, int) and not isinstance(value, bool),
-        "number": isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(float(value)),
+        "number": (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and math.isfinite(float(value))
+        ),
         "boolean": isinstance(value, bool),
         "null": value is None,
     }.get(expected, False)
@@ -155,7 +173,12 @@ def validate_json_schema(value: Any, schema: Mapping[str, Any], *, label: str = 
     expected = schema.get("type")
     if expected is not None:
         types = expected if isinstance(expected, list) else [expected]
-        if not types or any(not isinstance(item, str) for item in types) or not any(_matches_type(value, item) for item in types):
+        invalid_types = (
+            not types
+            or any(not isinstance(item, str) for item in types)
+            or not any(_matches_type(value, item) for item in types)
+        )
+        if invalid_types:
             raise ToolSchemaError(f"{label} has the wrong type")
     if "enum" in schema and value not in schema["enum"]:
         raise ToolSchemaError(f"{label} is not an allowed enum value")
@@ -170,7 +193,10 @@ def validate_json_schema(value: Any, schema: Mapping[str, Any], *, label: str = 
         if schema.get("additionalProperties", True) is False:
             extras = set(value) - set(properties)
             if extras:
-                raise ToolSchemaError(f"{label} contains unknown field(s): {', '.join(sorted(extras))}")
+                extra_names = ", ".join(sorted(extras))
+                raise ToolSchemaError(
+                    f"{label} contains unknown field(s): {extra_names}"
+                )
         for key, item in value.items():
             if key in properties:
                 validate_json_schema(item, properties[key], label=f"{label}.{key}")
@@ -200,19 +226,30 @@ class PermissionedToolHost:
     clock: Callable[[], float] = time.time
     _approvals: dict[str, ToolApproval] = field(default_factory=dict, init=False, repr=False)
     _consumed_approvals: set[str] = field(default_factory=set, init=False, repr=False)
-    _calls: dict[tuple[ToolIdentity, str], int] = field(default_factory=lambda: defaultdict(int), init=False, repr=False)
+    _calls: dict[tuple[ToolIdentity, str], int] = field(
+        default_factory=lambda: defaultdict(int), init=False, repr=False
+    )
     _semaphores: dict[str, asyncio.Semaphore] = field(default_factory=dict, init=False, repr=False)
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
         if not inspect.iscoroutinefunction(getattr(self.audit_sink, "record", None)):
             raise TypeError("audit_sink must implement async record(event)")
-        if isinstance(self.approval_ttl_seconds, bool) or not isinstance(self.approval_ttl_seconds, (int, float)) or not math.isfinite(float(self.approval_ttl_seconds)) or self.approval_ttl_seconds <= 0:
+        invalid_ttl = (
+            isinstance(self.approval_ttl_seconds, bool)
+            or not isinstance(self.approval_ttl_seconds, (int, float))
+            or not math.isfinite(float(self.approval_ttl_seconds))
+            or self.approval_ttl_seconds <= 0
+        )
+        if invalid_ttl:
             raise ValueError("approval_ttl_seconds must be finite and positive")
         names = [tool.name for tool in self.tools]
         if len(names) != len(set(names)):
             raise ValueError("tool names must be unique")
-        self._semaphores = {tool.name: asyncio.Semaphore(tool.max_concurrency) for tool in self.tools}
+        self._semaphores = {
+            tool.name: asyncio.Semaphore(tool.max_concurrency)
+            for tool in self.tools
+        }
 
     def _tool(self, name: str) -> ToolDefinition:
         for tool in self.tools:
@@ -249,7 +286,13 @@ class PermissionedToolHost:
             raise ToolApprovalError("tool does not require an approval token")
         validate_json_schema(dict(arguments), tool.input_schema, label="tool arguments")
         ttl = self.approval_ttl_seconds if ttl_seconds is None else ttl_seconds
-        if isinstance(ttl, bool) or not isinstance(ttl, (int, float)) or not math.isfinite(float(ttl)) or ttl <= 0:
+        invalid_ttl = (
+            isinstance(ttl, bool)
+            or not isinstance(ttl, (int, float))
+            or not math.isfinite(float(ttl))
+            or ttl <= 0
+        )
+        if invalid_ttl:
             raise ValueError("approval TTL must be finite and positive")
         token = ToolApproval(
             approval_id=secrets.token_urlsafe(24), identity=identity, tool_name=tool.name,
@@ -271,16 +314,32 @@ class PermissionedToolHost:
         payload = dict(arguments) if isinstance(arguments, Mapping) else arguments
         fingerprint = hashlib.sha256(_canonical_json(payload).encode()).hexdigest()
         if not self._has_grant(identity, tool) or tool.capability not in capabilities:
-            await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "denied", self.clock(), "missing exact grant/capability"))
-            raise ToolDeniedError("invocation denied: exact scoped grant and capability are required")
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint, "denied",
+                    self.clock(), "missing exact grant/capability"
+                )
+            )
+            raise ToolDeniedError(
+                "invocation denied: exact scoped grant and capability are required"
+            )
         try:
             validate_json_schema(payload, tool.input_schema, label="tool arguments")
         except ToolSchemaError as error:
-            await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "invalid", self.clock(), str(error)))
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint, "invalid",
+                    self.clock(), str(error)
+                )
+            )
             raise
         if tool.requires_approval:
             async with self._lock:
-                stored = self._approvals.get(approval.approval_id) if isinstance(approval, ToolApproval) else None
+                stored = (
+                    self._approvals.get(approval.approval_id)
+                    if isinstance(approval, ToolApproval)
+                    else None
+                )
                 if (
                     stored is None or stored != approval
                     or approval.approval_id in self._consumed_approvals
@@ -288,17 +347,34 @@ class PermissionedToolHost:
                     or approval.arguments_sha256 != fingerprint
                     or approval.expires_at <= self.clock()
                 ):
-                    await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "approval_denied", self.clock(), "approval missing, expired, replayed, or mismatched"))
-                    raise ToolApprovalError("a valid, unused approval bound to this exact invocation is required")
+                    await self._audit(
+                        ToolAuditEvent(
+                            "invoke", identity, tool.name, fingerprint,
+                            "approval_denied", self.clock(),
+                            "approval missing, expired, replayed, or mismatched"
+                        )
+                    )
+                    raise ToolApprovalError(
+                        "a valid, unused approval bound to this exact invocation is required"
+                    )
                 self._consumed_approvals.add(approval.approval_id)
                 self._approvals.pop(approval.approval_id, None)
         key = (identity, tool.name)
         async with self._lock:
             if self._calls[key] >= tool.max_calls_per_run:
-                await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "quota_denied", self.clock(), "per-run call quota exhausted"))
+                await self._audit(
+                    ToolAuditEvent(
+                        "invoke", identity, tool.name, fingerprint,
+                        "quota_denied", self.clock(), "per-run call quota exhausted"
+                    )
+                )
                 raise ToolDeniedError("per-run tool call quota exhausted")
             self._calls[key] += 1
-        await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "started", self.clock()))
+        await self._audit(
+            ToolAuditEvent(
+                "invoke", identity, tool.name, fingerprint, "started", self.clock()
+            )
+        )
         try:
             async with asyncio.timeout(tool.timeout_seconds):
                 async with self._semaphores[tool.name]:
@@ -309,13 +385,30 @@ class PermissionedToolHost:
                 validate_json_schema(result, tool.output_schema, label="tool result")
             _canonical_json(result)
         except TimeoutError:
-            await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "timeout", self.clock()))
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint, "timeout", self.clock()
+                )
+            )
             raise
         except asyncio.CancelledError:
-            await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "cancelled", self.clock()))
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint, "cancelled", self.clock()
+                )
+            )
             raise
         except Exception as error:
-            await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "failed", self.clock(), type(error).__name__))
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint, "failed",
+                    self.clock(), type(error).__name__
+                )
+            )
             raise
-        await self._audit(ToolAuditEvent("invoke", identity, tool.name, fingerprint, "completed", self.clock()))
+        await self._audit(
+            ToolAuditEvent(
+                "invoke", identity, tool.name, fingerprint, "completed", self.clock()
+            )
+        )
         return result
