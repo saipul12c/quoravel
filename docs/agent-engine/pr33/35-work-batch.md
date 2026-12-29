@@ -17,17 +17,17 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [x] 08. Add bounded parallel delegation with stable result ordering.
 - [x] 09. Add per-delegation JSON context isolation.
 - [x] 10. Add partial-failure and cancellation semantics.
-- [ ] 11. Add dependency-aware delegation waves (implementation committed; fresh CI pending).
+- [x] 11. Add dependency-aware delegation waves and full-graph preflight validation (CI verified on head aa6163c).
 - [x] 12a. Enforce required capabilities against specialist profiles before provider execution (CI verified on head 73d61f0).
-- [ ] 12b. Add supervisor policy planning and conflict resolution.
-- [ ] 13. Add run-wide spawn/delegation budgets and cycle prevention (run-wide delegation budget and ID reuse prevention implemented; fresh CI pending).
+- [x] 12b. Add deterministic specialist selection and conflict-resolution policies.
+- [x] 13. Add run-wide delegation budgets, unique identities, and dependency-cycle prevention.
 
 ## Phase 3 — Persistent memory
 - [x] 14. Audit existing @quoravel/ai-memory and QAE context boundaries.
-- [ ] 15. Define memory record provenance and namespace contracts.
-- [ ] 16. Define tenant/agent/goal scope isolation tests.
-- [ ] 17. Add replaceable memory-store protocol and CPU/local adapter.
-- [ ] 18. Add retention, deletion, and retrieval audit behavior.
+- [x] 15. Define memory record provenance and mandatory namespace contracts.
+- [x] 16. Define and test tenant/agent/goal/user scope isolation.
+- [x] 17. Add replaceable async memory-store protocol and durable CPU/local SQLite adapter.
+- [x] 18. Add expiry/purge, scoped deletion, retrieval thresholds, and retrieval audit behavior.
 
 ## Phase 4 — Permissioned tools and sandbox
 - [x] 19. Audit existing @quoravel/ai-tools and guardrails before adding Python APIs.
@@ -37,7 +37,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 23. Add audit trail and untrusted-output boundary tests.
 
 ## Phase 5 — Durable execution
-- [ ] 24. Fix and verify current worker test correction across OS/Python matrix.
+- [x] 24. Fix and verify current worker test correction across OS/Python matrix (latest Python CI passed 6/6).
 - [ ] 25. Add unresolved-intent reconciliation workflow (never auto-replay ambiguous side effects).
 - [ ] 26. Add queue/run/journal retention and cleanup policy.
 - [ ] 27. Add worker restart and lease-loss fault injection across process boundaries.
@@ -57,7 +57,7 @@ reused; PR31 is out of scope. PR33 stays Draft until the owner approves merge.
 - [ ] 33. Define stable run/delegation event names and schema.
 - [ ] 34. Add trace/correlation propagation across queue, runtime, and delegation.
 - [ ] 35. Add integration acceptance matrix and benchmark metadata.
-- [x] 36. Add per-delegation deadlines with explicit timeout-vs-provider-error semantics (CI verified on head 73d61f0).
+- [x] 36. Add per-delegation deadlines with explicit timeout-vs-provider-error semantics (CI verified on head aa6163c).
 
 ## Batch rules
 - A checkbox is complete only after source, tests, and required docs are committed.
@@ -137,3 +137,17 @@ Phase 2 items 05–10 have source and regression tests committed and are verifie
 - Consensus requires exact normalized text agreement (surrounding whitespace ignored); disagreement fails closed instead of silently selecting a potentially conflicting answer.
 - Failed results are excluded; malformed, duplicate-agent, mixed-task, or unregistered candidates are rejected.
 - Added regression tests for priority/tie-break, first-success, consensus, disagreement, unsupported policy, and invalid candidates. Fresh CI pending.
+
+
+## Verification update — latest coordination head (2026-12-29)
+- Commit `aa6163cb36db4e694a66bb73a28cb2a17750014e` passed Agent Engine Python CI run `52308155537`, repository CI run `52308155506`, and staging smoke run `52308155599`.
+- Agent Engine matrix: Python 3.11/3.12/3.13 on Ubuntu and Windows; all six jobs succeeded. Unit/adapter tests and Ruff succeeded in each job; Python 3.13 Ubuntu also ran both benchmark smoke steps.
+- Repository CI: ORM integration, Playwright+axe E2E, lint/typecheck/tests, clean scaffold install, coverage (82.65% observed against 80% minimum), build, and package integrity jobs succeeded.
+- Staging production-mode SQLite smoke succeeded.
+- This verification includes dependency waves, run-wide delegation accounting, DAG preflight, deterministic specialist selection, and conflict resolution. The new memory adapter commits are newer than this head and require a fresh CI run.
+
+## Persistent memory implementation slice (2026-12-29)
+- Added `qae_memory.py`: strict scoped record/provenance/query contracts, replaceable async store protocol, and a persistent SQLite local adapter.
+- Added regression coverage for persistence, tenant/agent/goal/user isolation, tags and score thresholds, expiry/purge, exact-scope deletion, audit fingerprints, duplicate IDs, invalid metadata/provenance, and persistent-path enforcement.
+- Added setuptools module registration and updated Task 03. The TypeScript host bridge and QAE runtime memory injection remain open; this slice does not claim cross-runtime integration.
+- PR33 remains Draft and unmerged. PR31 and merged PR28/PR30 sources remain out of scope.
