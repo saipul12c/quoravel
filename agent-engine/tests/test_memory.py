@@ -183,7 +183,6 @@ def test_memory_scope_requires_explicit_tenant_agent_and_goal():
 
 def test_memory_record_rejects_non_json_and_non_finite_metadata():
     with pytest.raises(MemoryValidationError):
-        make_record()
         MemoryRecord(
             id="bad",
             scope=MemoryScope("tenant-a", "agent-a", "goal-a"),
