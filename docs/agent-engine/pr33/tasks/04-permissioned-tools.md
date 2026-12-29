@@ -1,6 +1,6 @@
 # Task 04 — Permissioned Tools and Sandbox
 
-**Status:** AUDIT COMPLETE — QAE host invocation bridge, policy propagation, and isolated execution remain open.
+**Status:** IN_PROGRESS — a Python deny-by-default invocation boundary and adversarial tests are implemented; host transport, durable audit storage, TypeScript integration, and process isolation remain open.
 
 ## Existing merged baseline
 - `@quoravel/ai-tools` provides tool schemas, permissions, an optional authorization callback, timeout, AbortSignal cancellation, result statuses, and best-effort audit events.
@@ -11,29 +11,35 @@
 ## Completed in PR33
 - Audited the merged package contracts and recorded their limitations.
 - Preserved the no-arbitrary-shell/no-model-generated-code baseline.
-- Confirmed the autonomous text-subtask runtime does not invoke external tools.
+- Added `agent-engine/qae_tools.py` as a Python-side host boundary; it does not duplicate the TypeScript registry or guardrail internals.
+- Added exact tenant/agent/goal/run identity grants and capability checks. Model output and role labels do not grant permission.
+- Added strict input/output validation for a deliberately bounded JSON Schema subset.
+- Added one-use approval tokens bound to identity, tool name, canonical argument SHA-256, and expiry.
+- Added per-run call quotas, per-tool concurrency bounds, async timeout, cancellation propagation, and mandatory audit-sink writes.
+- Added tests for scope escalation, missing capability, unregistered tools, malformed arguments/results, approval tampering/expiry/replay, audit outage, timeout, cancellation, quota, and concurrency.
+- Added the module to the Python distribution entry points.
 
-## PR33 decision
-- Do not recreate tool registry or guardrail internals in Python.
-- Add a versioned host bridge only if QAE needs to invoke an existing registered tool.
-- Authorization must be deny-by-default at the invocation boundary; agent role or model output alone is never permission.
-- Propagate parent run ID, delegation/correlation ID, actor/agent identity, scoped capabilities, deadline, and cancellation.
-- Validate tool input/output contracts and treat tool results as untrusted data.
-- Never execute arbitrary model-generated shell commands, Python, JavaScript, dynamic imports, or raw code.
-- Risky process/code execution requires a separately designed isolated boundary; the in-process registry is not enough.
-- Require human approval for destructive/external operations and preserve an auditable decision record.
+## Security and contract notes
+- Only explicitly registered async Python handlers can be invoked. Async handlers are required so timeout/cancellation can be delivered cooperatively; this is not a process sandbox.
+- Audit sink must expose async `record(event)`. A failed mandatory audit write prevents handler invocation or causes the invocation to fail closed.
+- Approval issuance is an explicit host action (`issue_approval(..., approved=True)`), not an autonomous model decision. The approval token is one-use and cannot authorize altered arguments or another run identity.
+- Grants must match all identity fields and the exact tool name; the invocation must also present the required capability. Delegated agents need their own grant; parent grants are not inherited.
+- The JSON Schema validator intentionally supports a small subset (`type`, `required`, `properties`, `additionalProperties`, `enum`, string length, numeric bounds, and array `items`). It is not advertised as a complete JSON Schema implementation.
+- The current audit sink is an injected contract. No durable audit database, remote transport, cross-process approval store, or tamper-evident log is included yet.
+- Async cancellation is cooperative. A handler that has already caused an external side effect cannot be rolled back; use provider idempotency keys and reconciliation.
 
 ## Remaining work
-- Define request/result bridge schemas and transport.
-- Add per-agent permissions, quotas, timeout, cancellation, idempotency, and durable audit requirements.
-- Add explicit approval binding to the exact payload and expiry.
-- Design a separate sandbox boundary before any untrusted process/code feature.
-- Test denial, malformed input, timeouts, cancellation, audit durability, and isolation failure cases.
+- Define a versioned Python↔TypeScript host bridge and map the existing `@quoravel/ai-tools` contract without duplicating its registry.
+- Add a durable append-only audit adapter with retention, integrity checks, and failure/recovery semantics.
+- Propagate run/delegation deadlines and cancellation through the bridge.
+- Add provider idempotency contracts and approval persistence/revocation semantics.
+- Design a separate OS/container isolation boundary before any untrusted process/code feature.
+- Extend property/fuzz tests and verify all supported platforms in CI.
 
 ## Acceptance
 - Missing policy/identity denies invocation.
 - Denied actions cannot reach handlers.
 - Cross-agent delegation cannot escalate permissions.
 - Sensitive operations require explicit policy and approval.
-- Tool execution is isolated where required and auditable.
-- No raw model-generated command is executed.
+- Tool execution is bounded and auditable; the in-process adapter is never called a sandbox.
+- No raw model-generated command or code is executed.
