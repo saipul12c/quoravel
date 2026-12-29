@@ -5027,6 +5027,14 @@
       "finding": "The earlier generated smoke sent concurrent duplicate requests only after the first write had already completed, so it did not force a race on the first insert.",
       "correction": "The first enrollment and first lesson-completion writes now each run three requests concurrently; the smoke queries the generated SQLite DB and asserts exact unique-row counts.",
       "verification": "awaiting-fresh-full-ci-and-staging"
+    },
+    {
+      "date": "2026-12-29",
+      "area": "phase7-second-domain-starter-selection",
+      "status": "selected-and-scoped-not-implemented",
+      "finding": "Existing create-quoravel-crm wrapper still targets default-app and provides preset metadata only.",
+      "decision": "Reuse the existing generator and build a dedicated crm-app source template; avoid duplicate generator packages.",
+      "acceptanceGate": "Tenant-isolated CRM workspace, contacts/companies, lead-deal pipeline, activities/tasks, security tests, production bootstrap and generated-project smoke."
     }
   ],
   "lifecycle": {
@@ -5280,6 +5288,35 @@
       "verification": "ci-and-generated-project-smoke-verified"
     },
     "implementedNewDedicatedStarters": 1,
-    "remainingNewDedicatedStarters": 29
+    "remainingNewDedicatedStarters": 29,
+    "nextVertical": {
+      "domain": "customer-relationship-management",
+      "canonicalExistingGenerator": "create-quoravel-crm",
+      "currentClassification": "C-metadata-or-preset-only",
+      "currentScaffold": {
+        "starterName": "default-app",
+        "templatePackage": "create-quoravel"
+      },
+      "status": "selected-and-scoped-not-implemented",
+      "decision": "Reuse existing create-quoravel-crm package and add one dedicated crm-app starter; do not create duplicate generator packages.",
+      "acceptanceGate": [
+        "authenticated workspace access with owner/admin/member roles and tenant isolation",
+        "contact and company CRUD with bounded validation, search and pagination",
+        "lead/deal pipeline with explicit stages, amount/currency and stage history",
+        "task/activity timeline associated with contacts and deals",
+        "owner-scoped CRUD and cross-tenant denial regression tests",
+        "production bootstrap admin credentials and development-only fixtures",
+        "packed generated-project install, typecheck, build, migrate, runtime and domain workflow smoke"
+      ],
+      "excludedUntilRealIntegration": [
+        "email delivery and synchronization",
+        "calendar synchronization",
+        "telephony",
+        "external data enrichment",
+        "marketing automation",
+        "payment and billing providers"
+      ],
+      "counting": "Does not count toward the 30-new-dedicated-starter target until all acceptance gates pass."
+    }
   }
 }
