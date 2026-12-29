@@ -63,7 +63,11 @@ async def test_exact_identity_and_capability_are_required():
         return {"value": args["key"]}
 
     host, identity, audit = setup_host(handler)
-    assert await host.invoke(identity, "lookup", {"key": "ok"}, capabilities=frozenset({"records:read"})) == {"value": "ok"}
+    result = await host.invoke(
+        identity, "lookup", {"key": "ok"},
+        capabilities=frozenset({"records:read"}),
+    )
+    assert result == {"value": "ok"}
     assert len(calls) == 1
 
     for other in (
@@ -73,7 +77,10 @@ async def test_exact_identity_and_capability_are_required():
         ToolIdentity("tenant-a", "agent-a", "goal-a", "run-b"),
     ):
         with pytest.raises(ToolDeniedError):
-            await host.invoke(other, "lookup", {"key": "blocked"}, capabilities=frozenset({"records:read"}))
+            await host.invoke(
+                other, "lookup", {"key": "blocked"},
+                capabilities=frozenset({"records:read"}),
+            )
     with pytest.raises(ToolDeniedError):
         await host.invoke(identity, "lookup", {"key": "blocked"})
     assert len(calls) == 1
@@ -87,7 +94,10 @@ async def test_unregistered_tool_is_denied():
 
     host, identity, _ = setup_host(handler)
     with pytest.raises(ToolDeniedError):
-        await host.invoke(identity, "shell", {"command": "echo unsafe"}, capabilities=frozenset({"shell"}))
+        await host.invoke(
+            identity, "shell", {"command": "echo unsafe"},
+            capabilities=frozenset({"shell"}),
+        )
 
 
 @pytest.mark.asyncio
@@ -112,7 +122,10 @@ async def test_output_schema_is_checked_before_success_is_reported():
 
     host, identity, audit = setup_host(handler)
     with pytest.raises(ToolSchemaError):
-        await host.invoke(identity, "lookup", {"key": "x"}, capabilities=frozenset({"records:read"}))
+        await host.invoke(
+            identity, "lookup", {"key": "x"},
+            capabilities=frozenset({"records:read"}),
+        )
     assert audit.events[-1].status == "failed"
 
 
@@ -126,13 +139,23 @@ async def test_approval_is_bound_to_exact_identity_tool_and_arguments():
     host, identity, _ = setup_host(handler, approval=True)
     approval = await host.issue_approval(identity, "lookup", {"key": "approved"}, approved=True)
     with pytest.raises(ToolApprovalError):
-        await host.invoke(identity, "lookup", {"key": "tampered"}, capabilities=frozenset({"records:read"}), approval=approval)
+        await host.invoke(
+            identity, "lookup", {"key": "tampered"},
+            capabilities=frozenset({"records:read"}), approval=approval,
+        )
     assert calls == []
 
     fresh = await host.issue_approval(identity, "lookup", {"key": "approved"}, approved=True)
-    assert await host.invoke(identity, "lookup", {"key": "approved"}, capabilities=frozenset({"records:read"}), approval=fresh) == {"value": "approved"}
+    result = await host.invoke(
+        identity, "lookup", {"key": "approved"},
+        capabilities=frozenset({"records:read"}), approval=fresh,
+    )
+    assert result == {"value": "approved"}
     with pytest.raises(ToolApprovalError):
-        await host.invoke(identity, "lookup", {"key": "approved"}, capabilities=frozenset({"records:read"}), approval=fresh)
+        await host.invoke(
+            identity, "lookup", {"key": "approved"},
+            capabilities=frozenset({"records:read"}), approval=fresh,
+        )
     assert len(calls) == 1
 
 
@@ -143,10 +166,15 @@ async def test_approval_expiry_is_enforced():
         return {"value": "ok"}
 
     host, identity, _ = setup_host(handler, approval=True, clock=lambda: now[0])
-    approval = await host.issue_approval(identity, "lookup", {"key": "x"}, approved=True, ttl_seconds=1)
+    approval = await host.issue_approval(
+        identity, "lookup", {"key": "x"}, approved=True, ttl_seconds=1
+    )
     now[0] = 102.0
     with pytest.raises(ToolApprovalError):
-        await host.invoke(identity, "lookup", {"key": "x"}, capabilities=frozenset({"records:read"}), approval=approval)
+        await host.invoke(
+            identity, "lookup", {"key": "x"},
+            capabilities=frozenset({"records:read"}), approval=approval,
+        )
 
 
 @pytest.mark.asyncio
@@ -185,7 +213,12 @@ async def test_cancellation_propagates_and_is_audited():
         return {"value": "never"}
 
     host, identity, audit = setup_host(handler)
-    task = asyncio.create_task(host.invoke(identity, "lookup", {"key": "x"}, capabilities=frozenset({"records:read"})))
+    task = asyncio.create_task(
+        host.invoke(
+            identity, "lookup", {"key": "x"},
+            capabilities=frozenset({"records:read"}),
+        )
+    )
     await started.wait()
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
