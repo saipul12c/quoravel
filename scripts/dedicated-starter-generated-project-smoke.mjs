@@ -653,6 +653,7 @@ async function verifyLmsWorkflow(baseUrl, projectDir, runtimeEnv) {
   if (protectedBeforeEnrollment.status !== 403) throw new Error('lms-app membuka materi sebelum enrollment.');
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
   const courseSlug = courseHref.slice('/courses/'.length);
+  await assertLmsDatabaseCounts(projectDir, runtimeEnv, courseSlug, lessonId, 0, 0);
   const concurrentEnrollments = await Promise.all([1, 2, 3].map(() => postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: learnerCourse.token })));
   if (concurrentEnrollments.some((response) => response.status !== 302)) {
     throw new Error('lms-app gagal menangani enrollment pertama yang bersamaan: ' + concurrentEnrollments.map((response) => response.status).join(', '));
