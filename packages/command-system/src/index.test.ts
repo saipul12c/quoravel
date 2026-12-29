@@ -814,6 +814,8 @@ describe('provider signing and trust policy', () => {
     expect(verifyProviderSignature(provider, signature, { keys: [null as never], now })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
     expect(verifyProviderSignature(provider, signature, { keys: [{ ...key, allowedProviders: 'vendor.policy' } as never], now })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
     expect(verifyProviderSignature(provider, signature, { keys: [key], now: () => { throw new Error('clock unavailable'); } })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+    expect(verifyProviderSignature(provider, signature, { keys: [{ ...key, notBefore: '2026-12-30T00:00:00.000Z', notAfter: '2026-12-28T00:00:00.000Z' }], now })).toMatchObject({ ok: false, code: 'INVALID_TRUST_POLICY' });
+    expect(verifyProviderSignature(provider, { ...signature, keyId: '   ' }, { keys: [key], now })).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
   });
 
   it('rejects empty expiry metadata and non-canonical Ed25519 signature encodings', async () => {
