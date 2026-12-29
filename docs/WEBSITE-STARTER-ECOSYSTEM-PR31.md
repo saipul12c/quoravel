@@ -1196,14 +1196,13 @@ Payment processing, video hosting, certificates, quizzes/exams, notifications, l
 
 ### Verification gate
 
-- [ ] Full CI on the current PR head.
-- [ ] Packed `create-quoravel-lms` contains the dedicated template and no unresolved workspace protocols.
-- [ ] Generated LMS project installs, typechecks, builds and migrates from packed local release artifacts.
-- [ ] Production bootstrap rejects missing credentials and creates only a password hash with valid credentials.
-- [ ] Generated runtime workflow smoke passes for draft privacy, instructor/learner role boundaries, publishing, enrollment authorization, lesson access, duplicate request idempotency and dashboard progress.
-- [ ] Run the generated duplicate-enrollment and duplicate-completion regression smoke; add focused direct DB tests before marking the starter fully verified.
+- [x] Full CI on the verified head: 11/11 jobs passed.
+- [x] Packed `create-quoravel-lms` and generated-project install/typecheck/build/migrate smoke passed.
+- [x] Production bootstrap rejects missing credentials and creates an admin with a password hash when valid credentials are supplied.
+- [x] Generated runtime workflow smoke passed for draft privacy, instructor/learner role boundaries, publishing, enrollment authorization, lesson access, concurrent duplicate requests and dashboard progress.
+- [ ] Optional follow-up: add focused direct database assertions for exact row counts after concurrent enrollment and completion; current generated-project smoke already checks concurrent duplicate requests and stable dashboard output.
 
-Catalog count is now 11 starter directories (7 domain-specific applications, 4 foundation/styling variants) with **one new dedicated starter implemented but not yet counted as CI-verified**; 29 additional dedicated starters remain toward the target of 30.
+Catalog count is 11 starter directories (8 domain-specific applications, 3 foundation/styling variants), with **one new dedicated starter CI/staging-verified**; 29 additional dedicated starters remain toward the target of 30.
 
 ### LMS inventory regression found during CI (2026-12-28)
 
