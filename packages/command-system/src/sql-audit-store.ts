@@ -12,6 +12,21 @@ export interface SqlCommandAuditStoreOptions {
   tableName?: string;
 }
 
+const AUDIT_PHASES = new Set(['planned', 'started', 'succeeded', 'failed', 'denied', 'cancelled', 'timed_out']);
+const AUDIT_RISKS = new Set(['read', 'write', 'destructive', 'financial', 'sensitive', 'physical']);
+
+function isCommandAuditEvent(value: unknown): value is CommandAuditEvent {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  return typeof event.commandId === 'string' && event.commandId.length > 0 &&
+    typeof event.commandName === 'string' && event.commandName.length > 0 &&
+    AUDIT_PHASES.has(String(event.phase)) &&
+    typeof event.timestamp === 'string' && Number.isFinite(Date.parse(event.timestamp)) &&
+    AUDIT_RISKS.has(String(event.risk)) &&
+    (event.actor === undefined || typeof event.actor === 'string') &&
+    (event.message === undefined || typeof event.message === 'string');
+}
+
 /**
  * Durable SQL-backed audit store. Call ensureSchema() during controlled host
  * startup/migrations before attaching this store to an executor policy.
@@ -49,6 +64,7 @@ export class SqlCommandAuditStore implements CommandAuditStore {
   }
 
   async append(event: CommandAuditEvent): Promise<void> {
+    if (!isCommandAuditEvent(event)) throw new TypeError('Audit event memiliki bentuk yang tidak valid.');
     const serialized = JSON.stringify(event);
     if (typeof serialized !== 'string') throw new TypeError('Audit event harus dapat diserialisasi sebagai JSON.');
     const placeholders = this.driver.dialect === 'postgres'
@@ -82,8 +98,8 @@ export class SqlCommandAuditStore implements CommandAuditStore {
     return rows.map((row) => {
       if (!row || typeof row.event_json !== 'string') throw new TypeError('Baris audit SQL memiliki event_json yang tidak valid.');
       const event: unknown = JSON.parse(row.event_json);
-      if (!event || typeof event !== 'object' || Array.isArray(event)) throw new TypeError('Audit event tersimpan memiliki bentuk yang tidak valid.');
-      return structuredClone(event as CommandAuditEvent);
+      if (!isCommandAuditEvent(event)) throw new TypeError('Audit event tersimpan memiliki bentuk yang tidak valid.');
+      return structuredClone(event);
     });
   }
 }
