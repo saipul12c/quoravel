@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+import hashlib
+
+import pytest
+
+from qae_memory import (
+    MemoryAuditEvent,
+    MemoryConflictError,
+    MemoryProvenance,
+    MemoryQuery,
+    MemoryRecord,
+    MemoryScope,
+    MemoryValidationError,
+    SQLiteMemoryStore,
+)
+
+
+class AuditCollector:
+    def __init__(self) -> None:
+        self.events: list[MemoryAuditEvent] = []
+
+    async def record(self, event: MemoryAuditEvent) -> None:
+        self.events.append(event)
+
+
+def make_record(
+    record_id: str = "memory-1",
+    *,
+    scope: MemoryScope | None = None,
+    content: str = "Python memory retrieval and durable storage",
+    expires_at_ms: int | None = None,
+) -> MemoryRecord:
+    return MemoryRecord(
+        id=record_id,
+        scope=scope or MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"),
+        role="assistant",
+        content=content,
+        created_at_ms=1_000,
+        importance=0.8,
+        provenance=MemoryProvenance(
+            source="conversation", trust="user", observed_at_ms=1_000,
+            source_id="message-7",
+        ),
+        metadata={"origin": "test", "verified": True},
+        tags=("python", "memory"),
+        expires_at_ms=expires_at_ms,
+    )
+
+
+@pytest.mark.asyncio
+async def test_sqlite_memory_persists_across_store_instances(tmp_path):
+    database = tmp_path / "memory.sqlite3"
+    await SQLiteMemoryStore(database).add(make_record())
+
+    hits = await SQLiteMemoryStore(database).search(
+        MemoryQuery(MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"), "Python")
+    )
+
+    assert len(hits) == 1
+    assert hits[0].record.id == "memory-1"
+    assert hits[0].record.provenance.source_id == "message-7"
+    assert hits[0].record.metadata == {"origin": "test", "verified": True}
+
+
+@pytest.mark.asyncio
+async def test_scope_isolation_includes_tenant_agent_goal_and_user(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3")
+    await store.add(make_record())
+    await store.add(
+        make_record("memory-2", scope=MemoryScope("tenant-b", "agent-a", "goal-a", "user-a"))
+    )
+    await store.add(
+        make_record("memory-3", scope=MemoryScope("tenant-a", "agent-b", "goal-a", "user-a"))
+    )
+    await store.add(
+        make_record("memory-4", scope=MemoryScope("tenant-a", "agent-a", "goal-b", "user-a"))
+    )
+    await store.add(
+        make_record("memory-5", scope=MemoryScope("tenant-a", "agent-a", "goal-a", "user-b"))
+    )
+
+    hits = await store.search(
+        MemoryQuery(MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"), "Python")
+    )
+
+    assert [hit.record.id for hit in hits] == ["memory-1"]
+
+
+@pytest.mark.asyncio
+async def test_search_requires_all_requested_tags_and_respects_threshold(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3")
+    await store.add(make_record())
+
+    tagged = await store.search(
+        MemoryQuery(
+            MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"),
+            "Python memory", tags=("python", "memory"),
+        )
+    )
+    missing_tag = await store.search(
+        MemoryQuery(
+            MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"),
+            "Python", tags=("python", "missing"),
+        )
+    )
+    threshold = await store.search(
+        MemoryQuery(
+            MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"),
+            "Python", min_score=0.99,
+        )
+    )
+
+    assert len(tagged) == 1
+    assert missing_tag == []
+    assert threshold == []
+
+
+@pytest.mark.asyncio
+async def test_expired_records_are_hidden_then_purgeable(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3")
+    await store.add(make_record(expires_at_ms=2_000))
+    scope = MemoryScope("tenant-a", "agent-a", "goal-a", "user-a")
+
+    hidden = await store.search(MemoryQuery(scope, "Python"))
+    visible = await store.search(MemoryQuery(scope, "Python", include_expired=True))
+    deleted = await store.purge_expired(now_ms=2_000)
+
+    assert hidden == []
+    assert len(visible) == 1
+    assert deleted == 1
+    assert await store.search(MemoryQuery(scope, "Python", include_expired=True)) == []
+
+
+@pytest.mark.asyncio
+async def test_delete_requires_exact_scope_and_scope_deletion_is_bounded(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3")
+    await store.add(make_record())
+    correct = MemoryScope("tenant-a", "agent-a", "goal-a", "user-a")
+    wrong = MemoryScope("tenant-b", "agent-a", "goal-a", "user-a")
+
+    assert await store.delete("memory-1", wrong) is False
+    assert await store.delete_scope(wrong) == 0
+    assert await store.delete("memory-1", correct) is True
+
+
+@pytest.mark.asyncio
+async def test_audit_records_scope_and_hash_without_raw_query(tmp_path):
+    audit = AuditCollector()
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3", audit_sink=audit)
+    scope = MemoryScope("tenant-a", "agent-a", "goal-a", "user-a")
+    await store.add(make_record())
+
+    await store.search(MemoryQuery(scope, "private search phrase"))
+
+    event = audit.events[-1]
+    assert event.action == "retrieve"
+    assert event.scope == scope
+    assert event.record_ids == ("memory-1",)
+    assert event.query_sha256 == hashlib.sha256(
+        b"private search phrase"
+    ).hexdigest()
+    assert not hasattr(event, "query")
+
+
+@pytest.mark.asyncio
+async def test_duplicate_record_id_fails_without_overwriting_existing_data(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3")
+    await store.add(make_record())
+    with pytest.raises(MemoryConflictError):
+        await store.add(make_record(content="replacement"))
+
+    hits = await store.search(
+        MemoryQuery(MemoryScope("tenant-a", "agent-a", "goal-a", "user-a"), "Python")
+    )
+    assert hits[0].record.content == "Python memory retrieval and durable storage"
+
+
+def test_memory_scope_requires_explicit_tenant_agent_and_goal():
+    with pytest.raises(MemoryValidationError):
+        MemoryScope("", "agent-a", "goal-a")
+
+
+def test_memory_record_rejects_non_json_and_non_finite_metadata():
+    with pytest.raises(MemoryValidationError):
+        make_record()
+        MemoryRecord(
+            id="bad",
+            scope=MemoryScope("tenant-a", "agent-a", "goal-a"),
+            role="assistant",
+            content="bad metadata",
+            created_at_ms=1,
+            importance=0.5,
+            provenance=MemoryProvenance("test", "system", 1),
+            metadata={"invalid": object()},
+        )
+
+
+def test_memory_contract_rejects_invalid_provenance_and_expiry():
+    with pytest.raises(MemoryValidationError):
+        MemoryProvenance("tool", "unknown", 1)
+    with pytest.raises(MemoryValidationError):
+        MemoryRecord(
+            id="bad",
+            scope=MemoryScope("tenant-a", "agent-a", "goal-a"),
+            role="assistant",
+            content="expired before created",
+            created_at_ms=10,
+            importance=0.5,
+            provenance=MemoryProvenance("test", "system", 10),
+            expires_at_ms=10,
+        )
+
+
+def test_sqlite_memory_requires_a_persistent_path(tmp_path):
+    with pytest.raises(ValueError):
+        SQLiteMemoryStore(":memory:")
+    with pytest.raises(ValueError):
+        SQLiteMemoryStore("")
