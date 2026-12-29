@@ -172,16 +172,16 @@ Do not mark a task VERIFIED based only on files existing or CI starting. Record 
 
 ## Task 4 — Permissioned Tools and Sandbox
 
-**Status:** NOT_STARTED
+**Status:** IN_PROGRESS — Python deny-by-default invocation boundary and adversarial tests added; TypeScript transport, durable audit, and isolated execution remain open.
 
 **Already done before PR33**
 - PR30 includes AI tools and guardrails packages.
 - QAE explicitly does not execute arbitrary model-generated shell/code; no permissioned tool runtime is documented.
 
 **To do**
-- [ ] Define tool request/result schema and registry adapter.
-- [ ] Add JSON schema/input-output validation.
-- [ ] Add per-agent/tool permission policy and least privilege.
+- [x] Define Python-side tool invocation contracts and explicit registered-handler adapter; versioned cross-runtime transport remains open.
+- [x] Add bounded JSON Schema subset validation for input/output; full JSON Schema compatibility is not claimed.
+- [x] Add exact tenant/agent/goal/run grants, capability checks, and deny-by-default behavior.
 - [ ] Add quotas, timeout, cancellation, bounded retries and idempotency metadata.
 - [ ] Add human approval for sensitive actions.
 - [ ] Add audit trail and secret redaction.
@@ -739,3 +739,7 @@ shared-local-filesystem primitive, not a network queue.
 - Consensus requires exact normalized text agreement (surrounding whitespace ignored); disagreement fails closed instead of silently selecting a potentially conflicting answer.
 - Failed results are excluded; malformed, duplicate-agent, mixed-task, or unregistered candidates are rejected.
 - Added regression tests for priority/tie-break, first-success, consensus, disagreement, unsupported policy, and invalid candidates. Fresh CI pending.
+
+
+**Task 4 mini note (2026-12-29)**
+> Implemented `qae_tools.py` as a Python host boundary rather than recreating PR30's TypeScript registry. Grants bind tenant + agent + goal + run + tool + capability. Sensitive calls can require one-use approval bound to canonical arguments and expiry. Mandatory audit failures stop execution. Async handlers only: this provides cooperative timeout/cancellation, not OS isolation. Next: versioned TS host transport, durable audit/approval persistence, and an isolated process boundary before untrusted code execution.
