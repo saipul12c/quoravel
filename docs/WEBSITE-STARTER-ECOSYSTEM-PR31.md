@@ -1221,3 +1221,20 @@ The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) o
 - The exact compiler error was `starters/lms-app/routes/web.ts(80,8): TS2304 Cannot find name 'id'`. The slug route migration changed the lookup to `course` but retained the previous numeric variable in the enrollment insert. The course-detail form also still generated the old numeric enrollment URL.
 - Corrected the insert to use the resolved `course.id` and changed the rendered form action to `/courses/${course.slug}/enroll`, matching the route and generated smoke contract.
 - No test threshold was lowered and no unrelated starter/PR-owned files were changed. **Status: correction committed; fresh full CI and staging are required before LMS can be marked verified.**
+
+
+## LMS first-vertical verification — CI and production staging passed (2026-12-29)
+
+- Verified source head: `fd6e98c089571822359fc5924021c1cfc2d178c1`.
+- Full CI run [52499143670](https://github.com/saipul12c/quoravel/actions/runs/52499143670): **11/11 jobs passed**. This includes Build, packed generator CLI smoke on Ubuntu/Node 20 and Windows/Node 22, PostgreSQL 14 ORM integration, package integrity, clean install/scaffold release smoke, Playwright + axe E2E, lint/typecheck/tests on Ubuntu Node 20/22 and Windows Node 22, and coverage.
+- Coverage observed: **82.65%** against the unchanged 80% minimum.
+- Production-mode SQLite staging run [52499143682](https://github.com/saipul12c/quoravel/actions/runs/52499143682): **passed**.
+- The previously failing generated LMS enrollment smoke now passes after the slug route, form action and resolved `course.id` binding were aligned.
+- LMS is now counted as **one CI/staging-verified new dedicated starter**. This does not mean the 30-starter expansion is complete; 29 additional dedicated starters remain.
+- Scope remains deliberately limited: no payment gateway, video hosting, certificates, exams, notifications, analytics or external learning integrations are claimed.
+
+### Next LMS hardening review items
+
+- Add direct database-level assertions that concurrent enrollment and progress requests leave exactly one row per unique key (the generated smoke already sends duplicate requests concurrently and checks stable dashboard output).
+- Review foreign-key enforcement and delete/update lifecycle semantics before claiming relational integrity; current starter is a foundation, not a complete commercial LMS.
+- Add cross-learner and cross-instructor authorization regression coverage for every resource route before expanding instructor/admin workflows.
