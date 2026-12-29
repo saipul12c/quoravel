@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import inspect
 import json
 import math
 import secrets
@@ -112,8 +113,8 @@ class ToolDefinition:
             raise ValueError("tool name must be a non-empty string")
         if not isinstance(self.capability, str) or not self.capability.strip():
             raise ValueError("tool capability must be a non-empty string")
-        if not callable(self.handler):
-            raise TypeError("tool handler must be callable")
+        if not callable(self.handler) or not inspect.iscoroutinefunction(self.handler):
+            raise TypeError("tool handler must be async so timeout and cancellation are enforceable")
         if not isinstance(self.input_schema, Mapping):
             raise TypeError("input_schema must be a mapping")
         if self.output_schema is not None and not isinstance(self.output_schema, Mapping):
@@ -204,7 +205,7 @@ class PermissionedToolHost:
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        if not callable(getattr(self.audit_sink, "record", None)):
+        if not inspect.iscoroutinefunction(getattr(self.audit_sink, "record", None)):
             raise TypeError("audit_sink must implement async record(event)")
         if isinstance(self.approval_ttl_seconds, bool) or not isinstance(self.approval_ttl_seconds, (int, float)) or not math.isfinite(float(self.approval_ttl_seconds)) or self.approval_ttl_seconds <= 0:
             raise ValueError("approval_ttl_seconds must be finite and positive")
