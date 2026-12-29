@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 68%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 32%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 69%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 32%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -503,7 +503,7 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 | 8 — API, SDK and documentation | 32% | Framework-neutral HTTP adapter and TypeScript contracts | Host middleware integration, dashboard, Python SDK, public compatibility/versioning docs |
 | 9 — Validation and release readiness | 65% | HEAD `ac99591b`: 9/9 CI jobs pass; coverage 82.65%; staging smoke pass | Security review/attack matrix, production adapter coverage, supported-platform matrix and release sign-off |
 
-**Overall estimated completion for Phases 1–9: 48%.** This is the simple unweighted mean of the nine phase estimates (432 ÷ 9); Phase 0 audit progress is tracked separately at 25%. This is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
+**Overall estimated completion for Phases 1–9: 48%.** This is the simple unweighted mean of the nine phase estimates (433 ÷ 9); Phase 0 audit progress is tracked separately at 25%. This is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
 
 ### Latest verified validation
 - HEAD: `ac99591b087d9a1701702b17156b75e84312b01a`.
@@ -611,3 +611,11 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - Added an explicit `unknown` callback parameter type while retaining runtime string/non-empty validation.
 - UCS-118 — keep untrusted provider scope validation strict and declaration-build safe: implemented.
 - Commit: `5cd4ac74`. The failed staging run applies to the prior intermediate HEAD; the latest HEAD requires fresh CI and staging. No pass is claimed.
+
+
+### 2026-12-29 — SQL audit event integrity checks (UCS-119)
+- Added runtime validation for audit event shape on both append and read: required command identity, known phase/risk, valid timestamp, and optional actor/message types are checked.
+- Invalid caller-supplied events are rejected before SQL writes; malformed or tampered stored rows are rejected rather than cast into trusted audit events.
+- Added regression tests for malformed append and malformed persisted row handling.
+- UCS-119 — validate audit event integrity at the SQL persistence boundary: implemented/tested.
+- Phase 2 estimate raised from 68% to 69%. Commit refs: `dad5c9a4` (implementation), `73e1dbf4` (tests). Full CI/staging on the current HEAD is pending.
