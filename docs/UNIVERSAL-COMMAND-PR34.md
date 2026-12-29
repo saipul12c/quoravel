@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 68%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 32%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -494,16 +494,16 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 |---|---:|---|---|
 | 0 — Repository audit and domain inventory | 25% | Initial package/generator/starter inventory and scope boundaries | Source-backed command-by-command inventory, ownership map, dependency and gap audit |
 | 1 — Contracts and registry | 75% | Versioned manifests, registry, aliases, schema validation, conflict checks and regression tests | Property/fuzz tests, compatibility matrix, broader malformed-input review |
-| 2 — Execution lifecycle | 65% | Policy, approval, dry-run, cancellation, timeout, output validation, process-local manager and audit hooks/store | Durable queue/audit persistence, restart recovery, idempotency/compensation, production OS sandbox |
+| 2 — Execution lifecycle | 68% | Policy, approval, dry-run, cancellation, timeout, output validation, process-local manager and audit hooks/store | Durable queue/audit persistence, restart recovery, idempotency/compensation, production OS sandbox |
 | 3 — CLI integration | 60% | list/info/validate/plan/run/search/doctor and existing command routing | status/cancel backed by durable storage, shell completion, dynamic provider loading, compatibility matrix |
 | 4 — Provider ecosystem | 54% | Provider SDK registration/disposal, atomic rollback and filesystem provider | Signed manifests, provenance, dependency lifecycle, extension isolation and safe uninstall |
 | 5 — Real-world adapters | 15% | Filesystem adapter and reusable transport/provider contracts | Tested production adapters for database, cloud, browser, SaaS, messaging and domain packs |
 | 6 — AI and workflow | 35% | Tool metadata/execution bridge and dry-run natural-language resolver | QAE integration, checkpointed multi-step orchestration, budgets, replay and recovery |
 | 7 — Remote and device | 25% | Remote transport contract, actor-aware API execution and safety interlock wrapper | Authenticated gateway, replay/idempotency protection, real drivers and hardware-in-loop tests |
-| 8 — API, SDK and documentation | 30% | Framework-neutral HTTP adapter and TypeScript contracts | Host middleware integration, dashboard, Python SDK, public compatibility/versioning docs |
+| 8 — API, SDK and documentation | 32% | Framework-neutral HTTP adapter and TypeScript contracts | Host middleware integration, dashboard, Python SDK, public compatibility/versioning docs |
 | 9 — Validation and release readiness | 65% | HEAD `ac99591b`: 9/9 CI jobs pass; coverage 82.65%; staging smoke pass | Security review/attack matrix, production adapter coverage, supported-platform matrix and release sign-off |
 
-**Overall estimated completion for Phases 1–9: 46%.** This is the simple unweighted mean of the nine phase estimates (410 ÷ 9, rounded); Phase 0 audit progress is tracked separately at 25%. This is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
+**Overall estimated completion for Phases 1–9: 48%.** This is the simple unweighted mean of the nine phase estimates (432 ÷ 9); Phase 0 audit progress is tracked separately at 25%. This is a planning indicator, not a release-readiness score. Phase 9's CI gate is green, but UCS is not release-ready while critical production capabilities remain incomplete.
 
 ### Latest verified validation
 - HEAD: `ac99591b087d9a1701702b17156b75e84312b01a`.
@@ -588,3 +588,19 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - UCS-110 — reject inverted trusted-key validity windows: implemented/tested.
 - UCS-111 — reject blank signature key IDs/timestamps: implemented/tested.
 - Phase 4 estimate raised from 56% to 57%. Commit refs: `a47a3281` and `f93b4ff8`; documentation update follows in this commit. CI/staging still required for the resulting HEAD.
+
+
+### 2026-12-29 — durable SQL audit adapter (UCS-112–UCS-117)
+- Added `SqlCommandAuditStore`, implementing the existing `CommandAuditStore` boundary over the same structural SQL driver contract used by Quoravel SQLite/PostgreSQL connections.
+- Supports SQLite and PostgreSQL schema definitions, explicit `ensureSchema()` (or host-managed migrations), parameterized inserts, actor/command filtering, newest-first bounded reads, and defensive JSON deserialization.
+- Table names are validated as simple SQL identifiers; all event data and filter values remain bound parameters. Read limits are constrained to 1–500.
+- Added tests for both dialect placeholder forms, schema creation, parameter binding, actor/command filters, unsafe identifiers, invalid limits, and corrupt stored rows.
+- Documented how to connect the adapter to `@quoravel/database` and combine it with `createAuditStorePolicy`.
+- UCS-112 — SQL audit store implementing the existing persistence boundary: implemented.
+- UCS-113 — SQLite/PostgreSQL DDL and parameterized insert support: implemented/tested with contract-level driver fakes.
+- UCS-114 — bounded actor/command-filtered audit reads: implemented/tested.
+- UCS-115 — safe SQL identifier validation and bound values: implemented/tested.
+- UCS-116 — defensive persisted-event deserialization: implemented/tested.
+- UCS-117 — package exports and usage documentation: implemented.
+- Phase 2 estimate raised from 65% to 68%; Phase 8 from 30% to 32%. This adapter is durable when backed by a persistent database, but it is not a durable execution queue, distributed worker, or restart-recovery system. Actual PostgreSQL/SQLite driver integration and production retention/backup policies remain host responsibilities.
+- Implementation commits: `a1ef72ec` (adapter), `7b3b7775` (public exports), `d8556f08` and `6638576c` (tests), `3b90a8b4` (README). Full CI/staging on the final HEAD remains required.
