@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 40%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Latest HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 48%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated HEAD `cd829162` passed all 9 CI jobs and production-mode staging smoke; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -167,6 +167,14 @@ Natural-language requests must not bypass schemas, policy checks, authorization,
 - [ ] Run full repository CI, package integrity, typecheck, lint, tests, coverage, security scans, and relevant E2E.
 - [ ] Do not mark a domain/command complete based on docs or a stub; require working adapter + tests + documented prerequisites.
 - [ ] Keep PR draft until all required quality gates pass; do not merge without repository owner approval.
+
+- [x] UCS-093 — Deterministic canonical provider manifest signing payload.
+- [x] UCS-094 — Ed25519 detached-signature verification.
+- [x] UCS-095 — Explicit trusted public-key allowlist.
+- [x] UCS-096 — Key revocation and provider-scoped trust.
+- [x] UCS-097 — Signing-key validity windows and signature expiry.
+- [x] UCS-098 — Future timestamp and maximum signature-age rejection.
+- [x] UCS-099 — Manifest tamper detection and SHA-256 provenance digest.
 
 ## 8. Task register / master checklist
 
