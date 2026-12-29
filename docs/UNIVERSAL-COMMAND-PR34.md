@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 56%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 65%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 30%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Last fully validated historical HEAD `ac99591b` passed all 9 CI jobs and production-mode staging smoke; newer provider-trust commits are still awaiting a clean full CI/staging run; provider-signing changes on newer HEADs are awaiting fresh CI/staging; broader security, production integrations, persistence and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -579,3 +579,12 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - UCS-109 — enforce canonical 64-byte Ed25519 base64 encoding: implemented/tested.
 - Phase 4 estimate raised from 54% to 56%. Signed registry distribution, trust-root rotation/distribution, installer lifecycle, sandbox/isolation and safe uninstall remain incomplete.
 - Implementation commits: `1ac875ec` (verifier hardening), `f52c5d53` (regression tests). Full CI/staging on the resulting HEAD is pending; no validation success is claimed.
+
+
+### 2026-12-29 — trust-key validity window consistency (UCS-110–UCS-111)
+- Rejected trust keys whose `notBefore` timestamp is later than `notAfter`; impossible trust windows now fail as `INVALID_TRUST_POLICY` rather than surfacing as a misleading not-yet-valid/expired result.
+- Required non-empty `keyId` and `signedAt` values in the detached signature envelope.
+- Added regression tests for inverted key validity windows and whitespace-only key IDs.
+- UCS-110 — reject inverted trusted-key validity windows: implemented/tested.
+- UCS-111 — reject blank signature key IDs/timestamps: implemented/tested.
+- Phase 4 estimate raised from 56% to 57%. Commit refs: `a47a3281` and `f93b4ff8`; documentation update follows in this commit. CI/staging still required for the resulting HEAD.
