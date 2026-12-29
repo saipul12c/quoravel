@@ -26,7 +26,7 @@ dependencies = []
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.6"]
 
 [tool.setuptools]
-py-modules = ["qae", "qae_http", "qae_autonomous", "qae_step_journal", "qae_task_queue", "qae_worker", "qae_task_dispatch", "qae_coordination"]
+py-modules = ["qae", "qae_http", "qae_autonomous", "qae_step_journal", "qae_task_queue", "qae_worker", "qae_task_dispatch", "qae_coordination", "qae_memory"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
