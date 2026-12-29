@@ -31,7 +31,7 @@ export type ProviderVerificationResult =
   | { ok: false; code: 'INVALID_PROVIDER' | 'UNKNOWN_KEY' | 'REVOKED_KEY' | 'KEY_NOT_YET_VALID' | 'KEY_EXPIRED' | 'PROVIDER_NOT_ALLOWED' | 'INVALID_SIGNATURE' | 'SIGNATURE_EXPIRED' | 'SIGNATURE_FROM_FUTURE' | 'SIGNATURE_TOO_OLD' | 'INVALID_TRUST_POLICY'; message: string };
 
 function canonicalize(value: unknown): string {
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value) ?? 'null';
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new TypeError('Provider metadata contains a non-finite number.');
     return JSON.stringify(value);
