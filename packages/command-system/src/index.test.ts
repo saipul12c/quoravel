@@ -794,7 +794,7 @@ describe('provider signing and trust policy', () => {
   });
 
   it('canonicalizes manifest property ordering and rejects malformed trust metadata', async () => {
-    const { createProviderSignatureMessage, verifyProviderSignature } = await import('./index.js');
+    const { createProviderSignaturePayload, verifyProviderSignature } = await import('./index.js');
     const first = { id: 'vendor.canonical', version: '1.0.0', commands: [{ manifest: manifest({ id: 'vendor.canonical.echo', name: 'canonical:echo', owner: 'vendor.canonical', input: { type: 'object', properties: { z: { type: 'string' }, a: { type: 'number' } } } }), handler: () => ({ ok: true }) }] };
     const second = { ...first, commands: [{ ...first.commands[0]!, manifest: { ...first.commands[0]!.manifest, input: { type: 'object' as const, properties: { a: { type: 'number' as const }, z: { type: 'string' as const } } } } }] };
     expect(createProviderSignaturePayload(first)).toBe(createProviderSignaturePayload(second));
