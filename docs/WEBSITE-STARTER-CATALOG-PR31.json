@@ -4971,6 +4971,14 @@
       "finding": "Generated-project smoke returned HTTP 400 Kursus tidak valid on numeric course ID enrollment route; all other CI jobs and production staging passed.",
       "change": "Enrollment route now resolves published course by canonical slug and generated smoke posts to that slug.",
       "status": "fix-committed-awaiting-full-ci-and-staging"
+    },
+    {
+      "date": "2026-12-29",
+      "area": "LMS generated-project enrollment",
+      "finding": "CI run 52494275333 failed typecheck because the slug-based enrollment handler referenced the removed id variable; the course detail form still emitted the legacy numeric URL.",
+      "correction": "Use resolved course.id for the enrollment database insert and canonical course.slug in the enrollment form action.",
+      "verification": "committed-awaiting-fresh-full-ci-and-staging",
+      "commit": "0b48fba6ebd82bf28751894b74e8c1de698e549a"
     }
   ],
   "lifecycle": {
@@ -5193,7 +5201,7 @@
           "unique constraints protect duplicate enrollment and lesson progress",
           "production bootstrap admin credentials required"
         ],
-        "verification": "enrollment-route-fix-committed-awaiting-full-ci-and-staging",
+        "verification": "slug-route-and-course-id-binding-fix-committed-awaiting-fresh-full-ci-and-staging",
         "exclusions": [
           "payment processing",
           "video hosting",
@@ -5203,7 +5211,7 @@
           "analytics"
         ]
       },
-      "verification": "awaiting-full-ci-and-generated-project-smoke"
+      "verification": "awaiting-fresh-full-ci-and-generated-project-smoke"
     },
     "implementedNewDedicatedStarters": 1,
     "remainingNewDedicatedStarters": 29
