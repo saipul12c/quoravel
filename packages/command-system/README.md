@@ -100,3 +100,22 @@ For signed extensions, prefer `registerTrustedProvider(registry, provider, signa
 
 
 The signer must sign the bytes returned by `createProviderSignatureMessage(provider, { algorithm: 'ed25519', keyId, signedAt, expiresAt })`. This binds validity metadata to the signature and prevents extending a signature by editing its timestamps.
+
+
+## Durable SQL audit storage
+
+```ts
+import { SqlCommandAuditStore, createAuditStorePolicy } from '@quoravel/command-system';
+
+// Pass a connected @quoravel/database SqlDriverContract (SQLite or PostgreSQL).
+const auditStore = new SqlCommandAuditStore(database.connection());
+await auditStore.ensureSchema(); // or create the same table through your migration system
+
+const auditPolicy = createAuditStorePolicy(auditStore);
+const result = await executor.execute('example:echo', { message: 'hello' }, {
+  actor: 'user-123',
+  policy: { ...authorizationPolicy, ...auditPolicy },
+});
+```
+
+The SQL adapter stores each complete audit event as JSON plus indexed filter columns, uses bound parameters for both supported dialects, validates table identifiers, and limits each read to 1–500 events. It is durable across process restarts when backed by a persistent database. Schema creation is explicit; hosts should run it through startup or migrations and must configure database access, encryption, backup, retention and access controls. The adapter does not create a database connection or replace host authorization.
