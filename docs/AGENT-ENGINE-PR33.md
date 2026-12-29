@@ -1,6 +1,6 @@
 # Quoravel Agent Engine — PR #33 Plan
 
-> Status: Draft / implementation in progress. Autonomous runtime, SQLite checkpoint/run-envelope persistence, and explicit settled-boundary resume are implemented. Head `a3abc380` is verified (Agent Engine 6/6, repository CI 9/9, staging smoke passed); stale-revision preflight is the current hardening slice and requires fresh CI.
+> Status: Draft / implementation in progress. Autonomous runtime, durable queue/worker/journal, multi-agent coordination, and scoped SQLite memory foundations are implemented. Permissioned tool host is now added with exact grants, payload-bound one-use approvals, quotas, async timeout/cancellation, JSON contract validation, and mandatory audit-sink semantics. The latest completed CI evidence applies to `1793125`; all subsequent Phase 4 commits require fresh CI before being marked verified.
 > Branch: `feat/autonomous-hybrid-agent-engine-pr-33`
 > Base: `main`
 > Architecture decision: Hybrid (Python + Rust + C++/CUDA), autonomous-first, CPU + GPU developed in parallel.
@@ -124,14 +124,16 @@ Each task has a corresponding entry in `docs/agent-engine/PR33-TASK-REGISTER.md`
 **Exit:** restart/retrieval/isolation tests and adapter contract tests; no duplicate PR30 internals.
 
 ### Phase 4 — Permissioned tools and sandbox boundary
-- Tool request/result schema, registry adapter, validation, policy evaluation.
-- The existing TypeScript tool registry is not a sandbox: authorization must fail closed, timeout/cancellation is cooperative, and durable audit must not rely only on its best-effort observer callback.
-- Per-agent/per-tool permissions, allowlist/denylist, least privilege.
-- Timeouts, quotas, cancellation, retry policy, idempotency metadata, audit events.
-- Human approval for destructive/external actions.
-- Isolated execution boundary for untrusted code; never execute raw model-generated shell/code directly.
-- Integrate existing PR30 tools and guardrails via adapters.
-**Exit:** security tests prove denied actions cannot execute, malformed payloads are rejected, and audit records are emitted.
+- [x] Add Python-side tool request/result contracts and an explicit registered-handler boundary; versioned TypeScript transport remains open.
+- [x] Enforce exact tenant/agent/goal/run + tool + capability grants, deny by default, and no inherited parent permissions.
+- [x] Validate input/output against a deliberately bounded JSON Schema subset.
+- [x] Add one-use approval tokens bound to exact identity, tool, canonical argument hash, and expiry.
+- [x] Add per-run quotas, per-tool concurrency, async timeout/cancellation, and mandatory audit-sink writes.
+- [x] Add adversarial tests for scope escalation, missing grants, malformed data, approval tampering/expiry/replay, audit outage, timeout, cancellation, quota, and concurrency.
+- [ ] Add versioned Python↔TypeScript host transport to reuse PR30 tool/guardrail packages.
+- [ ] Add durable/tamper-evident audit storage and cross-process approval persistence/revocation.
+- [ ] Design OS/container isolation before any untrusted process/code execution; never execute raw model-generated shell/code directly.
+**Exit:** Python host-boundary tests are implemented; Phase 4 remains open until bridge, durable audit, and isolation decisions are verified.
 
 ### Phase 5 — Durable execution and recovery
 - Persistence interfaces and versioned task/agent state schema.
