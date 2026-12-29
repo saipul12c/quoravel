@@ -4964,6 +4964,13 @@
         "tests/starter-manifest-integrity.test.ts"
       ],
       "remainingGap": "Fresh CI and staging on the corrected head; initial CI failure was the stale 10-starter count and the remainder of that run was cancelled."
+    },
+    {
+      "date": "2026-12-29",
+      "area": "LMS enrollment",
+      "finding": "Generated-project smoke returned HTTP 400 Kursus tidak valid on numeric course ID enrollment route; all other CI jobs and production staging passed.",
+      "change": "Enrollment route now resolves published course by canonical slug and generated smoke posts to that slug.",
+      "status": "fix-committed-awaiting-full-ci-and-staging"
     }
   ],
   "lifecycle": {
@@ -5186,7 +5193,7 @@
           "unique constraints protect duplicate enrollment and lesson progress",
           "production bootstrap admin credentials required"
         ],
-        "verification": "awaiting-full-ci-and-generated-project-smoke",
+        "verification": "enrollment-route-fix-committed-awaiting-full-ci-and-staging",
         "exclusions": [
           "payment processing",
           "video hosting",
