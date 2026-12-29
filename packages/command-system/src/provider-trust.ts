@@ -94,9 +94,9 @@ export function verifyProviderSignature(
   let payload: string;
   try { payload = createProviderSignaturePayload(provider); }
   catch (error) { return fail('INVALID_PROVIDER', error instanceof Error ? error.message : String(error)); }
-  if (!signature || signature.algorithm !== 'ed25519' || typeof signature.keyId !== 'string' ||
+  if (!signature || signature.algorithm !== 'ed25519' || typeof signature.keyId !== 'string' || !signature.keyId.trim() ||
       typeof signature.signature !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(signature.signature) ||
-      typeof signature.signedAt !== 'string') {
+      typeof signature.signedAt !== 'string' || !signature.signedAt.trim()) {
     return fail('INVALID_SIGNATURE', 'Provider signature envelope is invalid.');
   }
   if (policy.now !== undefined && typeof policy.now !== 'function') {
@@ -115,6 +115,9 @@ export function verifyProviderSignature(
   }
   if (policy.keys.some((candidate, index) => policy.keys.findIndex((entry) => entry.keyId === candidate.keyId) !== index)) {
     return fail('INVALID_TRUST_POLICY', 'Provider trust key identifiers must be unique.');
+  }
+  if (policy.keys.some((candidate) => candidate.notBefore && candidate.notAfter && Date.parse(candidate.notBefore) > Date.parse(candidate.notAfter))) {
+    return fail('INVALID_TRUST_POLICY', 'Trusted key validity window is inverted.');
   }
   const key = policy.keys.find((candidate) => candidate.keyId === signature.keyId);
   if (!key) return fail('UNKNOWN_KEY', 'Provider signing key is not trusted.');
