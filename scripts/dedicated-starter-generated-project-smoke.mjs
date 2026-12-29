@@ -579,7 +579,29 @@ async function verifySaasTeamWorkflow(baseUrl) {
   console.log('✔ saas-app: create team, owner membership, private-team denial dan owner-only plan update lulus.');
 }
 
-async function verifyLmsWorkflow(baseUrl) {
+async function assertLmsDatabaseCounts(projectDir, runtimeEnv, courseSlug, lessonId, expectedEnrollments, expectedProgress) {
+  const env = {
+    ...runtimeEnv,
+    GENERATED_LMS_COURSE_SLUG: courseSlug,
+    GENERATED_LMS_LESSON_ID: String(lessonId),
+    GENERATED_LMS_EXPECTED_ENROLLMENTS: String(expectedEnrollments),
+    GENERATED_LMS_EXPECTED_PROGRESS: String(expectedProgress),
+  };
+  const assertion = [
+    "const Database = require('better-sqlite3');",
+    "const db = new Database(process.env.DB_DATABASE);",
+    "const course = db.prepare('SELECT id FROM courses WHERE slug = ?').get(process.env.GENERATED_LMS_COURSE_SLUG);",
+    "const learner = db.prepare('SELECT id FROM users WHERE email = ?').get('learner@quoravel.dev');",
+    "if (!course || !learner) process.exit(2);",
+    "const enrollment = db.prepare('SELECT count(*) AS count FROM enrollments WHERE course_id = ? AND learner_id = ?').get(course.id, learner.id);",
+    "const progress = db.prepare('SELECT count(*) AS count FROM lesson_progress WHERE lesson_id = ? AND learner_id = ?').get(Number(process.env.GENERATED_LMS_LESSON_ID), learner.id);",
+    "db.close();",
+    "if (enrollment.count !== Number(process.env.GENERATED_LMS_EXPECTED_ENROLLMENTS) || progress.count !== Number(process.env.GENERATED_LMS_EXPECTED_PROGRESS)) process.exit(3);",
+  ].join(' ');
+  await run(process.execPath, ['-e', assertion], projectDir, env);
+}
+
+async function verifyLmsWorkflow(baseUrl, projectDir, runtimeEnv) {
   const instructor = createSessionClient(baseUrl);
   await loginSession(instructor, 'instructor@quoravel.dev', 'password', 'lms-app instructor');
   const dashboard = await readCsrfToken(await instructor.request('/instructor/courses'), 'lms instructor courses');
@@ -631,11 +653,11 @@ async function verifyLmsWorkflow(baseUrl) {
   if (protectedBeforeEnrollment.status !== 403) throw new Error('lms-app membuka materi sebelum enrollment.');
   const learnerCourse = await readCsrfToken(await learner.request(courseHref), 'lms learner course detail');
   const courseSlug = courseHref.slice('/courses/'.length);
-  const enrollment = await postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: learnerCourse.token });
-  if (enrollment.status !== 302) throw new Error('lms-app gagal mendaftarkan learner: HTTP ' + enrollment.status + ', location=' + (enrollment.headers.get('location') ?? '<none>') + ', body=' + (await enrollment.text()).slice(0, 500));
-  const duplicateEnrollmentPage = await readCsrfToken(await learner.request(courseHref), 'lms duplicate enrollment');
-  const duplicateEnrollments = await Promise.all([1, 2].map(() => postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: duplicateEnrollmentPage.token })));
-  if (duplicateEnrollments.some((response) => response.status !== 302)) throw new Error('lms-app tidak idempotent untuk enrollment bersamaan.');
+  const concurrentEnrollments = await Promise.all([1, 2, 3].map(() => postForm(learner, '/courses/' + courseSlug + '/enroll', { _token: learnerCourse.token })));
+  if (concurrentEnrollments.some((response) => response.status !== 302)) {
+    throw new Error('lms-app gagal menangani enrollment pertama yang bersamaan: ' + concurrentEnrollments.map((response) => response.status).join(', '));
+  }
+  await assertLmsDatabaseCounts(projectDir, runtimeEnv, courseSlug, lessonId, 1, 0);
   const learnerDashboard = await learner.request('/learn');
   const dashboardHtml = await learnerDashboard.text();
   if (learnerDashboard.status !== 200 || !dashboardHtml.includes('Generated LMS Workflow') || !dashboardHtml.includes('0/1 materi selesai')) {
@@ -646,11 +668,11 @@ async function verifyLmsWorkflow(baseUrl) {
     throw new Error('lms-app tidak membuka materi setelah enrollment.');
   }
   const lessonPage = await readCsrfToken(await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId), 'lms learner lesson');
-  const completed = await postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: lessonPage.token });
-  if (completed.status !== 302) throw new Error('lms-app gagal menyimpan progres materi.');
-  const duplicateCompletionPage = await readCsrfToken(await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId), 'lms duplicate completion');
-  const duplicateCompletions = await Promise.all([1, 2].map(() => postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: duplicateCompletionPage.token })));
-  if (duplicateCompletions.some((response) => response.status !== 302)) throw new Error('lms-app tidak idempotent untuk completion bersamaan.');
+  const concurrentCompletions = await Promise.all([1, 2, 3].map(() => postForm(learner, '/learn/' + courseHref.split('/').pop() + '/' + lessonId + '/complete', { _token: lessonPage.token })));
+  if (concurrentCompletions.some((response) => response.status !== 302)) {
+    throw new Error('lms-app gagal menangani completion pertama yang bersamaan: ' + concurrentCompletions.map((response) => response.status).join(', '));
+  }
+  await assertLmsDatabaseCounts(projectDir, runtimeEnv, courseSlug, lessonId, 1, 1);
   const completedPage = await learner.request('/learn/' + courseHref.split('/').pop() + '/' + lessonId);
   if (!(await completedPage.text()).includes('Materi sudah diselesaikan.')) throw new Error('lms-app tidak menampilkan progres selesai.');
   const completedDashboard = await learner.request('/learn');
@@ -668,7 +690,7 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, runtim
 
   if (entry.starter === 'admin-app') await verifyAdminSessionWorkflow(baseUrl);
   if (entry.starter === 'blog-app') await verifyBlogOwnershipWorkflow(baseUrl);
-  if (entry.starter === 'lms-app') await verifyLmsWorkflow(baseUrl);
+  if (entry.starter === 'lms-app') await verifyLmsWorkflow(baseUrl, projectDir, runtimeEnv);
   if (entry.starter === 'ecommerce-app') await verifyEcommerceCheckoutWorkflow(baseUrl);
   if (entry.starter === 'saas-app') await verifySaasTeamWorkflow(baseUrl);
   if (entry.starter === 'auth-app') await verifyAuthSessionWorkflow(baseUrl);
