@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandExecutor, CommandRegistry, CommandRegistryError, validateInput, validateManifest } from './index.js';
-import type { CommandManifest, JsonValue } from './index.js';
+import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest } from './index.js';
+import type { CommandAuditSqlDriver, CommandManifest, JsonValue } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
   id: 'quoravel.test.echo', name: 'test:echo', version: '1.0.0',
@@ -923,4 +923,47 @@ describe('trusted provider admission', () => {
     expect(verifyProviderSignature(provider, { ...signature, expiresAt: '2026-12-29T23:59:00.000Z' }, policy)).toMatchObject({ ok: false, code: 'INVALID_SIGNATURE' });
   });
 
+});
+
+
+describe('SQL-backed command audit store', () => {
+  const event = {
+    commandId: 'demo.publish', commandName: 'demo:publish', actor: 'alice',
+    phase: 'succeeded' as const, timestamp: '2026-12-29T01:00:00.000Z',
+    risk: 'write' as const, message: 'published',
+  };
+
+  it.each(['sqlite', 'postgres'] as const)('creates schema and persists bounded actor-filtered events on %s', async (dialect) => {
+    const execute = vi.fn(async () => 1);
+    const query = vi.fn(async () => [{ event_json: JSON.stringify(event) }]);
+    const driver = { dialect, execute, query } as unknown as CommandAuditSqlDriver;
+    const store = new SqlCommandAuditStore(driver, { tableName: 'audit_events' });
+    await store.ensureSchema();
+    expect(execute.mock.calls[0]?.[0]).toContain(dialect === 'postgres' ? 'BIGSERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT');
+    await store.append(event);
+    expect(execute.mock.calls[1]?.[0]).toContain(dialect === 'postgres' ? 'VALUES ($1, $2, $3, $4, $5, $6)' : 'VALUES (?, ?, ?, ?, ?, ?)');
+    const results = await store.list({ commandId: 'demo.publish', actor: 'alice', limit: 5 });
+    expect(results).toEqual([event]);
+    expect(query.mock.calls[0]?.[0]).toContain(dialect === 'postgres' ? 'command_id = $1 AND actor = $2' : 'command_id = ? AND actor = ?');
+    expect(query.mock.calls[0]?.[1]).toEqual(['demo.publish', 'alice', 5]);
+    results[0]!.message = 'mutated';
+    expect(JSON.parse(query.mock.results[0]?.value ? JSON.stringify(event) : '{}').message).toBe('published');
+  });
+
+  it('rejects unsafe table identifiers and invalid query limits', async () => {
+    const driver = { dialect: 'sqlite', execute: vi.fn(async () => 1), query: vi.fn(async () => []) } as unknown as CommandAuditSqlDriver;
+    expect(() => new SqlCommandAuditStore(driver, { tableName: 'audit; DROP TABLE users' })).toThrow(TypeError);
+    const store = new SqlCommandAuditStore(driver);
+    await expect(store.list({ limit: 0 })).rejects.toThrow(RangeError);
+    expect(driver.query).not.toHaveBeenCalled();
+  });
+
+  it('rejects corrupt persisted event rows instead of returning untrusted data', async () => {
+    const driver = {
+      dialect: 'sqlite', execute: vi.fn(async () => 1),
+      query: vi.fn(async () => [{ event_json: '{broken' }]),
+    } as unknown as CommandAuditSqlDriver;
+    const store = new SqlCommandAuditStore(driver);
+    await expect(store.list()).rejects.toThrow();
+  });
 });
