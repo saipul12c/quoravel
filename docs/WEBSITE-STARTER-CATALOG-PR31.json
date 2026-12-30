@@ -10,7 +10,7 @@
     "currentMainBaselineRefreshedAt": "2026-12-26"
   },
   "inventory": {
-    "applicationStarterDirectories": 11,
+    "applicationStarterDirectories": 12,
     "implementationPackageDirectories": 135,
     "creatorGeneratorFamilyDirectories": 111,
     "projectGenerators": 109,
@@ -177,6 +177,56 @@
       ]
     },
     {
+      "id": "crm-app",
+      "path": "starters/crm-app",
+      "role": "Multi-tenant CRM with companies, contacts, deal pipeline, stage history and activity timeline",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript",
+        "@types/node"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ],
+      "securityHardening": [
+        {
+          "date": "2026-12-30",
+          "changes": [
+            "workspace-membership-authorization",
+            "cross-workspace-reference-scope",
+            "bounded-input-validation",
+            "transactional-deal-stage-history",
+            "production-admin-and-workspace-bootstrap"
+          ],
+          "generatedProjectSmoke": [
+            "company-contact-deal-activity-workflow",
+            "cross-tenant-workspace-denial",
+            "cross-tenant-company-relation-denial",
+            "database-stage-history-assertion"
+          ],
+          "status": "implemented-awaiting-ci"
+        }
+      ]
+    },
+    {
       "id": "default-app",
       "path": "starters/default-app",
       "role": "General-purpose Quoravel application template",
@@ -261,6 +311,55 @@
       ]
     },
     {
+      "id": "lms-app",
+      "path": "starters/lms-app",
+      "role": "Learning management system with instructor authoring, learner enrollment, protected lessons and progress tracking",
+      "kind": "application",
+      "domainSpecific": true,
+      "version": "0.2.0-beta.3",
+      "dependencies": [
+        "@quoravel/contracts",
+        "@quoravel/core",
+        "@quoravel/http",
+        "@quoravel/orm",
+        "@quoravel/security",
+        "@quoravel/ui",
+        "argon2",
+        "better-sqlite3"
+      ],
+      "devDependencies": [
+        "@quoravel/cli",
+        "esbuild",
+        "typescript"
+      ],
+      "commands": [
+        "dev",
+        "build",
+        "start",
+        "migrate",
+        "migrate:rollback"
+      ],
+      "implementationStatus": "implemented-awaiting-ci",
+      "generator": "create-quoravel-lms",
+      "workflows": [
+        "course-catalog",
+        "course-detail",
+        "instructor-course-authoring",
+        "lesson-management",
+        "course-publishing",
+        "enrollment",
+        "lesson-access-authorization",
+        "idempotent-progress-tracking"
+      ],
+      "limitations": [
+        "payment gateway not implemented",
+        "video hosting not implemented",
+        "certificate issuance not implemented",
+        "quiz and exam system not implemented",
+        "notifications and analytics not implemented"
+      ]
+    },
+    {
       "id": "saas-app",
       "path": "starters/saas-app",
       "role": "SaaS teams, members, plans and billing pages",
@@ -333,55 +432,6 @@
         "dev",
         "build",
         "start"
-      ]
-    },
-    {
-      "id": "lms-app",
-      "path": "starters/lms-app",
-      "role": "Learning management system with instructor authoring, learner enrollment, protected lessons and progress tracking",
-      "kind": "application",
-      "domainSpecific": true,
-      "version": "0.2.0-beta.3",
-      "dependencies": [
-        "@quoravel/contracts",
-        "@quoravel/core",
-        "@quoravel/http",
-        "@quoravel/orm",
-        "@quoravel/security",
-        "@quoravel/ui",
-        "argon2",
-        "better-sqlite3"
-      ],
-      "devDependencies": [
-        "@quoravel/cli",
-        "esbuild",
-        "typescript"
-      ],
-      "commands": [
-        "dev",
-        "build",
-        "start",
-        "migrate",
-        "migrate:rollback"
-      ],
-      "implementationStatus": "implemented-awaiting-ci",
-      "generator": "create-quoravel-lms",
-      "workflows": [
-        "course-catalog",
-        "course-detail",
-        "instructor-course-authoring",
-        "lesson-management",
-        "course-publishing",
-        "enrollment",
-        "lesson-access-authorization",
-        "idempotent-progress-tracking"
-      ],
-      "limitations": [
-        "payment gateway not implemented",
-        "video hosting not implemented",
-        "certificate issuance not implemented",
-        "quiz and exam system not implemented",
-        "notifications and analytics not implemented"
       ]
     }
   ],
@@ -5203,8 +5253,8 @@
   },
   "starterExpansion": {
     "status": "backlog-only-not-implemented",
-    "existingDirectoryCount": 11,
-    "existingDomainSpecificApplicationCount": 8,
+    "existingDirectoryCount": 12,
+    "existingDomainSpecificApplicationCount": 9,
     "targetNewDedicatedStarters": 30,
     "candidates": [
       "appointment-clinic-scheduling",
@@ -5323,41 +5373,48 @@
     "nextVertical": {
       "domain": "customer-relationship-management",
       "canonicalExistingGenerator": "create-quoravel-crm",
-      "currentClassification": "C-metadata-or-preset-only",
-      "currentScaffold": {
-        "starterName": "default-app",
-        "templatePackage": "create-quoravel"
+      "status": "implemented-awaiting-ci",
+      "implementation": {
+        "starter": "starters/crm-app",
+        "generator": "packages/create-quoravel-crm",
+        "templateSync": "scripts/sync-template.mjs",
+        "smokeCoverage": "scripts/dedicated-starter-generated-project-smoke.mjs"
       },
-      "status": "selected-and-scoped-not-implemented",
-      "decision": "Reuse existing create-quoravel-crm package and add one dedicated crm-app starter; do not create duplicate generator packages.",
-      "acceptanceGate": [
-        "authenticated workspace access with owner/admin/member roles and tenant isolation",
-        "contact and company CRUD with bounded validation, search and pagination",
-        "lead/deal pipeline with explicit stages, amount/currency and stage history",
-        "task/activity timeline associated with contacts and deals",
-        "owner-scoped CRUD and cross-tenant denial regression tests",
-        "production bootstrap admin credentials and development-only fixtures",
-        "packed generated-project install, typecheck, build, migrate, runtime and domain workflow smoke"
+      "workflowsImplemented": [
+        "workspace-membership-authorization",
+        "company-records",
+        "contact-records",
+        "deal-pipeline",
+        "deal-stage-history",
+        "activity-timeline",
+        "production-bootstrap"
+      ],
+      "security": [
+        "all CRM routes require authenticated workspace membership",
+        "company/contact/deal/activity references are scoped by team_id",
+        "cross-workspace references are rejected",
+        "bounded input validation and constrained stage/currency/kind values",
+        "deal update and stage-history append share a transaction"
       ],
       "excludedUntilRealIntegration": [
-        "email delivery and synchronization",
-        "calendar synchronization",
+        "email-delivery-and-sync",
+        "calendar-sync",
         "telephony",
-        "external data enrichment",
-        "marketing automation",
-        "payment and billing providers"
+        "external-enrichment",
+        "marketing-automation",
+        "payment-provider"
       ],
-      "counting": "Does not count toward the 30-new-dedicated-starter target until all acceptance gates pass."
+      "counting": "Not counted toward the 30-new-dedicated-starter target until generated-project smoke and all CI/staging gates pass."
     },
     "blueprintDocument": "docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json",
     "blueprintCount": 29,
-    "implementationStatus": "blueprints-authored; implementation-not-started-for-these-29",
+    "implementationStatus": "LMS verified; CRM implemented-awaiting-CI; 28 remaining blueprints are not implementations",
     "countingRule": "Blueprints do not count as implemented starters; only generated-project domain workflow and quality-gate evidence can increment the count.",
     "domains": [
       {
         "id": "crm-app",
         "name": "CRM",
-        "status": "blueprint-only-not-counted",
+        "status": "implemented-awaiting-ci",
         "generator": "create-quoravel-crm"
       },
       {

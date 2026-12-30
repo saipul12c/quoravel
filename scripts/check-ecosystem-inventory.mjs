@@ -59,7 +59,7 @@ const starterEntries = (await readdir(startersRoot, { withFileTypes: true }))
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
   .sort();
-assertCount('starter aplikasi', starterEntries.length, 11);
+assertCount('starter aplikasi', starterEntries.length, 12);
 
 const e2eSource = await readFile(join(root, 'e2e', 'starters.spec.ts'), 'utf8');
 const startersMissingE2E = starterEntries.filter((starter) => !e2eSource.includes(`'${starter}'`));

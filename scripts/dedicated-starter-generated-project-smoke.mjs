@@ -15,6 +15,7 @@ const starters = [
   { generator: 'create-quoravel-backend', starter: 'backend-app' },
   { generator: 'create-quoravel-blog', starter: 'blog-app' },
   { generator: 'create-quoravel-lms', starter: 'lms-app' },
+  { generator: 'create-quoravel-crm', starter: 'crm-app' },
   { generator: 'create-quoravel-ecommerce', starter: 'ecommerce-app' },
   { generator: 'create-quoravel-frontend', starter: 'frontend-app' },
   { generator: 'create-quoravel-saas', starter: 'saas-app' },
@@ -273,6 +274,7 @@ async function verifyGeneratedRuntime(entry, projectDir, env, port) {
       'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
       'frontend-app': ['/'],
       'saas-app': ['/', '/login', '/dashboard', '/teams/1', '/billing'],
+      'crm-app': ['/', '/login', '/dashboard', '/teams/1'],
       'telwincss-app': ['/'],
     };
 
@@ -612,6 +614,49 @@ async function assertLmsDatabaseCounts(projectDir, runtimeEnv, courseSlug, lesso
   await run(process.execPath, ['-e', assertion], projectDir, env);
 }
 
+async function verifyCrmWorkflow(baseUrl, projectDir, runtimeEnv) {
+  const owner = createSessionClient(baseUrl);
+  await loginSession(owner, 'owner@quoravel.dev', 'password', 'crm-app owner');
+  const initial = await readCsrfToken(await owner.request('/teams/1'), 'crm owner workspace');
+  if (!initial.html.includes('Acme CRM')) throw new Error('crm-app gagal membuka workspace owner.');
+  const company = await postForm(owner, '/teams/1/companies', { _token: initial.token, name: 'Generated CRM Company', website: 'https://crm.example.test', industry: 'Software' });
+  if (company.status !== 302) throw new Error('crm-app gagal membuat perusahaan.');
+  const afterCompany = await readCsrfToken(await owner.request('/teams/1'), 'crm company workspace');
+  if (!afterCompany.html.includes('Generated CRM Company')) throw new Error('crm-app tidak menyimpan perusahaan.');
+  const contact = await postForm(owner, '/teams/1/contacts', { _token: afterCompany.token, name: 'Generated CRM Contact', email: 'contact@example.test', phone: '+628123456789', title: 'Buyer', company_id: '2' });
+  if (contact.status !== 302) throw new Error('crm-app gagal membuat kontak.');
+  const afterContact = await readCsrfToken(await owner.request('/teams/1'), 'crm contact workspace');
+  const deal = await postForm(owner, '/teams/1/deals', { _token: afterContact.token, title: 'Generated CRM Deal', amount: '1250000', currency: 'IDR', stage: 'lead', contact_id: '2' });
+  if (deal.status !== 302) throw new Error('crm-app gagal membuat deal.');
+  const afterDeal = await readCsrfToken(await owner.request('/teams/1'), 'crm deal workspace');
+  const stage = await postForm(owner, '/teams/1/deals/stage', { _token: afterDeal.token, deal_id: '2', stage: 'proposal' });
+  if (stage.status !== 302) throw new Error('crm-app gagal mengubah tahap deal.');
+  const afterStage = await readCsrfToken(await owner.request('/teams/1'), 'crm stage workspace');
+  const activity = await postForm(owner, '/teams/1/activities', { _token: afterStage.token, kind: 'meeting', subject: 'Generated CRM meeting', contact_id: '2', deal_id: '2' });
+  if (activity.status !== 302) throw new Error('crm-app gagal mencatat aktivitas.');
+  const finalPage = await readCsrfToken(await owner.request('/teams/1'), 'crm final workspace');
+  for (const expected of ['Generated CRM Company', 'Generated CRM Contact', 'Generated CRM Deal', 'Generated CRM meeting', 'proposal']) {
+    if (!finalPage.html.includes(expected)) throw new Error('crm-app tidak menampilkan workflow: ' + expected);
+  }
+  const outsider = createSessionClient(baseUrl);
+  await loginSession(outsider, 'other@quoravel.dev', 'password', 'crm-app other tenant');
+  const foreignPage = await readCsrfToken(await outsider.request('/teams/2'), 'crm foreign workspace');
+  const foreignCompany = await postForm(outsider, '/teams/2/companies', { _token: foreignPage.token, name: 'Foreign Tenant Company' });
+  if (foreignCompany.status !== 302) throw new Error('crm-app gagal menyiapkan foreign-tenant fixture.');
+  const denied = await outsider.request('/teams/1');
+  if (denied.status !== 302 || new URL(denied.headers.get('location') ?? '/', baseUrl).pathname !== '/dashboard') {
+    throw new Error('crm-app tidak menolak akses workspace lintas tenant.');
+  }
+  const crossTenantRelation = await postForm(owner, '/teams/1/contacts', { _token: finalPage.token, name: 'Cross Tenant Rejected', email: 'foreign@example.test', company_id: '3' });
+  if (crossTenantRelation.status !== 302) throw new Error('crm-app gagal menolak relasi perusahaan lintas tenant.');
+  const afterReject = await owner.request('/teams/1');
+  if ((await afterReject.text()).includes('Cross Tenant Rejected')) throw new Error('crm-app menyimpan relasi perusahaan lintas tenant.');
+  await run(process.execPath, ['-e',
+    "const Database = require('better-sqlite3'); const db = new Database(process.env.DB_DATABASE); const history = db.prepare('SELECT from_stage, to_stage FROM deal_stage_history WHERE deal_id = 2 ORDER BY id').all(); const activity = db.prepare('SELECT subject FROM activities WHERE deal_id = 2').get(); db.close(); if (history.length !== 2 || history[1].from_stage !== 'lead' || history[1].to_stage !== 'proposal' || activity?.subject !== 'Generated CRM meeting') process.exit(2);",
+  ], projectDir, runtimeEnv);
+  console.log('✔ crm-app: company/contact/deal, stage history, activity dan tenant isolation lulus.');
+}
+
 async function verifyLmsWorkflow(baseUrl, projectDir, runtimeEnv) {
   const instructor = createSessionClient(baseUrl);
   await loginSession(instructor, 'instructor@quoravel.dev', 'password', 'lms-app instructor');
@@ -705,6 +750,7 @@ async function verifyGeneratedDomainWorkflows(entry, baseUrl, projectDir, runtim
   if (entry.starter === 'lms-app') await verifyLmsWorkflow(baseUrl, projectDir, runtimeEnv);
   if (entry.starter === 'ecommerce-app') await verifyEcommerceCheckoutWorkflow(baseUrl);
   if (entry.starter === 'saas-app') await verifySaasTeamWorkflow(baseUrl);
+  if (entry.starter === 'crm-app') await verifyCrmWorkflow(baseUrl, projectDir, runtimeEnv);
   if (entry.starter === 'auth-app') await verifyAuthSessionWorkflow(baseUrl);
 
   if (entry.starter === 'api-app') {
@@ -881,7 +927,7 @@ async function verifyGeneratedProject(entry, closure, tarballs, index) {
   if (entry.starter === 'api-app') {
     await verifyApiProductionTokenProvisioning(projectDir);
   }
-  if (['blog-app', 'saas-app', 'ecommerce-app', 'lms-app'].includes(entry.starter)) {
+  if (['blog-app', 'saas-app', 'ecommerce-app', 'lms-app', 'crm-app'].includes(entry.starter)) {
     await verifyProductionBootstrap(projectDir, entry.starter);
   }
   await verifyGeneratedRuntime(entry, projectDir, runtimeEnv, port);

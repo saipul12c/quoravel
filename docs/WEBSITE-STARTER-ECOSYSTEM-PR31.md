@@ -1276,3 +1276,16 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Extended the generated-project SaaS workflow smoke to verify overlong team names are rejected without persistence and malformed team IDs redirect safely.
 - This hardens the existing SaaS starter only; it does not count as a new domain starter and does not claim billing-provider integration.
 - Status: implemented; fresh CI and staging are required before marking this change verified.
+
+
+## CRM dedicated starter implementation (2026-12-30) — awaiting CI
+
+- Reused the existing `create-quoravel-crm` package; it now scaffolds `crm-app` instead of `default-app` plus preset metadata.
+- Added `starters/crm-app` with workspace membership, companies, contacts, deals, constrained pipeline stages, deal stage history and activity timeline.
+- CRM routes require authentication and workspace membership. Company/contact/deal/activity references are queried with the active `team_id`; cross-workspace references are rejected.
+- Input validation bounds company/contact/deal/activity fields, validates email, constrains currencies and stages, and rejects invalid linked IDs.
+- Deal stage update and history append run in one database transaction.
+- Production migration requires bootstrap admin credentials and creates an initial workspace. Demo records and a second-tenant regression fixture exist only outside production.
+- Generated-project smoke packs the CRM generator and checks company/contact/deal/activity workflow, stage-history database rows, cross-tenant workspace denial and foreign-company relation rejection.
+- Explicit exclusions: full edit/delete UI, invitations/role administration, global search/pagination, email/calendar/telephony/enrichment/marketing/payment integrations. Current list views cap displayed rows at 50; this is not represented as complete pagination.
+- Status: **implemented-awaiting-CI**. CRM does not count toward the 30-starter target until generated-project smoke, full CI and production staging pass.

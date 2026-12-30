@@ -18,7 +18,7 @@ npx quora migrate
 npx quora dev
 ```
 
-Ini adalah preset full-stack Quoravel: server, database, sesi, dan UI disiapkan sekaligus.
+Generator ini menyalin starter CRM dedicated: workspace, kontak, perusahaan, pipeline deal, dan aktivitas. Integrasi eksternal tidak dipalsukan.
 
 ## Dokumentasi
 

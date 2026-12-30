@@ -22,7 +22,7 @@
       "name": "CRM",
       "category": "business",
       "existingGenerator": "create-quoravel-crm",
-      "status": "blueprint-only-not-counted",
+      "status": "implemented-awaiting-ci",
       "domainWorkflows": [
         "Workspace multi-tenant",
         "owner/admin/member",
@@ -38,7 +38,12 @@
         "production bootstrap",
         "generated-project domain smoke"
       ],
-      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests.",
+      "implementation": {
+        "starter": "starters/crm-app",
+        "generator": "packages/create-quoravel-crm",
+        "verification": "pending-ci-and-staging"
+      }
     },
     {
       "id": "booking-app",

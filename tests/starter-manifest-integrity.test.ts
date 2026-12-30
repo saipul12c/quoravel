@@ -31,7 +31,7 @@ describe('starter package integrity', () => {
       .map((entry) => entry.name)
       .sort();
 
-    expect(starterDirectories).toHaveLength(11);
+    expect(starterDirectories).toHaveLength(12);
 
     for (const starter of starterDirectories) {
       const directory = join(root, 'starters', starter);

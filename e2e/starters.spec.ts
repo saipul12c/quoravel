@@ -13,6 +13,7 @@ const uiStarters = [
   'auth-app',
   'blog-app',
   'lms-app',
+  'crm-app',
   'default-app',
   'ecommerce-app',
   'frontend-app',
