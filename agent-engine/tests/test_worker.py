@@ -387,3 +387,36 @@ def test_worker_rejects_non_finite_heartbeat_interval(queue, value):
 def test_worker_rejects_nan_lease_duration(queue, value):
     with pytest.raises(WorkerConfigurationError):
         QAEWorker(queue, worker_id="w", handler=_result, lease_seconds=value)
+
+
+@pytest.mark.asyncio
+async def test_supervisor_continues_after_one_slot_heartbeat_failure(queue, monkeypatch):
+    await queue.enqueue(task_id="first", goal_id="g", payload={})
+    await queue.enqueue(task_id="second", goal_id="g", payload={})
+    second_completed = asyncio.Event()
+    original_heartbeat = queue.heartbeat
+
+    async def fail_first_heartbeat(**kwargs):
+        if kwargs["task_id"] == "first":
+            raise OSError("temporary heartbeat failure")
+        return await original_heartbeat(**kwargs)
+
+    async def handler(task):
+        if task.task_id == "first":
+            await asyncio.Event().wait()
+        second_completed.set()
+        return {"task": task.task_id}
+
+    monkeypatch.setattr(queue, "heartbeat", fail_first_heartbeat)
+    worker = QAEWorker(
+        queue, worker_id="supervisor-recovery", handler=handler,
+        concurrency=1, lease_seconds=1.0, heartbeat_interval=0.01,
+        poll_interval=0.01,
+    )
+    serving = asyncio.create_task(worker.serve())
+    await asyncio.wait_for(second_completed.wait(), timeout=2)
+    worker.stop()
+    await asyncio.wait_for(serving, timeout=2)
+    assert (await queue.get("second")).status == "completed"
+    assert worker.stats.heartbeat_errors == 1
+    assert worker.stats.supervisor_errors == 1
