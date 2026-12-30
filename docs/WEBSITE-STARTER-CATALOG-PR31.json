@@ -5334,6 +5334,186 @@
         "payment and billing providers"
       ],
       "counting": "Does not count toward the 30-new-dedicated-starter target until all acceptance gates pass."
-    }
+    },
+    "blueprintDocument": "docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json",
+    "blueprintCount": 29,
+    "implementationStatus": "blueprints-authored; implementation-not-started-for-these-29",
+    "countingRule": "Blueprints do not count as implemented starters; only generated-project domain workflow and quality-gate evidence can increment the count.",
+    "domains": [
+      {
+        "id": "crm-app",
+        "name": "CRM",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-crm"
+      },
+      {
+        "id": "booking-app",
+        "name": "Booking & reservations",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-booking"
+      },
+      {
+        "id": "clinic-app",
+        "name": "Clinic management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-clinic"
+      },
+      {
+        "id": "inventory-app",
+        "name": "Inventory management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-inventory"
+      },
+      {
+        "id": "pos-app",
+        "name": "Point of sale",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-pos"
+      },
+      {
+        "id": "hotel-app",
+        "name": "Hotel operations",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-hotel"
+      },
+      {
+        "id": "logistics-app",
+        "name": "Logistics & shipment",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-logistics"
+      },
+      {
+        "id": "marketplace-app",
+        "name": "Multi-vendor marketplace",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-marketplace"
+      },
+      {
+        "id": "helpdesk-app",
+        "name": "Helpdesk & ticketing",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-helpdesk"
+      },
+      {
+        "id": "knowledge-base-app",
+        "name": "Knowledge base",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-knowledge-base"
+      },
+      {
+        "id": "project-management-app",
+        "name": "Project management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-project-management"
+      },
+      {
+        "id": "task-management-app",
+        "name": "Task management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-task-management"
+      },
+      {
+        "id": "real-estate-app",
+        "name": "Real estate",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-real-estate"
+      },
+      {
+        "id": "travel-app",
+        "name": "Travel planning",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-travel"
+      },
+      {
+        "id": "forum-app",
+        "name": "Community forum",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-forum"
+      },
+      {
+        "id": "community-app",
+        "name": "Community platform",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-community"
+      },
+      {
+        "id": "portfolio-app",
+        "name": "Portfolio & case studies",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-portfolio"
+      },
+      {
+        "id": "survey-app",
+        "name": "Survey & forms",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-survey"
+      },
+      {
+        "id": "hrm-app",
+        "name": "Human resources",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-hrm"
+      },
+      {
+        "id": "healthcare-app",
+        "name": "Healthcare operations",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-healthcare"
+      },
+      {
+        "id": "university-app",
+        "name": "University portal",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-university"
+      },
+      {
+        "id": "tutoring-app",
+        "name": "Tutoring platform",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-tutoring"
+      },
+      {
+        "id": "quiz-app",
+        "name": "Quiz & assessment",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-quiz"
+      },
+      {
+        "id": "restaurant-app",
+        "name": "Restaurant operations",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-restaurant"
+      },
+      {
+        "id": "agriculture-app",
+        "name": "Farm management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-agriculture"
+      },
+      {
+        "id": "erp-app",
+        "name": "ERP operations",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-erp"
+      },
+      {
+        "id": "event-app",
+        "name": "Event management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-event"
+      },
+      {
+        "id": "subscription-app",
+        "name": "Subscription management",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-subscription"
+      },
+      {
+        "id": "support-app",
+        "name": "Customer support portal",
+        "status": "blueprint-only-not-counted",
+        "generator": "create-quoravel-support"
+      }
+    ]
   }
 }

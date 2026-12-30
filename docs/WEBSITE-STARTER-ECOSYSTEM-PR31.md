@@ -1262,3 +1262,8 @@ The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) o
   - generated packed-project install, typecheck, build, migrate, runtime and domain workflow smoke.
 - Explicit exclusions until real integrations exist: email delivery/synchronization, calendar sync, telephony, external enrichment, marketing automation and payment/billing providers.
 - Status: **selected and scoped, not implemented**. LMS remains the only newly added dedicated vertical verified so far; CRM must not be counted until its complete gate passes.
+
+
+## 29 additional domain blueprints — 2026-12-30
+
+Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific implementation contracts, including CRM as the next vertical. These are **blueprints only**, not completed starter applications and do not change the implemented-starter count. Each contract defines domain workflows and security/acceptance gates. Implementation should reuse existing generator packages, create a dedicated starter/template mapping, and pass generated-project install, typecheck, build, migration, runtime and domain workflow smoke before counting.
