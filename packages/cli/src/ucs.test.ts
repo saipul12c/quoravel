@@ -16,6 +16,23 @@ describe('CLI Universal Command System integration', () => {
     expect(searchCliCommands(registry, 'deploy')).toEqual([]);
     expect(searchCliCommands(registry, '   ')).toEqual([]);
   });
+  it('exposes dynamic command names for shell completion', async () => {
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      expect(await runCli(['command:list', '--names'])).toBe(0);
+      const names = String(output.mock.calls[0]?.[0]).split('\\n');
+      expect(names).toContain('new');
+      expect(names).toContain('completion');
+      expect(names).toContain('command:run');
+    } finally { output.mockRestore(); }
+  });
+  it('prints a completion script through the CLI', async () => {
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      expect(await runCli(['completion', 'bash'])).toBe(0);
+      expect(String(output.mock.calls[0]?.[0])).toContain('complete -F _quora_complete quora');
+    } finally { output.mockRestore(); }
+  });
   it('documents command search in CLI help', () => {
     expect(helpText()).toContain('command:search');
   });
