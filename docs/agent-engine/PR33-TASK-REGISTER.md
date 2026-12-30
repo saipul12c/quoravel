@@ -773,3 +773,12 @@ Percentages are engineering-scope estimates, not test-pass rates. A phase is onl
 | 9 — Observability/integration | 20% | Event callbacks and local worker/memory/tool audit counters exist; unified traces/metrics, TS bridge and end-to-end evaluation remain. |
 
 The phase estimates intentionally do not add up to a single overall PR percentage: phases differ in scope and dependency weight. No phase is declared complete solely from these estimates.
+
+
+### Phase 4 follow-up — immutable registered schemas (2026-12-30)
+
+- ToolDefinition now defensively copies and recursively freezes input/output schema mappings and nested arrays at registration time.
+- Schema validation accepts the immutable tuple representation for JSON Schema type unions, required fields and enum values.
+- Regression test mutates the caller's original schema and attempts direct mutation through the registered definition; neither can weaken the active policy.
+- Remaining Phase 4 work is still substantial: trusted TypeScript host transport, durable/tamper-evident audit, cross-process approval lifecycle/revocation, and OS/container isolation. This does not turn the Python host into a sandbox.
+- Fresh full CI is required for this code and test change.
