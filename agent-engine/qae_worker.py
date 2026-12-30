@@ -107,7 +107,10 @@ class QAEWorker:
         self._metrics["claimed"] += 1
 
         execution = asyncio.create_task(self._invoke(task))
-        heartbeat = asyncio.create_task(self._maintain_lease(task, execution))
+        heartbeat_errors: list[BaseException] = []
+        heartbeat = asyncio.create_task(
+            self._maintain_lease(task, execution, heartbeat_errors)
+        )
         try:
             result = await execution
             if not isinstance(result, Mapping):
@@ -122,10 +125,10 @@ class QAEWorker:
         except asyncio.CancelledError:
             current = asyncio.current_task()
             externally_cancelled = current is not None and current.cancelling() > 0
-            if heartbeat.done() and not externally_cancelled:
-                # Preserve the heartbeat failure when it caused execution.cancel().
-                # An independent cancellation of process_one must remain cancellation.
-                heartbeat.result()
+            if heartbeat_errors and not externally_cancelled:
+                # The heartbeat records its error before cancelling execution, so
+                # this is race-free even if the heartbeat task has not finished yet.
+                raise heartbeat_errors[0]
             raise
         except Exception as error:
             self._metrics["handler_failures"] += 1
@@ -155,7 +158,10 @@ class QAEWorker:
         return await result
 
     async def _maintain_lease(
-        self, task: QueuedTask, execution: asyncio.Task[Any]
+        self,
+        task: QueuedTask,
+        execution: asyncio.Task[Any],
+        errors: list[BaseException],
     ) -> None:
         while True:
             await asyncio.sleep(self.heartbeat_interval)
@@ -166,12 +172,14 @@ class QAEWorker:
                     lease_token=task.lease_token or "",
                     lease_seconds=self.lease_seconds,
                 )
-            except LeaseLostError:
+            except LeaseLostError as error:
                 self._metrics["lease_losses"] += 1
+                errors.append(error)
                 execution.cancel()
                 raise
-            except Exception:
+            except Exception as error:
                 self._metrics["heartbeat_errors"] += 1
+                errors.append(error)
                 execution.cancel()
                 raise
             else:
