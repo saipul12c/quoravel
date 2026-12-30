@@ -1083,3 +1083,10 @@ No model-generated shell, dynamic import, process execution, or arbitrary code
 is evaluated. Durable/tamper-evident audit, cross-process approval persistence
 and revocation, OS/container isolation, and a versioned Python↔TypeScript bridge
 remain future work.
+
+
+The supervisor also records per-process supervisor_errors when an individual
+slot encounters a queue/lease exception, applies poll backoff, and keeps the
+remaining worker slots alive. Heartbeat failures are recorded before cancelling
+the handler so the originating error cannot be lost to task-scheduling races;
+independent caller cancellation remains CancelledError.
