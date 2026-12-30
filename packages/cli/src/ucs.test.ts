@@ -20,7 +20,7 @@ describe('CLI Universal Command System integration', () => {
     const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       expect(await runCli(['command:list', '--names'])).toBe(0);
-      const names = String(output.mock.calls[0]?.[0]).split('\\n');
+      const names = String(output.mock.calls[0]?.[0]).split('\n');
       expect(names).toContain('new');
       expect(names).toContain('completion');
       expect(names).toContain('command:run');
