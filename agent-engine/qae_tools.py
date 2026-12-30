@@ -340,36 +340,40 @@ class PermissionedToolHost:
                     if isinstance(approval, ToolApproval)
                     else None
                 )
-                if (
-                    stored is None or stored != approval
-                    or approval.approval_id in self._consumed_approvals
-                    or approval.identity != identity or approval.tool_name != tool.name
-                    or approval.arguments_sha256 != fingerprint
-                    or approval.expires_at <= self.clock()
-                ):
-                    await self._audit(
-                        ToolAuditEvent(
-                            "invoke", identity, tool.name, fingerprint,
-                            "approval_denied", self.clock(),
-                            "approval missing, expired, replayed, or mismatched"
-                        )
-                    )
-                    raise ToolApprovalError(
-                        "a valid, unused approval bound to this exact invocation is required"
-                    )
-                self._consumed_approvals.add(approval.approval_id)
-                self._approvals.pop(approval.approval_id, None)
-        key = (identity, tool.name)
-        async with self._lock:
-            if self._calls[key] >= tool.max_calls_per_run:
+                approval_valid = (
+                    stored is not None and stored == approval
+                    and approval.approval_id not in self._consumed_approvals
+                    and approval.identity == identity and approval.tool_name == tool.name
+                    and approval.arguments_sha256 == fingerprint
+                    and approval.expires_at > self.clock()
+                )
+                if approval_valid:
+                    self._consumed_approvals.add(approval.approval_id)
+                    self._approvals.pop(approval.approval_id, None)
+            if not approval_valid:
                 await self._audit(
                     ToolAuditEvent(
                         "invoke", identity, tool.name, fingerprint,
-                        "quota_denied", self.clock(), "per-run call quota exhausted"
+                        "approval_denied", self.clock(),
+                        "approval missing, expired, replayed, or mismatched"
                     )
                 )
-                raise ToolDeniedError("per-run tool call quota exhausted")
-            self._calls[key] += 1
+                raise ToolApprovalError(
+                    "a valid, unused approval bound to this exact invocation is required"
+                )
+        key = (identity, tool.name)
+        async with self._lock:
+            quota_available = self._calls[key] < tool.max_calls_per_run
+            if quota_available:
+                self._calls[key] += 1
+        if not quota_available:
+            await self._audit(
+                ToolAuditEvent(
+                    "invoke", identity, tool.name, fingerprint,
+                    "quota_denied", self.clock(), "per-run call quota exhausted"
+                )
+            )
+            raise ToolDeniedError("per-run tool call quota exhausted")
         await self._audit(
             ToolAuditEvent(
                 "invoke", identity, tool.name, fingerprint, "started", self.clock()
