@@ -336,3 +336,14 @@ step intents.
 - **Other workflows:** repository CI `52218932780` and staging smoke `52218932799` passed on the malformed-source head; they do not validate Python test collection.
 - **Verification:** fresh Agent Engine Python, repository CI, and staging workflows are pending on the corrected code plus subsequent coordination changes. Do not mark the worker slice or Phase 5 complete.
 - **Scope:** PR33 only. The new multi-agent coordination module is separate from the durable worker implementation. PR28/PR30 remain consumed dependencies; PR31 remains untouched. PR33 remains Draft/unmerged.
+
+
+## Worker lifecycle and supervisor resilience — 2026-12-30
+
+- Worker instances are explicitly single-use. Reusing an instance after stop/serve completion or calling serve after stop-before-start is rejected; a fresh instance is required.
+- Timing configuration now rejects NaN and positive/negative infinity for lease and polling values, and rejects non-finite heartbeat intervals.
+- External cancellation takes precedence over a concurrent heartbeat exception. A heartbeat failure still propagates when it is the cause of execution cancellation; an independently cancelled process_one remains CancelledError.
+- A single slot's queue/lease exception is now isolated inside the supervisor loop. It increments the process-local supervisor_errors counter, waits for the configured poll interval, and continues serving sibling/next tasks instead of tearing down the whole supervisor.
+- Regression tests cover cancellation-vs-heartbeat ordering, non-finite timing inputs, and processing a later task after an earlier slot loses heartbeat.
+- Queue semantics remain at-least-once. The failed task's lease is not converted to success; it remains subject to lease expiry/recovery. This does not provide exactly-once external side effects.
+- Fresh full Agent Engine matrix, repository CI, and staging smoke are required before this slice is marked verified.
