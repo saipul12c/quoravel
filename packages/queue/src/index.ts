@@ -283,3 +283,7 @@ export class Queue {
 export function createQueue(driver?: QueueDriver, options?: QueueOptions): Queue {
   return new Queue(driver, options);
 }
+
+
+export { SqlQueueDriver } from './sql-driver.js';
+export type { SqlQueueDriverOptions, SqlQueueSqlDriver } from './sql-driver.js';

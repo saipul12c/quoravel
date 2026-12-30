@@ -28,7 +28,7 @@ queue.failedJobs();    // job yang habis percobaan
 await queue.retryFailed();
 ```
 
-Driver kustom cukup mengimplementasikan `QueueDriver` (`push`, `pop`, `size`, `clear`) untuk memakai Redis, database, atau broker lain.
+Driver kustom cukup mengimplementasikan `QueueDriver` (`push`, `pop`, `size`, `clear`) untuk memakai Redis, database, atau broker lain. Untuk SQLite/PostgreSQL tersedia `SqlQueueDriver`: jalankan `ensureSchema()` saat startup atau kelola skema lewat migration host. PostgreSQL memakai `FOR UPDATE SKIP LOCKED`; SQLite memakai select/delete dalam transaksi sehingga host wajib mengatur write-lock dan retry SQLITE_BUSY. Handler berjalan di luar transaksi. Gunakan handler idempoten: adapter ini belum menyediakan lease/visibility timeout atau exactly-once delivery.
 
 ## Dokumentasi
 
