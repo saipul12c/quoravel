@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Latest validated HEAD `da4683f0505ead0cc5d7ff57f2a07f914f50ef45`: CI 9/9 passed, coverage 82.65%, PostgreSQL integration passed, E2E passed, and production-mode SQLite staging smoke passed. Current evidence-based phase estimates: Phase 0 25%, Phase 1 75%, Phase 2 69%, Phase 3 60%, Phase 4 57%, Phase 5 15%, Phase 6 35%, Phase 7 25%, Phase 8 32%, Phase 9 65%. These are engineering estimates against the complete phase acceptance scope, not checklist ratios. Broader security, durable execution/recovery, production integrations and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Last fully validated baseline HEAD `da4683f0505ead0cc5d7ff57f2a07f914f50ef45`: CI 9/9 passed, coverage 82.65%, PostgreSQL integration passed, E2E passed, and production-mode SQLite staging smoke passed. Current source HEAD `97169190ee2626e5f9b9c5fb7bd279298e9a249d` adds a SQL-backed queue driver, CLI shell completion, and a source-backed repository inventory; its CI/staging runs `52692584610` and `52692584673` are pending. Latest engineering estimates: Phase 0 42%, Phase 1 75%, Phase 2 69%, Phase 3 65%, Phase 4 57%, Phase 5 25%, Phase 6 35%, Phase 7 25%, Phase 8 34%, Phase 9 65%. These are evidence-based estimates, not checklist ratios. Broader security, durable in-flight execution recovery, production integrations and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -638,3 +638,54 @@ Percentages below are engineering estimates of completed acceptance scope, not a
 - [ ] Full security review, supported-platform matrix and release sign-off — not complete.
 
 **Validation note:** these results validate exactly the HEAD above. Any subsequent source commit must receive fresh CI and staging runs before it is marked validated.
+
+
+## 2026-12-30 — progress target uplift batch (UCS-120–UCS-123)
+
+This batch advances several underdeveloped phases with source, tests, or auditable inventory. The requested 70% threshold is **not yet reached** for all phases; percentages are not inflated to satisfy a target without the corresponding acceptance evidence.
+
+### Completed in this batch
+
+- [x] UCS-120 — Add `SqlQueueDriver` for SQLite/PostgreSQL through the existing pluggable `QueueDriver` contract.
+- [x] UCS-121 — Add explicit schema setup and indexed availability ordering; all SQL values are bound parameters and table identifiers are validated.
+- [x] UCS-122 — Add PostgreSQL transactional claim using `FOR UPDATE SKIP LOCKED`; SQLite uses transactional select/delete and returns no job if another worker wins the delete.
+- [x] UCS-123 — Validate queued job shape and JSON serialization on write; validate persisted rows and payload JSON on read.
+- [x] UCS-124 — Add contract-level regression tests for both dialects, parameter binding, row claim/delete, malformed payloads, unsafe identifiers, size and clear.
+- [x] UCS-125 — Document SQL queue integration and explicitly state its current crash/lease limitations.
+- [x] UCS-126 — Add runtime-driven shell completion scripts for Bash, Zsh and Fish.
+- [x] UCS-127 — Add `quora command:list --names` for shell completion, generated from registered handlers plus implemented CLI meta-commands.
+- [x] UCS-128 — Add CLI regression tests for dynamic command-name output and completion command dispatch.
+- [x] UCS-129 — Add source-backed repository inventory: 136 non-generator packages, 111 generator packages, 10 website starters; machine-readable names and source evidence are stored in `docs/UCS-REPOSITORY-INVENTORY.json`.
+
+### Explicit limitations — not marked complete
+
+- The SQL queue persists pending jobs but `pop()` deletes a job when claimed. A worker crash after claim can lose an in-flight job. No lease/visibility timeout, acknowledgement, stale-claim recovery or exactly-once guarantee is implemented.
+- SQL queue tests currently use contract-level fake drivers; real SQLite/PostgreSQL queue integration still needs dedicated integration coverage.
+- Shell completion discovers command names, but does not yet provide argument/flag completion or package-provider auto-loading.
+- Repository inventory is source-tree enumeration. Full package dependency/ownership/API health audit and end-to-end starter verification remain open.
+- This batch does not implement QAE workflow checkpoints, production SaaS/cloud/browser adapters, authenticated remote gateway, or device drivers.
+
+### Latest progress estimate after this batch
+
+| Phase | Current estimate | Change | Evidence / remaining acceptance |
+|---|---:|---:|---|
+| 0 — Repository audit | 42% | +17 | Exact package/generator/starter enumeration and source-backed CLI/adapter inventory; dependency ownership and package/starter health audit remain |
+| 1 — Contracts/registry | 75% | — | Excluded from requested threshold |
+| 2 — Execution lifecycle | 69% | — | SQL queue foundation and durable SQL audit exist; manager integration, lease/ack/recovery, idempotency, compensation and sandbox remain |
+| 3 — CLI | 65% | +5 | Bash/Zsh/Fish command-name completion; durable status/cancel and dynamic provider loading remain |
+| 4 — Provider ecosystem | 57% | — | Signed provider admission exists; signed registry distribution, install/uninstall lifecycle and isolation remain |
+| 5 — Real-world adapters | 25% | +10 | Filesystem, SQL audit and SQL queue adapters; real database integration and cloud/browser/SaaS/domain packs remain |
+| 6 — AI/workflow | 35% | — | Tool bridge and dry-run intent resolver; QAE workflow checkpoints, budgets, replay and recovery remain |
+| 7 — Remote/device | 25% | — | API adapter and transport/interlock contracts; authenticated gateway, replay defense and real drivers remain |
+| 8 — API/SDK/docs | 34% | +2 | API adapter, SQL audit/queue docs and machine-readable inventory; host middleware, dashboard and Python SDK remain |
+| 9 — Validation/release | 65% | — | Excluded from requested threshold; final HEAD validation/security sign-off still open |
+
+**Requested threshold status:** Phase 0, 2, 3, 4, 5, 6, 7 and 8 are still below 70%. This is intentional and transparent; the remaining work is tracked rather than papered over. Phase 1 and 9 are excluded as requested.
+
+### CI status for this batch
+
+- Current source HEAD: `97169190ee2626e5f9b9c5fb7bd279298e9a249d`.
+- CI run [52692584610](https://github.com/saipul12c/quoravel/actions/runs/52692584610): pending at the time this entry was written.
+- Staging run [52692584673](https://github.com/saipul12c/quoravel/actions/runs/52692584673): pending at the time this entry was written.
+- Prior run [52692430280](https://github.com/saipul12c/quoravel/actions/runs/52692430280) was cancelled after a newer commit superseded its HEAD; it is not counted as a pass.
+- Only the previous baseline `da4683f...` has the documented 9/9 CI and staging pass. The new queue/completion/inventory batch is not validated until the two current runs finish successfully.
