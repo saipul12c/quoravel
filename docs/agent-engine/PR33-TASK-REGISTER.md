@@ -782,3 +782,14 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 - Regression test mutates the caller's original schema and attempts direct mutation through the registered definition; neither can weaken the active policy.
 - Remaining Phase 4 work is still substantial: trusted TypeScript host transport, durable/tamper-evident audit, cross-process approval lifecycle/revocation, and OS/container isolation. This does not turn the Python host into a sandbox.
 - Fresh full CI is required for this code and test change.
+
+
+### Phase 5 follow-up — worker supervisor resilience (2026-12-30)
+
+- Worker lifecycle is explicitly single-use; restart on the same instance is rejected with a clear configuration error.
+- Lease, heartbeat, and polling durations reject non-finite values as well as zero/negative values.
+- process_one preserves external CancelledError when a heartbeat exception races with independent caller cancellation; heartbeat-originated failure remains visible when it caused the cancellation.
+- serve() isolates a slot's queue/lease exception, increments a new process-local supervisor_errors counter, applies poll backoff, and continues with remaining queued work rather than cancelling every slot.
+- Tests added for cancellation precedence, non-finite timing values, and successful processing of a second task after the first task's heartbeat fails.
+- Phase 5 remains in progress. This does not eliminate ambiguous external side effects, and queue delivery remains at-least-once.
+- New-head CI is required; no verification is inferred from earlier green runs.
