@@ -280,3 +280,35 @@ def test_tool_contract_rejects_invalid_limits_and_sync_handlers():
         ToolDefinition("sync", "cap", {}, lambda args: {"value": "unsafe"})
     with pytest.raises(ValueError):
         ToolGrant(ToolIdentity("t", "a", "g", "r"), "x", frozenset())
+
+
+@pytest.mark.asyncio
+async def test_approval_denial_audit_can_reenter_host_without_deadlock():
+    async def handler(args):
+        return {"value": args["key"]}
+
+    class ReentrantAudit(Audit):
+        host = None
+        identity = None
+        minted = None
+
+        async def record(self, event):
+            await super().record(event)
+            if event.status == "approval_denied":
+                self.minted = await self.host.issue_approval(
+                    self.identity, "lookup", {"key": "approved"}, approved=True
+                )
+
+    audit = ReentrantAudit()
+    host, identity, _ = setup_host(handler, approval=True, audit=audit)
+    audit.host = host
+    audit.identity = identity
+    with pytest.raises(ToolApprovalError):
+        await asyncio.wait_for(
+            host.invoke(
+                identity, "lookup", {"key": "blocked"},
+                capabilities=frozenset({"records:read"}),
+            ),
+            timeout=0.5,
+        )
+    assert audit.minted is not None
