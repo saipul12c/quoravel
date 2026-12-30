@@ -1341,9 +1341,6 @@ importers:
 
   starters/crm-app:
     dependencies:
-      '@quoravel/cli':
-        specifier: workspace:*
-        version: link:../../packages/cli
       '@quoravel/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -1362,21 +1359,25 @@ importers:
       '@quoravel/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@types/node':
-        specifier: ^22.10.2
-        version: 22.20.8
       argon2:
         specifier: ^0.45.3
         version: 0.45.3
       better-sqlite3:
         specifier: ^11.7.0
         version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       esbuild:
         specifier: ^0.24.2
         version: 0.24.2
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.8
 
   starters/lms-app:
     dependencies:
