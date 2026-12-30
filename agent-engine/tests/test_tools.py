@@ -312,3 +312,25 @@ async def test_approval_denial_audit_can_reenter_host_without_deadlock():
             timeout=0.5,
         )
     assert audit.minted is not None
+
+
+def test_registered_tool_schema_is_defensively_frozen():
+    async def handler(args):
+        return {"value": args["key"]}
+
+    schema = {
+        "type": "object",
+        "required": ["key"],
+        "properties": {"key": {"type": "string", "minLength": 1}},
+        "additionalProperties": False,
+    }
+    tool = ToolDefinition(
+        name="lookup",
+        capability="records:read",
+        input_schema=schema,
+        handler=handler,
+    )
+    schema["properties"]["key"]["minLength"] = 0
+    assert tool.input_schema["properties"]["key"]["minLength"] == 1
+    with pytest.raises(TypeError):
+        tool.input_schema["properties"]["key"]["minLength"] = 0
