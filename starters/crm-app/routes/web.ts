@@ -20,7 +20,7 @@ interface Activity { id: number; team_id: number; contact_id: number | null; dea
 const STAGES = ['lead', 'qualified', 'proposal', 'won', 'lost'] as const, KINDS = ['call', 'meeting', 'email', 'note'] as const;
 let dummyHash: Promise<string> | undefined;
 const str = (data: Record<string, unknown>, key: string) => typeof data[key] === 'string' ? (data[key] as string).trim() : '';
-const idOf = (value: string) => { const id = Number(value); return Number.isSafeInteger(id) && id > 0 ? id : 0; };
+const idOf = (value: string | undefined) => { const id = Number(value ?? ''); return Number.isSafeInteger(id) && id > 0 ? id : 0; };
 const emailOk = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const inList = (value: string, list: readonly string[]) => list.includes(value);
 function page(ctx: Parameters<typeof renderPage>[0], title: string, user: UserRow | null, children: Parameters<typeof layout>[0]['children']): Response {

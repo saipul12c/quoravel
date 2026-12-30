@@ -1289,3 +1289,11 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Generated-project smoke packs the CRM generator and checks company/contact/deal/activity workflow, stage-history database rows, cross-tenant workspace denial and foreign-company relation rejection.
 - Explicit exclusions: full edit/delete UI, invitations/role administration, global search/pagination, email/calendar/telephony/enrichment/marketing/payment integrations. Current list views cap displayed rows at 50; this is not represented as complete pagination.
 - Status: **implemented-awaiting-CI**. CRM does not count toward the 30-starter target until generated-project smoke, full CI and production staging pass.
+
+
+### CRM typecheck correction (2026-12-30)
+
+- Ubuntu Node 22 typecheck found six call sites where router path parameters are typed `string | undefined`, while the CRM ID parser accepted only `string`.
+- Updated the parser to accept optional route parameters and return the invalid-ID sentinel for missing, malformed, non-positive or unsafe values. The existing workspace middleware still rejects invalid IDs before the route handler runs.
+- Updated the inventory summary to report 12 starter directories.
+- No typecheck rules or quality thresholds were weakened. Fresh CI and staging are required.

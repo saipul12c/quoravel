@@ -74,5 +74,5 @@ console.log([
   'Inventaris ekosistem tervalidasi:',
   `- ${implementations.length}/135 paket implementasi; seluruhnya memiliki tes lokal.`,
   `- ${generators.length}/111 paket generator/installer; seluruhnya mendeklarasikan executable.`,
-  `- ${starterEntries.length}/11 starter; seluruhnya tercantum dalam E2E.`,
+  `- ${starterEntries.length}/12 starter; seluruhnya tercantum dalam E2E.`,
 ].join('\n'));
