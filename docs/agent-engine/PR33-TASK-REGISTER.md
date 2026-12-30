@@ -793,3 +793,6 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 - Tests added for cancellation precedence, non-finite timing values, and successful processing of a second task after the first task's heartbeat fails.
 - Phase 5 remains in progress. This does not eliminate ambiguous external side effects, and queue delivery remains at-least-once.
 - New-head CI is required; no verification is inferred from earlier green runs.
+
+
+- **Race-free heartbeat propagation:** heartbeat/lease exceptions are now recorded before handler cancellation, eliminating the scheduling window where process_one could suppress the originating exception. Independent caller cancellation remains CancelledError. Fresh CI is still required.
