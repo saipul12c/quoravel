@@ -15,6 +15,7 @@ import time
 from collections import defaultdict
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import Any, Protocol
 
 
@@ -121,6 +122,11 @@ class ToolDefinition:
             raise TypeError("input_schema must be a mapping")
         if self.output_schema is not None and not isinstance(self.output_schema, Mapping):
             raise TypeError("output_schema must be a mapping")
+        _canonical_json(dict(self.input_schema))
+        object.__setattr__(self, "input_schema", _freeze_schema(self.input_schema))
+        if self.output_schema is not None:
+            _canonical_json(dict(self.output_schema))
+            object.__setattr__(self, "output_schema", _freeze_schema(self.output_schema))
         if not isinstance(self.requires_approval, bool):
             raise TypeError("requires_approval must be a boolean")
         invalid_timeout = (
@@ -135,6 +141,18 @@ class ToolDefinition:
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
+
+
+
+def _freeze_schema(value: Any) -> Any:
+    """Copy a JSON schema into recursively immutable containers."""
+    if isinstance(value, Mapping):
+        return MappingProxyType(
+            {key: _freeze_schema(item) for key, item in value.items()}
+        )
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_schema(item) for item in value)
+    return value
 
 
 def _canonical_json(value: Any) -> str:
@@ -172,7 +190,7 @@ def validate_json_schema(value: Any, schema: Mapping[str, Any], *, label: str = 
         raise ToolSchemaError(f"{label} schema must be an object")
     expected = schema.get("type")
     if expected is not None:
-        types = expected if isinstance(expected, list) else [expected]
+        types = expected if isinstance(expected, (list, tuple)) else [expected]
         invalid_types = (
             not types
             or any(not isinstance(item, str) for item in types)
@@ -185,7 +203,7 @@ def validate_json_schema(value: Any, schema: Mapping[str, Any], *, label: str = 
     if isinstance(value, dict):
         properties = schema.get("properties", {})
         required = schema.get("required", [])
-        if not isinstance(properties, Mapping) or not isinstance(required, list):
+        if not isinstance(properties, Mapping) or not isinstance(required, (list, tuple)):
             raise ToolSchemaError(f"{label} schema properties/required are invalid")
         missing = [key for key in required if key not in value]
         if missing:
