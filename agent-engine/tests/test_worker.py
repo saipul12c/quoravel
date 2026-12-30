@@ -319,3 +319,19 @@ async def test_worker_stats_record_unexpected_heartbeat_error(queue, monkeypatch
     assert cancelled.is_set()
     assert worker.stats.heartbeat_errors == 1
     assert worker.stats.lease_losses == 0
+
+
+@pytest.mark.asyncio
+async def test_worker_cannot_serve_again_after_shutdown(queue):
+    worker = QAEWorker(queue, worker_id="single-use", handler=_result)
+    await worker.serve(asyncio.Event())
+    with pytest.raises(WorkerConfigurationError, match="single-use"):
+        await worker.serve()
+
+
+@pytest.mark.asyncio
+async def test_worker_stop_before_serve_rejects_start(queue):
+    worker = QAEWorker(queue, worker_id="stopped-first", handler=_result)
+    worker.stop()
+    with pytest.raises(WorkerConfigurationError, match="single-use"):
+        await worker.serve()
