@@ -3,6 +3,7 @@ import { parseArgs, flagBool } from './args.js';
 import { validateManifest } from '@quoravel/command-system';
 import type { JsonValue } from '@quoravel/command-system';
 import { createCliCommandRegistry, createCliExecutor, parseCommandInput, searchCliCommands } from './ucs.js';
+import { createShellCompletion } from './completion.js';
 
 export async function getVersion(): Promise<string> {
   try {
@@ -30,6 +31,8 @@ Perintah:
   command:validate <nama> Validasi input JSON (--input <json>)
   command:plan <nama>  Tampilkan rencana tanpa menjalankan handler
   command:run <nama>   Jalankan command terdaftar (--input <json>)
+  command:list --names Daftar nama command untuk integrasi shell
+  completion <shell>   Cetak completion script (bash, zsh, fish)
   version              Tampilkan versi
   help                 Tampilkan bantuan ini
 
@@ -58,6 +61,12 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   const command = args.command!;
+  if (command === 'completion') {
+    const shell = args.positionals[0];
+    if (!shell) { console.error('Penggunaan: quora completion <bash|zsh|fish>'); return 1; }
+    try { console.log(createShellCompletion(shell)); return 0; }
+    catch (error) { console.error(error instanceof Error ? error.message : String(error)); return 1; }
+  }
   if (command === 'command:search') {
     const query = args.positionals.join(' ').trim().toLocaleLowerCase();
     if (!query) { console.error('Penggunaan: quora command:search <kata-kunci>'); return 1; }
@@ -92,7 +101,10 @@ export async function runCli(argv: string[]): Promise<number> {
   }
   if (command === 'command:list') {
     const manifests = createCliCommandRegistry().list();
-    if (flagBool(args, 'json')) printJson(manifests);
+    if (args.flags.names === true) {
+      const names = [...new Set([...manifests.map((manifest) => manifest.name), 'command:list', 'command:search', 'command:doctor', 'command:info', 'command:validate', 'command:plan', 'command:run', 'completion', 'version', 'help'])].sort();
+      console.log(names.join('\n'));
+    } else if (flagBool(args, 'json')) printJson(manifests);
     else for (const manifest of manifests) console.log(`${manifest.name.padEnd(20)} ${manifest.description}`);
     return 0;
   }
