@@ -26,6 +26,7 @@ class WorkerStats:
     lease_losses: int = 0
     heartbeat_successes: int = 0
     heartbeat_errors: int = 0
+    supervisor_errors: int = 0
 
 
 class WorkerConfigurationError(ValueError):
@@ -87,6 +88,7 @@ class QAEWorker:
         self._metrics = {
             "claimed": 0, "completed": 0, "handler_failures": 0,
             "lease_losses": 0, "heartbeat_successes": 0, "heartbeat_errors": 0,
+            "supervisor_errors": 0,
         }
 
     @property
@@ -192,7 +194,15 @@ class QAEWorker:
             while not self._stop.is_set() and not (
                 external_stop is not None and external_stop.is_set()
             ):
-                processed = await self.process_one()
+                try:
+                    processed = await self.process_one()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    # A transient queue/lease failure must not tear down sibling
+                    # slots or permanently stop this supervisor instance.
+                    self._metrics["supervisor_errors"] += 1
+                    processed = False
                 if not processed:
                     waiter = external_stop or self._stop
                     try:
