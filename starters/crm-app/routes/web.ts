@@ -27,7 +27,11 @@ function page(ctx: Parameters<typeof renderPage>[0], title: string, user: UserRo
   return renderPage(ctx, layout({ title, csrfToken: ctx.session ? csrf.token(ctx.session) : '', user, status: ctx.session?.flashed<string>('status') ?? null, error: ctx.session?.flashed<string>('error') ?? null, children }), { title });
 }
 function table(title: string, headers: string[], rows: string[][]) {
-  return h('section', { class: 'card' }, h('h2', {}, title), h('table', { class: 'table' }, h('thead', {}, h('tr', {}, headers.map((x) => h('th', {}, x)))), h('tbody', {}, rows.length ? rows.map((row) => h('tr', {}, row.map((cell) => h('td', {}, cell)))) : h('tr', {}, h('td', { colspan: headers.length }, 'Belum ada data.'))));
+  const bodyRows = rows.length
+    ? rows.map((row) => h('tr', {}, row.map((cell) => h('td', {}, cell))))
+    : [h('tr', {}, h('td', { colSpan: headers.length }, 'Belum ada data.'))];
+  return h('section', { class: 'card' }, h('h2', {}, title), h('table', { class: 'table' },
+    h('thead', {}, h('tr', {}, headers.map((x) => h('th', {}, x)))), h('tbody', {}, bodyRows)));
 }
 function input(name: string, label: string, type = 'text') { return h('label', { class: 'field' }, h('span', {}, label), h('input', { class: 'input', name, type, required: true })); }
 async function dummyPasswordHash() { dummyHash ??= hasher.hash(randomBytes(32).toString('hex')); return dummyHash; }
