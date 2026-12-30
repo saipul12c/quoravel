@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import math
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -57,12 +58,13 @@ class QAEWorker:
         ):
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise WorkerConfigurationError(f"{name} must be a finite positive number")
-            if value <= 0:
+            if not math.isfinite(float(value)) or value <= 0:
                 raise WorkerConfigurationError(f"{name} must be a finite positive number")
         interval = lease_seconds / 3 if heartbeat_interval is None else heartbeat_interval
         if (
             isinstance(interval, bool)
             or not isinstance(interval, (int, float))
+            or not math.isfinite(float(interval))
             or interval <= 0
             or interval >= lease_seconds
         ):
@@ -116,7 +118,11 @@ class QAEWorker:
             )
             self._metrics["completed"] += 1
         except asyncio.CancelledError:
-            if heartbeat.done():
+            current = asyncio.current_task()
+            externally_cancelled = current is not None and current.cancelling() > 0
+            if heartbeat.done() and not externally_cancelled:
+                # Preserve the heartbeat failure when it caused execution.cancel().
+                # An independent cancellation of process_one must remain cancellation.
                 heartbeat.result()
             raise
         except Exception as error:
