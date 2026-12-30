@@ -605,3 +605,8 @@ These are approximate implementation-scope estimates, not CI pass percentages. E
 | 9 — Observability/integration | 20% | Local events and audit/worker counters exist; unified tracing, metrics, adapters and E2E integration remain. |
 
 Do not average these phase estimates into a misleading overall completion percentage. They have different scope and dependencies.
+
+
+### Phase 4 security hardening follow-up — 2026-12-30
+
+Registered tool input/output schemas are now defensively copied and recursively frozen. Mutating the caller's original schema or attempting to mutate the registered schema cannot silently weaken validation. The validator accepts the immutable tuple representation used for schema arrays. A regression test covers both mutation paths. This is a policy-integrity improvement only; it is not a sandbox and does not replace trusted host identity, durable audit, approval persistence/revocation, or the Python↔TypeScript bridge. Fresh CI is required on this head.
