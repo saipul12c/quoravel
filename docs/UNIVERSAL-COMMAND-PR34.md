@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Last fully validated baseline HEAD `da4683f0505ead0cc5d7ff57f2a07f914f50ef45`: CI 9/9 passed, coverage 82.65%, PostgreSQL integration passed, E2E passed, and production-mode SQLite staging smoke passed. Current source HEAD `97169190ee2626e5f9b9c5fb7bd279298e9a249d` adds a SQL-backed queue driver, CLI shell completion, and a source-backed repository inventory; its CI/staging runs `52692584610` and `52692584673` are pending. Latest engineering estimates: Phase 0 42%, Phase 1 75%, Phase 2 69%, Phase 3 65%, Phase 4 57%, Phase 5 25%, Phase 6 35%, Phase 7 25%, Phase 8 34%, Phase 9 65%. These are evidence-based estimates, not checklist ratios. Broader security, durable in-flight execution recovery, production integrations and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Last fully validated baseline HEAD `da4683f0505ead0cc5d7ff57f2a07f914f50ef45`: CI 9/9 passed, coverage 82.65%, PostgreSQL integration passed, E2E passed, and production-mode SQLite staging smoke passed. Current source HEAD `f6dc57c70be954caedcd27078e8453442e664917` adds a SQL-backed queue driver, CLI shell completion, source-backed repository inventory, and newline handling regression fixes; its CI/staging runs `52692809466` and `52692809430` are queued/pending. Latest engineering estimates: Phase 0 42%, Phase 1 75%, Phase 2 69%, Phase 3 65%, Phase 4 57%, Phase 5 25%, Phase 6 35%, Phase 7 25%, Phase 8 34%, Phase 9 65%. These are evidence-based estimates, not checklist ratios. Broader security, durable in-flight execution recovery, production integrations and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
 
 ## 1. Vision and non-negotiable goal
 
@@ -685,7 +685,15 @@ This batch advances several underdeveloped phases with source, tests, or auditab
 ### CI status for this batch
 
 - Current source HEAD: `97169190ee2626e5f9b9c5fb7bd279298e9a249d`.
-- CI run [52692584610](https://github.com/saipul12c/quoravel/actions/runs/52692584610): pending at the time this entry was written.
-- Staging run [52692584673](https://github.com/saipul12c/quoravel/actions/runs/52692584673): pending at the time this entry was written.
+- CI run [52692809466](https://github.com/saipul12c/quoravel/actions/runs/52692809466): queued at the time this entry was written.
+- Staging run [52692809430](https://github.com/saipul12c/quoravel/actions/runs/52692809430): pending at the time this entry was written.
 - Prior run [52692430280](https://github.com/saipul12c/quoravel/actions/runs/52692430280) was cancelled after a newer commit superseded its HEAD; it is not counted as a pass.
 - Only the previous baseline `da4683f...` has the documented 9/9 CI and staging pass. The new queue/completion/inventory batch is not validated until the two current runs finish successfully.
+
+
+### CLI completion regression correction
+
+- Shell completion scripts intentionally interpolate shell variables at runtime; the TypeScript template literal now escapes those expressions so they are emitted literally.
+- `command:list --names` now joins names with actual newline characters; its CLI regression test splits on actual newlines (not the two-character string `\\n`).
+- Current source HEAD: `f6dc57c70be954caedcd27078e8453442e664917`.
+- Fresh CI [52692809466](https://github.com/saipul12c/quoravel/actions/runs/52692809466) and staging [52692809430](https://github.com/saipul12c/quoravel/actions/runs/52692809430) were queued/pending; only their completed results may validate this source batch.
