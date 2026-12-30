@@ -156,8 +156,8 @@ export function registerWebRoutes(router: Router, _app: Application): void {
       const input = (await ctx.input()) as Record<string, unknown>;
       const name = readString(input, 'name');
 
-      if (name.length < 2) {
-        ctx.session!.flash('error', 'Nama tim minimal 2 karakter.');
+      if (name.length < 2 || name.length > 80) {
+        ctx.session!.flash('error', 'Nama tim harus terdiri dari 2–80 karakter.');
         return ctx.redirect('/dashboard');
       }
 

@@ -288,6 +288,20 @@
         "start",
         "migrate",
         "migrate:rollback"
+      ],
+      "securityHardening": [
+        {
+          "date": "2026-12-30",
+          "changes": [
+            "team-name-length-2-to-80",
+            "reject-invalid-team-route-identifiers-before-database-query"
+          ],
+          "generatedProjectSmoke": [
+            "reject-81-character-team-name-without-persistence",
+            "malformed-team-id-safe-redirect"
+          ],
+          "status": "implemented-awaiting-ci"
+        }
       ]
     },
     {

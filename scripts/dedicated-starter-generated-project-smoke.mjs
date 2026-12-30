@@ -538,6 +538,17 @@ async function verifySaasTeamWorkflow(baseUrl) {
   const owner = createSessionClient(baseUrl);
   await loginSession(owner, 'owner@quoravel.dev', 'password', 'saas-app owner');
   const dashboard = await readCsrfToken(await owner.request('/dashboard'), 'saas-app dashboard');
+  const oversizedName = 'x'.repeat(81);
+  const rejectedName = await postForm(owner, '/teams', { _token: dashboard.token, name: oversizedName });
+  if (rejectedName.status !== 302) throw new Error('saas-app tidak menolak nama tim yang melebihi 80 karakter.');
+  const afterRejectedName = await owner.request('/dashboard');
+  if ((await afterRejectedName.text()).includes(oversizedName)) {
+    throw new Error('saas-app menyimpan nama tim yang melebihi batas 80 karakter.');
+  }
+  const invalidTeamId = await owner.request('/teams/not-a-number');
+  if (invalidTeamId.status !== 302 || new URL(invalidTeamId.headers.get('location') ?? '/', baseUrl).pathname !== '/dashboard') {
+    throw new Error('saas-app tidak menangani ID tim yang malformed secara aman.');
+  }
   const teamName = 'Generated SaaS Smoke Team';
   const created = await postForm(owner, '/teams', { _token: dashboard.token, name: teamName });
   if (created.status !== 302) throw new Error('saas-app gagal membuat tim baru.');

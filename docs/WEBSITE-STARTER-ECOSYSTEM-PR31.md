@@ -1267,3 +1267,12 @@ The generated-project smoke exposed an actual HTTP 400 (`Kursus tidak valid.`) o
 ## 29 additional domain blueprints — 2026-12-30
 
 Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific implementation contracts, including CRM as the next vertical. These are **blueprints only**, not completed starter applications and do not change the implemented-starter count. Each contract defines domain workflows and security/acceptance gates. Implementation should reuse existing generator packages, create a dedicated starter/template mapping, and pass generated-project install, typecheck, build, migration, runtime and domain workflow smoke before counting.
+
+
+### SaaS workspace input-boundary hardening (2026-12-30)
+
+- Added server-side maximum length validation for team names (2–80 characters); browser attributes are not treated as a security boundary.
+- Added positive safe-integer validation for team route identifiers before querying membership, preventing malformed IDs from reaching the ORM lookup.
+- Extended the generated-project SaaS workflow smoke to verify overlong team names are rejected without persistence and malformed team IDs redirect safely.
+- This hardens the existing SaaS starter only; it does not count as a new domain starter and does not claim billing-provider integration.
+- Status: implemented; fresh CI and staging are required before marking this change verified.

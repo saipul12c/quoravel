@@ -41,6 +41,10 @@ export const requireTeamMember: Middleware = async (ctx, next) => {
   if (!user) throw new UnauthorizedError();
 
   const teamId = Number(ctx.param('teamId'));
+  if (!Number.isSafeInteger(teamId) || teamId <= 0) {
+    if (ctx.request.method === 'GET' || ctx.request.method === 'HEAD') return ctx.redirect('/dashboard');
+    throw new SecurityException('FORBIDDEN', 'ID tim tidak valid.');
+  }
   const db = ctx.container.resolve<Connection>(TOKEN.Database);
   const membership = await db
     .table<{ team_id: number; user_id: number; role: string }>('team_members')
