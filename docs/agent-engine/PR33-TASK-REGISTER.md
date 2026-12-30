@@ -743,3 +743,33 @@ shared-local-filesystem primitive, not a network queue.
 
 **Task 4 mini note (2026-12-29)**
 > Implemented `qae_tools.py` as a Python host boundary rather than recreating PR30's TypeScript registry. Grants bind tenant + agent + goal + run + tool + capability. Sensitive calls can require one-use approval bound to canonical arguments and expiry. Mandatory audit failures stop execution. Async handlers only: this provides cooperative timeout/cancellation, not OS isolation. Next: versioned TS host transport, durable audit/approval persistence, and an isolated process boundary before untrusted code execution.
+
+
+## Implementation update — 2026-12-30 (worker lifecycle and tool-audit locking)
+
+- **Worker lifecycle decision:** QAEWorker instances are explicitly single-use. A worker rejects a second serve() call after shutdown, and rejects serving if stop() was called before startup. This avoids the previous silent no-op caused by the permanently-set stop event; restart uses a fresh worker instance.
+- **Regression coverage:** added tests for second serve after shutdown and stop-before-serve.
+- **Tool-host concurrency finding:** approval-denial and quota-denial audit callbacks were awaited while holding the shared policy lock. A re-entrant audit sink could deadlock when it called back into approval issuance.
+- **Correction:** approval validity/consumption and quota reservation are now decided under the lock; mandatory audit writes happen after releasing it. The one-use approval is still consumed atomically before the handler can run, and quota reservation remains atomic.
+- **Regression coverage:** a re-entrant approval-denial audit sink calls issue_approval and must finish within a bounded timeout.
+- **Security boundary unchanged:** ToolIdentity must be constructed from trusted host-authenticated context. This Python host is not a sandbox; registered handlers are trusted in-process code. Durable/tamper-evident audit, cross-process approval persistence/revocation, immutable schema snapshots, and Python↔TypeScript transport remain open.
+- **Verification:** source and tests are committed, but the new head must pass the full Agent Engine Python matrix, repository CI, and staging smoke before these slices are marked VERIFIED.
+
+## Phase progress estimate — 2026-12-30
+
+Percentages are engineering-scope estimates, not test-pass rates. A phase is only complete when its documented exit criteria are met.
+
+| Phase | Estimated completion | Basis / remaining work |
+|---|---:|---|
+| 0 — Audit and baseline | 90% | Inventory, boundaries, baseline CI and benchmark evidence exist; targeted review and complete bridge contract remain. |
+| 1 — Autonomous core | 75% | Bounded plan/act/evaluate, budgets, persistence, resume, journal and dispatch exist; versioned state evolution, richer tracing/budgets and host integration remain. |
+| 2 — Multi-agent coordination | 80% | Delegation, waves, capability routing, run budget and conflict strategies exist; durable delegation and TypeScript workflow bridge remain. |
+| 3 — Persistent memory | 65% | Scoped SQLite store, provenance, expiry, audit and wire schema exist; live TypeScript memory adapter/runtime injection and backend interoperability remain. |
+| 4 — Permissioned tools | 60% | Exact grants, schema validation, approvals, quotas, async timeout/cancellation and mandatory audit boundary exist; TS transport, durable audit/approval lifecycle, schema immutability and OS/container isolation remain. |
+| 5 — Durable execution | 75% | SQLite queue, leases, retry/dead-letter, worker, dispatch, run envelope and step journal exist; lifecycle/race verification, crash ambiguity reconciliation and deployment-grade backend remain. |
+| 6 — Rust acceleration | 0% | Profiling-based target selection and extension are not implemented. |
+| 7 — GPU backend | 10% | CPU-reference/optional-GPU direction is decided; backend contract, kernels and parity tests remain. |
+| 8 — Native training/inference | 35% | Native CPU model, tokenizers, training and inference foundations exist; optimizer-state evolution, Adam/AdamW, quality datasets and further inference improvements remain. |
+| 9 — Observability/integration | 20% | Event callbacks and local worker/memory/tool audit counters exist; unified traces/metrics, TS bridge and end-to-end evaluation remain. |
+
+The phase estimates intentionally do not add up to a single overall PR percentage: phases differ in scope and dependency weight. No phase is declared complete solely from these estimates.
