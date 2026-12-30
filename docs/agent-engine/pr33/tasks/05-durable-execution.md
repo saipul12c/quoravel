@@ -347,3 +347,11 @@ step intents.
 - Regression tests cover cancellation-vs-heartbeat ordering, non-finite timing inputs, and processing a later task after an earlier slot loses heartbeat.
 - Queue semantics remain at-least-once. The failed task's lease is not converted to success; it remains subject to lease expiry/recovery. This does not provide exactly-once external side effects.
 - Fresh full Agent Engine matrix, repository CI, and staging smoke are required before this slice is marked verified.
+
+
+### Race-free heartbeat failure propagation — 2026-12-30
+
+- Review found a scheduling race: process_one could observe handler cancellation before the heartbeat task had completed raising its lease/SQLite error, then cancel/gather the heartbeat and accidentally suppress the originating error.
+- The heartbeat path now records the exception in a shared per-task error list before cancelling the handler. process_one can therefore propagate the exact heartbeat/lease error without depending on which task gets scheduled first.
+- An independent caller cancellation still takes precedence and remains CancelledError.
+- The cancellation race and supervisor continuation regressions remain in the required fresh CI gate.
