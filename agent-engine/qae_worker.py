@@ -78,6 +78,7 @@ class QAEWorker:
         self.poll_interval = float(poll_interval)
         self._stop = asyncio.Event()
         self._serving = False
+        self._started = False
         # Serialize claims within one supervisor. Task execution remains concurrent;
         # this avoids same-process SQLite schema/claim lock contention on Windows.
         self._claim_lock = asyncio.Lock()
@@ -172,6 +173,11 @@ class QAEWorker:
         """Poll with bounded concurrency and drain active tasks on shutdown."""
         if self._serving:
             raise WorkerConfigurationError("worker is already serving")
+        if self._started or self._stop.is_set():
+            raise WorkerConfigurationError(
+                "worker instances are single-use; create a new worker to serve again"
+            )
+        self._started = True
         self._serving = True
         external_stop = stop_event
         slots: set[asyncio.Task[None]] = set()
