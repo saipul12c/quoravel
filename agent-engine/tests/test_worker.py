@@ -335,3 +335,55 @@ async def test_worker_stop_before_serve_rejects_start(queue):
     worker.stop()
     with pytest.raises(WorkerConfigurationError, match="single-use"):
         await worker.serve()
+
+
+@pytest.mark.asyncio
+async def test_external_cancellation_is_not_masked_by_heartbeat_failure(queue, monkeypatch):
+    await queue.enqueue(task_id="cancel-race", goal_id="g", payload={})
+    heartbeat_failed = asyncio.Event()
+    handler_cancelled = asyncio.Event()
+
+    async def broken_heartbeat(**kwargs):
+        heartbeat_failed.set()
+        raise OSError("heartbeat failed")
+
+    async def cancellation_resistant_handler(task):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            handler_cancelled.set()
+            await asyncio.Event().wait()
+
+    monkeypatch.setattr(queue, "heartbeat", broken_heartbeat)
+    worker = QAEWorker(
+        queue, worker_id="cancel-race-worker",
+        handler=cancellation_resistant_handler,
+        lease_seconds=1.0, heartbeat_interval=0.01,
+    )
+    processing = asyncio.create_task(worker.process_one())
+    await asyncio.wait_for(handler_cancelled.wait(), timeout=1)
+    await asyncio.wait_for(heartbeat_failed.wait(), timeout=1)
+    processing.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await processing
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_worker_rejects_non_finite_poll_interval(queue, value):
+    with pytest.raises(WorkerConfigurationError):
+        QAEWorker(queue, worker_id="w", handler=_result, poll_interval=value)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf")])
+def test_worker_rejects_non_finite_heartbeat_interval(queue, value):
+    with pytest.raises(WorkerConfigurationError):
+        QAEWorker(
+            queue, worker_id="w", handler=_result,
+            lease_seconds=2.0, heartbeat_interval=value,
+        )
+
+
+@pytest.mark.parametrize("value", [float("nan")])
+def test_worker_rejects_nan_lease_duration(queue, value):
+    with pytest.raises(WorkerConfigurationError):
+        QAEWorker(queue, worker_id="w", handler=_result, lease_seconds=value)
