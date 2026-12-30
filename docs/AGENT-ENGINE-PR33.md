@@ -576,3 +576,32 @@ Mini-note format: **Context → Finding → Decision → Next action → Evidenc
 - Head 73d61f0c0e86317e6f422ce51ea84c927c06dead passed Agent Engine Python CI (52260475819), repository CI (52260475830), and staging smoke (52260475771).
 - Verified behaviors include backward-compatible schema-v1 optional timeout/capability fields, finite positive delegation deadlines, timeout-vs-provider-error distinction, capability authorization before specialist invocation, and cancellation semantics.
 - Dependency-aware delegation waves are a subsequent implementation slice and are not covered by those runs.
+
+
+## Implementation update — 2026-12-30
+
+- The previous baseline CI has now completed: Agent Engine Python matrix run 52525596766 passed 6/6; Repository CI run 52525596793 passed 9/9; staging smoke run 52525596826 passed 1/1. These runs validate the baseline head recorded before the newest worker/tool hardening commits, not the newest commits below.
+- Worker lifecycle is now explicitly single-use. QAEWorker rejects restart on the same instance after stop/serve completion, and rejects start after stop-before-serve. A fresh worker instance is required for a new serving lifecycle.
+- Permissioned tool audit callbacks no longer execute while holding the policy lock. Approval consumption and quota reservation remain atomic; audit writes are performed after releasing the lock. A re-entrant audit regression guards against lock deadlock.
+- New Python source/test changes require fresh CI. Do not mark these latest changes VERIFIED until the complete matrix, repository CI, and staging smoke pass.
+- The Python tool host remains a trusted in-process boundary, not a sandbox. Identity must come from a trusted host-authenticated context; durable audit, approval persistence/revocation, schema immutability, and Python↔TypeScript transport remain open.
+- PR33 remains Draft and unmerged. PR31 remains untouched.
+
+## Phase completion estimate — 2026-12-30
+
+These are approximate implementation-scope estimates, not CI pass percentages. Exit criteria still govern completion.
+
+| Phase | Estimate | Current state |
+|---|---:|---|
+| 0 — Audit and baseline | 90% | Inventory/baseline/CI evidence largely complete; targeted review and bridge contract remain. |
+| 1 — Autonomous core | 75% | Bounded autonomous runtime, persistence/resume, journal and dispatch implemented; broader state evolution, budgets/tracing and host integration remain. |
+| 2 — Multi-agent coordination | 80% | Delegation DAG, routing, budgets and conflict policies implemented; durable delegation and host bridge remain. |
+| 3 — Persistent memory | 65% | Scoped SQLite memory and schema/audit foundations implemented; live TypeScript adapter and runtime injection remain. |
+| 4 — Permissioned tools | 60% | Python policy boundary implemented; TS bridge, durable audit/approvals, immutable schemas and OS/container isolation remain. |
+| 5 — Durable execution | 75% | Queue, leases, worker, dispatch, run envelopes and step journal implemented; race/operational verification and ambiguous external-side-effect reconciliation remain. |
+| 6 — Rust acceleration | 0% | Not started; profiling must select a justified hot path first. |
+| 7 — GPU backend | 10% | Optional backend direction agreed; contract, kernels and parity tests remain. |
+| 8 — Native training/inference | 35% | CPU-native model/training/inference foundations exist; optimizer-state evolution and quality/performance improvements remain. |
+| 9 — Observability/integration | 20% | Local events and audit/worker counters exist; unified tracing, metrics, adapters and E2E integration remain. |
+
+Do not average these phase estimates into a misleading overall completion percentage. They have different scope and dependencies.
