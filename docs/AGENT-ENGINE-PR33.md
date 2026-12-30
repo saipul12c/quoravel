@@ -610,3 +610,8 @@ Do not average these phase estimates into a misleading overall completion percen
 ### Phase 4 security hardening follow-up — 2026-12-30
 
 Registered tool input/output schemas are now defensively copied and recursively frozen. Mutating the caller's original schema or attempting to mutate the registered schema cannot silently weaken validation. The validator accepts the immutable tuple representation used for schema arrays. A regression test covers both mutation paths. This is a policy-integrity improvement only; it is not a sandbox and does not replace trusted host identity, durable audit, approval persistence/revocation, or the Python↔TypeScript bridge. Fresh CI is required on this head.
+
+
+### Phase 5 worker resilience update — 2026-12-30
+
+Worker hardening now includes explicit single-use lifecycle, finite lease/heartbeat/poll validation, cancellation precedence when an external cancellation races with heartbeat failure, and slot-level exception isolation with bounded poll backoff. A new process-local supervisor_errors counter and regression tests cover the recovery path where a later queued task completes after an earlier task loses heartbeat. The failed task is not marked successful; lease recovery remains at-least-once. Fresh complete CI is required on the latest head. Phase 5 remains in progress.
