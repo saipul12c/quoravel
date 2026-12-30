@@ -1049,3 +1049,37 @@ provider idempotency and reconciliation. The Python↔TypeScript transport,
 durable tamper-evident audit storage, cross-process approval persistence, and
 OS/container isolation are not implemented yet. No shell, dynamic import,
 model-generated Python/JavaScript, or arbitrary process execution is enabled.
+
+
+## Supervised durable workers
+
+The optional QAE worker supervisor consumes the SQLite task queue with bounded
+concurrency, lease heartbeats, retry/dead-letter handling, and graceful drain.
+Worker instances are deliberately **single-use**: after stop or serve completion,
+construct a new QAEWorker instance rather than attempting to restart the old one.
+This prevents a previously-set shutdown event from silently disabling a later
+serve loop.
+
+Worker statistics are process-local snapshots, not durable fleet-wide metrics.
+SQLite queue ownership is intended for supported local/shared filesystems; it is
+not a general network queue or remote fleet scheduler. Queue delivery remains
+at-least-once, and cancellation cannot reverse an external side effect.
+
+## Permissioned tool host
+
+The experimental Python PermissionedToolHost accepts only explicitly registered
+async handlers with exact tenant/agent/goal/run grants and capability checks.
+Tool schemas are defensively copied and recursively frozen at registration so
+later caller mutation cannot weaken validation. Sensitive calls can require a
+one-use approval bound to the exact identity, tool, argument fingerprint, and
+expiry. Per-run quotas, per-tool concurrency, timeout/cancellation, and a
+mandatory audit sink are enforced.
+
+This host is a **trusted in-process boundary, not a sandbox**. ToolIdentity must
+be created from trusted host-authenticated context; never accept identity or
+approval issuance directly from model-generated or untrusted user payloads.
+Registered handlers are trusted host code and can access the process privileges.
+No model-generated shell, dynamic import, process execution, or arbitrary code
+is evaluated. Durable/tamper-evident audit, cross-process approval persistence
+and revocation, OS/container isolation, and a versioned Python↔TypeScript bridge
+remain future work.
