@@ -1297,3 +1297,11 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Updated the parser to accept optional route parameters and return the invalid-ID sentinel for missing, malformed, non-positive or unsafe values. The existing workspace middleware still rejects invalid IDs before the route handler runs.
 - Updated the inventory summary to report 12 starter directories.
 - No typecheck rules or quality thresholds were weakened. Fresh CI and staging are required.
+
+### CRM generated-project TypeScript configuration correction (2027-01-01)
+
+- Fresh CI run [52733436510](https://github.com/saipul12c/quoravel/actions/runs/52733436510) passed coverage (82.65%), build, package integrity, all-109 packed generator CLI smoke on Ubuntu Node 20 and Windows Node 22, E2E, lint/typecheck/tests on Ubuntu Node 20/22 and Windows Node 22, and PostgreSQL integration. Production staging run [52733436454](https://github.com/saipul12c/quoravel/actions/runs/52733436454) passed.
+- The generated-project gate exposed a real CRM packaging defect: the generated CRM project had no `tsconfig.json`. Running the required standalone `tsc --noEmit` therefore printed compiler help and exited with code 1. Other generated starters already carry a strict project config.
+- Added `starters/crm-app/tsconfig.json`, matching the strict standalone TypeScript settings used by the other full-stack starters. The existing template sync and byte-for-byte archive parity gate will carry and verify this file in the CRM generator archive.
+- Correction commit: `6318ba3c6b36d074fa4d6a7a592a5f587e5942c9`.
+- CRM remains **awaiting fresh generated-project smoke, full CI and staging** on the corrected head. Do not count it as verified until those pass. No quality gate was weakened.
