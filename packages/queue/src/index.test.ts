@@ -258,6 +258,28 @@ describe('Queue leased driver integration', () => {
     expect(attempts).toBe(2);
   });
 
+  it('does not schedule a handler retry when acknowledgement storage fails after success', async () => {
+    class AckFailureDriver extends MemoryQueueDriver {
+      retries = 0;
+      async claim(_leaseMs: number) {
+        const job = this.pop();
+        return job ? { job, token: 'ack-token', leaseUntil: Date.now() + _leaseMs } : undefined;
+      }
+      async acknowledge() { throw new Error('ack storage unavailable'); }
+      async retryClaim() { this.retries++; return true; }
+    }
+
+    const driver = new AckFailureDriver();
+    const queue = createQueue(driver);
+    let handled = 0;
+    queue.register('side-effect', () => { handled++; });
+    await queue.push('side-effect', {}, { maxAttempts: 3 });
+
+    await expect(queue.process()).rejects.toThrow('ack storage unavailable');
+    expect(handled).toBe(1);
+    expect(driver.retries).toBe(0);
+  });
+
   it('does not acknowledge a claim owned by another worker', async () => {
     class FencedDriver extends MemoryQueueDriver {
       async claim() { const job = this.pop(); return job ? { job, token: 'old-token', leaseUntil: 1 } : undefined; }

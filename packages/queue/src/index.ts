@@ -272,23 +272,35 @@ export class Queue {
     const attempts = job.attempts + 1;
     const handlerData = clonePayload(job.data);
     const record: Job = { id: job.id, name: job.name, data: handlerData, attempts, maxAttempts: job.maxAttempts };
+    let handlerError: unknown;
+    let handlerFailed = false;
     try {
       await handler(handlerData, record);
-      await driver.acknowledge(job.id, token);
     } catch (error) {
-      if (attempts < job.maxAttempts) {
-        const retry = { ...job, attempts, availableAt: this.now() + this.retryDelayMs * attempts };
-        try {
-          const scheduled = await driver.retryClaim(retry, token);
-          if (!scheduled) return; // Lease expired or was taken over; a newer worker owns recovery.
-        } catch (retryError) {
-          if (await driver.acknowledge(job.id, token)) {
-            this.fail({ ...job, attempts }, new AggregateError([error, retryError], 'Job gagal dan retry tidak dapat dijadwalkan.'));
-          }
+      handlerFailed = true;
+      handlerError = error;
+    }
+
+    // Acknowledgement is deliberately outside the handler catch. If storage
+    // fails after a successful side effect, leave the lease to expire instead
+    // of misclassifying the completed handler as failed and scheduling a retry.
+    if (!handlerFailed) {
+      await driver.acknowledge(job.id, token);
+      return;
+    }
+
+    if (attempts < job.maxAttempts) {
+      const retry = { ...job, attempts, availableAt: this.now() + this.retryDelayMs * attempts };
+      try {
+        const scheduled = await driver.retryClaim(retry, token);
+        if (!scheduled) return; // Lease expired or was taken over; a newer worker owns recovery.
+      } catch (retryError) {
+        if (await driver.acknowledge(job.id, token)) {
+          this.fail({ ...job, attempts }, new AggregateError([handlerError, retryError], 'Job gagal dan retry tidak dapat dijadwalkan.'));
         }
-      } else if (await driver.acknowledge(job.id, token)) {
-        this.fail({ ...job, attempts }, error);
       }
+    } else if (await driver.acknowledge(job.id, token)) {
+      this.fail({ ...job, attempts }, handlerError);
     }
   }
 
