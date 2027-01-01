@@ -1305,3 +1305,22 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Added `starters/crm-app/tsconfig.json`, matching the strict standalone TypeScript settings used by the other full-stack starters. The existing template sync and byte-for-byte archive parity gate will carry and verify this file in the CRM generator archive.
 - Correction commit: `6318ba3c6b36d074fa4d6a7a592a5f587e5942c9`.
 - CRM remains **awaiting fresh generated-project smoke, full CI and staging** on the corrected head. Do not count it as verified until those pass. No quality gate was weakened.
+
+
+## CRM dedicated starter verification (2027-01-01)
+
+- Corrected generated CRM projects now include a strict standalone `tsconfig.json`; the generated-project typecheck no longer falls through to TypeScript help output.
+- Full CI run [53138615890](https://github.com/saipul12c/quoravel/actions/runs/53138615890) passed **11/11 jobs**. Production staging run [53138615909](https://github.com/saipul12c/quoravel/actions/runs/53138615909) passed.
+- Verified gates include frozen-lockfile install, build, package integrity, 109 packed generator CLIs on Ubuntu Node 20 and Windows Node 22, generated dedicated-project install/typecheck/build/migrate, Playwright + axe E2E, lint/typecheck/tests across supported matrix jobs, PostgreSQL 14 integration, and coverage **82.65%** against an 80% minimum.
+- CRM generated-project workflow smoke verified company/contact/deal/activity operations, deal-stage history persistence, cross-workspace access denial and cross-workspace relation rejection.
+- Catalog source starter count is now 12 (9 domain applications plus LMS and CRM counted among the application set; 3 foundation/styling entries). Dedicated generated outputs and packed template parity now cover 11 generators.
+- The 30-new-starter roadmap now counts **2 verified new verticals (LMS and CRM)** and has **28 remaining**. Blueprint-only candidates remain uncounted.
+- LMS first-write concurrency checks (three concurrent enrollment requests and three concurrent lesson-completion requests with exact SQLite row assertions) are also verified by the same fresh generated-project CI run.
+- CRM known limitations remain: no complete edit/delete UI, no invitations/role administration, no global search or full pagination, and no external integrations. Passing CI does not remove those product-scope limitations.
+
+## Next vertical selection — Helpdesk (2027-01-01)
+
+- Audited `packages/create-quoravel-helpdesk/bin/index.js`: it still scaffolds `default-app` with metadata-only preset fields (ticketing, agent queue and knowledge base are advertised but not implemented as domain workflows).
+- Audited its package manifest: it currently distributes only `bin`, README and changelog; no dedicated template is included.
+- Decision: Helpdesk is the next candidate, but it must reuse `create-quoravel-helpdesk` rather than add a duplicate generator package. Its dedicated starter must implement real ticket lifecycle, workspace/agent authorization, assignment, priorities/statuses, comments and audit history before the generator is switched from the generic preset.
+- No Helpdesk implementation is counted yet. Acceptance includes tenant isolation, authorization tests, generated-project install/typecheck/build/migrate/runtime and domain workflow smoke, full CI and staging.
