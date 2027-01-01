@@ -1332,3 +1332,10 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Updated both package descriptions and READMEs to state the real generated behavior and explicitly list missing domain workflows. This avoids presenting metadata labels as implemented ticketing or inventory functionality.
 - Existing CLI names, commands, dependencies, preset slugs, and scaffold output contracts are unchanged. No lockfile changes were required.
 - Helpdesk remains the next planned dedicated vertical; Inventory remains a subsequent candidate. Neither counts toward the 30-starter target until dedicated domain implementation and all generated-project quality gates pass.
+
+
+### Generator classification reconciliation after CRM upgrade
+
+- The original 100 generic metadata-only presets included `create-quoravel-crm`. After it became a dedicated starter, the current preliminary classification is **99 metadata-only presets + 10 dedicated generators awaiting final disposition review = 109 total**.
+- CRM is now classified as a dedicated generated starter for inventory purposes, with generated-project domain smoke, standalone typecheck/build/migrate, packed template parity, full CI and staging evidence. Its final A/B disposition remains intentionally unassigned until the security review is complete.
+- Historical audit snapshots and counts are preserved as historical evidence; only current aggregate counts were reconciled.
