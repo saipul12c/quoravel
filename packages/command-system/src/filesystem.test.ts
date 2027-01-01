@@ -36,3 +36,42 @@ describe('first-party filesystem provider', () => {
     provider.dispose();
   });
 });
+
+
+describe('filesystem provider input and resource boundaries', () => {
+  let root: string | undefined;
+  afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = undefined; });
+
+  it('rejects invalid root and byte limits before provider registration', () => {
+    expect(() => createFilesystemProvider({ root: '' })).toThrow();
+    expect(() => createFilesystemProvider({ root: 'x', maxReadBytes: 0 })).toThrow();
+    expect(() => createFilesystemProvider({ root: 'x', maxReadBytes: 1.5 })).toThrow();
+    expect(() => createFilesystemProvider({ root: 'x', maxReadBytes: Number.POSITIVE_INFINITY })).toThrow();
+  });
+
+  it('rejects absolute paths, traversal, null bytes and missing files', async () => {
+    root = await mkdtemp(join(tmpdir(), 'quoravel-ucs-path-'));
+    const registry = new CommandRegistry();
+    registerProvider(registry, createFilesystemProvider({ root }));
+    const executor = new CommandExecutor(registry);
+    const policy = { authorize: () => true };
+    for (const path of ['/etc/passwd', '../outside', 'nested/../../outside', 'bad\\0name', 'missing.txt']) {
+      const result = await executor.execute('filesystem:read', { path }, { policy });
+      expect(result.ok).toBe(false);
+    }
+  });
+
+  it('does not overwrite an existing file and enforces UTF-8 byte limits', async () => {
+    root = await mkdtemp(join(tmpdir(), 'quoravel-ucs-write-'));
+    await writeFile(join(root, 'existing.txt'), 'original');
+    const registry = new CommandRegistry();
+    registerProvider(registry, createFilesystemProvider({ root, maxReadBytes: 4 }));
+    const executor = new CommandExecutor(registry);
+    const policy = { authorize: () => true, approve: () => true };
+    const overwrite = await executor.execute('filesystem:create-file', { path: 'existing.txt', content: 'changed' }, { policy });
+    expect(overwrite.ok).toBe(false);
+    const tooLarge = await executor.execute('filesystem:create-file', { path: 'new.txt', content: 'ééé' }, { policy });
+    expect(tooLarge.ok).toBe(false);
+    expect(await readFile(join(root, 'existing.txt'), 'utf8')).toBe('original');
+  });
+});

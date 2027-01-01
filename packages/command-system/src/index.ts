@@ -151,26 +151,44 @@ function validateSchema(schema: JsonSchema, path = '$schema', ancestors = new Se
 
 export function validateManifest(manifest: CommandManifest): string[] {
   const errors: string[] = [];
-  if (!manifest || typeof manifest !== 'object') return ['Manifest harus berupa object.'];
-  if (!ID_PATTERN.test(manifest.id)) errors.push('id harus stabil dan hanya berisi huruf kecil, angka, titik, garis bawah, garis miring, atau tanda hubung.');
-  if (!NAME_PATTERN.test(manifest.name)) errors.push('name harus berupa nama command kanonis yang valid.');
-  if (!manifest.version || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) errors.push('version harus mengikuti format semver.');
-  if (!manifest.description?.trim()) errors.push('description wajib diisi.');
-  if (!manifest.domain?.trim()) errors.push('domain wajib diisi.');
-  if (!manifest.owner?.trim()) errors.push('owner wajib diisi.');
-  if (!manifest.input || manifest.input.type !== 'object') errors.push('input harus berupa JSON schema object.');
-  if (manifest.input) errors.push(...validateSchema(manifest.input, 'input'));
-  if (manifest.output) errors.push(...validateSchema(manifest.output, 'output'));
-  if (!['read', 'write', 'destructive', 'financial', 'sensitive', 'physical'].includes(manifest.risk)) errors.push('risk tidak dikenal.');
-  if (manifest.timeoutMs !== undefined && (!Number.isInteger(manifest.timeoutMs) || manifest.timeoutMs < 1 || manifest.timeoutMs > 86_400_000)) errors.push('timeoutMs harus antara 1 dan 86400000.');
-  if (new Set(manifest.aliases ?? []).size !== (manifest.aliases ?? []).length) errors.push('aliases tidak boleh duplikat.');
-  for (const alias of manifest.aliases ?? []) {
-    if (!NAME_PATTERN.test(alias)) errors.push(`alias tidak valid: ${alias}`);
-    if (alias === manifest.name) errors.push('alias tidak boleh sama dengan name.');
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return ['Manifest harus berupa object.'];
+  const value = manifest as unknown as Record<string, unknown>;
+  const requiredText = ['id', 'name', 'version', 'description', 'domain', 'owner'] as const;
+  for (const key of requiredText) {
+    if (typeof value[key] !== 'string' || !value[key].trim()) errors.push(`${key} wajib berupa string yang tidak kosong.`);
   }
-  if (manifest.risk !== 'read' && manifest.idempotent === undefined) errors.push('idempotent harus dinyatakan eksplisit untuk command yang mengubah state.');
-  if (manifest.risk === 'physical' && manifest.approvalRequired !== true) errors.push('command physical wajib membutuhkan approval eksplisit.');
-  if (['destructive', 'financial', 'sensitive'].includes(manifest.risk) && manifest.approvalRequired !== true) errors.push(`command ${manifest.risk} wajib membutuhkan approval eksplisit.`);
+  if (typeof value.id === 'string' && (value.id.length > 200 || !ID_PATTERN.test(value.id))) errors.push('id harus stabil, maksimal 200 karakter, dan hanya berisi huruf kecil, angka, titik, garis bawah, garis miring, atau tanda hubung.');
+  if (typeof value.name === 'string' && (value.name.length > 160 || !NAME_PATTERN.test(value.name))) errors.push('name harus berupa nama command kanonis yang valid dan maksimal 160 karakter.');
+  if (typeof value.version === 'string' && !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(value.version)) errors.push('version harus mengikuti format semver.');
+  if (typeof value.description === 'string' && value.description.length > 4_000) errors.push('description maksimal 4000 karakter.');
+  if (typeof value.domain === 'string' && value.domain.length > 120) errors.push('domain maksimal 120 karakter.');
+  if (typeof value.owner === 'string' && value.owner.length > 200) errors.push('owner maksimal 200 karakter.');
+  if (!value.input || typeof value.input !== 'object' || (value.input as { type?: unknown }).type !== 'object') errors.push('input harus berupa JSON schema object.');
+  if (value.input && typeof value.input === 'object') errors.push(...validateSchema(value.input as JsonSchema, 'input'));
+  if (value.output !== undefined) errors.push(...validateSchema(value.output as JsonSchema, 'output'));
+  if (!['read', 'write', 'destructive', 'financial', 'sensitive', 'physical'].includes(String(value.risk))) errors.push('risk tidak dikenal.');
+  if (value.mode !== undefined && !['local', 'remote', 'api', 'browser', 'workflow', 'device'].includes(String(value.mode))) errors.push('mode eksekusi tidak dikenal.');
+  if (value.timeoutMs !== undefined && (typeof value.timeoutMs !== 'number' || !Number.isSafeInteger(value.timeoutMs) || value.timeoutMs < 1 || value.timeoutMs > 86_400_000)) errors.push('timeoutMs harus antara 1 dan 86400000.');
+  for (const key of ['approvalRequired', 'idempotent'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') errors.push(`${key} harus berupa boolean.`);
+  }
+  for (const key of ['aliases', 'scopes', 'capabilities', 'platforms', 'tags'] as const) {
+    const entries = value[key];
+    if (entries !== undefined && (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string' || !entry.trim() || entry.length > 200))) {
+      errors.push(`${key} harus berupa array string tidak kosong dengan maksimal 200 karakter per item.`);
+    } else if (Array.isArray(entries) && new Set(entries).size !== entries.length) {
+      errors.push(`${key} tidak boleh berisi nilai duplikat.`);
+    }
+  }
+  if (Array.isArray(value.aliases) && typeof value.name === 'string') {
+    for (const alias of value.aliases) {
+      if (typeof alias === 'string' && !NAME_PATTERN.test(alias)) errors.push(`alias tidak valid: ${alias}`);
+      if (alias === value.name) errors.push('alias tidak boleh sama dengan name.');
+    }
+  }
+  if (value.risk !== 'read' && value.idempotent === undefined) errors.push('idempotent harus dinyatakan eksplisit untuk command yang mengubah state.');
+  if (value.risk === 'physical' && value.approvalRequired !== true) errors.push('command physical wajib membutuhkan approval eksplisit.');
+  if (['destructive', 'financial', 'sensitive'].includes(String(value.risk)) && value.approvalRequired !== true) errors.push(`command ${String(value.risk)} wajib membutuhkan approval eksplisit.`);
   return errors;
 }
 

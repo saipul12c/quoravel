@@ -979,3 +979,48 @@ describe('SQL-backed command audit store', () => {
     await expect(store.list()).rejects.toThrow(TypeError);
   });
 });
+
+
+describe('manifest runtime hardening', () => {
+  const invalidFieldCases: Array<[string, Partial<CommandManifest>]> = [
+    ['id missing', { id: '' }], ['id whitespace', { id: '   ' }], ['id too long', { id: 'a'.repeat(201) }],
+    ['name missing', { name: '' }], ['name whitespace', { name: '  ' }], ['name too long', { name: 'a'.repeat(161) }],
+    ['version missing', { version: '' }], ['version malformed', { version: 'v1' }],
+    ['description missing', { description: '' }], ['description too long', { description: 'x'.repeat(4001) }],
+    ['domain missing', { domain: '' }], ['domain too long', { domain: 'x'.repeat(121) }],
+    ['owner missing', { owner: '' }], ['owner too long', { owner: 'x'.repeat(201) }],
+    ['unknown risk', { risk: 'danger' as never }], ['unknown mode', { mode: 'shell' as never }],
+    ['invalid timeout type', { timeoutMs: '100' as never }], ['zero timeout', { timeoutMs: 0 }],
+    ['fraction timeout', { timeoutMs: 1.5 }], ['too large timeout', { timeoutMs: 86_400_001 }],
+    ['approval non boolean', { approvalRequired: 'yes' as never }], ['idempotent non boolean', { idempotent: 1 as never }],
+    ['aliases not array', { aliases: 'test:alias' as never }], ['scopes not array', { scopes: 'scope' as never }],
+    ['capabilities not array', { capabilities: {} as never }], ['platforms not array', { platforms: 4 as never }],
+    ['tags not array', { tags: true as never }], ['blank alias', { aliases: [''] }],
+    ['blank scope', { scopes: [' '] }], ['blank capability', { capabilities: [''] }],
+    ['blank platform', { platforms: [' '] }], ['blank tag', { tags: [''] }],
+    ['long alias', { aliases: ['x'.repeat(201)] }], ['long scope', { scopes: ['x'.repeat(201)] }],
+    ['long capability', { capabilities: ['x'.repeat(201)] }], ['long platform', { platforms: ['x'.repeat(201)] }],
+    ['long tag', { tags: ['x'.repeat(201)] }], ['duplicate scope', { scopes: ['read', 'read'] }],
+    ['duplicate capability', { capabilities: ['fs.read', 'fs.read'] }], ['duplicate platform', { platforms: ['node', 'node'] }],
+    ['duplicate tag', { tags: ['safe', 'safe'] }], ['duplicate alias', { aliases: ['test:one', 'test:one'] }],
+    ['invalid alias syntax', { aliases: ['Bad Alias'] }], ['alias equals name', { aliases: ['test:echo'] }],
+    ['write requires idempotency declaration', { risk: 'write' }], ['destructive requires approval', { risk: 'destructive', idempotent: false }],
+    ['financial requires approval', { risk: 'financial', idempotent: false }], ['sensitive requires approval', { risk: 'sensitive', idempotent: false }],
+    ['physical requires approval', { risk: 'physical', idempotent: false }],
+  ];
+
+  it.each(invalidFieldCases)('rejects malformed manifest field: %s', (_label, overrides) => {
+    expect(validateManifest(manifest(overrides)).length).toBeGreaterThan(0);
+  });
+
+  it('rejects non-object manifest values without throwing', () => {
+    expect(validateManifest(null as never)).not.toEqual([]);
+    expect(validateManifest([] as never)).not.toEqual([]);
+    expect(validateManifest('invalid' as never)).not.toEqual([]);
+  });
+
+  it('rejects malformed schema enum values and schema keyword types', () => {
+    expect(validateManifest(manifest({ input: { type: 'object', enum: [Number.NaN] } })).length).toBeGreaterThan(0);
+    expect(validateManifest(manifest({ input: { type: 'object', uniqueItems: 'yes' as never } })).length).toBeGreaterThan(0);
+  });
+});
