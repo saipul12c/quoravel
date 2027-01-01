@@ -700,3 +700,33 @@ This batch advances several underdeveloped phases with source, tests, or auditab
 - `command:list --names` now joins names with actual newline characters; its CLI regression test splits on actual newlines (not the two-character string `\\n`).
 - Current source HEAD: `f6dc57c70be954caedcd27078e8453442e664917`.
 - Fresh CI [52692809466](https://github.com/saipul12c/quoravel/actions/runs/52692809466) and staging [52692809430](https://github.com/saipul12c/quoravel/actions/runs/52692809430) were queued/pending; only their completed results may validate this source batch.
+
+
+## 2027-01-01 — leased queue CI diagnosis and recovery hardening (UCS-138–UCS-140)
+
+### CI findings on the previous leased-queue HEAD
+
+- CI run [53138819071](https://github.com/saipul12c/quoravel/actions/runs/53138819071) completed with failures; the failures were not hidden or counted as a pass.
+- Coverage job failed because `packages/queue/src/index.test.ts` expected one processed job while `process()` correctly continued into an immediately available retry (the test configured `retryDelayMs: 0`). Corrected the test to use `process(1)` for each intended worker iteration.
+- Linux Node 20/22 and Windows Node 22 lint failed on one unused `QueueDriver` type import in `packages/queue/src/sql-driver.ts`. Removed the unused import.
+- PostgreSQL integration also failed in the same test suite because of the queue assertion above; the failure was not treated as a PostgreSQL schema diagnosis.
+- Production staging run [53138819077](https://github.com/saipul12c/quoravel/actions/runs/53138819077) passed its production-mode SQLite smoke, Docker Compose validation, staging container health check and cleanup.
+
+### Additional correctness issue found during review
+
+- A successful leased handler and its acknowledgement were previously inside the same `try/catch`. If the handler completed its external side effect but the acknowledgement store threw, the catch path could misclassify the acknowledgement failure as a handler failure and schedule a duplicate attempt.
+- Moved acknowledgement outside the handler-error catch. A failed acknowledgement now propagates and leaves the lease to expire/recover; it does not automatically schedule a handler retry.
+- Added a regression test proving that an acknowledgement-storage failure after a successful handler does not call `retryClaim`.
+- UCS-138 — correct the leased retry integration test to explicitly process one item per worker iteration: implemented.
+- UCS-139 — remove the unused SQL queue type import reported by cross-platform lint: implemented.
+- UCS-140 — separate handler failure from acknowledgement-storage failure to avoid unsafe duplicate retry scheduling: implemented/tested.
+
+### Current source and validation
+
+- Fix commit: `8c8c2cd8aedb08f249752221898362a31beb641d`.
+- Follow-up correctness commit: `9ce2af6e40ee5fb1ac9583b5503c68723882e697`.
+- Latest branch HEAD: `9ce2af6e40ee5fb1ac9583b5503c68723882e697`.
+- CI run [53138819071](https://github.com/saipul12c/quoravel/actions/runs/53138819071) validates the earlier HEAD and remains failed; it does not validate these fixes.
+- Staging run [53138819077](https://github.com/saipul12c/quoravel/actions/runs/53138819077) passed on the earlier HEAD; it does not validate these fixes.
+- Fresh CI and staging for the latest HEAD are required. No green status is claimed.
+- Phase percentages remain unchanged until fresh validation and further acceptance work. Real SQLite/PostgreSQL lease contention, expiry reclaim, crash recovery and busy-retry tests remain open.
