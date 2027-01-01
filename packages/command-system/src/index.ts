@@ -122,7 +122,7 @@ function validateSchema(schema: JsonSchema, path = '$schema', ancestors = new Se
   const types = ['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'];
   if (!types.includes(schema.type)) errors.push(`${path}.type: tipe schema tidak dikenal.`);
   if (schema.enum !== undefined) {
-    if (!Array.isArray(schema.enum) || schema.enum.some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item))) errors.push(`${path}.enum: enum hanya boleh berisi nilai primitif JSON.`);
+    if (!Array.isArray(schema.enum) || schema.enum.some((item) => item !== null && !['string', 'number', 'boolean'].includes(typeof item)) || (Array.isArray(schema.enum) && schema.enum.some((item) => typeof item === 'number' && !Number.isFinite(item)))) errors.push(`${path}.enum: enum hanya boleh berisi nilai primitif JSON finite.`);
     else if (new Set(schema.enum.map((item) => JSON.stringify(item))).size !== schema.enum.length) errors.push(`${path}.enum: nilai enum tidak boleh duplikat.`);
   }
   if (schema.properties !== undefined) {
@@ -138,6 +138,8 @@ function validateSchema(schema: JsonSchema, path = '$schema', ancestors = new Se
     }
   }
   if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') errors.push(`${path}.additionalProperties harus boolean.`);
+  if (schema.uniqueItems !== undefined && typeof schema.uniqueItems !== 'boolean') errors.push(`${path}.uniqueItems harus boolean.`);
+  if (schema.description !== undefined && (typeof schema.description !== 'string' || schema.description.length > 2_000)) errors.push(`${path}.description harus string maksimal 2000 karakter.`);
   if (schema.items !== undefined) { if (schema.type !== 'array') errors.push(`${path}.items hanya berlaku untuk array.`); errors.push(...validateSchema(schema.items, `${path}.items`, ancestors)); }
   const bounds = ['minimum', 'maximum', 'minLength', 'maxLength', 'minItems', 'maxItems'] as const;
   for (const key of bounds) { const value = schema[key]; if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value) || ((key.endsWith('Length') || key.endsWith('Items')) && (!Number.isInteger(value) || value < 0)))) errors.push(`${path}.${key}: batas schema tidak valid.`); }
@@ -475,10 +477,16 @@ export interface ProviderRegistration {
 
 /** Registers a provider atomically and returns an idempotent disposer. */
 export function registerProvider(registry: CommandRegistry, provider: CommandProvider): ProviderRegistration {
-  if (!provider.id.trim() || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
+  if (!(registry instanceof CommandRegistry)) throw new CommandRegistryError('Registry command tidak valid.', 'INVALID_REGISTRY');
+  if (!provider || typeof provider !== 'object' || Array.isArray(provider) ||
+      typeof provider.id !== 'string' || !provider.id.trim() || provider.id.length > 200 ||
+      typeof provider.version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(provider.version)) {
     throw new CommandRegistryError('Provider harus memiliki id dan versi semver yang valid.', 'INVALID_PROVIDER');
   }
   if (!Array.isArray(provider.commands) || provider.commands.length === 0) throw new CommandRegistryError('Provider harus menyediakan minimal satu command.', 'EMPTY_PROVIDER');
+  if (provider.commands.some((entry) => !entry || typeof entry !== 'object' || !entry.manifest || typeof entry.manifest !== 'object' || typeof entry.handler !== 'function')) {
+    throw new CommandRegistryError('Setiap entry provider harus memiliki manifest dan handler valid.', 'INVALID_PROVIDER_COMMAND');
+  }
   const ids = provider.commands.map(({ manifest }) => manifest.id);
   if (new Set(ids).size !== ids.length) throw new CommandRegistryError('Provider mendeklarasikan command id duplikat.', 'DUPLICATE_ID');
   for (const { manifest } of provider.commands) {

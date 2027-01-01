@@ -1024,3 +1024,31 @@ describe('manifest runtime hardening', () => {
     expect(validateManifest(manifest({ input: { type: 'object', uniqueItems: 'yes' as never } })).length).toBeGreaterThan(0);
   });
 });
+
+
+describe('provider registration boundary validation', () => {
+  it('rejects malformed provider containers and entries without mutating registry', () => {
+    const registry = new CommandRegistry();
+    for (const provider of [null, [], {}, { id: '', version: '1.0.0', commands: [] },
+      { id: 'x'.repeat(201), version: '1.0.0', commands: [] },
+      { id: 'provider', version: '1.0', commands: [{ manifest: manifest(), handler: () => ({ ok: true }) }] },
+      { id: 'provider', version: '1.0.0', commands: [null] },
+      { id: 'provider', version: '1.0.0', commands: [{ manifest: manifest() }] }]) {
+      expect(() => registerProvider(registry, provider as never)).toThrow();
+      expect(registry.size).toBe(0);
+    }
+  });
+
+  it('rejects invalid registry instances', () => {
+    expect(() => registerProvider({} as never, {
+      id: 'provider', version: '1.0.0',
+      commands: [{ manifest: manifest({ owner: 'provider' }), handler: () => ({ ok: true }) }],
+    })).toThrow();
+  });
+
+  it('validates enum finite numbers, uniqueItems and schema descriptions', () => {
+    expect(validateManifest(manifest({ input: { type: 'object', enum: [Number.POSITIVE_INFINITY] } })).length).toBeGreaterThan(0);
+    expect(validateManifest(manifest({ input: { type: 'object', uniqueItems: 'true' as never } })).length).toBeGreaterThan(0);
+    expect(validateManifest(manifest({ input: { type: 'object', description: 'x'.repeat(2001) } })).length).toBeGreaterThan(0);
+  });
+});
