@@ -476,7 +476,7 @@
   "generatorModernization": {
     "scope": "All 109 existing project generators are included in PR #31 modernization.",
     "totalProjectGenerators": 109,
-    "auditStatus": "static-source-audit-complete;all-109-packed-cli-compatibility-ci-verified-ubuntu-node20-and-windows-node22;nine-dedicated-generated-project-install-build-runtime-domain-smokes-ci-verified;security-review-in-progress;final-disposition-pending",
+    "auditStatus": "static-source-audit-complete;all-109-packed-cli-compatibility-ci-verified-ubuntu-node20-and-windows-node22;eleven-dedicated-generated-project-install-build-runtime-domain-smokes-ci-verified;security-review-in-progress;final-disposition-pending",
     "classificationCounts": {
       "A-production-ready": null,
       "B-partially-implemented": null,
