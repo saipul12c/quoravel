@@ -1324,3 +1324,11 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - Audited its package manifest: it currently distributes only `bin`, README and changelog; no dedicated template is included.
 - Decision: Helpdesk is the next candidate, but it must reuse `create-quoravel-helpdesk` rather than add a duplicate generator package. Its dedicated starter must implement real ticket lifecycle, workspace/agent authorization, assignment, priorities/statuses, comments and audit history before the generator is switched from the generic preset.
 - No Helpdesk implementation is counted yet. Acceptance includes tenant isolation, authorization tests, generated-project install/typecheck/build/migrate/runtime and domain workflow smoke, full CI and staging.
+
+
+## Generic preset documentation correction — Helpdesk and Inventory (2027-01-01)
+
+- Rechecked `create-quoravel-helpdesk` and `create-quoravel-inventory`: both entrypoints still select `default-app`, use the umbrella `create-quoravel` template, and write preset metadata only. Neither has a dedicated domain template or domain workflow implementation at this point.
+- Updated both package descriptions and READMEs to state the real generated behavior and explicitly list missing domain workflows. This avoids presenting metadata labels as implemented ticketing or inventory functionality.
+- Existing CLI names, commands, dependencies, preset slugs, and scaffold output contracts are unchanged. No lockfile changes were required.
+- Helpdesk remains the next planned dedicated vertical; Inventory remains a subsequent candidate. Neither counts toward the 30-starter target until dedicated domain implementation and all generated-project quality gates pass.
