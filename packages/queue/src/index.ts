@@ -51,6 +51,20 @@ export interface QueueDriver {
   clear(): void | Promise<void>;
 }
 
+/** A job claimed by a worker. Tokens fence acknowledgements from stale workers. */
+export interface QueueClaim {
+  job: QueuedJob;
+  token: string;
+  leaseUntil: number;
+}
+
+/** Optional reliable-delivery contract. Drivers without it retain legacy pop semantics. */
+export interface LeasedQueueDriver extends QueueDriver {
+  claim(leaseMs: number): QueueClaim | undefined | Promise<QueueClaim | undefined>;
+  acknowledge(id: string, token: string): boolean | Promise<boolean>;
+  retryClaim(job: QueuedJob, token: string): boolean | Promise<boolean>;
+}
+
 export class MemoryQueueDriver implements QueueDriver {
   private jobs: QueuedJob[] = [];
   private readonly clock: () => number;
@@ -85,6 +99,8 @@ export class MemoryQueueDriver implements QueueDriver {
 export interface QueueOptions {
   /** Base delay between retries. Default `1000` ms. */
   retryDelayMs?: number;
+  /** Visibility lease for drivers implementing LeasedQueueDriver. Default 60 seconds. */
+  leaseMs?: number;
   clock?: () => number;
 }
 
@@ -137,12 +153,15 @@ export class Queue {
   private readonly driver: QueueDriver;
   private readonly retryDelayMs: number;
   private readonly clock: () => number;
+  private readonly leaseMs: number;
 
   constructor(driver: QueueDriver = new MemoryQueueDriver(), options: QueueOptions = {}) {
     this.driver = driver;
     this.retryDelayMs = options.retryDelayMs ?? 1000;
     this.clock = options.clock ?? Date.now;
+    this.leaseMs = options.leaseMs ?? 60_000;
     assertNonNegativeFinite(this.retryDelayMs, 'retryDelayMs');
+    if (!Number.isSafeInteger(this.leaseMs) || this.leaseMs < 1) throw new RangeError('leaseMs harus berupa bilangan bulat positif.');
     if (typeof this.clock !== 'function') throw new TypeError('Clock queue harus berupa fungsi.');
   }
 
@@ -191,9 +210,16 @@ export class Queue {
     }
     let processed = 0;
     while (processed < limit) {
-      const job = await this.driver.pop();
-      if (!job) break;
-      await this.run(job);
+      const driver = this.driver as QueueDriver & Partial<LeasedQueueDriver>;
+      if (typeof driver.claim === 'function' && typeof driver.acknowledge === 'function' && typeof driver.retryClaim === 'function') {
+        const claim = await driver.claim(this.leaseMs);
+        if (!claim) break;
+        await this.runLeased(driver as LeasedQueueDriver, claim);
+      } else {
+        const job = await this.driver.pop();
+        if (!job) break;
+        await this.run(job);
+      }
       processed++;
     }
     return processed;
@@ -234,6 +260,36 @@ export class Queue {
   async clear(): Promise<void> {
     await this.driver.clear();
     this.failures.length = 0;
+  }
+
+  private async runLeased(driver: LeasedQueueDriver, claim: QueueClaim): Promise<void> {
+    const { job, token } = claim;
+    const handler = this.handlers.get(job.name);
+    if (!handler) {
+      if (await driver.acknowledge(job.id, token)) this.fail(job, new Error(`Handler job "${job.name}" belum terdaftar.`));
+      return;
+    }
+    const attempts = job.attempts + 1;
+    const handlerData = clonePayload(job.data);
+    const record: Job = { id: job.id, name: job.name, data: handlerData, attempts, maxAttempts: job.maxAttempts };
+    try {
+      await handler(handlerData, record);
+      await driver.acknowledge(job.id, token);
+    } catch (error) {
+      if (attempts < job.maxAttempts) {
+        const retry = { ...job, attempts, availableAt: this.now() + this.retryDelayMs * attempts };
+        try {
+          const scheduled = await driver.retryClaim(retry, token);
+          if (!scheduled) return; // Lease expired or was taken over; a newer worker owns recovery.
+        } catch (retryError) {
+          if (await driver.acknowledge(job.id, token)) {
+            this.fail({ ...job, attempts }, new AggregateError([error, retryError], 'Job gagal dan retry tidak dapat dijadwalkan.'));
+          }
+        }
+      } else if (await driver.acknowledge(job.id, token)) {
+        this.fail({ ...job, attempts }, error);
+      }
+    }
   }
 
   private async run(job: QueuedJob): Promise<void> {

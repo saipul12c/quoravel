@@ -11,6 +11,7 @@ class FakeSqlDriver implements SqlQueueSqlDriver {
   async execute(sql: string, params: readonly unknown[] = []): Promise<number> {
     this.statements.push({ sql, params });
     if (sql.startsWith('DELETE FROM') && sql.includes('job_id')) return this.deleteCount;
+    if (sql.startsWith('UPDATE')) return this.deleteCount;
     if (sql.startsWith('INSERT INTO')) this.count++;
     if (sql.startsWith('DELETE FROM') && !sql.includes('job_id')) this.count = 0;
     return 1;
@@ -35,12 +36,16 @@ describe('SqlQueueDriver', () => {
     expect(insert?.params.slice(0, 6)).toEqual([job.id, job.name, JSON.stringify(job.data), 0, 3, 100]);
     expect(insert?.sql).toContain(dialect === 'postgres' ? '$1' : '?');
   });
-  it('claims and deletes one due job transactionally with PostgreSQL row locking', async () => {
+  it('claims a job with a visibility lease and fences stale acknowledgements', async () => {
     const db = new FakeSqlDriver('postgres');
     db.rows = [{ job_id: job.id, job_name: job.name, data_json: JSON.stringify(job.data), attempts: 0, max_attempts: 3, available_at: 100 }];
-    expect(await new SqlQueueDriver(db).pop()).toEqual(job);
-    expect(db.statements.find(x => x.sql.startsWith('SELECT job_id'))?.sql).toContain('FOR UPDATE SKIP LOCKED');
-    expect(db.statements.some(x => x.sql.startsWith('DELETE FROM') && x.params[0] === job.id)).toBe(true);
+    const queue = new SqlQueueDriver(db, { clock: () => 100 });
+    const claim = await queue.claim(5000);
+    expect(claim?.job).toEqual(job);
+    expect(claim?.leaseUntil).toBe(5100);
+    expect(db.statements.find(x => x.sql.includes('LEFT JOIN'))?.sql).toContain('FOR UPDATE OF j SKIP LOCKED');
+    expect(db.statements.some(x => x.sql.includes('_claims') && x.sql.startsWith('INSERT INTO'))).toBe(true);
+    expect(await queue.acknowledge(job.id, claim!.token)).toBe(true);
   });
   it('does not return a job if a concurrent SQLite worker wins the delete', async () => {
     const db = new FakeSqlDriver('sqlite');
@@ -62,11 +67,19 @@ describe('SqlQueueDriver', () => {
     await expect(queue.push({ ...job, data: undefined })).rejects.toThrow('JSON');
     expect(db.statements).toHaveLength(0);
   });
+  it('validates lease duration and retries only with a valid lease token', async () => {
+    const db = new FakeSqlDriver('sqlite');
+    const queue = new SqlQueueDriver(db, { clock: () => 100 });
+    await expect(queue.claim(0)).rejects.toThrow('leaseMs');
+    expect(await queue.retryClaim({ ...job, attempts: 1, availableAt: 200 }, 'lease-token')).toBe(true);
+    expect(db.statements.some(x => x.sql.startsWith('UPDATE') && x.params[3] === 'lease-token')).toBe(true);
+  });
   it('reports size and clears pending rows', async () => {
     const db = new FakeSqlDriver('sqlite'); db.count = 4;
     const queue = new SqlQueueDriver(db);
     expect(await queue.size()).toBe(4);
     await queue.clear();
     expect(db.statements.at(-1)?.sql).toBe('DELETE FROM "quoravel_queue_jobs"');
+    expect(db.statements.at(-2)?.sql).toBe('DELETE FROM "quoravel_queue_jobs_claims"');
   });
 });
