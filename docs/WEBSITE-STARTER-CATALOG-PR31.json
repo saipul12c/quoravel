@@ -5254,7 +5254,6 @@
       "limitations": [
         "does-not-resolve-dependencies-itself",
         "does-not-run-package-manager-or-shell",
-        "not-yet-exposed-as-a-CLI-command",
         "not-yet-exposed-as-a-CLI-command"
       ],
       "tests": [
@@ -5279,7 +5278,7 @@
         "duplicate batch preflight does not leave generated files or a held lock"
       ],
       "resolvedCompositionApi": "installCompositionInProject",
-      "resolvedCompositionStatus": "implemented-awaiting-ci",
+      "resolvedCompositionStatus": "ci-and-staging-verified",
       "resolvedCompositionGuarantees": [
         "resolves manifest dependency graph and uses dependency-first order",
         "requires one artifact for every selected manifest and rejects unused or duplicate artifacts",
@@ -5293,7 +5292,15 @@
         "empty roots and missing artifacts rejected before filesystem mutation",
         "runtime incompatibility rejected before project lock creation",
         "installed capability conflict blocks mutation"
-      ]
+      ],
+      "resolvedCompositionVerification": {
+        "head": "def66f7e31eda41e5af3b3e80829158abd2a3cc4",
+        "ciRun": 53160657135,
+        "ciJobsPassed": 11,
+        "stagingRun": 53160657101,
+        "coverageObserved": "82.65%",
+        "coverageMinimum": "80%"
+      }
     }
   },
   "starterExpansion": {
