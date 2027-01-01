@@ -1104,3 +1104,34 @@ describe('command API and resolver hardening', () => {
     expect(() => createInterlockedDeviceHandler({ verifySafeState: async () => true, emergencyStop: async () => {} }, null as never)).toThrow();
   });
 });
+
+
+describe('managed execution admission hardening', () => {
+  it('rejects unknown commands and invalid input before allocating execution records', () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    expect(() => manager.start('missing:command', { message: 'x' })).toThrow();
+    expect(() => manager.start('test:echo', {})).toThrow();
+    expect(manager.list()).toHaveLength(0);
+  });
+
+  it('uses collision-resistant ids across independent manager instances', () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const executor = new CommandExecutor(registry);
+    const firstManager = new CommandExecutionManager(executor);
+    const secondManager = new CommandExecutionManager(executor);
+    const first = firstManager.start('test:echo', { message: 'one' }, { policy: { authorize: () => true } });
+    const second = secondManager.start('test:echo', { message: 'two' }, { policy: { authorize: () => true } });
+    expect(first.id).not.toBe(second.id);
+  });
+
+  it('rejects unknown status and malformed actor filters', () => {
+    const registry = new CommandRegistry();
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    expect(() => manager.list({ status: 'queued' as never })).toThrow();
+    expect(() => manager.list({ actor: ' ' })).toThrow();
+    expect(() => manager.list({ actor: 'x'.repeat(201) })).toThrow();
+  });
+});

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 /**
  * @quoravel/command-system
  *
@@ -810,7 +811,6 @@ interface ManagedExecutionRecord extends ManagedExecutionSnapshot {
 /** Process-local execution tracking. Hosts must provide persistence for restart recovery. */
 export class CommandExecutionManager {
   readonly #records = new Map<string, ManagedExecutionRecord>();
-  #sequence = 0;
 
   constructor(private readonly executor: CommandExecutor, private readonly options: { maxRecords?: number; maxActive?: number; maxActivePerActor?: number } = {}) {
     const maxRecords = options.maxRecords ?? 500;
@@ -829,7 +829,8 @@ export class CommandExecutionManager {
       throw new CommandRegistryError('Batas eksekusi aktif untuk actor tercapai.', 'ACTOR_EXECUTION_CAPACITY');
     }
     const now = new Date().toISOString();
-    const id = `qexec-${Date.now().toString(36)}-${(++this.#sequence).toString(36)}`;
+    this.executor.plan(name, input);
+    const id = `qexec-${randomUUID()}`;
     const record: ManagedExecutionRecord = {
       id, commandName: name, status: 'running', createdAt: now, updatedAt: now,
       controller: new AbortController(), waiters: new Set(),
@@ -865,6 +866,12 @@ export class CommandExecutionManager {
     const limit = filter.limit ?? 100;
     if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
       throw new CommandRegistryError('limit harus bilangan bulat antara 1 dan 500.', 'INVALID_LIST_LIMIT');
+    }
+    if (filter.status !== undefined && !['running', 'succeeded', 'failed', 'cancelled'].includes(filter.status)) {
+      throw new CommandRegistryError('status execution tidak dikenal.', 'INVALID_EXECUTION_STATUS');
+    }
+    if (filter.actor !== undefined && (typeof filter.actor !== 'string' || !filter.actor.trim() || filter.actor.length > 200)) {
+      throw new CommandRegistryError('actor filter tidak valid.', 'INVALID_ACTOR');
     }
     return [...this.#records.values()]
       .filter((record) => filter.actor === undefined || record.actor === filter.actor)
