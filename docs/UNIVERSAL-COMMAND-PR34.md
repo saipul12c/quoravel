@@ -1,6 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. New batch expands runtime manifest/provider validation, filesystem boundary tests, API request guards, natural-language resolver validation, remote transport construction and device interlock construction. It adds 63 table-driven malformed-manifest cases plus focused provider, filesystem, API, resolver and adapter regression cases. CI/staging for the latest HEAD are pending; no pass is claimed for this batch. The earlier HEAD `e304baeb8e1ea86b6a33f8c2c59860f0b81e401b` has since completed CI successfully (9/9) and staging successfully, but that result does not validate later commits. Phase estimates remain 0: 42%, 1: 75%, 2: 72%, 3: 65%, 4: 57%, 5: 30%, 6: 35%, 7: 25%, 8: 36%, 9: 65%. Phases 0, 3, 4, 5, 6, 7 and 8 remain below the requested 70% threshold. PR #34 remains Draft/open/unmerged and independent of PR #33 Agent Engine; it must not rewrite PR #33 internals.
+> Status: implementation in progress. Latest source HEAD: `c75bc1faff4de6749a91fca3827fe20cc977bff7`. New batch expands runtime manifest/provider validation, filesystem boundary tests, API request guards, natural-language resolver validation, remote transport construction and device interlock construction. It adds 63 table-driven malformed-manifest cases plus focused provider, filesystem, API, resolver and adapter regression cases. CI/staging for the latest HEAD are pending; no pass is claimed for this batch. The earlier HEAD `e304baeb8e1ea86b6a33f8c2c59860f0b81e401b` has since completed CI successfully (9/9) and staging successfully, but that result does not validate later commits. Phase estimates remain 0: 42%, 1: 75%, 2: 72%, 3: 65%, 4: 57%, 5: 30%, 6: 35%, 7: 25%, 8: 36%, 9: 65%. Phases 0, 3, 4, 5, 6, 7 and 8 remain below the requested 70% threshold. PR #34 remains Draft/open/unmerged and independent of PR #33 Agent Engine; it must not rewrite PR #33 internals.
 
 ## 1. Vision and non-negotiable goal
 
@@ -800,3 +800,8 @@ The manifest suite adds **63 distinct table-driven invalid-input scenarios**. Ad
 These changes preserve the process-local nature of the current manager; they do not add durable persistence or cross-process status lookup.
 
 Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. CI and staging must validate this exact HEAD before it is considered green.
+
+- Follow-up source commit `b89cd1b9091cb61b5d9d00a7ae991797d4249520` adds managed execution admission hardening (UCS-163–UCS-166).
+- Latest documentation HEAD: `c75bc1faff4de6749a91fca3827fe20cc977bff7`.
+- CI [53169496349](https://github.com/saipul12c/quoravel/actions/runs/53169496349) and staging [53169496339](https://github.com/saipul12c/quoravel/actions/runs/53169496339) were queued/pending at documentation update time; they validate the latest documentation HEAD when completed.
+
