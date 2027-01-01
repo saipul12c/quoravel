@@ -5422,57 +5422,44 @@
     "implementedNewDedicatedStarters": 2,
     "remainingNewDedicatedStarters": 28,
     "nextVertical": {
-      "domain": "customer-relationship-management",
-      "canonicalExistingGenerator": "create-quoravel-crm",
-      "status": "ci-and-staging-verified",
+      "domain": "customer-support-helpdesk",
+      "canonicalExistingGenerator": "create-quoravel-helpdesk",
+      "status": "selected-and-scoped-not-implemented",
       "implementation": {
-        "starter": "starters/crm-app",
-        "generator": "packages/create-quoravel-crm",
+        "starter": "starters/helpdesk-app",
+        "generator": "packages/create-quoravel-helpdesk",
         "templateSync": "scripts/sync-template.mjs",
         "smokeCoverage": "scripts/dedicated-starter-generated-project-smoke.mjs"
       },
-      "workflowsImplemented": [
-        "workspace-membership-authorization",
-        "company-records",
-        "contact-records",
-        "deal-pipeline",
-        "deal-stage-history",
-        "activity-timeline",
-        "production-bootstrap"
+      "workflowsPlanned": [
+        "workspace-and-agent-membership-authorization",
+        "ticket-create-and-intake",
+        "ticket-assignment-and-queue",
+        "priority-and-status-transitions",
+        "ticket-comments-and-internal-notes",
+        "ticket-event-audit-history",
+        "knowledge-base-articles"
       ],
-      "security": [
-        "authenticated workspace membership required",
-        "all related records scoped to team_id",
-        "cross-workspace relations rejected",
-        "bounded input and constrained enum validation",
-        "deal stage transition and history append transactional"
+      "securityAcceptance": [
+        "tenant isolation",
+        "agent/customer access separation",
+        "scoped ticket and comment references",
+        "bounded input validation",
+        "production bootstrap",
+        "generated-project domain smoke"
       ],
-      "excludedUntilRealIntegration": [
-        "email-delivery-and-sync",
-        "calendar-sync",
+      "exclusionsUntilRealIntegration": [
+        "email-ingestion-and-delivery",
+        "live-chat",
         "telephony",
-        "external-enrichment",
-        "marketing-automation",
-        "payment-provider"
+        "external CRM sync",
+        "SLA notification delivery"
       ],
-      "verificationEvidence": {
-        "head": "c7522bf2793282a5009a27ab2f41a679febc6905",
-        "ciRun": 53138615890,
-        "ciJobsPassed": 11,
-        "stagingRun": 53138615909,
-        "coverageObserved": "82.65%",
-        "coverageMinimum": "80%"
-      },
-      "limitations": [
-        "No complete edit/delete UI",
-        "No invitations or role administration",
-        "No global search or full pagination",
-        "No external integrations"
-      ]
+      "counting": "Not counted until the dedicated starter, generator output, domain workflow smoke, full CI and production staging pass."
     },
     "blueprintDocument": "docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json",
     "blueprintCount": 29,
-    "implementationStatus": "LMS and CRM CI/staging verified; 28 additional dedicated starters remain.",
+    "implementationStatus": "LMS and CRM CI/staging verified; Helpdesk selected as next vertical; 28 additional dedicated starters remain.",
     "countingRule": "Blueprints do not count as implemented; only dedicated source, generator, domain workflows, security validation, generated-project smoke, full CI and staging increment the count.",
     "domains": [
       {
