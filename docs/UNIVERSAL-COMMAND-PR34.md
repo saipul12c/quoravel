@@ -1,9 +1,6 @@
 # PR #34 — Universal Command System (UCS)
 
-> Status: implementation in progress. Latest source HEAD `504900faf8abfff9550af471a8b0c871ec4e9b2d` includes the SQL leased-queue implementation and worker integration (UCS-130–UCS-137). Previous source HEAD `4a9c70304ad264fee6ef3d9d7678b1d770bdd849` passed CI 9/9 and production-mode SQLite staging; those results do not validate the new lease commits. Current phase estimates: Phase 0 42%, Phase 1 75%, Phase 2 72%, Phase 3 65%, Phase 4 57%, Phase 5 30%, Phase 6 35%, Phase 7 25%, Phase 8 36%, Phase 9 65%. Phase 2 has reached the requested implementation threshold; Phase 0, 3, 4, 5, 6, 7 and 8 remain below 70%. SQL queue lease tests are currently contract-level fakes; real SQLite/PostgreSQL contention and crash-reclaim tests, lease heartbeat, durable execution manager recovery, provider lifecycle, production adapters, remote gateway and full package/starter audit remain open. Target branch: `main`. PR #34 remains Draft/open/unmerged. It is independent of PR #33 (Agent Engine); it may integrate with QAE through stable adapters but must not rewrite or take over PR #33's Agent Engine scope.
-
-
-> Status: implementation in progress. Last fully validated baseline HEAD `da4683f0505ead0cc5d7ff57f2a07f914f50ef45`: CI 9/9 passed, coverage 82.65%, PostgreSQL integration passed, E2E passed, and production-mode SQLite staging smoke passed. Current source HEAD `f6dc57c70be954caedcd27078e8453442e664917` adds a SQL-backed queue driver, CLI shell completion, source-backed repository inventory, and newline handling regression fixes; its CI/staging runs `52692809466` and `52692809430` are queued/pending. Latest engineering estimates: Phase 0 42%, Phase 1 75%, Phase 2 69%, Phase 3 65%, Phase 4 57%, Phase 5 25%, Phase 6 35%, Phase 7 25%, Phase 8 34%, Phase 9 65%. These are evidence-based estimates, not checklist ratios. Broader security, durable in-flight execution recovery, production integrations and release acceptance remain open. Target branch: `main`. This PR is independent of PR #33 (Agent Engine). It may integrate with QAE through stable adapters, but must not rewrite or take over PR #33's Agent Engine scope.
+> Status: implementation in progress. Latest source HEAD: `14f4f0b48967cad0775c2ceffbe52b2812416e75`. New batch expands runtime manifest/provider validation, filesystem boundary tests, API request guards, natural-language resolver validation, remote transport construction and device interlock construction. It adds 63 table-driven malformed-manifest cases plus focused provider, filesystem, API, resolver and adapter regression cases. CI/staging for the latest HEAD are pending; no pass is claimed for this batch. The earlier HEAD `e304baeb8e1ea86b6a33f8c2c59860f0b81e401b` has since completed CI successfully (9/9) and staging successfully, but that result does not validate later commits. Phase estimates remain 0: 42%, 1: 75%, 2: 72%, 3: 65%, 4: 57%, 5: 30%, 6: 35%, 7: 25%, 8: 36%, 9: 65%. Phases 0, 3, 4, 5, 6, 7 and 8 remain below the requested 70% threshold. PR #34 remains Draft/open/unmerged and independent of PR #33 Agent Engine; it must not rewrite PR #33 internals.
 
 ## 1. Vision and non-negotiable goal
 
@@ -730,3 +727,64 @@ This batch advances several underdeveloped phases with source, tests, or auditab
 - Staging run [53138819077](https://github.com/saipul12c/quoravel/actions/runs/53138819077) passed on the earlier HEAD; it does not validate these fixes.
 - Fresh CI and staging for the latest HEAD are required. No green status is claimed.
 - Phase percentages remain unchanged until fresh validation and further acceptance work. Real SQLite/PostgreSQL lease contention, expiry reclaim, crash recovery and busy-retry tests remain open.
+
+
+## 2027-01-02 — broad command-system hardening batch (UCS-141–UCS-162)
+
+### Completed implementation and regression work
+
+- [x] UCS-141 — Guard manifest identity fields against missing, non-string, whitespace-only and overlong values.
+- [x] UCS-142 — Bound command ID/name/description/domain/owner lengths.
+- [x] UCS-143 — Validate execution mode against the supported mode set.
+- [x] UCS-144 — Validate timeout type, integer-ness, minimum and maximum.
+- [x] UCS-145 — Validate approval and idempotency flags as booleans.
+- [x] UCS-146 — Validate aliases/scopes/capabilities/platforms/tags as bounded non-empty string arrays.
+- [x] UCS-147 — Reject duplicate entries in every manifest metadata array.
+- [x] UCS-148 — Validate alias syntax and prohibit aliases equal to canonical command name.
+- [x] UCS-149 — Keep mutation-risk commands explicit about idempotency and require approval for destructive/financial/sensitive/physical risks.
+- [x] UCS-150 — Reject malformed provider containers and malformed command entries before any registry mutation.
+- [x] UCS-151 — Reject invalid registry instances at provider registration boundary.
+- [x] UCS-152 — Reject non-finite numbers in schema enum values.
+- [x] UCS-153 — Validate schema `uniqueItems` as boolean.
+- [x] UCS-154 — Bound schema description length and type.
+- [x] UCS-155 — Add 63 table-driven invalid-manifest regression scenarios spanning identity, metadata arrays, aliases, risk, mode, timeout and boolean fields.
+- [x] UCS-156 — Test malformed manifest roots without throwing.
+- [x] UCS-157 — Test malformed filesystem provider root and byte-limit configuration.
+- [x] UCS-158 — Test absolute path, traversal, null-byte and missing-file rejection.
+- [x] UCS-159 — Test create-only behavior and UTF-8 byte-size enforcement without overwriting existing content.
+- [x] UCS-160 — Validate API request shape, method, path, actor and body type before route handling.
+- [x] UCS-161 — Validate server body-size configuration (1 byte–10 MiB) and verify byte-based limits for multibyte JSON.
+- [x] UCS-162 — Validate intent resolver availability, confidence threshold, resolver exceptions and malformed resolution objects; validate remote transport and device interlock/actuator construction.
+
+### Test accounting
+
+The manifest suite adds **63 distinct table-driven invalid-input scenarios**. Additional focused cases cover malformed schema metadata, provider registration atomicity, filesystem path and write boundaries, API request and payload limits, resolver failures, remote transport setup and device interlock setup. These are regression checks, not claims that all production adapters are implemented.
+
+### Files changed in this batch
+
+- `packages/command-system/src/index.ts`
+- `packages/command-system/src/index.test.ts`
+- `packages/command-system/src/filesystem.test.ts`
+- `docs/UNIVERSAL-COMMAND-PR34.md`
+
+### Security and scope notes
+
+- Provider registration now checks provider/entry shape before destructuring and before registry mutation; signed-provider verification remains a separate admission layer.
+- Filesystem operations remain limited to an explicitly configured root and require approval for file creation. This does not eliminate every filesystem TOCTOU race; hardened OS sandboxing and descriptor-relative operations remain future work.
+- The API adapter still requires host authentication, authorization policy, CSRF protection for browser sessions, rate limits, TLS and network controls. These in-process checks are not a replacement for host middleware.
+- Natural-language intent continues to produce a dry-run only. It cannot auto-execute a command or bypass executor authorization.
+- Remote transport and device wrappers validate adapter shape; they do not provide production remote authentication or hardware drivers.
+
+### Commits
+
+- `194116493d1f1bdc73aeb7a8ed5ea678a2f794b3` — manifest and filesystem boundary hardening plus broad regression cases.
+- `9cc899ea38fc602b6aba9df6aecc13c2daeda4b1` — provider admission and schema edge-case validation.
+- `be8e70493fbf87b4263a3a0d3f7f83577f5c4045` — API, intent resolver and adapter boundary hardening.
+- `14f4f0b48967cad0775c2ceffbe52b2812416e75` — test import correction.
+
+### Validation
+
+- Latest source HEAD: `14f4f0b48967cad0775c2ceffbe52b2812416e75`.
+- CI/staging for the latest HEAD are required; no validation result is claimed yet.
+- Earlier HEAD `e304baeb8e1ea86b6a33f8c2c59860f0b81e401b`: CI run [53154424965](https://github.com/saipul12c/quoravel/actions/runs/53154424965) completed successfully (9/9), and staging run [53154424984](https://github.com/saipul12c/quoravel/actions/runs/53154424984) completed successfully. These runs do not validate later commits.
+- Phase percentages remain unchanged until acceptance and validation evidence supports a change.
