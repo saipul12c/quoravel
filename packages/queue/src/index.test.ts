@@ -252,9 +252,9 @@ describe('Queue leased driver integration', () => {
     let attempts = 0;
     queue.register('retry', () => { attempts++; if (attempts === 1) throw new Error('temporary'); });
     await queue.push('retry', {}, { maxAttempts: 2 });
-    expect(await queue.process()).toBe(1);
+    expect(await queue.process(1)).toBe(1);
     expect(driver.retries).toHaveLength(1);
-    expect(await queue.process()).toBe(1);
+    expect(await queue.process(1)).toBe(1);
     expect(attempts).toBe(2);
   });
 

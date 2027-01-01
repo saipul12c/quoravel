@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { LeasedQueueDriver, QueueClaim, QueueDriver, QueuedJob } from './index.js';
+import type { LeasedQueueDriver, QueueClaim, QueuedJob } from './index.js';
 
 export interface SqlQueueSqlDriver {
   readonly dialect: 'sqlite' | 'postgres';
