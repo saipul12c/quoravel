@@ -2,9 +2,9 @@
   "schemaVersion": "1.0.0",
   "generatedFor": "Quoravel PR #31",
   "baselineHead": "9aa163e400202685c2a3897e240cc4846ebaf2df",
-  "target": "29 additional dedicated domain starters beyond the LMS starter",
+  "target": "28 additional dedicated domain starters beyond the two verified new starters (LMS and CRM)",
   "countingRule": "Blueprints are not starter implementations and must not increment implemented starter counts. A domain counts only after real generated routes, persistence/migrations, UI, validation, authorization, tests and clean scaffold/build/runtime smoke are verified.",
-  "implementationPolicy": "Reuse existing create-quoravel-* generator packages; do not add duplicate generators. Every generated project must be independently installable. Shared foundations are allowed, but domain workflows and authorization must be real.",
+  "implementationPolicy": "Count only dedicated source plus generator, domain workflows, security and generated-project smoke that pass full CI and production staging. Blueprints remain uncounted.",
   "commonQualityGates": [
     "Dedicated starter directory and package-template sync mapping",
     "Persistent domain schema and migrations",
@@ -22,7 +22,7 @@
       "name": "CRM",
       "category": "business",
       "existingGenerator": "create-quoravel-crm",
-      "status": "implemented-awaiting-ci",
+      "status": "ci-and-staging-verified",
       "domainWorkflows": [
         "Workspace multi-tenant",
         "owner/admin/member",
@@ -42,7 +42,15 @@
       "implementation": {
         "starter": "starters/crm-app",
         "generator": "packages/create-quoravel-crm",
-        "verification": "pending-ci-and-staging"
+        "verification": "ci-and-production-staging-verified",
+        "verificationEvidence": {
+          "head": "c7522bf2793282a5009a27ab2f41a679febc6905",
+          "ciRun": 53138615890,
+          "ciJobsPassed": 11,
+          "stagingRun": 53138615909,
+          "coverageObserved": "82.65%",
+          "coverageMinimum": "80%"
+        }
       }
     },
     {
