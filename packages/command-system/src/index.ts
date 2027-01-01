@@ -157,7 +157,8 @@ export function validateManifest(manifest: CommandManifest): string[] {
   const value = manifest as unknown as Record<string, unknown>;
   const requiredText = ['id', 'name', 'version', 'description', 'domain', 'owner'] as const;
   for (const key of requiredText) {
-    if (typeof value[key] !== 'string' || !value[key].trim()) errors.push(`${key} wajib berupa string yang tidak kosong.`);
+    const entry = value[key];
+    if (typeof entry !== 'string' || !entry.trim()) errors.push(`${key} wajib berupa string yang tidak kosong.`);
   }
   if (typeof value.id === 'string' && (value.id.length > 200 || !ID_PATTERN.test(value.id))) errors.push('id harus stabil, maksimal 200 karakter, dan hanya berisi huruf kecil, angka, titik, garis bawah, garis miring, atau tanda hubung.');
   if (typeof value.name === 'string' && (value.name.length > 160 || !NAME_PATTERN.test(value.name))) errors.push('name harus berupa nama command kanonis yang valid dan maksimal 160 karakter.');
@@ -576,6 +577,12 @@ export interface RemoteCommandTransport {
 }
 
 export function createRemoteCommandHandler(commandId: string, transport: RemoteCommandTransport): CommandHandler {
+  if (typeof commandId !== 'string' || !commandId.trim() || commandId.length > 200) {
+    throw new CommandRegistryError('Remote command id tidak valid.', 'INVALID_REMOTE_COMMAND');
+  }
+  if (!transport || typeof transport.invoke !== 'function') {
+    throw new CommandRegistryError('Remote transport harus menyediakan invoke().', 'INVALID_REMOTE_TRANSPORT');
+  }
   return (input, context) => transport.invoke(commandId, input, context);
 }
 
@@ -589,7 +596,12 @@ export function createInterlockedDeviceHandler(
   interlock: DeviceSafetyInterlock,
   actuate: CommandHandler,
 ): CommandHandler {
+  if (!interlock || typeof interlock.verifySafeState !== 'function' || typeof interlock.emergencyStop !== 'function') {
+    throw new CommandRegistryError('Device interlock harus menyediakan preflight dan emergency stop.', 'INVALID_DEVICE_INTERLOCK');
+  }
+  if (typeof actuate !== 'function') throw new CommandRegistryError('Device actuator harus berupa handler.', 'INVALID_DEVICE_HANDLER');
   return async (input, context) => {
+    if (!context?.signal || typeof context.signal.aborted !== 'boolean') return { ok: false, code: 'INVALID_CONTEXT', message: 'Device command membutuhkan AbortSignal.' };
     if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled before preflight.' };
     const safe = await interlock.verifySafeState(context);
     if (context.signal.aborted) return { ok: false, code: 'CANCELLED', message: 'Device action cancelled during safety preflight.' };
@@ -636,6 +648,21 @@ export async function handleCommandApiRequest(
   request: CommandApiRequest,
   options: { policy?: ExecutionPolicy; maxBodyBytes?: number; executionManager?: CommandExecutionManager } = {},
 ): Promise<CommandApiResponse> {
+  if (!request || typeof request !== 'object' || Array.isArray(request) ||
+      typeof request.path !== 'string' || request.path.length > 2_048 ||
+      !['GET', 'POST'].includes(String(request.method))) {
+    return { status: 400, body: { ok: false, code: 'INVALID_REQUEST', message: 'Request command API tidak valid.' } };
+  }
+  if (request.actor !== undefined && (typeof request.actor !== 'string' || !request.actor.trim() || request.actor.length > 200)) {
+    return { status: 401, body: { ok: false, code: 'INVALID_ACTOR', message: 'Identitas actor tidak valid.' } };
+  }
+  const maxBodyBytes = options.maxBodyBytes ?? 64 * 1024;
+  if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 1 || maxBodyBytes > 10 * 1024 * 1024) {
+    return { status: 500, body: { ok: false, code: 'INVALID_SERVER_LIMIT', message: 'Batas body API harus antara 1 byte dan 10 MiB.' } };
+  }
+  if (request.body !== undefined && typeof request.body !== 'string') {
+    return { status: 400, body: { ok: false, code: 'INVALID_BODY', message: 'Body request harus berupa string JSON.' } };
+  }
   const manager = options.executionManager;
   if (request.method === 'GET' && request.path === '/commands') return { status: 200, body: registry.list() };
 
@@ -675,7 +702,7 @@ export async function handleCommandApiRequest(
   }
   if (request.method !== 'POST' || !match[2]) return { status: 405, body: { ok: false, code: 'METHOD_NOT_ALLOWED', message: 'Method tidak didukung.' } };
   const raw = request.body ?? '{}';
-  if (new TextEncoder().encode(raw).byteLength > (options.maxBodyBytes ?? 64 * 1024)) {
+  if (new TextEncoder().encode(raw).byteLength > maxBodyBytes) {
     return { status: 413, body: { ok: false, code: 'PAYLOAD_TOO_LARGE', message: 'Input melewati batas ukuran.' } };
   }
   let input: unknown;
@@ -734,10 +761,22 @@ export async function planCommandIntent(
   intent: string,
   options: { minimumConfidence?: number; actor?: string; policy?: ExecutionPolicy } = {},
 ): Promise<CommandResult> {
-  if (!intent.trim()) return { ok: false, code: 'EMPTY_INTENT', message: 'Instruksi tidak boleh kosong.' };
-  const resolved = await resolver.resolve(intent, registry.list());
+  if (typeof intent !== 'string' || !intent.trim()) return { ok: false, code: 'EMPTY_INTENT', message: 'Instruksi tidak boleh kosong.' };
+  if (!resolver || typeof resolver.resolve !== 'function') return { ok: false, code: 'INVALID_RESOLVER', message: 'Resolver intent tidak valid.' };
+  const minimumConfidence = options.minimumConfidence ?? 0.8;
+  if (!Number.isFinite(minimumConfidence) || minimumConfidence < 0 || minimumConfidence > 1) {
+    return { ok: false, code: 'INVALID_CONFIDENCE_THRESHOLD', message: 'Ambang confidence harus berada di antara 0 dan 1.' };
+  }
+  let resolved: ResolvedCommandIntent | null;
+  try { resolved = await resolver.resolve(intent, registry.list()); }
+  catch (error) { return { ok: false, code: 'INTENT_RESOLVER_ERROR', message: error instanceof Error ? error.message : String(error) }; }
   if (!resolved) return { ok: false, code: 'INTENT_UNRESOLVED', message: 'Tidak ada command yang cocok.' };
-  if (!Number.isFinite(resolved.confidence) || resolved.confidence < (options.minimumConfidence ?? 0.8)) {
+  if (typeof resolved !== 'object' || typeof resolved.commandName !== 'string' || !resolved.commandName.trim() ||
+      !resolved.input || typeof resolved.input !== 'object' || Array.isArray(resolved.input) ||
+      !Number.isFinite(resolved.confidence) || resolved.confidence < 0 || resolved.confidence > 1) {
+    return { ok: false, code: 'INVALID_RESOLUTION', message: 'Resolver menghasilkan intent yang tidak valid.' };
+  }
+  if (resolved.confidence < minimumConfidence) {
     return { ok: false, code: 'LOW_CONFIDENCE', message: 'Keyakinan intent di bawah ambang; minta klarifikasi.' };
   }
   return executor.execute(resolved.commandName, resolved.input, {

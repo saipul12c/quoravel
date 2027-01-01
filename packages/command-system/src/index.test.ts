@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest } from './index.js';
+import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest, handleCommandApiRequest, CommandExecutionManager, planCommandIntent, createRemoteCommandHandler, createInterlockedDeviceHandler } from './index.js';
 import type { CommandAuditSqlDriver, CommandManifest, JsonValue } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
@@ -1050,5 +1050,57 @@ describe('provider registration boundary validation', () => {
     expect(validateManifest(manifest({ input: { type: 'object', enum: [Number.POSITIVE_INFINITY] } })).length).toBeGreaterThan(0);
     expect(validateManifest(manifest({ input: { type: 'object', uniqueItems: 'true' as never } })).length).toBeGreaterThan(0);
     expect(validateManifest(manifest({ input: { type: 'object', description: 'x'.repeat(2001) } })).length).toBeGreaterThan(0);
+  });
+});
+
+
+describe('command API and resolver hardening', () => {
+  it('rejects malformed request shapes, methods, actors and body types', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    for (const request of [null, {}, { method: 'DELETE', path: '/commands' },
+      { method: 'GET', path: 4 }, { method: 'GET', path: '/commands', actor: ' ' },
+      { method: 'POST', path: '/commands/test:echo/execute', body: 42 }]) {
+      const response = await handleCommandApiRequest(registry, executor, request as never);
+      expect(response.status).toBeGreaterThanOrEqual(400);
+    }
+  });
+
+  it('rejects invalid API body limits instead of silently disabling the guard', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    for (const maxBodyBytes of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 10 * 1024 * 1024 + 1]) {
+      const response = await handleCommandApiRequest(registry, executor,
+        { method: 'POST', path: '/commands/test:echo/execute', body: '{}' }, { maxBodyBytes });
+      expect(response.status).toBe(500);
+    }
+  });
+
+  it('enforces byte limit on multibyte JSON body', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    const response = await handleCommandApiRequest(registry, executor,
+      { method: 'POST', path: '/commands/test:echo/execute', body: JSON.stringify({ message: 'ééé' }) },
+      { maxBodyBytes: 10 });
+    expect(response.status).toBe(413);
+  });
+
+  it('returns safe resolver errors and rejects invalid confidence thresholds', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    const resolver = { resolve: async () => null };
+    expect((await planCommandIntent(registry, executor, resolver, 'do it', { minimumConfidence: 1.1 })).code).toBe('INVALID_CONFIDENCE_THRESHOLD');
+    expect((await planCommandIntent(registry, executor, { resolve: async () => { throw new Error('offline'); } }, 'do it')).code).toBe('INTENT_RESOLVER_ERROR');
+    expect((await planCommandIntent(registry, executor, { resolve: async () => ({ commandName: '', input: {}, confidence: 0.9 }) }, 'do it')).code).toBe('INVALID_RESOLUTION');
+  });
+
+  it('rejects malformed remote transports and command ids', () => {
+    expect(() => createRemoteCommandHandler('', { invoke: async () => ({ ok: true }) })).toThrow();
+    expect(() => createRemoteCommandHandler('cmd', {} as never)).toThrow();
+  });
+
+  it('rejects incomplete device interlocks and actuators', () => {
+    expect(() => createInterlockedDeviceHandler({ verifySafeState: async () => true } as never, async () => ({ ok: true }))).toThrow();
+    expect(() => createInterlockedDeviceHandler({ verifySafeState: async () => true, emergencyStop: async () => {} }, null as never)).toThrow();
   });
 });
