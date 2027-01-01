@@ -1339,3 +1339,13 @@ Added `docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json` with 29 domain-specific impl
 - The original 100 generic metadata-only presets included `create-quoravel-crm`. After it became a dedicated starter, the current preliminary classification is **99 metadata-only presets + 10 dedicated generators awaiting final disposition review = 109 total**.
 - CRM is now classified as a dedicated generated starter for inventory purposes, with generated-project domain smoke, standalone typecheck/build/migrate, packed template parity, full CI and staging evidence. Its final A/B disposition remains intentionally unassigned until the security review is complete.
 - Historical audit snapshots and counts are preserved as historical evidence; only current aggregate counts were reconciled.
+
+
+## Verification reconciliation — composition lifecycle and CRM (2027-01-02)
+
+- Rechecked the current PR #31 head `def66f7e31eda41e5af3b3e80829158abd2a3cc4`: CI run [53160657135](https://github.com/saipul12c/quoravel/actions/runs/53160657135) completed successfully with **11/11 jobs**, and production-mode staging run [53160657101](https://github.com/saipul12c/quoravel/actions/runs/53160657101) passed.
+- CI includes package integrity, coverage (82.65% against an 80% minimum), PostgreSQL integration, packed generator CLI smoke on Ubuntu Node 20 and Windows Node 22, clean install/scaffold release smoke, build, E2E/axe, and Ubuntu Node 20/22 plus Windows Node 22 lint/typecheck/test.
+- The resolved composition lifecycle implementation is now recorded as **ci-and-staging-verified**. Its verified behavior includes dependency-first resolution, exact selected-artifact matching, runtime preflight, installed ID/capability conflict checks under the project lock, and one atomic rollback boundary. The API returns deterministic lockfile data; a persisted lockfile and package-manager/shell execution remain out of scope.
+- CRM is confirmed **ci-and-staging-verified**; the earlier sections marked CRM awaiting CI are historical and superseded by the CRM verification entry above and the current passing head.
+- Current starter inventory remains 12 directories: nine domain applications plus LMS and CRM, and three foundation/styling starters. Two of the 30 target new dedicated domain starters are verified; 28 remain. The Helpdesk candidate is still not implemented and is not counted.
+- PR #31 remains Draft/Open. No merge or publish was performed.
