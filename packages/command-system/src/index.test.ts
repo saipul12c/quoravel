@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest, handleCommandApiRequest, CommandExecutionManager, planCommandIntent, createRemoteCommandHandler, createInterlockedDeviceHandler } from './index.js';
+import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest, handleCommandApiRequest, planCommandIntent, createRemoteCommandHandler, createInterlockedDeviceHandler, registerProvider } from './index.js';
 import type { CommandAuditSqlDriver, CommandManifest, JsonValue } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
