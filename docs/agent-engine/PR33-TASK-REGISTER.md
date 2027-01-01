@@ -796,3 +796,13 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 
 
 - **Race-free heartbeat propagation:** heartbeat/lease exceptions are now recorded before handler cancellation, eliminating the scheduling window where process_one could suppress the originating exception. Independent caller cancellation remains CancelledError. Fresh CI is still required.
+
+
+### Phase 3 audit coverage — 2027-01-01 (implementation awaiting CI)
+
+- Added memory `store` audit events after durable insertion and `purge_expired` events with exact ordered deleted IDs.
+- Global purge is represented with `scope=None`; it does not fabricate a tenant/agent/goal identity.
+- Added four regressions covering successful store audit, store-audit failure after persistence, exact purge IDs, and purge-audit failure after deletion.
+- **Important failure semantics:** audit callbacks execute after the SQLite transaction commits. A failing audit sink raises to the caller but cannot roll back the durable mutation. This is explicit and tested; callers need reconciliation because retrying a store with the same ID will correctly conflict.
+- This improves local audit coverage only; it does not implement tamper-evident audit storage or a transactional outbox.
+- Fresh CI and staging are pending. Phase 3 remains in progress.

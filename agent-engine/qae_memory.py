@@ -159,7 +159,7 @@ class MemoryHit:
 @dataclass(frozen=True, slots=True)
 class MemoryAuditEvent:
     action: str
-    scope: MemoryScope
+    scope: MemoryScope | None
     occurred_at_ms: int
     record_ids: tuple[str, ...] = ()
     query_sha256: str | None = None
@@ -374,6 +374,15 @@ class SQLiteMemoryStore:
         if not isinstance(record, MemoryRecord):
             raise TypeError("record must be a MemoryRecord")
         await asyncio.to_thread(self._add_sync, record)
+        if self.audit_sink is not None:
+            await self.audit_sink.record(
+                MemoryAuditEvent(
+                    action="store",
+                    scope=record.scope,
+                    occurred_at_ms=time.time_ns() // 1_000_000,
+                    record_ids=(record.id,),
+                )
+            )
 
     def _search_sync(self, query: MemoryQuery, now_ms: int) -> list[MemoryHit]:
         tenant_id, agent_id, goal_id, user_id = _scope_values(query.scope)
@@ -466,19 +475,39 @@ class SQLiteMemoryStore:
             )
         return deleted
 
-    def _purge_expired_sync(self, now_ms: int) -> int:
+    def _purge_expired_sync(self, now_ms: int) -> tuple[str, ...]:
         with self._connect() as connection:
-            cursor = connection.execute(
-                "DELETE FROM qae_memory WHERE expires_at_ms IS NOT NULL AND expires_at_ms <= ?",
+            rows = connection.execute(
+                """
+                SELECT id FROM qae_memory
+                WHERE expires_at_ms IS NOT NULL AND expires_at_ms <= ?
+                ORDER BY id ASC
+                """,
                 (now_ms,),
-            )
-            return cursor.rowcount
+            ).fetchall()
+            record_ids = tuple(row[0] for row in rows)
+            if record_ids:
+                connection.execute(
+                    "DELETE FROM qae_memory WHERE expires_at_ms IS NOT NULL AND expires_at_ms <= ?",
+                    (now_ms,),
+                )
+            return record_ids
 
     async def purge_expired(self, *, now_ms: int | None = None) -> int:
         timestamp = time.time_ns() // 1_000_000 if now_ms is None else now_ms
         if isinstance(timestamp, bool) or not isinstance(timestamp, int) or timestamp < 0:
             raise MemoryValidationError("now_ms must be a non-negative integer")
-        return await asyncio.to_thread(self._purge_expired_sync, timestamp)
+        record_ids = await asyncio.to_thread(self._purge_expired_sync, timestamp)
+        if record_ids and self.audit_sink is not None:
+            await self.audit_sink.record(
+                MemoryAuditEvent(
+                    action="purge_expired",
+                    scope=None,
+                    occurred_at_ms=timestamp,
+                    record_ids=record_ids,
+                )
+            )
+        return len(record_ids)
 
 
 __all__ = [

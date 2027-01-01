@@ -1090,3 +1090,15 @@ slot encounters a queue/lease exception, applies poll backoff, and keeps the
 remaining worker slots alive. Heartbeat failures are recorded before cancelling
 the handler so the originating error cannot be lost to task-scheduling races;
 independent caller cancellation remains CancelledError.
+
+
+### Memory mutation audit semantics
+
+The local SQLite memory adapter emits `store`, `retrieve`, `delete`,
+`delete_scope`, and `purge_expired` audit events. Purge events contain the
+exact deterministically ordered deleted record IDs and use a null scope because
+a global expiry purge may span tenants. Audit callbacks run after the SQLite
+transaction commits: if the audit sink fails, the caller receives an error but
+the already-committed data mutation is not rolled back. Treat this as a
+persisted-but-audit-failed outcome and reconcile it operationally; this adapter
+does not yet provide a transactional outbox or tamper-evident audit log.

@@ -35,3 +35,12 @@
 - Adapter and audit failures are visible; no silent fallback broadens scope or loses data.
 - No duplicate memory/vector/RAG package internals are introduced into PR33.
 - TypeScript host integration is not considered complete until transport and cross-runtime tests exist.
+
+
+## Audit coverage follow-up — 2027-01-01
+
+- Added a `store` audit event after a memory record has been durably inserted.
+- Added a `purge_expired` audit event containing the exact deterministically ordered record IDs removed by the purge. Global purge events use a null scope rather than inventing a tenant scope.
+- Audit sink errors remain visible. Because SQLite mutation commits before the asynchronous audit callback, an audit error does **not** roll back the already committed store/purge operation; callers must treat the outcome as persisted-but-audit-failed and reconcile through the audit/operations channel.
+- Added regression tests for successful store auditing, persisted data after store-audit failure, exact purge IDs, and purge-audit failure after deletion.
+- Fresh full CI is required; this batch is not marked verified until Python matrix, repository CI, and staging smoke pass.

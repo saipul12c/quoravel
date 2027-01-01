@@ -279,3 +279,77 @@ def test_memory_contract_rejects_boolean_and_string_numeric_values():
             importance=True,
             provenance=MemoryProvenance("test", "system", 1),
         )
+
+
+
+@pytest.mark.asyncio
+async def test_add_emits_store_audit_event_after_persistence(tmp_path):
+    audit = AuditCollector()
+    database = tmp_path / "memory.sqlite3"
+    store = SQLiteMemoryStore(database, audit_sink=audit)
+    record = make_record()
+
+    await store.add(record)
+
+    assert audit.events == [
+        MemoryAuditEvent("store", record.scope, audit.events[0].occurred_at_ms, (record.id,))
+    ]
+    persisted = await SQLiteMemoryStore(database).search(
+        MemoryQuery(record.scope, "Python")
+    )
+    assert [hit.record.id for hit in persisted] == [record.id]
+
+
+@pytest.mark.asyncio
+async def test_store_audit_failure_is_visible_but_does_not_rollback_persisted_record(tmp_path):
+    class FailingAudit:
+        async def record(self, event):
+            raise OSError("audit unavailable")
+
+    database = tmp_path / "memory.sqlite3"
+    store = SQLiteMemoryStore(database, audit_sink=FailingAudit())
+    record = make_record()
+
+    with pytest.raises(OSError, match="audit unavailable"):
+        await store.add(record)
+
+    hits = await SQLiteMemoryStore(database).search(
+        MemoryQuery(record.scope, "Python")
+    )
+    assert [hit.record.id for hit in hits] == [record.id]
+
+
+@pytest.mark.asyncio
+async def test_purge_expired_audits_exact_deleted_ids(tmp_path):
+    audit = AuditCollector()
+    store = SQLiteMemoryStore(tmp_path / "memory.sqlite3", audit_sink=audit)
+    scope = MemoryScope("tenant-a", "agent-a", "goal-a", "user-a")
+    await store.add(make_record("expired-b", scope=scope, expires_at_ms=2_000))
+    await store.add(make_record("expired-a", scope=scope, expires_at_ms=2_000))
+    await store.add(make_record("still-live", scope=scope, expires_at_ms=3_000))
+
+    deleted = await store.purge_expired(now_ms=2_000)
+
+    assert deleted == 2
+    event = audit.events[-1]
+    assert event.action == "purge_expired"
+    assert event.scope is None
+    assert event.record_ids == ("expired-a", "expired-b")
+
+
+@pytest.mark.asyncio
+async def test_purge_audit_failure_is_visible_after_expired_records_are_deleted(tmp_path):
+    class FailingAudit:
+        async def record(self, event):
+            raise OSError("audit unavailable")
+
+    database = tmp_path / "memory.sqlite3"
+    seed = SQLiteMemoryStore(database)
+    record = make_record(expires_at_ms=2_000)
+    await seed.add(record)
+    store = SQLiteMemoryStore(database, audit_sink=FailingAudit())
+
+    with pytest.raises(OSError, match="audit unavailable"):
+        await store.purge_expired(now_ms=2_000)
+
+    assert await seed.search(MemoryQuery(record.scope, "Python", include_expired=True)) == []
