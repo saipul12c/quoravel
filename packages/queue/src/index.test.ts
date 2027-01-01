@@ -218,3 +218,57 @@ describe('Queue processing resilience', () => {
     expect(completed).toBe(1);
   });
 });
+
+
+describe('Queue leased driver integration', () => {
+  it('acknowledges successful leased jobs and uses lease retries on failure', async () => {
+    class LeaseDriver extends MemoryQueueDriver {
+      readonly claims = new Map<string, string>();
+      acknowledgements: string[] = [];
+      retries: QueuedJob[] = [];
+      async claim(_leaseMs: number) {
+        const job = this.pop();
+        if (!job) return undefined;
+        const token = `token-${job.id}`;
+        this.claims.set(job.id, token);
+        return { job, token, leaseUntil: Date.now() + _leaseMs };
+      }
+      async acknowledge(id: string, token: string) {
+        if (this.claims.get(id) !== token) return false;
+        this.claims.delete(id); this.acknowledgements.push(id); return true;
+      }
+      async retryClaim(job: QueuedJob, token: string) {
+        if (this.claims.get(job.id) !== token) return false;
+        this.claims.delete(job.id); this.retries.push(job); this.push(job); return true;
+      }
+    }
+    const driver = new LeaseDriver();
+    const queue = createQueue(driver, { retryDelayMs: 0, leaseMs: 5_000 });
+    queue.register('ok', () => undefined);
+    await queue.push('ok', {});
+    expect(await queue.process()).toBe(1);
+    expect(driver.acknowledgements).toHaveLength(1);
+
+    let attempts = 0;
+    queue.register('retry', () => { attempts++; if (attempts === 1) throw new Error('temporary'); });
+    await queue.push('retry', {}, { maxAttempts: 2 });
+    expect(await queue.process()).toBe(1);
+    expect(driver.retries).toHaveLength(1);
+    expect(await queue.process()).toBe(1);
+    expect(attempts).toBe(2);
+  });
+
+  it('does not acknowledge a claim owned by another worker', async () => {
+    class FencedDriver extends MemoryQueueDriver {
+      async claim() { const job = this.pop(); return job ? { job, token: 'old-token', leaseUntil: 1 } : undefined; }
+      async acknowledge() { return false; }
+      async retryClaim() { return false; }
+    }
+    const driver = new FencedDriver();
+    const queue = createQueue(driver);
+    queue.register('work', () => undefined);
+    await queue.push('work', {});
+    expect(await queue.process()).toBe(1);
+    expect(await queue.size()).toBe(0);
+  });
+});
