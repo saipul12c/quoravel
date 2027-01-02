@@ -163,7 +163,7 @@ export function validateManifest(manifest: CommandManifest): string[] {
   }
   if (typeof value.id === 'string' && (value.id.length > 200 || !ID_PATTERN.test(value.id))) errors.push('id harus stabil, maksimal 200 karakter, dan hanya berisi huruf kecil, angka, titik, garis bawah, garis miring, atau tanda hubung.');
   if (typeof value.name === 'string' && (value.name.length > 160 || !NAME_PATTERN.test(value.name))) errors.push('name harus berupa nama command kanonis yang valid dan maksimal 160 karakter.');
-  if (typeof value.version === 'string' && !/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(value.version)) errors.push('version harus mengikuti format semver.');
+  if (typeof value.version === 'string' && !/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/.test(value.version)) errors.push('version harus mengikuti format semver.');
   if (typeof value.description === 'string' && value.description.length > 4_000) errors.push('description maksimal 4000 karakter.');
   if (typeof value.domain === 'string' && value.domain.length > 120) errors.push('domain maksimal 120 karakter.');
   if (typeof value.owner === 'string' && value.owner.length > 200) errors.push('owner maksimal 200 karakter.');
