@@ -817,6 +817,8 @@ export class CommandExecutionManager {
   readonly #records = new Map<string, ManagedExecutionRecord>();
 
   constructor(private readonly executor: CommandExecutor, private readonly options: { maxRecords?: number; maxActive?: number; maxActivePerActor?: number } = {}) {
+    if (!(executor instanceof CommandExecutor)) throw new CommandRegistryError('Execution manager membutuhkan CommandExecutor yang valid.', 'INVALID_EXECUTOR');
+    if (!options || typeof options !== 'object' || Array.isArray(options)) throw new CommandRegistryError('Opsi execution manager tidak valid.', 'INVALID_MANAGER_OPTIONS');
     const maxRecords = options.maxRecords ?? 500;
     const maxActive = options.maxActive ?? 100;
     const maxActivePerActor = options.maxActivePerActor ?? 20;
@@ -827,6 +829,12 @@ export class CommandExecutionManager {
   }
 
   start(name: string, input: Record<string, JsonValue> = {}, options: Omit<ExecuteOptions, 'signal'> = {}): ManagedExecutionSnapshot {
+    if (typeof name !== 'string' || !name.trim() || name.length > 160) throw new CommandRegistryError('Nama command tidak valid.', 'INVALID_COMMAND_NAME');
+    if (!options || typeof options !== 'object' || Array.isArray(options)) throw new CommandRegistryError('Opsi execution tidak valid.', 'INVALID_EXECUTE_OPTIONS');
+    if (options.actor !== undefined && (typeof options.actor !== 'string' || !options.actor.trim() || options.actor.length > 200)) {
+      throw new CommandRegistryError('Actor execution tidak valid.', 'INVALID_ACTOR');
+    }
+    if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new CommandRegistryError('Input execution harus berupa object.', 'INVALID_INPUT');
     const active = [...this.#records.values()].filter((record) => record.status === 'running');
     if (active.length >= (this.options.maxActive ?? 100)) throw new CommandRegistryError('Batas eksekusi aktif global tercapai.', 'EXECUTION_CAPACITY');
     if (options.actor && active.filter((record) => record.actor === options.actor).length >= (this.options.maxActivePerActor ?? 20)) {
@@ -861,6 +869,8 @@ export class CommandExecutionManager {
   }
 
   get(id: string, actor?: string): ManagedExecutionSnapshot | undefined {
+    if (typeof id !== 'string' || !id.trim()) return undefined;
+    if (actor !== undefined && (typeof actor !== 'string' || !actor.trim() || actor.length > 200)) return undefined;
     const record = this.#records.get(id);
     if (!record || (actor !== undefined && record.actor !== actor)) return undefined;
     return this.#snapshot(record);
@@ -886,6 +896,10 @@ export class CommandExecutionManager {
   }
 
   async waitFor(id: string, options: { actor?: string; timeoutMs?: number } = {}): Promise<ManagedExecutionSnapshot | undefined> {
+    if (typeof id !== 'string' || !id.trim() || !options || typeof options !== 'object' || Array.isArray(options)) return undefined;
+    if (options.actor !== undefined && (typeof options.actor !== 'string' || !options.actor.trim() || options.actor.length > 200)) {
+      throw new CommandRegistryError('Actor wait filter tidak valid.', 'INVALID_ACTOR');
+    }
     const timeoutMs = options.timeoutMs ?? 30_000;
     if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 300_000) {
       throw new CommandRegistryError('timeoutMs harus antara 1 dan 300000.', 'INVALID_WAIT_TIMEOUT');
@@ -908,6 +922,8 @@ export class CommandExecutionManager {
   }
 
   cancel(id: string, reason = 'Execution cancelled by caller.', actor?: string): boolean {
+    if (typeof id !== 'string' || !id.trim() || typeof reason !== 'string' || !reason.trim() || reason.length > 2_000) return false;
+    if (actor !== undefined && (typeof actor !== 'string' || !actor.trim() || actor.length > 200)) return false;
     const record = this.#records.get(id);
     if (!record || record.status !== 'running' || record.controller.signal.aborted ||
       (actor !== undefined && record.actor !== actor)) return false;

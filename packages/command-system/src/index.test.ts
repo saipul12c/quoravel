@@ -1141,3 +1141,57 @@ describe('managed execution admission hardening', () => {
     expect(() => manager.list({ actor: 'x'.repeat(201) })).toThrow();
   });
 });
+
+
+describe('managed execution boundary validation', () => {
+  it('rejects invalid executor and manager options', () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    expect(() => new CommandExecutionManager(null as never)).toThrowError(CommandRegistryError);
+    expect(() => new CommandExecutionManager(executor, null as never)).toThrowError(CommandRegistryError);
+    expect(() => new CommandExecutionManager(executor, { maxRecords: 0 })).toThrowError(CommandRegistryError);
+    expect(() => new CommandExecutionManager(executor, { maxActive: 0 })).toThrowError(CommandRegistryError);
+    expect(() => new CommandExecutionManager(executor, { maxActive: 2, maxActivePerActor: 3 })).toThrowError(CommandRegistryError);
+  });
+
+  it('rejects malformed start arguments before allocating a record', () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    expect(() => manager.start(' ', { message: 'x' })).toThrowError(CommandRegistryError);
+    expect(() => manager.start('test:echo', null as never)).toThrowError(CommandRegistryError);
+    expect(() => manager.start('test:echo', { message: 'x' }, { actor: ' ' })).toThrowError(CommandRegistryError);
+    expect(() => manager.start('test:echo', { message: 'x' }, null as never)).toThrowError(CommandRegistryError);
+    expect(manager.list()).toHaveLength(0);
+  });
+
+  it('returns undefined for malformed lookup identities and rejects malformed wait actor', async () => {
+    const manager = new CommandExecutionManager(new CommandExecutor(new CommandRegistry()));
+    expect(manager.get(null as never)).toBeUndefined();
+    expect(manager.get('missing', ' ')).toBeUndefined();
+    expect(await manager.waitFor(null as never)).toBeUndefined();
+    await expect(manager.waitFor('missing', { actor: ' ' })).rejects.toThrowError(CommandRegistryError);
+  });
+
+  it('rejects malformed cancellation reason and actor without aborting work', async () => {
+    const registry = new CommandRegistry();
+    let started!: () => void;
+    const entered = new Promise<void>((resolve) => { started = resolve; });
+    registry.register(manifest(), (_input, context) => new Promise((resolve) => {
+      entered();
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true });
+    }));
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const execution = manager.start('test:echo', { message: 'safe' }, { actor: 'alice', policy: { authorize: () => true } });
+    await entered;
+    expect(manager.cancel(execution.id, ' ', 'alice')).toBe(false);
+    expect(manager.cancel(execution.id, 'wrong actor', ' ')).toBe(false);
+    expect(manager.cancel(execution.id, 'x'.repeat(2_001), 'alice')).toBe(false);
+    expect(manager.cancel(execution.id, 'valid cancellation', 'alice')).toBe(true);
+  });
+
+  it('validates manager active limits against actor limits', () => {
+    const manager = new CommandExecutionManager(new CommandExecutor(new CommandRegistry()), { maxRecords: 5, maxActive: 2, maxActivePerActor: 2 });
+    expect(manager.list()).toEqual([]);
+  });
+});
