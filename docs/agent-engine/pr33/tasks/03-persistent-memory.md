@@ -44,3 +44,10 @@
 - Audit sink errors remain visible. Because SQLite mutation commits before the asynchronous audit callback, an audit error does **not** roll back the already committed store/purge operation; callers must treat the outcome as persisted-but-audit-failed and reconcile through the audit/operations channel.
 - Added regression tests for successful store auditing, persisted data after store-audit failure, exact purge IDs, and purge-audit failure after deletion.
 - Fresh full CI is required; this batch is not marked verified until Python matrix, repository CI, and staging smoke pass.
+
+
+## Deep immutability hardening — 2027-01-02
+
+- MemoryRecord snapshots metadata at construction and recursively freezes nested objects/arrays. Caller mutations and direct nested mutation cannot alter the record contract.
+- The schema-v1 wire serializer returns detached ordinary JSON dict/list values; editing a payload cannot mutate the record.
+- Regression coverage includes source detachment, nested mutation rejection, and wire-payload isolation. Fresh full CI is required.
