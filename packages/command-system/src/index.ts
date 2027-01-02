@@ -658,7 +658,7 @@ export async function handleCommandApiRequest(
   }
   if (!request || typeof request !== 'object' || Array.isArray(request) ||
       typeof request.path !== 'string' || request.path.length > 2_048 ||
-      /[\\u0000-\\u001f\\u007f]/.test(request.path) || request.path.includes('?') || request.path.includes('#')) {
+      /[\u0000-\u001f\u007f]/.test(request.path) || request.path.includes('?') || request.path.includes('#')) {
     return { status: 400, body: { ok: false, code: 'INVALID_REQUEST', message: 'Request command API tidak valid.' } };
   }
   if (request.actor !== undefined && (typeof request.actor !== 'string' || !request.actor.trim() || request.actor.length > 200)) {

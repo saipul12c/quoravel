@@ -1214,7 +1214,7 @@ describe('command API dependency and path validation', () => {
     expect((await handleCommandApiRequest(registry, executor, request, { executionManager: {} as never })).status).toBe(500);
   });
 
-  it.each(['/commands/test:echo?debug=1', '/commands/test:echo#fragment', '/commands/test:echo\\u0000', '/commands/test:echo\\n'])(
+  it.each(['/commands/test:echo?debug=1', '/commands/test:echo#fragment', '/commands/test:echo\u0000', '/commands/test:echo\n'])(
     'rejects non-canonical request path %s', async (path) => {
       const registry = new CommandRegistry();
       const response = await handleCommandApiRequest(registry, new CommandExecutor(registry), { method: 'GET', path });
