@@ -1,15 +1,17 @@
 {
   "name": "create-quoravel-crm",
   "version": "0.2.0-beta.3",
-  "description": "Scaffold customer relationship management: npx create-quoravel-crm@beta my-app",
+  "description": "Scaffold a Quoravel CRM starter: npx create-quoravel-crm@beta my-crm",
   "type": "module",
   "bin": {
     "create-quoravel-crm": "./bin/index.js"
   },
   "files": [
     "bin",
+    "template",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public",
@@ -27,7 +29,7 @@
     "create-quoravel": "workspace:*"
   },
   "scripts": {
-    "prepack": "node ../../scripts/prepare-package.mjs"
+    "prepack": "node ../../scripts/prepare-package.mjs && node ../../scripts/sync-template.mjs"
   },
   "license": "MIT",
   "sideEffects": false

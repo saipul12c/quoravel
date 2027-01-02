@@ -5,11 +5,11 @@
   "type": "module",
   "description": "Admin dashboard starter for Quoravel",
   "scripts": {
-    "dev": "node ../../packages/cli/dist/bin.js dev",
-    "build": "node ../../packages/cli/dist/bin.js build",
+    "dev": "quora dev",
+    "build": "quora build",
     "start": "node dist/server/server.js",
-    "migrate": "node ../../packages/cli/dist/bin.js migrate",
-    "migrate:rollback": "node ../../packages/cli/dist/bin.js migrate:rollback"
+    "migrate": "quora migrate",
+    "migrate:rollback": "quora migrate:rollback"
   },
   "dependencies": {
     "@quoravel/contracts": "workspace:*",

@@ -24,13 +24,29 @@ export async function up({ connection }: MigrationContext): Promise<void> {
     const hasher = new PasswordHasher({ warnOnFallback: false });
     const now = new Date().toISOString();
 
-    await connection.table('users').insert({
-      name: 'Admin Blog',
-      email: 'admin@quoravel.dev',
-      password: await hasher.hash('password'),
-      role: 'admin',
-      created_at: now,
-    });
+    await connection.table('users').insert([
+      {
+        name: 'Admin Blog',
+        email: 'admin@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'admin',
+        created_at: now,
+      },
+      {
+        name: 'Author Demo',
+        email: 'author@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'member',
+        created_at: now,
+      },
+      {
+        name: 'Other Author Demo',
+        email: 'other-author@quoravel.dev',
+        password: await hasher.hash('password'),
+        role: 'member',
+        created_at: now,
+      },
+    ]);
 
     await connection.table('posts').insert([
       {
@@ -54,6 +70,24 @@ export async function up({ connection }: MigrationContext): Promise<void> {
         updated_at: now,
       },
     ]);
+  } else {
+    const environment = getApplicationEnvironment();
+    const hasher = new PasswordHasher({ warnOnFallback: environment === 'production' });
+    const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
+    const password = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+    if (!email || !password || password.length < 12 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new Error(
+        'BOOTSTRAP_ADMIN_EMAIL dan BOOTSTRAP_ADMIN_PASSWORD (min. 12 karakter) wajib diisi dengan benar untuk migrasi production.',
+      );
+    }
+
+    await connection.table('users').insert({
+      name: process.env.BOOTSTRAP_ADMIN_NAME?.trim() || 'Administrator',
+      email,
+      password: await hasher.hash(password),
+      role: 'admin',
+      created_at: new Date().toISOString(),
+    });
   }
 }
 

@@ -1339,6 +1339,83 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
+  starters/crm-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.8
+
+  starters/lms-app:
+    dependencies:
+      '@quoravel/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@quoravel/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@quoravel/http':
+        specifier: workspace:*
+        version: link:../../packages/http
+      '@quoravel/orm':
+        specifier: workspace:*
+        version: link:../../packages/orm
+      '@quoravel/security':
+        specifier: workspace:*
+        version: link:../../packages/security
+      '@quoravel/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      argon2:
+        specifier: ^0.45.3
+        version: 0.45.3
+      better-sqlite3:
+        specifier: ^11.7.0
+        version: 11.10.0
+    devDependencies:
+      '@quoravel/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
+      esbuild:
+        specifier: ^0.24.2
+        version: 0.24.2
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+
   starters/default-app:
     dependencies:
       '@quoravel/ai-core':

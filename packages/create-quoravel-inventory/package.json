@@ -1,7 +1,7 @@
 {
   "name": "create-quoravel-inventory",
   "version": "0.2.0-beta.3",
-  "description": "Scaffold manajemen inventaris: npx create-quoravel-inventory@beta my-app",
+  "description": "Create a Quoravel default-app project with inventory preset metadata (domain workflows not included yet)",
   "type": "module",
   "bin": {
     "create-quoravel-inventory": "./bin/index.js"

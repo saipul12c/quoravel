@@ -1,0 +1,623 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedFor": "Quoravel PR #31",
+  "baselineHead": "9aa163e400202685c2a3897e240cc4846ebaf2df",
+  "target": "28 additional dedicated domain starters beyond the two verified new starters (LMS and CRM)",
+  "countingRule": "Blueprints are not starter implementations and must not increment implemented starter counts. A domain counts only after real generated routes, persistence/migrations, UI, validation, authorization, tests and clean scaffold/build/runtime smoke are verified.",
+  "implementationPolicy": "Count only dedicated source plus generator, domain workflows, security and generated-project smoke that pass full CI and production staging. Blueprints remain uncounted.",
+  "commonQualityGates": [
+    "Dedicated starter directory and package-template sync mapping",
+    "Persistent domain schema and migrations",
+    "Domain routes and responsive UI with empty/loading/error states",
+    "Server-side bounded validation and explicit authorization",
+    "Unit/integration tests including negative and cross-tenant cases where applicable",
+    "Production bootstrap provisioning; demo data development-only",
+    "Packed generator clean install, typecheck, build, migration and runtime smoke",
+    "Domain workflow smoke against generated project",
+    "Documented real integration boundaries; no mocked provider advertised as production-ready"
+  ],
+  "blueprints": [
+    {
+      "id": "crm-app",
+      "name": "CRM",
+      "category": "business",
+      "existingGenerator": "create-quoravel-crm",
+      "status": "ci-and-staging-verified",
+      "domainWorkflows": [
+        "Workspace multi-tenant",
+        "owner/admin/member",
+        "contacts and companies",
+        "lead/deal pipeline",
+        "stage history",
+        "task and activity timeline"
+      ],
+      "securityAndAcceptance": [
+        "tenant isolation",
+        "role enforcement",
+        "scoped CRUD",
+        "production bootstrap",
+        "generated-project domain smoke"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests.",
+      "implementation": {
+        "starter": "starters/crm-app",
+        "generator": "packages/create-quoravel-crm",
+        "verification": "ci-and-production-staging-verified",
+        "verificationEvidence": {
+          "head": "c7522bf2793282a5009a27ab2f41a679febc6905",
+          "ciRun": 53138615890,
+          "ciJobsPassed": 11,
+          "stagingRun": 53138615909,
+          "coverageObserved": "82.65%",
+          "coverageMinimum": "80%"
+        }
+      }
+    },
+    {
+      "id": "booking-app",
+      "name": "Booking & reservations",
+      "category": "services",
+      "existingGenerator": "create-quoravel-booking",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Resource availability",
+        "time slots",
+        "reservation lifecycle",
+        "cancellation rules",
+        "idempotent booking"
+      ],
+      "securityAndAcceptance": [
+        "overlap prevention",
+        "ownership",
+        "timezone validation",
+        "concurrency tests"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "clinic-app",
+      "name": "Clinic management",
+      "category": "healthcare",
+      "existingGenerator": "create-quoravel-clinic",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Patient registry",
+        "practitioner schedules",
+        "appointments",
+        "visit notes",
+        "patient portal"
+      ],
+      "securityAndAcceptance": [
+        "private record authorization",
+        "role scopes",
+        "audit events",
+        "no diagnosis claims"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "inventory-app",
+      "name": "Inventory management",
+      "category": "operations",
+      "existingGenerator": "create-quoravel-inventory",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Products",
+        "warehouses",
+        "stock movements",
+        "adjustments",
+        "reorder thresholds",
+        "stock ledger"
+      ],
+      "securityAndAcceptance": [
+        "atomic stock updates",
+        "non-negative constraints",
+        "audit trail"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "pos-app",
+      "name": "Point of sale",
+      "category": "retail",
+      "existingGenerator": "create-quoravel-pos",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Cashier sessions",
+        "cart",
+        "sales receipts",
+        "stock decrement",
+        "refund workflow"
+      ],
+      "securityAndAcceptance": [
+        "transactional checkout",
+        "idempotency",
+        "permission checks",
+        "immutable receipt"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "hotel-app",
+      "name": "Hotel operations",
+      "category": "hospitality",
+      "existingGenerator": "create-quoravel-hotel",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Rooms",
+        "rate plans",
+        "availability",
+        "guest reservations",
+        "check-in and check-out"
+      ],
+      "securityAndAcceptance": [
+        "date overlap prevention",
+        "guest data access",
+        "concurrency checks"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "logistics-app",
+      "name": "Logistics & shipment",
+      "category": "operations",
+      "existingGenerator": "create-quoravel-logistics",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Shipment creation",
+        "parcel items",
+        "tracking events",
+        "delivery assignment",
+        "proof-of-delivery metadata"
+      ],
+      "securityAndAcceptance": [
+        "event ordering",
+        "tenant scopes",
+        "status transition validation"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "marketplace-app",
+      "name": "Multi-vendor marketplace",
+      "category": "commerce",
+      "existingGenerator": "create-quoravel-marketplace",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Seller onboarding",
+        "listings",
+        "buyer orders",
+        "commission ledger",
+        "dispute states"
+      ],
+      "securityAndAcceptance": [
+        "seller isolation",
+        "immutable ledger",
+        "no fake payment integration"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "helpdesk-app",
+      "name": "Helpdesk & ticketing",
+      "category": "support",
+      "existingGenerator": "create-quoravel-helpdesk",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Ticket queues",
+        "assignment",
+        "priorities",
+        "SLA clocks",
+        "internal notes",
+        "customer replies"
+      ],
+      "securityAndAcceptance": [
+        "private internal notes",
+        "tenant authorization",
+        "state machine tests"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "knowledge-base-app",
+      "name": "Knowledge base",
+      "category": "content",
+      "existingGenerator": "create-quoravel-knowledge-base",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Articles",
+        "categories",
+        "revisions",
+        "publication workflow",
+        "search"
+      ],
+      "securityAndAcceptance": [
+        "draft privacy",
+        "revision history",
+        "sanitized content",
+        "author scopes"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "project-management-app",
+      "name": "Project management",
+      "category": "productivity",
+      "existingGenerator": "create-quoravel-project-management",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Workspaces",
+        "projects",
+        "milestones",
+        "tasks",
+        "dependencies",
+        "activity feed"
+      ],
+      "securityAndAcceptance": [
+        "workspace isolation",
+        "dependency cycle prevention",
+        "role checks"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "task-management-app",
+      "name": "Task management",
+      "category": "productivity",
+      "existingGenerator": "create-quoravel-task-management",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Task lists",
+        "assignments",
+        "due dates",
+        "recurring rules",
+        "status history"
+      ],
+      "securityAndAcceptance": [
+        "ownership checks",
+        "recurrence bounds",
+        "transition validation"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "real-estate-app",
+      "name": "Real estate",
+      "category": "property",
+      "existingGenerator": "create-quoravel-real-estate",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Properties",
+        "agents",
+        "listings",
+        "inquiries",
+        "viewing appointments"
+      ],
+      "securityAndAcceptance": [
+        "agent ownership",
+        "public/private listing visibility",
+        "input bounds"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "travel-app",
+      "name": "Travel planning",
+      "category": "travel",
+      "existingGenerator": "create-quoravel-travel",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Destinations",
+        "itineraries",
+        "trip reservations",
+        "traveler profiles",
+        "shared trip members"
+      ],
+      "securityAndAcceptance": [
+        "private trip access",
+        "date validation",
+        "no external booking claims"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "forum-app",
+      "name": "Community forum",
+      "category": "community",
+      "existingGenerator": "create-quoravel-forum",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Topics",
+        "replies",
+        "moderation queue",
+        "reports",
+        "reputation events"
+      ],
+      "securityAndAcceptance": [
+        "moderation permissions",
+        "abuse limits",
+        "soft-delete/audit trail"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "community-app",
+      "name": "Community platform",
+      "category": "community",
+      "existingGenerator": "create-quoravel-community",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Groups",
+        "memberships",
+        "events",
+        "announcements",
+        "moderation"
+      ],
+      "securityAndAcceptance": [
+        "membership roles",
+        "private group boundaries",
+        "event capacity"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "portfolio-app",
+      "name": "Portfolio & case studies",
+      "category": "creative",
+      "existingGenerator": "create-quoravel-portfolio",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Projects",
+        "galleries",
+        "services",
+        "inquiry forms",
+        "publishing"
+      ],
+      "securityAndAcceptance": [
+        "public draft privacy",
+        "upload metadata safety",
+        "contact spam controls"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "survey-app",
+      "name": "Survey & forms",
+      "category": "productivity",
+      "existingGenerator": "create-quoravel-survey",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Forms",
+        "question types",
+        "response validation",
+        "submissions",
+        "result summaries"
+      ],
+      "securityAndAcceptance": [
+        "schema validation",
+        "anonymous response controls",
+        "export limits"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "hrm-app",
+      "name": "Human resources",
+      "category": "business",
+      "existingGenerator": "create-quoravel-hrm",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Employees",
+        "departments",
+        "leave requests",
+        "approvals",
+        "audit history"
+      ],
+      "securityAndAcceptance": [
+        "HR role separation",
+        "employee privacy",
+        "approval workflow"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "healthcare-app",
+      "name": "Healthcare operations",
+      "category": "healthcare",
+      "existingGenerator": "create-quoravel-healthcare",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Care teams",
+        "appointment workflows",
+        "patient-facing records",
+        "access audit"
+      ],
+      "securityAndAcceptance": [
+        "strict access control",
+        "audit events",
+        "minimal data",
+        "no clinical decision engine"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "university-app",
+      "name": "University portal",
+      "category": "education",
+      "existingGenerator": "create-quoravel-university",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Faculties",
+        "programs",
+        "courses",
+        "student enrollment",
+        "academic records"
+      ],
+      "securityAndAcceptance": [
+        "student/instructor/admin roles",
+        "enrollment constraints",
+        "record privacy"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "tutoring-app",
+      "name": "Tutoring platform",
+      "category": "education",
+      "existingGenerator": "create-quoravel-tutoring",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Tutor profiles",
+        "learner profiles",
+        "session scheduling",
+        "lesson notes",
+        "attendance"
+      ],
+      "securityAndAcceptance": [
+        "participant access",
+        "scheduling conflicts",
+        "private notes"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "quiz-app",
+      "name": "Quiz & assessment",
+      "category": "education",
+      "existingGenerator": "create-quoravel-quiz",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Question banks",
+        "attempts",
+        "scoring",
+        "time limits",
+        "result privacy"
+      ],
+      "securityAndAcceptance": [
+        "attempt ownership",
+        "server-side scoring",
+        "deadline enforcement"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "restaurant-app",
+      "name": "Restaurant operations",
+      "category": "hospitality",
+      "existingGenerator": "create-quoravel-restaurant",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Menus",
+        "dining tables",
+        "reservations",
+        "kitchen tickets",
+        "order status"
+      ],
+      "securityAndAcceptance": [
+        "availability conflicts",
+        "kitchen workflow validation",
+        "order audit"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "agriculture-app",
+      "name": "Farm management",
+      "category": "operations",
+      "existingGenerator": "create-quoravel-agriculture",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Farms",
+        "plots",
+        "crop cycles",
+        "field activities",
+        "harvest records"
+      ],
+      "securityAndAcceptance": [
+        "farm tenant scopes",
+        "quantity validation",
+        "traceable changes"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "erp-app",
+      "name": "ERP operations",
+      "category": "business",
+      "existingGenerator": "create-quoravel-erp",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Departments",
+        "procurement",
+        "inventory",
+        "approval chains",
+        "finance records"
+      ],
+      "securityAndAcceptance": [
+        "separation of duties",
+        "immutable financial events",
+        "access scopes"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "event-app",
+      "name": "Event management",
+      "category": "events",
+      "existingGenerator": "create-quoravel-event",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Events",
+        "ticket tiers",
+        "registrations",
+        "check-in",
+        "attendance"
+      ],
+      "securityAndAcceptance": [
+        "capacity race protection",
+        "duplicate check-in idempotency"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "subscription-app",
+      "name": "Subscription management",
+      "category": "commerce",
+      "existingGenerator": "create-quoravel-subscription",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Plans",
+        "subscriptions",
+        "entitlements",
+        "invoice ledger",
+        "provider adapter boundary"
+      ],
+      "securityAndAcceptance": [
+        "entitlement enforcement",
+        "immutable invoice ledger",
+        "no simulated gateway"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    },
+    {
+      "id": "support-app",
+      "name": "Customer support portal",
+      "category": "support",
+      "existingGenerator": "create-quoravel-support",
+      "status": "blueprint-only-not-counted",
+      "domainWorkflows": [
+        "Customer accounts",
+        "cases",
+        "attachment metadata",
+        "status transitions",
+        "SLA tracking"
+      ],
+      "securityAndAcceptance": [
+        "customer isolation",
+        "private attachments",
+        "safe status transitions"
+      ],
+      "externalIntegrations": "Must be explicit optional adapters; do not claim availability without a real adapter and integration tests."
+    }
+  ]
+}

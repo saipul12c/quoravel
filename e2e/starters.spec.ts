@@ -12,6 +12,8 @@ const uiStarters = [
   'admin-app',
   'auth-app',
   'blog-app',
+  'lms-app',
+  'crm-app',
   'default-app',
   'ecommerce-app',
   'frontend-app',
@@ -94,6 +96,7 @@ const visualRoutes: Record<string, string[]> = {
   'admin-app': ['/login', '/', '/admin/users'],
   'auth-app': ['/', '/login', '/register', '/account'],
   'blog-app': ['/', '/posts/selamat-datang-di-quoravel-blog', '/login', '/admin', '/admin/posts/new', '/admin/posts/1/edit'],
+  'lms-app': ['/', '/courses/membangun-aplikasi-quoravel', '/login', '/instructor/courses'],
   'default-app': ['/', '/login'],
   'ecommerce-app': ['/', '/products/1', '/cart', '/orders', '/admin/orders', '/login'],
   'frontend-app': ['/'],
@@ -109,6 +112,7 @@ for (const [index, starter] of uiStarters.entries()) {
       for (const route of visualRoutes[starter] ?? ['/']) {
         const requiresLogin =
           route.startsWith('/admin') ||
+          route.startsWith('/instructor') ||
           route === '/orders' ||
           (starter === 'admin-app' && route === '/') ||
           (starter === 'auth-app' && route === '/account') ||

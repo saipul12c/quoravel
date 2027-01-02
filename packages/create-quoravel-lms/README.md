@@ -18,7 +18,7 @@ npx quora migrate
 npx quora dev
 ```
 
-Preset ini adalah preset **full-stack** Quoravel: server, database, autentikasi, dan antarmuka dalam satu proyek.
+Generator ini menyalin starter LMS khusus, bukan preset metadata di atas aplikasi generik. Fitur yang sudah tersedia meliputi katalog kursus, authoring instruktur, enrollment, lesson access control, dan progress tracking. Payment gateway, video hosting, sertifikat, kuis, dan notifikasi belum tersedia.
 
 ## Dokumentasi
 

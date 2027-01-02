@@ -1,7 +1,7 @@
 {
   "name": "create-quoravel-helpdesk",
   "version": "0.2.0-beta.3",
-  "description": "Scaffold layanan bantuan: npx create-quoravel-helpdesk@beta my-app",
+  "description": "Create a Quoravel default-app project with helpdesk preset metadata (domain workflows not included yet)",
   "type": "module",
   "bin": {
     "create-quoravel-helpdesk": "./bin/index.js"

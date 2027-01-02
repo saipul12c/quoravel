@@ -82,6 +82,9 @@ export function registerWebRoutes(router: Router, _app: Application): void {
   router.get('/', async (ctx) => {
     const user = await auth(ctx).user();
     if (!user) return ctx.redirect('/login');
+    if (user.role !== 'admin') {
+      return ctx.text('Butuh akses administrator.', { status: 403 });
+    }
 
     const db = ctx.container.resolve<Connection>(TOKEN.Database);
     const totalUsers = await db.table<UserRow>('users').count();

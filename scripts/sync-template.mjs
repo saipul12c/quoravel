@@ -24,6 +24,8 @@ const mappings = [
   { starter: 'saas-app', targets: ['packages/create-quoravel-saas'] },
   { starter: 'ecommerce-app', targets: ['packages/create-quoravel-ecommerce'] },
   { starter: 'blog-app', targets: ['packages/create-quoravel-blog'] },
+  { starter: 'lms-app', targets: ['packages/create-quoravel-lms'] },
+  { starter: 'crm-app', targets: ['packages/create-quoravel-crm'] },
   { starter: 'telwincss-app', targets: ['packages/create-quoravel-telwincss'] },
 ];
 

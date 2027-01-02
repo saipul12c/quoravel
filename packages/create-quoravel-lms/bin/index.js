@@ -7,15 +7,15 @@ const packageRoot = fileURLToPath(new URL('..', import.meta.url));
 try {
   await scaffold({
     packageRoot,
-    starterName: 'default-app',
+    starterName: 'lms-app',
     templatePackage: 'create-quoravel',
     usage: 'npx create-quoravel-lms@beta <nama-app> [--install]',
     preset: {
       slug: 'lms',
       title: 'Learning Management System',
-      description: 'Learning management system',
+      description: 'A full-stack learning management system with instructor authoring, enrollment, protected lessons, and progress tracking',
       category: 'education',
-      features: ['Manajemen kursus dan kelas', 'Materi, tugas, dan diskusi', 'Penilaian dan rapor'],
+      features: ['Katalog kursus dan halaman detail', 'Role admin, instructor, dan learner', 'Authoring kursus dan materi oleh instruktur', 'Enrollment dan akses materi khusus peserta', 'Pelacakan progres penyelesaian materi'],
     },
   });
 } catch (error) {
