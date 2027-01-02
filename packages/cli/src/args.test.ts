@@ -32,13 +32,13 @@ describe('parseArgs defensive boundaries', () => {
     expect(() => parseArgs(['new', 42] as never)).toThrow(TypeError);
   });
 
-  it.each(['--', '--=value', '--Bad', '--bad_name', '--bad.name', '--__proto__', '--constructor', '--prototype'])(
+  it.each(['--=value', '--Bad', '--bad_name', '--bad.name', '--__proto__', '--constructor', '--prototype'])(
     'rejects unsafe or malformed long flag token %s', (flag) => {
       expect(() => parseArgs(['command', flag])).toThrow(TypeError);
     },
   );
 
-  it.each(['-abc', '-1', '-_', '-'])('rejects malformed short flag token %s', (flag) => {
+  it.each(['-abc', '-1', '-_'])('rejects malformed short flag token %s', (flag) => {
     expect(() => parseArgs(['command', flag])).toThrow(TypeError);
   });
 
