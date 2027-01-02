@@ -411,7 +411,7 @@ async def test_concurrent_memory_writes_remain_isolated_by_full_scope(tmp_path):
 
     await asyncio.gather(*(store.add(record) for record in records))
     results = await asyncio.gather(*(
-        store.search(MemoryQuery(scope, "isolated marker")) for scope in scopes
+        store.search(MemoryQuery(scope, "isolated marker", limit=10)) for scope in scopes
     ))
 
     assert [[hit.record.id for hit in hits] for hits in results] == [
