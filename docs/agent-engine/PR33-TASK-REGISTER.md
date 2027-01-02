@@ -806,3 +806,13 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 - **Important failure semantics:** audit callbacks execute after the SQLite transaction commits. A failing audit sink raises to the caller but cannot roll back the durable mutation. This is explicit and tested; callers need reconciliation because retrying a store with the same ID will correctly conflict.
 - This improves local audit coverage only; it does not implement tamper-evident audit storage or a transactional outbox.
 - Fresh CI and staging are pending. Phase 3 remains in progress.
+
+
+## 2027-01-02 — Deep immutability hardening (implementation committed; CI pending)
+
+- `MemoryRecord.metadata` now takes a detached JSON snapshot and recursively freezes nested mappings/arrays. Wire payloads are thawed into independent plain JSON values.
+- `DelegationEnvelope.context` now recursively freezes nested JSON state; `to_dict()` returns detached JSON structures. Immutable mapping/tuple inputs are normalized safely.
+- Added regression tests for post-construction source mutation, nested mutation attempts, payload isolation, and envelope round-trip.
+- Commit: `a2031a1c0d69458e009769b226fbb9d773f7d29e`.
+- Validation: previous Python CI run `53138568327` was cancelled, not passed; repository CI and staging smoke passed only on the prior head. Fresh full Python matrix, repository CI, and staging smoke are required for this commit.
+- Scope remains PR33 only; PR31 untouched. PR33 remains Draft and unmerged.

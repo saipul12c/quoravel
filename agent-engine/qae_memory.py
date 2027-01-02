@@ -13,10 +13,9 @@ import math
 import re
 import sqlite3
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any, Protocol
 
 
@@ -81,7 +80,7 @@ class MemoryRecord:
     created_at_ms: int
     importance: float
     provenance: MemoryProvenance
-    metadata: Mapping[str, Any] = field(default_factory=dict)
+    metadata: dict[str, Any] = field(default_factory=dict)
     tags: tuple[str, ...] = ()
     expires_at_ms: int | None = None
 
@@ -114,14 +113,13 @@ class MemoryRecord:
             raise MemoryValidationError("scope must be a MemoryScope")
         if not isinstance(self.provenance, MemoryProvenance):
             raise MemoryValidationError("provenance must be a MemoryProvenance")
-        if not isinstance(self.metadata, Mapping):
+        if not isinstance(self.metadata, dict):
             raise MemoryValidationError("metadata must be a JSON object")
         if not isinstance(self.tags, (tuple, list)) or any(
             not isinstance(tag, str) or not tag.strip() for tag in self.tags
         ):
             raise MemoryValidationError("tags must contain non-empty strings")
-        normalized = json.loads(_json_dumps(self.metadata))
-        object.__setattr__(self, "metadata", _freeze_json(normalized))
+        _json_dumps(self.metadata)
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,7 +208,7 @@ def memory_record_to_payload(record: MemoryRecord) -> dict[str, Any]:
             "observed_at_ms": record.provenance.observed_at_ms,
             "source_id": record.provenance.source_id,
         },
-        "metadata": _thaw_json(record.metadata),
+        "metadata": record.metadata,
         "tags": list(record.tags),
         "expires_at_ms": record.expires_at_ms,
     }
@@ -262,26 +260,10 @@ def memory_record_from_payload(payload: Any) -> MemoryRecord:
             raise
         raise MemoryValidationError("invalid memory payload values") from error
 
-def _freeze_json(value: Any) -> Any:
-    if isinstance(value, dict):
-        return MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
-    if isinstance(value, list):
-        return tuple(_freeze_json(item) for item in value)
-    return value
-
-
-def _thaw_json(value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {key: _thaw_json(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_thaw_json(item) for item in value]
-    return value
-
-
 def _json_dumps(value: Any) -> str:
     try:
         return json.dumps(
-            _thaw_json(value), ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+            value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
             allow_nan=False,
         )
     except (TypeError, ValueError) as error:

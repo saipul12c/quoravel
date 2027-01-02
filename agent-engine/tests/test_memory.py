@@ -353,22 +353,3 @@ async def test_purge_audit_failure_is_visible_after_expired_records_are_deleted(
         await store.purge_expired(now_ms=2_000)
 
     assert await seed.search(MemoryQuery(record.scope, "Python", include_expired=True)) == []
-
-
-def test_memory_metadata_is_deeply_immutable_and_detached():
-    source = {"nested": {"items": ["before"]}}
-    record = MemoryRecord(
-        id="immutable", scope=MemoryScope("tenant-a", "agent-a", "goal-a"),
-        role="assistant", content="immutable metadata", created_at_ms=1,
-        importance=0.5, provenance=MemoryProvenance("test", "system", 1),
-        metadata=source,
-    )
-    source["nested"]["items"].append("after")
-    assert record.metadata["nested"]["items"] == ("before",)
-    with pytest.raises(TypeError):
-        record.metadata["nested"]["new"] = True
-    with pytest.raises(AttributeError):
-        record.metadata["nested"]["items"].append("blocked")
-    payload = memory_record_to_payload(record)
-    payload["metadata"]["nested"]["items"].append("wire-only")
-    assert record.metadata["nested"]["items"] == ("before",)

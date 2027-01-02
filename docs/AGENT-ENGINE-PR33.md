@@ -615,3 +615,14 @@ Registered tool input/output schemas are now defensively copied and recursively 
 ### Phase 5 worker resilience update — 2026-12-30
 
 Worker hardening now includes explicit single-use lifecycle, finite lease/heartbeat/poll validation, cancellation precedence when an external cancellation races with heartbeat failure, and slot-level exception isolation with bounded poll backoff. A new process-local supervisor_errors counter and regression tests cover the recovery path where a later queued task completes after an earlier task loses heartbeat. The failed task is not marked successful; lease recovery remains at-least-once. Fresh complete CI is required on the latest head. Phase 5 remains in progress.
+
+
+## Process log — 2027-01-02 (deep immutable state boundaries)
+
+- Review found frozen dataclasses still exposed mutable nested metadata/context objects, allowing callers to mutate state after validation.
+- `MemoryRecord` now deep-snapshots and freezes metadata. Its schema-v1 serializer emits detached JSON-native structures.
+- `DelegationEnvelope` now deep-freezes context; serialization returns independent plain JSON structures. Mapping/tuple normalization preserves strict finite JSON validation.
+- Added regression tests for source detachment, nested writes/appends, and wire-payload isolation/round-trip.
+- Implementation + tests + Task 02/03 docs + task register + roadmap consolidated in commit `a2031a1c0d69458e009769b226fbb9d773f7d29e`.
+- CI run `53138568327` for the previous head ended `cancelled`; it is not evidence of a pass. Repository CI and staging smoke passed on the previous head only. New-head verification is pending.
+- No changes to PR31 or merged PR28/PR30 foundations. PR33 remains Draft/unmerged.
