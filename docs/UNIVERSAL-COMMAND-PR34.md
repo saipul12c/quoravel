@@ -905,3 +905,14 @@ Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. CI and staging m
 - Execution manager remains process-local/in-memory; restart recovery and multi-instance coordination are still open.
 - API route canonicalization rejects query/fragment in `request.path`; host adapters must parse URL/query separately before calling this framework-neutral function.
 - Latest source HEAD: `ccfe28d4b71bdea9f23bca7d8a3fd7029577dfe3`. Fresh CI and staging on this HEAD are required; no green claim is made.
+
+
+## 2027-01-02 — Bulk cancellation guard (UCS-206–UCS-210)
+
+- [x] UCS-206 — Validate bulk cancellation reason is non-empty and bounded.
+- [x] UCS-207 — Validate optional actor filter before scanning active executions.
+- [x] UCS-208 — Reject malformed bulk cancellation input with typed registry errors.
+- [x] UCS-209 — Add test for invalid reason and actor values.
+- [x] UCS-210 — Add test proving actor-scoped bulk cancellation leaves other actors running until global cancellation.
+- Bulk cancellation remains cooperative: handlers must honor the AbortSignal. This does not forcibly terminate arbitrary JavaScript or external processes.
+- Latest source HEAD: `26399e527659a2b87950c014a09970ac9738f940`; wait for fresh CI/staging before declaring validation complete.
