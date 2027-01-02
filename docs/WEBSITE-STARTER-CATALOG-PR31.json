@@ -3596,15 +3596,15 @@
         "evidence": "e2e/starters.spec.ts starts the listed UI starters, migrates applicable databases, checks declared routes, responsive viewports, keyboard focus and axe serious/critical violations; it separately smoke-tests API health and posts endpoints."
       },
       "verifiedRun": {
-        "workflowRunId": 53138615890,
+        "head": "92c5a3a504ca709b7b9e7b2a826126b2a895f52d",
+        "workflowRunId": 53168828199,
         "ciConclusion": "success",
-        "stagingRunId": 53138615909,
-        "stagingConclusion": "success",
-        "head": "c7522bf2793282a5009a27ab2f41a679febc6905",
         "ciJobs": 11,
+        "stagingRunId": 53168828198,
+        "stagingConclusion": "success",
         "coverageObserved": "82.65%",
         "coverageMinimum": "80%",
-        "notes": "CRM generated-project TypeScript config correction passed packed template parity, generated-project install/typecheck/build/migrate and domain workflow smoke, all 11 CI jobs and production staging."
+        "notes": "Documentation reconciliation commit passed complete CI matrix and production-mode staging smoke."
       },
       "importantLimitations": [
         "Generated-project checks cover the listed real HTTP/session workflows, not every README claim or all production threat scenarios.",
@@ -3696,7 +3696,7 @@
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
         "limitation": "Install/typecheck/build/migrate and the listed generated domain workflows are CI-verified for all eleven dedicated outputs; this does not establish every README claim or all production threat scenarios.",
-        "verification": "CI run 53138615890 passed CRM generated-project install, standalone TypeScript typecheck, build, migration and domain workflow smoke."
+        "verification": "CI run 53168828199 passed; eleven dedicated generated-project outputs retain verified install/typecheck/build/migrate/runtime and domain workflow evidence."
       },
       "generatedRuntimeSmoke": {
         "status": "ci-verified",
@@ -3713,7 +3713,7 @@
         ],
         "implementation": "scripts/dedicated-starter-generated-project-smoke.mjs",
         "workflow": ".github/workflows/ci.yml release-smoke job after packed-template parity",
-        "verification": "CI run 53138615890 passed generated CRM runtime and domain workflow smoke.",
+        "verification": "CI run 53168828199 passed generated runtime smoke for all eleven dedicated outputs.",
         "limitation": "Confirms generated server startup, health, and route availability only. It does not prove authenticated write operations, complete domain workflows, or every advertised feature."
       },
       "domainWorkflowSmoke": {
@@ -3869,10 +3869,15 @@
           ]
         },
         "verifiedRun": {
-          "workflowRunId": 53138615890,
-          "stagingRunId": 53138615909,
-          "head": "c7522bf2793282a5009a27ab2f41a679febc6905",
-          "notes": "All 11 CI jobs and production staging passed with CRM generated-project workflow smoke."
+          "head": "92c5a3a504ca709b7b9e7b2a826126b2a895f52d",
+          "workflowRunId": 53168828199,
+          "ciConclusion": "success",
+          "ciJobs": 11,
+          "stagingRunId": 53168828198,
+          "stagingConclusion": "success",
+          "coverageObserved": "82.65%",
+          "coverageMinimum": "80%",
+          "notes": "Documentation reconciliation commit passed complete CI matrix and production-mode staging smoke."
         }
       },
       "domainWorkflowVerifiedRun": {
@@ -5294,10 +5299,10 @@
         "installed capability conflict blocks mutation"
       ],
       "resolvedCompositionVerification": {
-        "head": "def66f7e31eda41e5af3b3e80829158abd2a3cc4",
-        "ciRun": 53160657135,
+        "head": "92c5a3a504ca709b7b9e7b2a826126b2a895f52d",
+        "ciRun": 53168828199,
         "ciJobsPassed": 11,
-        "stagingRun": 53160657101,
+        "stagingRun": 53168828198,
         "coverageObserved": "82.65%",
         "coverageMinimum": "80%"
       }
@@ -5466,7 +5471,7 @@
     },
     "blueprintDocument": "docs/STARTER-EXPANSION-BLUEPRINTS-PR31.json",
     "blueprintCount": 29,
-    "implementationStatus": "LMS and CRM CI/staging verified; Helpdesk selected as next vertical; 28 additional dedicated starters remain.",
+    "implementationStatus": "LMS and CRM CI/staging verified; Helpdesk selected as next vertical but remains blueprint-only; 28 additional dedicated starters remain.",
     "countingRule": "Blueprints do not count as implemented; only dedicated source, generator, domain workflows, security validation, generated-project smoke, full CI and staging increment the count.",
     "domains": [
       {
