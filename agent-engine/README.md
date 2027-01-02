@@ -88,6 +88,37 @@ Ollama defaults to \`http://127.0.0.1:11434\`. Configure a different
 \`base_url\` when needed. This adapter is optional and is not part of the
 native inference path.
 
+## Durable autonomous execution and recovery
+
+Pass a `RunEnvelopeStore` to `AutonomousAgentRuntime.run` to persist
+settled iteration boundaries. Each snapshot includes the goal, observations,
+plan/results, evaluation, failure-detector state, and remaining active-runtime
+budget. The result exposes `checkpoint_revision`.
+
+~~~python
+from qae_autonomous import SQLiteRunEnvelopeStore
+
+store = SQLiteRunEnvelopeStore("qae-runs.sqlite3")
+result = await runtime.run(goal, store=store)
+print(result.status, result.checkpoint_revision)
+~~~
+
+A `ready` envelope can be resumed with
+`await runtime.resume(goal_id, store=store, allow_replay=True)`. The explicit
+acknowledgement is mandatory: a crash during an iteration may happen after an
+external side effect but before its result is checkpointed. Resuming can replay
+that iteration and duplicate side effects. Opt in only when executor operations
+are idempotent or replay is acceptable. Approval callbacks run again for
+replayed steps; pending approvals are never silently approved.
+
+Snapshots are written only after all steps and evaluation for an iteration
+settle. Mid-iteration cancellation, timeout, approval denial, and max-step
+exhaustion do not replace the previous settled snapshot. Completed, failed,
+and iteration-budget-incomplete envelopes are terminal. Remaining timeout is
+active-runtime duration; process downtime is paused. Optimistic revisions reject
+stale concurrent writers. This is not a distributed queue, worker lease,
+exactly-once execution, or transactional side-effect mechanism.
+
 ## Quoravel-owned model engine
 
 The \`quoravel_model\` package is a dependency-free, pure-Python CPU reference
@@ -600,3 +631,474 @@ are unchanged. The batched-versus-independent output and input-gradient
 equivalence test guards this path. This is a Python reference-kernel
 optimization; benchmark results, not operation counts alone, determine
 whether it improves wall-clock performance.
+
+
+## Bounded autonomous goal execution
+
+The optional autonomous layer composes the existing provider and orchestrator
+contracts. It creates a dependency-aware plan, dispatches bounded subtasks,
+evaluates the evidence, and may re-plan when the goal is not complete.
+
+```python
+import asyncio
+
+from qae import AgentOrchestrator, AgentRuntime, AgentSpec
+from qae_autonomous import (
+    AutonomousAgentRuntime,
+    GoalSpec,
+    ModelGoalEvaluator,
+    ModelPlanGenerator,
+    OrchestratorStepExecutor,
+)
+
+async def main(provider):
+    agents = AgentOrchestrator(AgentRuntime(provider, default_model="quoravel-local"))
+    agents.register(AgentSpec("researcher", "Research", "Be accurate and cite uncertainty."))
+    agents.register(AgentSpec("writer", "Writer", "Write concise, evidence-based output."))
+
+    runtime = AutonomousAgentRuntime(
+        planner=ModelPlanGenerator(
+            provider, "quoravel-local", available_agents=("researcher", "writer")
+        ),
+        executor=OrchestratorStepExecutor(agents),
+        evaluator=ModelGoalEvaluator(provider, "quoravel-local"),
+    )
+    result = await runtime.run(GoalSpec(
+        id="report-001",
+        description="Prepare a short report on the requested topic.",
+        success_criteria=("The report answers the request", "The report is internally consistent"),
+        max_iterations=3,
+        max_steps=8,
+        timeout_seconds=180,
+    ))
+    print(result.status, result.error)
+
+# In your application, pass a configured NativeModelProvider or other ModelProvider:
+# asyncio.run(main(provider))
+```
+
+The autonomous layer supports dependency validation, iteration/step/time budgets,
+cancellation, optional human approval, and event callbacks. It reuses the
+existing AgentOrchestrator for subtask dispatch. This first milestone is a
+bounded text-planning/execution loop: it does not execute shell commands or
+model-generated code, and it does not yet provide persistent memory, external
+tool execution, durable queues, or multi-process recovery.
+
+
+### SQLite checkpoint persistence
+
+The autonomous layer also exposes a replaceable `CheckpointStore` protocol and
+an optional `SQLiteCheckpointStore` implementation. SQLite uses Python's
+standard library; checkpoint reads/writes run off the event loop, and writes
+use optimistic revisions to reject stale updates:
+
+```python
+from qae_autonomous import AutonomousCheckpoint, SQLiteCheckpointStore
+
+async def persist_checkpoint(database_path):
+    store = SQLiteCheckpointStore(database_path)
+    checkpoint = AutonomousCheckpoint(
+        goal_id="report-001",
+        iteration=1,
+        steps_executed=2,
+    )
+    revision = await store.save(checkpoint)  # expected revision defaults to 0
+    stored = await store.load("report-001")
+    assert stored is not None
+    assert stored.revision == revision
+```
+
+This stores checkpoint snapshots, not a complete autonomous job. Runtime
+checkpoint hooks, restart/resume orchestration, worker leases, durable queues,
+schema migrations, and exactly-once side-effect handling are not implemented
+by this storage slice. Use a persistent SQLite file path; in-memory databases
+are intentionally rejected because each operation may run on a worker thread.
+
+
+### Resumable run envelope contract
+
+AutonomousRunEnvelope is the versioned container for a complete GoalSpec, an
+iteration-boundary checkpoint, remaining timeout duration, and run status. It
+stores a duration rather than a monotonic clock timestamp, which cannot be
+compared across process restarts:
+
+~~~python
+from qae_autonomous import AutonomousCheckpoint, AutonomousRunEnvelope, GoalSpec
+
+goal = GoalSpec(
+    id="report-001",
+    description="Prepare a short report",
+    success_criteria=("The report answers the request",),
+)
+checkpoint = AutonomousCheckpoint(goal_id=goal.id, iteration=2, steps_executed=3)
+envelope = AutonomousRunEnvelope(goal, checkpoint, remaining_timeout_seconds=90)
+serialized = envelope.to_json()
+restored = AutonomousRunEnvelope.from_json(serialized)
+~~~
+
+The envelope can be persisted independently with the replaceable
+`RunEnvelopeStore` protocol and standard-library `SQLiteRunEnvelopeStore`:
+
+~~~python
+from qae_autonomous import (
+    AutonomousCheckpoint,
+    AutonomousRunEnvelope,
+    GoalSpec,
+    SQLiteRunEnvelopeStore,
+)
+
+async def save_run(database_path):
+    goal = GoalSpec(
+        id="report-001",
+        description="Prepare a short report",
+        success_criteria=("The report answers the request",),
+    )
+    envelope = AutonomousRunEnvelope(
+        goal,
+        AutonomousCheckpoint(goal.id, iteration=2, steps_executed=3),
+        remaining_timeout_seconds=90,
+    )
+    store = SQLiteRunEnvelopeStore(database_path)
+    revision = await store.save(envelope)
+    stored = await store.load(goal.id)
+    assert stored is not None and stored.revision == revision
+~~~
+
+The run-envelope table is separate from checkpoint rows and uses the same
+optimistic revision/CAS semantics. This is persistence only: runtime save/load
+hooks, a resume controller, worker leases, durable queues, and schema
+migrations are not implemented. A resumable snapshot must be captured only
+after all steps and evaluation for an iteration have settled. In-flight
+operations, pending approvals, and external side-effect idempotency are not
+represented; no exactly-once execution guarantee is made. Use a persistent
+SQLite file path; in-memory databases are rejected because each operation may
+run on a worker thread.
+
+
+### Durable step execution journal
+
+For stronger recovery than iteration-boundary snapshots, pass a
+`SQLiteStepExecutionJournal` to `run` and `resume`. The runtime stores a
+stable per-step idempotency key and commits a write-ahead intent before calling
+the executor, then stores the result immediately after it settles. Previously
+settled results are reused without invoking the executor again.
+
+A crash after an external side effect but before the result commit leaves an
+ambiguous `started` record. The runtime fails closed instead of replaying it;
+reconcile the external system before deciding how to proceed. This journal is
+not exactly-once execution and does not replace provider idempotency keys,
+worker leases, or a durable queue.
+
+
+### Distributed-ready durable task queue
+
+ `SQLiteTaskQueue` provides atomic task claims, expiring worker leases,
+lease heartbeats, stale-worker fencing, bounded exponential retries, dead-letter
+inspection/requeue, and persistent results. It is suitable for multiple workers
+sharing a local SQLite database; it is not a network queue or a distributed
+database. Tasks are delivered at least once. If a worker performs an external
+side effect and crashes before committing completion, the task may be reclaimed;
+executors must use provider idempotency keys or reconcile the side effect.
+
+```python
+from qae_task_queue import SQLiteTaskQueue
+
+queue = SQLiteTaskQueue("qae-queue.sqlite3")
+task = await queue.enqueue(
+    task_id="goal-001:step-1", goal_id="goal-001",
+    payload={"step": "research"}, max_attempts=4,
+)
+claimed = await queue.claim(worker_id="worker-a", lease_seconds=30)
+if claimed is not None:
+    # Execute through an explicitly permissioned executor; do not eval payloads.
+    await queue.complete(
+        task_id=claimed.task_id, worker_id="worker-a",
+        lease_token=claimed.lease_token, result={"status": "completed"},
+    )
+```
+
+The queue now has a dedicated autonomous dispatch adapter; see the Queue-to-autonomous runtime integration section below. It reuses the existing run-envelope store and step journal rather than duplicating runtime logic.
+
+
+
+### Supervised durable workers
+
+Use `QAEWorker` to consume the SQLite task queue with bounded concurrency,
+periodic lease heartbeats, cancellation when lease ownership is lost, and
+graceful draining on shutdown. The handler is an explicitly injected async
+function; queue payloads are data and are never evaluated as code.
+
+~~~python
+from qae_task_queue import SQLiteTaskQueue
+from qae_worker import QAEWorker
+
+queue = SQLiteTaskQueue("qae-queue.sqlite3")
+
+async def handle(task):
+    # Validate task.payload and call only explicitly authorized services.
+    return {"task_id": task.task_id, "status": "completed"}
+
+worker = QAEWorker(
+    queue,
+    worker_id="worker-a",
+    handler=handle,
+    concurrency=4,
+    lease_seconds=30,
+)
+await worker.serve()  # stop with worker.stop() from the owning application
+~~~
+
+The supervisor cancels the handler if a heartbeat reports a lost lease or a
+queue heartbeat fails. Handler exceptions are returned to the queue's bounded
+retry/dead-letter policy. Shutdown stops new claims and lets current handlers
+settle. The queue remains at-least-once; cancellation cannot undo an external
+side effect. Use provider idempotency keys and reconciliation for side-effecting
+handlers. This supervisor is a local async lifecycle primitive, not a network
+worker fleet manager or an autonomous-runtime integration.
+
+
+### Queue-to-autonomous runtime integration
+
+`enqueue_autonomous_goal` serializes a versioned `GoalSpec` into the durable
+queue, and `AutonomousGoalTaskHandler` connects leased tasks to the existing
+runtime, run-envelope store, and step journal:
+
+```python
+from qae_task_dispatch import AutonomousGoalTaskHandler, enqueue_autonomous_goal
+from qae_task_queue import SQLiteTaskQueue
+from qae_worker import QAEWorker
+
+queue = SQLiteTaskQueue("qae.sqlite3")
+# runtime, run_store, and step_journal are configured by the host application.
+await enqueue_autonomous_goal(queue, goal, allow_replay=False)
+worker = QAEWorker(
+    queue, worker_id="agent-worker",
+    handler=AutonomousGoalTaskHandler(runtime, run_store, step_journal),
+    concurrency=2,
+)
+await worker.serve()
+```
+
+The queue task ID, queue goal ID, and serialized goal ID must match. A terminal
+run envelope is returned without re-executing steps if a worker crashed after
+persisting the runtime result but before marking the queue task complete. A
+`ready` envelope is resumed only when the original task explicitly set
+`allow_replay=True`; otherwise the handler fails closed. The step journal
+continues to block unresolved intents. Queue delivery is at-least-once, and
+external side effects still require provider idempotency or reconciliation.
+This adapter is a single-goal dispatch bridge, not a distributed lease-fencing
+protocol or multi-agent supervisor.
+
+
+### Worker health counters
+
+Each `QAEWorker` exposes an immutable point-in-time `stats` snapshot:
+`claimed`, `completed`, `handler_failures`, `lease_losses`,
+`heartbeat_successes`, and `heartbeat_errors`. These counters are local to
+one worker object and reset when the process creates a new worker. Export or
+persist snapshots through the host application's metrics system; they are not
+a durable global counter and do not replace queue inspection.
+
+
+### Bounded multi-agent coordination (experimental)
+
+The optional `qae_coordination` module adds a supervisor-facing delegation
+contract above the existing `AgentOrchestrator`. Register agents as usual, then
+provide explicit specialist profiles and bounded execution limits:
+
+```python
+from qae_coordination import AgentCoordinator, AgentProfile, DelegationEnvelope
+
+coordinator = AgentCoordinator(
+    orchestrator,
+    profiles=(
+        AgentProfile("researcher", "specialist", ("research",)),
+        AgentProfile("writer", "specialist", ("writing",)),
+    ),
+    max_delegations=8,
+    max_depth=2,
+    max_concurrency=2,
+)
+
+outcomes = await coordinator.delegate((
+    DelegationEnvelope(
+        delegation_id="d-1", correlation_id="goal-1",
+        parent_task_id="root", task_id="research-1",
+        assigned_to="researcher", description="Research the topic",
+        context={"topic": "Quoravel"},
+    ),
+))
+```
+
+Delegation envelopes use strict schema-v1 JSON contracts. A batch must share a
+correlation ID and use unique delegation/task IDs. Only registered specialists
+can receive delegated tasks. The coordinator bounds concurrency and depth,
+returns outcomes in input order, isolates JSON context copies, and reports
+individual failures without discarding successful sibling results. Cancellation
+propagates to active dispatches. The coordinator also supports dependency
+waves, run-wide delegation budgets, deterministic specialist selection, and
+explicit conflict-resolution policies. A TypeScript workflow host adapter
+remains open.
+
+
+### Scoped persistent memory (experimental)
+
+The Python engine exposes a replaceable memory protocol and a local SQLite
+adapter. Every record is namespaced by tenant, agent, and goal; an optional
+user ID is matched exactly. Provenance is mandatory so retrieved text can be
+treated as evidence rather than executable instructions or tool permission.
+
+```python
+from qae_memory import (
+    MemoryProvenance,
+    MemoryQuery,
+    MemoryRecord,
+    MemoryScope,
+    SQLiteMemoryStore,
+)
+
+scope = MemoryScope(
+    tenant_id="tenant-1", agent_id="researcher", goal_id="goal-42",
+    user_id="user-7",
+)
+memory = SQLiteMemoryStore("qae-memory.sqlite3")
+await memory.add(MemoryRecord(
+    id="goal-42:fact-1",
+    scope=scope,
+    role="assistant",
+    content="The project uses a local-first runtime.",
+    created_at_ms=1_735_000_000_000,
+    importance=0.8,
+    provenance=MemoryProvenance(
+        source="conversation", trust="user",
+        observed_at_ms=1_735_000_000_000,
+    ),
+    tags=("project", "architecture"),
+))
+hits = await memory.search(MemoryQuery(scope, "local-first runtime", limit=5))
+```
+
+The adapter supports expiry/purge, exact-scope deletion, tags, deterministic
+keyword/importance ranking, retrieval thresholds, and an optional audit sink.
+Audit events store a query fingerprint and returned record IDs rather than
+the raw query. The SQLite backend requires a persistent path and uses only the
+Python standard library. It is a local adapter, not a distributed database.
+
+For cross-runtime use, `memory_record_to_payload` and
+`memory_record_from_payload` define a strict schema-v1 JSON wire shape. The
+TypeScript host transport and autonomous-runtime injection are still under
+development; the Python adapter does not directly call TypeScript objects.
+
+
+### Permissioned tool invocation boundary (experimental)
+
+`qae_tools.PermissionedToolHost` is a Python-side, deny-by-default invocation
+boundary for explicitly registered asynchronous handlers. It requires an exact
+tenant/agent/goal/run grant and a capability supplied by the host. Model output,
+agent role names, and memory records never grant tool permission.
+
+```python
+from qae_tools import (
+    PermissionedToolHost, ToolDefinition, ToolGrant, ToolIdentity,
+)
+
+identity = ToolIdentity("tenant-1", "researcher", "goal-42", "run-42")
+
+async def lookup_record(arguments):
+    # Call a host-owned, explicitly authorized service here.
+    return {"record": arguments["record_id"]}
+
+class AuditLog:
+    async def record(self, event):
+        # Persist the event; raising stops the invocation.
+        ...
+
+host = PermissionedToolHost(
+    grants=(ToolGrant(identity, "record.lookup", frozenset({"records:read"})),),
+    audit_sink=AuditLog(),
+    tools=(ToolDefinition(
+        name="record.lookup",
+        capability="records:read",
+        input_schema={
+            "type": "object",
+            "required": ["record_id"],
+            "properties": {"record_id": {"type": "string", "minLength": 1}},
+            "additionalProperties": False,
+        },
+        handler=lookup_record,
+    ),),
+)
+result = await host.invoke(
+    identity, "record.lookup", {"record_id": "record-1"},
+    capabilities=frozenset({"records:read"}),
+)
+```
+
+Tools requiring approval must be marked `requires_approval=True`; the host
+must then issue an explicit one-use token with `issue_approval(...,
+approved=True)`. Tokens bind the exact identity, tool, canonical argument
+hash, and expiry. The host also enforces per-run call quotas, per-tool
+concurrency, async timeouts, cancellation propagation, and mandatory audit
+writes. The JSON Schema validator intentionally supports a documented subset,
+not the complete JSON Schema standard.
+
+This adapter is **not a sandbox**: handlers execute in the Python process and
+must be trusted host code. Only async handlers are accepted so timeout and
+cancellation can be delivered cooperatively. External side effects still need
+provider idempotency and reconciliation. The Python↔TypeScript transport,
+durable tamper-evident audit storage, cross-process approval persistence, and
+OS/container isolation are not implemented yet. No shell, dynamic import,
+model-generated Python/JavaScript, or arbitrary process execution is enabled.
+
+
+## Supervised durable workers
+
+The optional QAE worker supervisor consumes the SQLite task queue with bounded
+concurrency, lease heartbeats, retry/dead-letter handling, and graceful drain.
+Worker instances are deliberately **single-use**: after stop or serve completion,
+construct a new QAEWorker instance rather than attempting to restart the old one.
+This prevents a previously-set shutdown event from silently disabling a later
+serve loop.
+
+Worker statistics are process-local snapshots, not durable fleet-wide metrics.
+SQLite queue ownership is intended for supported local/shared filesystems; it is
+not a general network queue or remote fleet scheduler. Queue delivery remains
+at-least-once, and cancellation cannot reverse an external side effect.
+
+## Permissioned tool host
+
+The experimental Python PermissionedToolHost accepts only explicitly registered
+async handlers with exact tenant/agent/goal/run grants and capability checks.
+Tool schemas are defensively copied and recursively frozen at registration so
+later caller mutation cannot weaken validation. Sensitive calls can require a
+one-use approval bound to the exact identity, tool, argument fingerprint, and
+expiry. Per-run quotas, per-tool concurrency, timeout/cancellation, and a
+mandatory audit sink are enforced.
+
+This host is a **trusted in-process boundary, not a sandbox**. ToolIdentity must
+be created from trusted host-authenticated context; never accept identity or
+approval issuance directly from model-generated or untrusted user payloads.
+Registered handlers are trusted host code and can access the process privileges.
+No model-generated shell, dynamic import, process execution, or arbitrary code
+is evaluated. Durable/tamper-evident audit, cross-process approval persistence
+and revocation, OS/container isolation, and a versioned Python↔TypeScript bridge
+remain future work.
+
+
+The supervisor also records per-process supervisor_errors when an individual
+slot encounters a queue/lease exception, applies poll backoff, and keeps the
+remaining worker slots alive. Heartbeat failures are recorded before cancelling
+the handler so the originating error cannot be lost to task-scheduling races;
+independent caller cancellation remains CancelledError.
+
+
+### Memory mutation audit semantics
+
+The local SQLite memory adapter emits `store`, `retrieve`, `delete`,
+`delete_scope`, and `purge_expired` audit events. Purge events contain the
+exact deterministically ordered deleted record IDs and use a null scope because
+a global expiry purge may span tenants. Audit callbacks run after the SQLite
+transaction commits: if the audit sink fails, the caller receives an error but
+the already-committed data mutation is not rolled back. Treat this as a
+persisted-but-audit-failed outcome and reconcile it operationally; this adapter
+does not yet provide a transactional outbox or tamper-evident audit log.
