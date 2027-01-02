@@ -846,3 +846,36 @@ Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. CI and staging m
 - CI/staging runs started for earlier intermediate commits; they do not validate this latest HEAD.
 - New CI and staging for latest HEAD are required. No green claim is made.
 - Phase estimates remain unchanged pending latest CI, real integration acceptance and broader implementation of the remaining phases.
+
+
+## 2027-01-02 — CLI parser and command-input reliability (UCS-178–UCS-190)
+
+- [x] UCS-178 — Reject reserved property-like long flags (`__proto__`, `constructor`, `prototype`) in addition to malformed syntax.
+- [x] UCS-179 — Add deterministic repeated-long-flag behavior (last supplied value wins).
+- [x] UCS-180 — Verify flags preceding the command do not become positional command names.
+- [x] UCS-181 — Verify a flag without a value does not consume the following flag token.
+- [x] UCS-182 — Verify parser does not mutate the caller-owned argv array.
+- [x] UCS-183 — Validate `ParsedArgs` structure before converting command input.
+- [x] UCS-184 — Normalize malformed JSON into a stable Indonesian CLI error.
+- [x] UCS-185 — Reject JSON null, arrays, primitives and string values where command input requires an object.
+- [x] UCS-186 — Validate registry and query types in `searchCliCommands`.
+- [x] UCS-187 — Catch argument parser errors at `runCli` boundary and return exit code 1 rather than an unhandled rejection/exception.
+- [x] UCS-188 — Explicitly type the parsed argument result at the CLI entry point.
+- [x] UCS-189 — Add regression tests for reserved names and CLI error normalization.
+- [x] UCS-190 — Preserve caller argv immutability and deterministic repeated-flag semantics.
+
+### CI failure and correction
+
+- CI run [53225154424](https://github.com/saipul12c/quoravel/actions/runs/53225154424) on `e00c255...` failed in the test step: 2 CLI parser tests expected `--constructor` and `--prototype` to be rejected, but the parser only used a null-prototype map and still accepted those names. This did not cause prototype mutation, but contradicted the declared parser contract.
+- Added explicit reserved-name rejection and tests; also added command-input parsing validation and graceful CLI entry-point handling.
+- Staging [53225154283](https://github.com/saipul12c/quoravel/actions/runs/53225154283) passed on `e00c255...`; it did not validate subsequent parser changes.
+- Follow-up CI [53299839474](https://github.com/saipul12c/quoravel/actions/runs/53299839474) started on `16a494f...`; some jobs were cancelled when a newer run superseded it. CI [53299882353](https://github.com/saipul12c/quoravel/actions/runs/53299882353) is on `54d8ae6...` and must be distinguished from the current HEAD.
+- Current source HEAD: `7984699c3d48bf410e257887231397b98a450b4c`. The latest commit needs a fresh complete CI and staging run; no green status is claimed.
+- The regression batch covers 50+ manifest table-driven cases plus additional provider/filesystem/API/intent/remote/device/queue/CLI cases. This is test coverage, not 50 production integrations.
+
+### Latest CLI implementation
+
+- `packages/cli/src/args.ts`: malformed argv/flag rejection, reserved names, null-prototype flag map, explicit separator support and deterministic values.
+- `packages/cli/src/ucs.ts`: structured argument validation, stable JSON parse errors and typed command search boundary.
+- `packages/cli/src/index.ts`: parser failures become user-facing exit code 1.
+- `packages/cli/src/args.test.ts` and `ucs.test.ts`: parser and command input regression cases.
