@@ -58,3 +58,31 @@ describe('parseArgs defensive boundaries', () => {
     expect(parseArgs(['command', '--label=']).flags.label).toBe('');
   });
 });
+
+
+describe('parseArgs repeat and option edge cases', () => {
+  it('uses last value for repeated long flags deterministically', () => {
+    const args = parseArgs(['command', '--mode=read', '--mode', 'write']);
+    expect(args.flags.mode).toBe('write');
+  });
+  it('keeps a flag before the command as a flag and identifies first positional as command', () => {
+    const args = parseArgs(['--verbose', 'command', 'target']);
+    expect(args.command).toBe('command');
+    expect(args.positionals).toEqual(['target']);
+    expect(args.flags.verbose).toBe(true);
+  });
+  it('does not consume another flag as a missing flag value', () => {
+    const args = parseArgs(['command', '--output', '--verbose']);
+    expect(args.flags.output).toBe(true);
+    expect(args.flags.verbose).toBe(true);
+  });
+  it('rejects reserved property-like flag names', () => {
+    for (const key of ['__proto__', 'constructor', 'prototype']) expect(() => parseArgs(['command', '--' + key])).toThrow(TypeError);
+  });
+  it('does not mutate the caller argv array', () => {
+    const argv = ['command', '--count', '3'];
+    const snapshot = [...argv];
+    parseArgs(argv);
+    expect(argv).toEqual(snapshot);
+  });
+});

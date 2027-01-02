@@ -21,7 +21,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const key = eq >= 0 ? arg.slice(2, eq) : arg.slice(2);
-      if (!/^[a-z][a-z0-9-]*$/.test(key)) throw new TypeError(`Nama flag panjang tidak valid: ${key || '(kosong)'}.`);
+      if (!/^[a-z][a-z0-9-]*$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) throw new TypeError(`Nama flag panjang tidak valid atau dicadangkan: ${key || '(kosong)'}.`);
       if (eq >= 0) {
         flags[key] = arg.slice(eq + 1);
       } else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith('-')) {
