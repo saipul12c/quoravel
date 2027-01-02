@@ -1195,3 +1195,37 @@ describe('managed execution boundary validation', () => {
     expect(manager.list()).toEqual([]);
   });
 });
+
+
+describe('command API dependency and path validation', () => {
+  it('rejects invalid registry and executor dependencies with server errors', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    const request = { method: 'GET', path: '/commands' } as const;
+    expect((await handleCommandApiRequest(null as never, executor, request)).status).toBe(500);
+    expect((await handleCommandApiRequest(registry, null as never, request)).status).toBe(500);
+  });
+
+  it('rejects malformed options and non-manager execution manager values', async () => {
+    const registry = new CommandRegistry();
+    const executor = new CommandExecutor(registry);
+    const request = { method: 'GET', path: '/commands' } as const;
+    expect((await handleCommandApiRequest(registry, executor, request, null as never)).status).toBe(500);
+    expect((await handleCommandApiRequest(registry, executor, request, { executionManager: {} as never })).status).toBe(500);
+  });
+
+  it.each(['/commands/test:echo?debug=1', '/commands/test:echo#fragment', '/commands/test:echo\\u0000', '/commands/test:echo\\n'])(
+    'rejects non-canonical request path %s', async (path) => {
+      const registry = new CommandRegistry();
+      const response = await handleCommandApiRequest(registry, new CommandExecutor(registry), { method: 'GET', path });
+      expect(response.status).toBe(400);
+    },
+  );
+
+  it('accepts a canonical route path and returns command manifest', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), () => ({ ok: true }));
+    const response = await handleCommandApiRequest(registry, new CommandExecutor(registry), { method: 'GET', path: '/commands/test%3Aecho' });
+    expect(response.status).toBe(200);
+  });
+});

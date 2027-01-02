@@ -649,8 +649,16 @@ export async function handleCommandApiRequest(
   request: CommandApiRequest,
   options: { policy?: ExecutionPolicy; maxBodyBytes?: number; executionManager?: CommandExecutionManager } = {},
 ): Promise<CommandApiResponse> {
+  if (!(registry instanceof CommandRegistry) || !(executor instanceof CommandExecutor)) {
+    return { status: 500, body: { ok: false, code: 'INVALID_SERVER_DEPENDENCY', message: 'Registry atau executor API tidak valid.' } };
+  }
+  if (!options || typeof options !== 'object' || Array.isArray(options) ||
+      (options.executionManager !== undefined && !(options.executionManager instanceof CommandExecutionManager))) {
+    return { status: 500, body: { ok: false, code: 'INVALID_SERVER_OPTIONS', message: 'Opsi API tidak valid.' } };
+  }
   if (!request || typeof request !== 'object' || Array.isArray(request) ||
-      typeof request.path !== 'string' || request.path.length > 2_048) {
+      typeof request.path !== 'string' || request.path.length > 2_048 ||
+      /[\\u0000-\\u001f\\u007f]/.test(request.path) || request.path.includes('?') || request.path.includes('#')) {
     return { status: 400, body: { ok: false, code: 'INVALID_REQUEST', message: 'Request command API tidak valid.' } };
   }
   if (request.actor !== undefined && (typeof request.actor !== 'string' || !request.actor.trim() || request.actor.length > 200)) {
