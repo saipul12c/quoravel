@@ -31,10 +31,16 @@ export function createCliExecutor(): CommandExecutor {
 }
 
 export function parseCommandInput(args: ParsedArgs): Record<string, JsonValue> {
+  if (!args || typeof args !== 'object' || !args.flags || typeof args.flags !== 'object' || Array.isArray(args.flags) ||
+      !Array.isArray(args.positionals) || args.positionals.some((item) => typeof item !== 'string')) {
+    throw new TypeError('Argumen command tidak valid.');
+  }
   const raw = args.flags.input;
   if (typeof raw === 'string') {
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('--input harus berupa JSON object.');
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); }
+    catch { throw new Error('--input harus berisi JSON yang valid.'); }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || Object.getPrototypeOf(parsed) !== Object.prototype) throw new Error('--input harus berupa JSON object.');
     return parsed as Record<string, JsonValue>;
   }
   const command = args.positionals[0];
@@ -49,6 +55,8 @@ export function parseCommandInput(args: ParsedArgs): Record<string, JsonValue> {
 
 /** Search only executable manifests registered in the supplied CLI registry. */
 export function searchCliCommands(registry: CommandRegistry, query: string): ReadonlyArray<Readonly<CommandManifest>> {
+  if (!(registry instanceof CommandRegistry)) throw new TypeError('Registry command tidak valid.');
+  if (typeof query !== 'string') throw new TypeError('Query pencarian harus berupa string.');
   const normalized = query.trim().toLocaleLowerCase();
   if (!normalized) return [];
   return registry.list().filter((manifest) =>

@@ -78,3 +78,28 @@ describe('CLI diagnostics and validation errors', () => {
     } finally { output.mockRestore(); }
   });
 });
+
+
+describe('CLI malformed input handling', () => {
+  it('returns a stable error for malformed JSON instead of leaking parser internals', () => {
+    expect(() => parseCommandInput(parseArgs(['command:run', 'new', '--input', '{bad']))).toThrow('--input harus berisi JSON yang valid.');
+  });
+
+  it.each(['null', '[]', '42', '"text"'])('rejects non-object JSON input %s', (raw) => {
+    expect(() => parseCommandInput(parseArgs(['command:run', 'new', '--input', raw]))).toThrow('--input harus berupa JSON object.');
+  });
+
+  it('rejects malformed ParsedArgs and search dependencies', () => {
+    expect(() => parseCommandInput(null as never)).toThrow(TypeError);
+    expect(() => searchCliCommands({} as never, 'new')).toThrow(TypeError);
+    expect(() => searchCliCommands(createCliCommandRegistry(), null as never)).toThrow(TypeError);
+  });
+
+  it('turns malformed command-line tokens into exit code 1', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(await runCli(['command:run', 'new', '--constructor'])).toBe(1);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining('dicadangkan'));
+    } finally { error.mockRestore(); }
+  });
+});
