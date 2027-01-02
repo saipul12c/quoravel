@@ -940,6 +940,12 @@ export class CommandExecutionManager {
   }
 
   cancelAll(reason = 'Execution manager is shutting down.', actor?: string): number {
+    if (typeof reason !== 'string' || !reason.trim() || reason.length > 2_000) {
+      throw new CommandRegistryError('Alasan pembatalan harus berupa string tidak kosong maksimal 2000 karakter.', 'INVALID_CANCEL_REASON');
+    }
+    if (actor !== undefined && (typeof actor !== 'string' || !actor.trim() || actor.length > 200)) {
+      throw new CommandRegistryError('Actor pembatalan tidak valid.', 'INVALID_ACTOR');
+    }
     let cancelled = 0;
     for (const record of this.#records.values()) {
       if (record.status === 'running' && !record.controller.signal.aborted && (actor === undefined || record.actor === actor)) {

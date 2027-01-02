@@ -1229,3 +1229,30 @@ describe('command API dependency and path validation', () => {
     expect(response.status).toBe(200);
   });
 });
+
+
+describe('managed execution bulk cancellation validation', () => {
+  it('rejects invalid bulk cancellation reason and actor filters', () => {
+    const manager = new CommandExecutionManager(new CommandExecutor(new CommandRegistry()));
+    expect(() => manager.cancelAll(' ')).toThrowError(CommandRegistryError);
+    expect(() => manager.cancelAll('x'.repeat(2_001))).toThrowError(CommandRegistryError);
+    expect(() => manager.cancelAll('shutdown', ' ')).toThrowError(CommandRegistryError);
+    expect(() => manager.cancelAll('shutdown', null as never)).toThrowError(CommandRegistryError);
+    expect(manager.cancelAll('shutdown', 'alice')).toBe(0);
+  });
+
+  it('cancels only matching actor when actor filter is supplied', async () => {
+    const registry = new CommandRegistry();
+    registry.register(manifest(), (_input, context) => new Promise((resolve) =>
+      context.signal.addEventListener('abort', () => resolve({ ok: false, code: 'CANCELLED' }), { once: true }),
+    ));
+    const manager = new CommandExecutionManager(new CommandExecutor(registry));
+    const alice = manager.start('test:echo', { message: 'alice' }, { actor: 'alice', policy: { authorize: () => true } });
+    const bob = manager.start('test:echo', { message: 'bob' }, { actor: 'bob', policy: { authorize: () => true } });
+    expect(manager.cancelAll('alice shutdown', 'alice')).toBe(1);
+    expect(manager.get(alice.id)?.status).toBe('running');
+    expect(manager.cancelAll('global shutdown')).toBe(1);
+    await vi.waitFor(() => expect(manager.get(alice.id)?.status).toBe('cancelled'));
+    await vi.waitFor(() => expect(manager.get(bob.id)?.status).toBe('cancelled'));
+  });
+});
