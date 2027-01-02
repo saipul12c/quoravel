@@ -33,11 +33,11 @@ def _json_copy(value: Any, *, label: str) -> Any:
             if not math.isfinite(item):
                 raise CoordinationError(f"{label} contains a non-finite number at {path}")
             return
-        if isinstance(item, list):
+        if isinstance(item, (list, tuple)):
             for index, child in enumerate(item):
                 validate(child, f"{path}[{index}]")
             return
-        if isinstance(item, dict):
+        if isinstance(item, Mapping):
             for key, child in item.items():
                 if not isinstance(key, str):
                     raise CoordinationError(f"{label} keys must be strings at {path}")
@@ -47,9 +47,25 @@ def _json_copy(value: Any, *, label: str) -> Any:
 
     validate(value, "$")
     try:
-        return json.loads(json.dumps(value, allow_nan=False))
+        return json.loads(json.dumps(_thaw_json(value), allow_nan=False))
     except (TypeError, ValueError) as error:
         raise CoordinationError(f"{label} must be JSON serializable") from error
+
+
+def _freeze_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_json(item) for item in value)
+    return value
+
+
+def _thaw_json(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_thaw_json(item) for item in value]
+    return value
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -139,7 +155,7 @@ class DelegationEnvelope:
         if not isinstance(self.context, Mapping):
             raise CoordinationError("delegation context must be a mapping")
         copied = _json_copy(dict(self.context), label="delegation context")
-        object.__setattr__(self, "context", copied)
+        object.__setattr__(self, "context", _freeze_json(copied))
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -150,7 +166,7 @@ class DelegationEnvelope:
             "task_id": self.task_id,
             "assigned_to": self.assigned_to,
             "description": self.description,
-            "context": _json_copy(dict(self.context), label="delegation context"),
+            "context": _thaw_json(self.context),
             "depth": self.depth,
             "timeout_seconds": self.timeout_seconds,
             "required_capabilities": list(self.required_capabilities),

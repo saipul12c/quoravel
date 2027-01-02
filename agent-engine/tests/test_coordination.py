@@ -557,3 +557,18 @@ def test_conflict_resolution_fails_closed_on_disagreement_or_invalid_candidates(
         ))
     with pytest.raises(CoordinationError, match="unsupported"):
         coordinator.resolve_conflict(candidates, strategy="random")
+
+
+def test_delegation_context_is_deeply_immutable_and_detached():
+    source = {"nested": {"items": ["before"]}}
+    item = envelope(context=source)
+    source["nested"]["items"].append("after")
+    assert item.context["nested"]["items"] == ("before",)
+    with pytest.raises(TypeError):
+        item.context["nested"]["new"] = True
+    with pytest.raises(AttributeError):
+        item.context["nested"]["items"].append("blocked")
+    payload = item.to_dict()
+    payload["context"]["nested"]["items"].append("wire-only")
+    assert item.context["nested"]["items"] == ("before",)
+    assert DelegationEnvelope.from_json(item.to_json()) == item
