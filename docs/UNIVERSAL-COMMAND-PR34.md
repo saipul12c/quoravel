@@ -805,3 +805,44 @@ Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. CI and staging m
 - Latest documentation HEAD: `c75bc1faff4de6749a91fca3827fe20cc977bff7`.
 - CI [53169496349](https://github.com/saipul12c/quoravel/actions/runs/53169496349) and staging [53169496339](https://github.com/saipul12c/quoravel/actions/runs/53169496339) were queued/pending at documentation update time; they validate the latest documentation HEAD when completed.
 
+
+
+## 2027-01-02 — CI-driven corrections and CLI parser hardening (UCS-167–UCS-177)
+
+### Findings from failed CI/staging and corrections
+
+- [x] UCS-167 — Restore correct SemVer validation for stable and prerelease versions. CI showed that the previous regex was double-escaped and rejected valid versions such as `0.2.0-beta.3`; corrected the expression and added a prerelease regression test.
+- [x] UCS-168 — Import `CommandExecutionManager` in the newly added test block. Typecheck had exposed the missing test import.
+- [x] UCS-169 — Preserve the API authentication response for unauthenticated execution routes before method rejection; regression test expects authentication to be enforced before route method handling.
+- [x] UCS-170 — Keep actor validation and body-size validation explicit at the framework-neutral API boundary.
+- [x] UCS-171 — Correct parser test expectations for the valid `--` positional separator and lone dash positional argument.
+- [x] UCS-172 — Reject malformed argv containers and non-string arguments.
+- [x] UCS-173 — Restrict long flag names to lowercase alphanumeric/hyphen tokens and reject dangerous property names such as `__proto__`, `constructor` and `prototype`.
+- [x] UCS-174 — Restrict short flags to a single ASCII letter rather than silently treating combined/invalid tokens as one flag.
+- [x] UCS-175 — Use a null-prototype flag map to prevent inherited-property/prototype mutation behavior from user-controlled arguments.
+- [x] UCS-176 — Preserve explicit empty values and negative values provided through `--key=value`.
+- [x] UCS-177 — Add focused parser boundary tests for malformed flags, separator behavior and prototype safety.
+
+### CI diagnosis
+
+- CI run [53169550657](https://github.com/saipul12c/quoravel/actions/runs/53169550657) failed on HEAD `783fcbca...`. The typecheck failure was a missing `CommandExecutionManager` import in a new test block. Build/staging failures were caused by the double-escaped SemVer expression rejecting valid prerelease versions; dependent build, coverage, E2E and PostgreSQL test jobs consequently failed.
+- Staging run [53169550682](https://github.com/saipul12c/quoravel/actions/runs/53169550682) failed during starter build with `version harus mengikuti format semver`, confirming the validator regression.
+- Follow-up commits fix the SemVer expression, test import, API response ordering and CLI parser boundary behavior. Do not mark this batch green until a fresh workflow on the latest branch HEAD passes.
+
+### Files and commits
+
+- `packages/command-system/src/index.ts` — SemVer and API request validation corrections.
+- `packages/command-system/src/index.test.ts` — explicit prerelease and manager import coverage.
+- `packages/cli/src/args.ts` — defensive argument and flag parsing.
+- `packages/cli/src/args.test.ts` — malformed argv/flag and prototype safety tests.
+- `f483359225a3ac6c07c8fd48a73862986bcf28de` — API/manifest correction batch (initial SemVer expression still needed a follow-up).
+- `7f50e3418bb12b45f364d8220007da6c3b60dd4c` — exact SemVer regex correction.
+- `74f63e4a320332ee9258cb92882cdc301e05391d` — CLI argument parser hardening.
+- `26a9a972d6985b005603fe9722ee2b0c03807da5` — parser regression test correction.
+
+### Latest validation status
+
+- Latest source HEAD: `26a9a972d6985b005603fe9722ee2b0c03807da5`.
+- CI/staging runs started for earlier intermediate commits; they do not validate this latest HEAD.
+- New CI and staging for latest HEAD are required. No green claim is made.
+- Phase estimates remain unchanged pending latest CI, real integration acceptance and broader implementation of the remaining phases.
