@@ -24,3 +24,37 @@ describe('parseArgs', () => {
     expect(flagBool(args, 'missing')).toBe(false);
   });
 });
+
+
+describe('parseArgs defensive boundaries', () => {
+  it('rejects non-array and non-string argv values', () => {
+    expect(() => parseArgs(null as never)).toThrow(TypeError);
+    expect(() => parseArgs(['new', 42] as never)).toThrow(TypeError);
+  });
+
+  it.each(['--', '--=value', '--Bad', '--bad_name', '--bad.name', '--__proto__', '--constructor', '--prototype'])(
+    'rejects unsafe or malformed long flag token %s', (flag) => {
+      expect(() => parseArgs(['command', flag])).toThrow(TypeError);
+    },
+  );
+
+  it.each(['-abc', '-1', '-_', '-'])('rejects malformed short flag token %s', (flag) => {
+    expect(() => parseArgs(['command', flag])).toThrow(TypeError);
+  });
+
+  it('does not allow prototype mutation through user-controlled flag names', () => {
+    const args = parseArgs(['command', '--safe=value']);
+    expect(Object.getPrototypeOf(args.flags)).toBeNull();
+    expect(Object.prototype).not.toHaveProperty('safe');
+  });
+
+  it('preserves negative values after an equals sign and values after separator', () => {
+    const args = parseArgs(['dev', '--port=-1', '--', '--literal']);
+    expect(args.flags.port).toBe('-1');
+    expect(args.positionals).toEqual(['--literal']);
+  });
+
+  it('rejects empty long flag values only when the key itself is invalid', () => {
+    expect(parseArgs(['command', '--label=']).flags.label).toBe('');
+  });
+});

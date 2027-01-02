@@ -6,7 +6,8 @@ export interface ParsedArgs {
 
 /** Small `--flag value` / `--flag=value` / `-f` parser (no dependencies). */
 export function parseArgs(argv: string[]): ParsedArgs {
-  const flags: Record<string, string | boolean> = {};
+  if (!Array.isArray(argv) || argv.some((arg) => typeof arg !== 'string')) throw new TypeError('Argumen CLI harus berupa array string.');
+  const flags: Record<string, string | boolean> = Object.create(null) as Record<string, string | boolean>;
   const positionals: string[] = [];
 
   for (let i = 0; i < argv.length; i++) {
@@ -20,6 +21,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
       const key = eq >= 0 ? arg.slice(2, eq) : arg.slice(2);
+      if (!/^[a-z][a-z0-9-]*$/.test(key)) throw new TypeError(`Nama flag panjang tidak valid: ${key || '(kosong)'}.`);
       if (eq >= 0) {
         flags[key] = arg.slice(eq + 1);
       } else if (argv[i + 1] !== undefined && !argv[i + 1]!.startsWith('-')) {
@@ -31,6 +33,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     }
 
     if (arg.startsWith('-') && arg.length > 1) {
+      if (!/^[A-Za-z]$/.test(arg.slice(1))) throw new TypeError(`Flag pendek tidak valid: ${arg}.`);
       flags[arg.slice(1)] = true;
       continue;
     }
