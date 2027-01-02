@@ -879,3 +879,29 @@ Latest source HEAD: `b89cd1b9091cb61b5d9d00a7ae991797d4249520`. CI and staging m
 - `packages/cli/src/ucs.ts`: structured argument validation, stable JSON parse errors and typed command search boundary.
 - `packages/cli/src/index.ts`: parser failures become user-facing exit code 1.
 - `packages/cli/src/args.test.ts` and `ucs.test.ts`: parser and command input regression cases.
+
+
+## 2027-01-02 — Managed execution and API boundary hardening (UCS-191–UCS-205)
+
+- [x] UCS-191 — Validate `CommandExecutor` dependency before constructing the managed execution manager.
+- [x] UCS-192 — Reject null/non-object manager options.
+- [x] UCS-193 — Validate command name and reject blank/oversized names before execution record allocation.
+- [x] UCS-194 — Validate managed execution input is a non-null object.
+- [x] UCS-195 — Validate actor identity for managed execution start.
+- [x] UCS-196 — Reject malformed execution options before checking capacity.
+- [x] UCS-197 — Make malformed execution lookup IDs return not-found instead of throwing.
+- [x] UCS-198 — Validate actor filters on execution lookup.
+- [x] UCS-199 — Validate actor and options for wait observers.
+- [x] UCS-200 — Reject invalid cancellation reason, actor and oversized reason without aborting work.
+- [x] UCS-201 — Validate API registry/executor dependencies.
+- [x] UCS-202 — Validate API options and execution manager instance.
+- [x] UCS-203 — Reject API paths containing control characters, query strings or fragments; adapters receive canonical path only.
+- [x] UCS-204 — Add managed execution regression coverage for invalid dependencies, options, actor, IDs and cancellation.
+- [x] UCS-205 — Add API boundary regression coverage for malformed dependencies and paths.
+
+### Scope notes
+
+- These guards protect the in-process API/manager boundary; they do not replace host authentication, CSRF, TLS, rate limits, or durable execution storage.
+- Execution manager remains process-local/in-memory; restart recovery and multi-instance coordination are still open.
+- API route canonicalization rejects query/fragment in `request.path`; host adapters must parse URL/query separately before calling this framework-neutral function.
+- Latest source HEAD: `ccfe28d4b71bdea9f23bca7d8a3fd7029577dfe3`. Fresh CI and staging on this HEAD are required; no green claim is made.
