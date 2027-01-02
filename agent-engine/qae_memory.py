@@ -122,7 +122,6 @@ class MemoryRecord:
             raise MemoryValidationError("tags must contain non-empty strings")
         normalized = json.loads(_json_dumps(self.metadata))
         object.__setattr__(self, "metadata", _freeze_json(normalized))
-        object.__setattr__(self, "tags", tuple(self.tags))
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,7 +150,6 @@ class MemoryQuery:
             not isinstance(tag, str) or not tag.strip() for tag in self.tags
         ):
             raise MemoryValidationError("query tags must be non-empty strings")
-        object.__setattr__(self, "tags", tuple(self.tags))
 
 
 @dataclass(frozen=True, slots=True)

@@ -823,3 +823,11 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 - MemoryRecord and MemoryQuery now convert validated list tags into tuple snapshots. Retained caller lists cannot mutate frozen record/query contracts after construction.
 - Added regression tests for both constructors. This complements deep metadata immutability; it does not replace concurrency isolation, TS runtime integration, or full CI.
 - Latest implementation commit: pending in this batch. Previous run `53225123558` was cancelled during rapid pushes, not passed; wait for a stable full matrix before marking validation complete.
+
+
+### Phase 3 follow-up — concurrent scope isolation (2027-01-02)
+
+- Added a concurrent SQLite memory regression that writes 24 records across four independent tenant/user scopes using asyncio.gather, then queries all scopes concurrently and verifies exact isolation.
+- The test exercises the parameterized full-scope query path under concurrent connection creation and writes. It is not a distributed-database or network-filesystem guarantee.
+- The memory test helper now accepts explicit tags so list-snapshot tests exercise the actual constructor input.
+- Latest implementation batch is pending CI; do not treat the test as passing until the Python matrix completes.

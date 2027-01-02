@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 
 import pytest
@@ -32,6 +33,7 @@ def make_record(
     scope: MemoryScope | None = None,
     content: str = "Python memory retrieval and durable storage",
     expires_at_ms: int | None = None,
+    tags: tuple[str, ...] | list[str] | None = None,
 ) -> MemoryRecord:
     return MemoryRecord(
         id=record_id,
@@ -45,7 +47,7 @@ def make_record(
             source_id="message-7",
         ),
         metadata={"origin": "test", "verified": True},
-        tags=("python", "memory"),
+        tags=tags if tags is not None else ("python", "memory"),
         expires_at_ms=expires_at_ms,
     )
 
@@ -388,3 +390,31 @@ def test_memory_query_snapshots_mutable_tags_input():
     source_tags.append("mutated")
     assert query.tags == ("important",)
     assert isinstance(query.tags, tuple)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_memory_writes_remain_isolated_by_full_scope(tmp_path):
+    store = SQLiteMemoryStore(tmp_path / "concurrent-memory.sqlite3")
+    scopes = [
+        MemoryScope(f"tenant-{index}", "agent", "goal", f"user-{index}")
+        for index in range(4)
+    ]
+    records = [
+        make_record(
+            f"scope-{scope_index}-record-{record_index}",
+            scope=scope,
+            content=f"isolated marker tenant{scope_index} record{record_index}",
+        )
+        for scope_index, scope in enumerate(scopes)
+        for record_index in range(6)
+    ]
+
+    await asyncio.gather(*(store.add(record) for record in records))
+    results = await asyncio.gather(*(
+        store.search(MemoryQuery(scope, "isolated marker")) for scope in scopes
+    ))
+
+    assert [[hit.record.id for hit in hits] for hits in results] == [
+        [f"scope-{index}-record-{record}" for record in range(6)]
+        for index in range(4)
+    ]
