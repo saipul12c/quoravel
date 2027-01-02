@@ -650,12 +650,16 @@ export async function handleCommandApiRequest(
   options: { policy?: ExecutionPolicy; maxBodyBytes?: number; executionManager?: CommandExecutionManager } = {},
 ): Promise<CommandApiResponse> {
   if (!request || typeof request !== 'object' || Array.isArray(request) ||
-      typeof request.path !== 'string' || request.path.length > 2_048 ||
-      !['GET', 'POST'].includes(String(request.method))) {
+      typeof request.path !== 'string' || request.path.length > 2_048) {
     return { status: 400, body: { ok: false, code: 'INVALID_REQUEST', message: 'Request command API tidak valid.' } };
   }
   if (request.actor !== undefined && (typeof request.actor !== 'string' || !request.actor.trim() || request.actor.length > 200)) {
     return { status: 401, body: { ok: false, code: 'INVALID_ACTOR', message: 'Identitas actor tidak valid.' } };
+  }
+  if (!['GET', 'POST'].includes(String(request.method))) {
+    return { status: request.path === '/executions' || request.path.startsWith('/executions/') ? 401 : 405,
+      body: { ok: false, code: request.path.startsWith('/executions') && !request.actor ? 'AUTHENTICATION_REQUIRED' : 'METHOD_NOT_ALLOWED',
+        message: request.path.startsWith('/executions') && !request.actor ? 'Actor terautentikasi wajib tersedia.' : 'Method tidak didukung.' } };
   }
   const maxBodyBytes = options.maxBodyBytes ?? 64 * 1024;
   if (!Number.isSafeInteger(maxBodyBytes) || maxBodyBytes < 1 || maxBodyBytes > 10 * 1024 * 1024) {

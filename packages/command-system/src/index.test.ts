@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest, handleCommandApiRequest, planCommandIntent, createRemoteCommandHandler, createInterlockedDeviceHandler, registerProvider } from './index.js';
+import { CommandExecutor, CommandRegistry, CommandRegistryError, SqlCommandAuditStore, validateInput, validateManifest, handleCommandApiRequest, planCommandIntent, createRemoteCommandHandler, createInterlockedDeviceHandler, registerProvider, CommandExecutionManager } from './index.js';
 import type { CommandAuditSqlDriver, CommandManifest, JsonValue } from './index.js';
 
 const manifest = (overrides: Partial<CommandManifest> = {}): CommandManifest => ({
@@ -1011,6 +1011,12 @@ describe('manifest runtime hardening', () => {
 
   it.each(invalidFieldCases)('rejects malformed manifest field: %s', (_label, overrides) => {
     expect(validateManifest(manifest(overrides)).length).toBeGreaterThan(0);
+  });
+
+
+  it('accepts valid semantic versions including beta prereleases', () => {
+    expect(validateManifest(manifest({ version: '0.2.0-beta.3' }))).toEqual([]);
+    expect(validateManifest(manifest({ version: '1.2.3' }))).toEqual([]);
   });
 
   it('rejects non-object manifest values without throwing', () => {
