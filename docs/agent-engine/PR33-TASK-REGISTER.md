@@ -816,3 +816,10 @@ The phase estimates intentionally do not add up to a single overall PR percentag
 - Commit: `a2031a1c0d69458e009769b226fbb9d773f7d29e`.
 - Validation: previous Python CI run `53138568327` was cancelled, not passed; repository CI and staging smoke passed only on the prior head. Fresh full Python matrix, repository CI, and staging smoke are required for this commit.
 - Scope remains PR33 only; PR31 untouched. PR33 remains Draft and unmerged.
+
+
+### Phase 3 follow-up — immutable tag collections (2027-01-02)
+
+- MemoryRecord and MemoryQuery now convert validated list tags into tuple snapshots. Retained caller lists cannot mutate frozen record/query contracts after construction.
+- Added regression tests for both constructors. This complements deep metadata immutability; it does not replace concurrency isolation, TS runtime integration, or full CI.
+- Latest implementation commit: pending in this batch. Previous run `53225123558` was cancelled during rapid pushes, not passed; wait for a stable full matrix before marking validation complete.

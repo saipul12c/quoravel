@@ -372,3 +372,19 @@ def test_memory_metadata_is_deeply_immutable_and_detached():
     payload = memory_record_to_payload(record)
     payload["metadata"]["nested"]["items"].append("wire-only")
     assert record.metadata["nested"]["items"] == ("before",)
+
+
+def test_memory_record_snapshots_mutable_tags_input():
+    source_tags = ["important", "project"]
+    record = make_record(tags=source_tags)
+    source_tags.append("mutated")
+    assert record.tags == ("important", "project")
+    assert isinstance(record.tags, tuple)
+
+
+def test_memory_query_snapshots_mutable_tags_input():
+    source_tags = ["important"]
+    query = MemoryQuery(MemoryScope("tenant-a", "agent-a", "goal-a"), "test", tags=source_tags)
+    source_tags.append("mutated")
+    assert query.tags == ("important",)
+    assert isinstance(query.tags, tuple)
