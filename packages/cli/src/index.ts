@@ -50,7 +50,7 @@ function printJson(value: unknown): void { console.log(JSON.stringify(value, nul
 
 /** Entry point for the CLI; returns the process exit code. */
 export async function runCli(argv: string[]): Promise<number> {
-  let args;
+  let args: ReturnType<typeof parseArgs>;
   try { args = parseArgs(argv); }
   catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
